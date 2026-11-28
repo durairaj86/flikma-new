@@ -70,7 +70,13 @@ class CostSheetController extends Controller
             ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->pluck('description', 'id');
         $updatedBy = $sheet->updated_by ? DB::table('users')->where('id', $sheet->updated_by)->where('company_id', companyId())->value('name') : null;
 
-        return view('modules.finance.cost_sheet.overview', compact('sheet', 'descriptions', 'updatedBy'));
+        $units = DB::table('units')->whereIn('id', $sheet->subs->pluck('unit_id')->filter())
+            ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))
+            ->get(['id', 'unit_symbol', 'unit_name'])->mapWithKeys(fn ($u) => [$u->id => $u->unit_symbol ?: $u->unit_name]);
+
+        [$activity, $history] = $this->history($sheet);
+
+        return view('modules.finance.cost_sheet.overview', compact('sheet', 'descriptions', 'updatedBy', 'units', 'activity', 'history'));
     }
 
     /** Delete an open cost sheet (an invoiced one is locked: its invoice must be deleted or credited first). */
@@ -200,7 +206,8 @@ class CostSheetController extends Controller
             'sale_total' => $totals['sale'], 'cost_total' => $totals['cost'], 'updated_by' => auth()->id(),
         ]);
         $sheet->created_by ??= auth()->id();
-        DB::transaction(function () use ($sheet, $lines) {
+        $wasSaved = $sheet->exists;
+        DB::transaction(function () use ($sheet, $lines, $wasSaved) {
             if (!$sheet->row_no) {
                 $prefix = 'CS/' . date('y') . '/';
                 $sheet->row_no = $prefix . sprintf('%04d', DocumentNumber::next(CostSheet::class, $prefix));
@@ -223,12 +230,137 @@ class CostSheetController extends Controller
                     $kept[] = $sub->id;
                 } else {
                     $kept[] = $sheet->subs()->create($values)->id;
+                    // a line added to a saved sheet is noted on the sheet itself (its own "created" entry has no details)
+                    if ($wasSaved) {
+                        $this->logLine($sheet, 'line added', ['new' => $this->lineSummary($values)]);
+                    }
                 }
             }
-            $existing->except($kept)->each->delete();
+            // a removed line is noted on the sheet: once deleted, the line's own history can no longer be tied to the sheet
+            foreach ($existing->except($kept) as $gone) {
+                $this->logLine($sheet, 'line removed', ['old' => $this->lineSummary($gone->only(['description_id', 'bill', 'quantity', 'unit_price', 'cost_quantity', 'cost_unit_price']))]);
+                $gone->delete();
+            }
         });
 
         return response()->json(['status' => 'success', 'message' => __('Cost sheet saved'), 'id' => $sheet->id, 'row_no' => $sheet->row_no]);
+    }
+
+    /**
+     * Who created / last changed / invoiced the sheet, and every change in plain words (newest first): the sheet's own log
+     * entries plus those of its current lines (added / removed lines are logged on the sheet).
+     */
+    private function history(CostSheet $sheet): array
+    {
+        $subIds = $sheet->subs->pluck('id');
+        $lineNo = $sheet->subs->values()->mapWithKeys(fn ($l, $i) => [$l->id => $i + 1]);
+        $logs = \App\Models\Log\LogHistory::where('company_id', $sheet->company_id)
+            ->where(fn ($q) => $q->where(fn ($w) => $w->where('loggable_type', CostSheet::class)->where('loggable_id', $sheet->id))
+                ->orWhere(fn ($w) => $w->where('loggable_type', \App\Models\Job\CostSheetSub::class)->whereIn('loggable_id', $subIds)))
+            ->orderByDesc('id')->limit(300)->get();
+
+        $descIds = $sheet->subs->pluck('description_id');
+        foreach ($logs as $log) {
+            foreach (['old', 'new'] as $side) {
+                if (isset($log->changes[$side]['description_id'])) $descIds->push($log->changes[$side]['description_id']);
+            }
+        }
+        $desc = DB::table('descriptions')->whereIn('id', $descIds->filter()->unique())
+            ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->pluck('description', 'id');
+        $invoices = DB::table('customer_invoices')->where('company_id', companyId())
+            ->whereIn('id', $logs->flatMap(fn ($l) => [$l->changes['old']['customer_invoice_id'] ?? null, $l->changes['new']['customer_invoice_id'] ?? null])->filter()->unique())
+            ->pluck('row_no', 'id');
+        $userName = fn ($id) => $id ? DB::table('users')->where('id', $id)->where('company_id', companyId())->value('name') : null;
+
+        $labels = [
+            'status' => __('Status'), 'customer_invoice_id' => __('Customer Invoice'), 'cost_sheet_date' => __('Cost Sheet Date'), 'currency' => __('Currency'),
+            'currency_rate' => __('Ex. Rate'), 'terms' => __('Terms & Conditions'), 'sale_total' => __('Expected Sale'), 'cost_total' => __('Expected Cost'),
+            'description_id' => __('Description'), 'comment' => __('Comment'), 'unit_id' => __('Unit'), 'bill' => __('Bill to customer'),
+            'quantity' => __('Sale qty'), 'unit_price' => __('Sale price'), 'tax_code' => __('Sale tax'),
+            'cost_quantity' => __('Cost qty'), 'cost_unit_price' => __('Cost price'), 'cost_tax_code' => __('Cost tax'),
+        ];
+        $skip = ['updated_at', 'updated_by', 'created_by', 'sort', 'company_id', 'invoiced_at', 'row_no', 'created_at', 'id', 'source_type', 'source_id', 'source_sub_id', 'source_label'];
+        $value = function ($field, $v) use ($desc, $invoices) {
+            if ($v === null || $v === '') return '—';
+            return match ($field) {
+                'status' => (int) $v === CostSheet::INVOICED ? __('Invoiced') : __('Open'),
+                'customer_invoice_id' => $invoices[$v] ?? '#' . $v,
+                'description_id' => $desc[$v] ?? '#' . $v,
+                'bill' => $v ? __('Yes') : __('No'),
+                'cost_sheet_date' => \Carbon\Carbon::parse($v)->format('d-m-Y'),
+                'quantity', 'cost_quantity' => rtrim(rtrim(number_format((float) $v, 4), '0'), '.'),
+                'unit_price', 'cost_unit_price', 'sale_total', 'cost_total', 'currency_rate' => number_format((float) $v, decimals()),
+                default => (string) $v,
+            };
+        };
+        $lineText = fn (array $l) => trim(($l['description'] ?? '') . ' · ' . __('Sale') . ' ' . number_format((float) ($l['sale'] ?? 0), decimals())
+            . ' · ' . __('Cost') . ' ' . number_format((float) ($l['cost'] ?? 0), decimals()) . (empty($l['bill']) ? ' · ' . __('cost only') : ''));
+
+        $history = [];
+        $invoicedLog = null;
+        foreach ($logs as $log) {
+            $isSheet = $log->loggable_type === CostSheet::class;
+            $line = $isSheet ? null : ($lineNo[$log->loggable_id] ?? null);
+            $lineName = $isSheet ? null : ($desc[$sheet->subs->firstWhere('id', $log->loggable_id)?->description_id] ?? '');
+            $old = $log->changes['old'] ?? [];
+            $new = $log->changes['new'] ?? [];
+            $items = [];
+            if ($log->action === 'created') {
+                $title = $isSheet ? __('Cost sheet created') : __('Line :n added', ['n' => $line]) . ($lineName ? ': ' . $lineName : '');
+            } elseif ($log->action === 'line added') {
+                $title = __('Line added') . ': ' . $lineText($new);
+            } elseif ($log->action === 'line removed') {
+                $title = __('Line removed') . ': ' . $lineText($old);
+            } elseif ($log->action === 'deleted') {
+                $title = __('Deleted');
+            } else {
+                if ($isSheet && (int) ($new['status'] ?? 0) === CostSheet::INVOICED) {
+                    $invoicedLog ??= $log;
+                    $title = __('Final invoice created') . ': ' . ($invoices[$new['customer_invoice_id'] ?? 0] ?? '');
+                } elseif ($isSheet && array_key_exists('status', $new) && (int) $new['status'] === CostSheet::OPEN) {
+                    $title = __('Opened again (invoice deleted, cancelled or fully credited)');
+                } else {
+                    $title = $isSheet ? __('Cost sheet updated') : __('Line :n changed', ['n' => $line]) . ($lineName ? ': ' . $lineName : '');
+                }
+                foreach ($new as $field => $nv) {
+                    if (in_array($field, $skip, true) || ($isSheet && in_array($field, ['status', 'customer_invoice_id'], true))) continue;
+                    $was = $value($field, $old[$field] ?? null);
+                    $now = $value($field, $nv);
+                    if ($was !== $now) {   // 1 vs "1.000000" is not a change
+                        $items[] = ['field' => $labels[$field] ?? $field, 'old' => $was, 'new' => $now];
+                    }
+                }
+                if (!$items && in_array($title, [__('Cost sheet updated')], true)) continue;   // nothing a person would call a change
+                if (!$items && !$isSheet) continue;
+            }
+            $history[] = ['at' => $log->created_at, 'by' => $log->user_id['name'] ?? '—', 'title' => $title, 'items' => $items];
+        }
+
+        $activity = [
+            'created' => [$sheet->created_at, $userName($sheet->created_by) ?? optional($logs->where('loggable_type', CostSheet::class)->firstWhere('action', 'created'))->user_id['name'] ?? null],
+            'updated' => [$sheet->updated_at, $userName($sheet->updated_by)],
+            'invoiced' => $sheet->locked() ? [$sheet->invoiced_at ?? $invoicedLog?->created_at, $invoicedLog?->user_id['name'] ?? $userName($sheet->updated_by)] : null,
+        ];
+
+        return [$activity, $history];
+    }
+
+    private function lineSummary(array $v): array
+    {
+        $name = DB::table('descriptions')->where('id', $v['description_id'] ?? 0)
+            ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->value('description');
+
+        return ['description' => $name, 'bill' => (bool) ($v['bill'] ?? false), 'sale' => round((float) ($v['quantity'] ?? 0) * (float) ($v['unit_price'] ?? 0), 2),
+            'cost' => round((float) ($v['cost_quantity'] ?? 0) * (float) ($v['cost_unit_price'] ?? 0), 2)];
+    }
+
+    private function logLine(CostSheet $sheet, string $action, array $changes): void
+    {
+        $user = auth()->user();
+        \App\Models\Log\LogHistory::create([
+            'company_id' => $sheet->company_id, 'loggable_type' => CostSheet::class, 'loggable_id' => $sheet->id, 'loggable_number' => $sheet->row_no,
+            'user_id' => $user ? ['id' => $user->id, 'name' => $user->name] : ['id' => null, 'name' => 'System'], 'action' => $action, 'changes' => $changes,
+        ]);
     }
 
     /** "Create final invoice": a draft customer invoice from the ticked lines, through the invoice's own save (same checks); then the sheet locks. */

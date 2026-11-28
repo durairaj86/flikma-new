@@ -19,7 +19,7 @@
                     @if($company->cr_number || $company->vat_number)
                         <small class="text-muted d-block">
                             @if($company->cr_number) {{ __('CR') }}: {{ $company->cr_number }} @endif
-                            @if($company->vat_number) &nbsp; {{ __('VAT') }}: {{ $company->vat_number }} @endif
+                            @if($company->vat_number) &nbsp; {{ __('VAT No') }}: {{ $company->vat_number }} @endif
                         </small>
                     @endif
                 </div>

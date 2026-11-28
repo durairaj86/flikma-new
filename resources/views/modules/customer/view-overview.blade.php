@@ -38,7 +38,7 @@
                 <h6 class="text-muted">{{ __('Business Information') }}</h6>
                 <ul class="list-unstyled mb-0">
                     <li><i class="bi bi-building me-1"></i> {{ ucfirst($customer->business_type) }}</li>
-                    <li><i class="bi bi-card-text me-1"></i> {{ __('VAT') }}: {{ $customer->vat_number ?? 'N/A' }}</li>
+                    <li><i class="bi bi-card-text me-1"></i> {{ __('VAT No') }}: {{ $customer->vat_number ?? 'N/A' }}</li>
                     <li><i class="bi bi-currency-exchange me-1"></i> {{ $customer->currency }}</li>
                 </ul>
             </div>

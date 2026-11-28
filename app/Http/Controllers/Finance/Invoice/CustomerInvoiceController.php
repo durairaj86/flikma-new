@@ -1030,8 +1030,80 @@ class CustomerInvoiceController extends Controller
         $creditMoved = (float) $transactions->whereIn('type', ['Credit Applied', 'Credit Moved'])->sum('amount');
 
         [$origin, $timeline] = $this->invoiceTimeline($customerInvoice);
+        [$activity, $history] = $this->invoiceHistory($customerInvoice);
 
-        return view('modules.finance.customer-invoice.view-overview-drawer', compact('customerInvoice', 'descriptions', 'balance', 'transactions', 'origin', 'timeline', 'collected', 'credited', 'creditMoved'));
+        return view('modules.finance.customer-invoice.view-overview-drawer', compact('customerInvoice', 'descriptions', 'balance', 'transactions', 'origin', 'timeline', 'collected', 'credited', 'creditMoved', 'activity', 'history'));
+    }
+
+    /**
+     * Who created / approved / last changed the invoice, and every change to it in plain words (newest first), from its log
+     * entries. Lines are saved as a whole, so a line edit shows here as a change of the totals.
+     */
+    private function invoiceHistory(CustomerInvoice $inv): array
+    {
+        $logs = \App\Models\Log\LogHistory::where('company_id', $inv->company_id)->where('loggable_type', CustomerInvoice::class)
+            ->where('loggable_id', $inv->id)->orderByDesc('id')->limit(300)->get();
+        $labels = [
+            'row_no' => __('Invoice No.'), 'invoice_date' => __('Invoice Date'), 'due_at' => __('Due Date'), 'other_invoice_no' => __('Other Invoice No.'),
+            'currency' => __('Currency'), 'currency_rate' => __('Ex. Rate'), 'terms' => __('Terms & Conditions'), 'customer_id' => __('Customer'), 'job_id' => __('Job'),
+            'sub_total' => __('Subtotal'), 'tax_total' => __('VAT'), 'discount_total' => __('Discount'), 'grand_total' => __('Total'),
+        ];
+        $names = [
+            'customer_id' => \App\Models\Customer\Customer::whereIn('id', $logs->flatMap(fn ($l) => [$l->changes['old']['customer_id'] ?? null, $l->changes['new']['customer_id'] ?? null])->filter()->unique())->pluck('name_en', 'id'),
+            'job_id' => Job::whereIn('id', $logs->flatMap(fn ($l) => [$l->changes['old']['job_id'] ?? null, $l->changes['new']['job_id'] ?? null])->filter()->unique())->pluck('row_no', 'id'),
+        ];
+        $value = function ($field, $v) use ($names) {
+            if ($v === null || $v === '') return '—';
+            return match ($field) {
+                'customer_id', 'job_id' => $names[$field][$v] ?? '#' . $v,
+                'invoice_date', 'due_at' => Carbon::parse($v)->format('d-m-Y'),
+                'currency_rate', 'sub_total', 'tax_total', 'discount_total', 'grand_total' => number_format((float) $v, decimals()),
+                default => (string) $v,
+            };
+        };
+        $statusLabel = fn ($st) => match ((int) $st) {
+            CustomerInvoiceEnum::APPROVED->value => __('Approved'),
+            CustomerInvoiceEnum::DRAFT->value => __('Moved back to draft'),
+            CustomerInvoiceEnum::CANCELLED->value => __('Cancelled'),
+            default => \App\Enums\CustomerInvoiceEnum::tryFrom((int) $st)?->label() ?? __('Status changed'),
+        };
+
+        $history = [];
+        $approved = $cancelled = $created = null;
+        foreach ($logs as $log) {
+            $by = $log->user_id['name'] ?? '—';
+            $new = $log->changes['new'] ?? [];
+            $old = $log->changes['old'] ?? [];
+            $items = [];
+            if ($log->action === 'created') {
+                $created ??= $log;
+                $title = __('Invoice created');
+            } elseif ($log->action === 'deleted') {
+                $title = __('Deleted');
+            } else {
+                $title = isset($new['status']) ? $statusLabel($new['status']) : __('Invoice updated');
+                if (isset($new['status']) && (int) $new['status'] === CustomerInvoiceEnum::APPROVED->value) $approved ??= $log;
+                if (isset($new['status']) && (int) $new['status'] === CustomerInvoiceEnum::CANCELLED->value) $cancelled ??= $log;
+                foreach ($labels as $field => $label) {
+                    if (!array_key_exists($field, $new)) continue;
+                    $was = $value($field, $old[$field] ?? null);
+                    $now = $value($field, $new[$field]);
+                    if ($was !== $now) $items[] = ['field' => $label, 'old' => $was, 'new' => $now];
+                }
+                if (!$items && !isset($new['status'])) continue;   // only bookkeeping columns changed (paid amount, ZATCA status ...)
+            }
+            $history[] = ['at' => $log->created_at, 'by' => $by, 'title' => $title, 'items' => $items];
+        }
+
+        // the user shown for the last change is the one in the newest log entry (updated_by is not always filled)
+        $activity = [
+            'created' => [$created?->created_at ?? $inv->created_at, $created?->user_id['name'] ?? null],
+            'approved' => (int) $inv->status === CustomerInvoiceEnum::APPROVED->value || $approved ? [$approved?->created_at ?? $inv->posted_at, $approved?->user_id['name'] ?? null] : null,
+            'updated' => [$logs->first()?->created_at ?? $inv->updated_at, $logs->first()?->user_id['name'] ?? null],
+            'cancelled' => $cancelled && (int) $inv->status === CustomerInvoiceEnum::CANCELLED->value ? [$cancelled->created_at, $cancelled->user_id['name'] ?? null] : null,
+        ];
+
+        return [$activity, $history];
     }
 
     /**

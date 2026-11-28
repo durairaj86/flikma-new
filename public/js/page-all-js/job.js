@@ -742,9 +742,11 @@ JOB = {
                 // Revenue (customer invoices), cost (supplier invoices), profit and amount still due on this job (approved documents only).
                 const money = (m) => {
                     if (!m || (!m.invoiced && !m.cost)) return '';
-                    const fmt = (n) => Number(n).toLocaleString(undefined, {maximumFractionDigits: 0});
+                    const full = (n) => Number(n).toLocaleString(undefined, {maximumFractionDigits: 0});
+                    // a million or more is shortened (523.8M) so it fits the card; the full figure is in the tooltip
+                    const fmt = (n) => Math.abs(Number(n)) >= 1e6 ? `<span title="${full(n)}">${Number(n).toLocaleString('en-US', {notation: 'compact', maximumFractionDigits: 1})}</span>` : full(n);
                     const pc = m.profit < 0 ? 'text-danger' : 'text-success';
-                    return `<div class="jc-money"><div class="jc-stat"${m.credits > 0 ? ` title="${trans('Credit Notes')}: ${fmt(m.credits)}"` : ''}><span>${trans('Revenue')}</span><b>${fmt(m.invoiced || 0)}</b></div>
+                    return `<div class="jc-money"><div class="jc-stat"${m.credits > 0 ? ` title="${trans('Credit Notes')}: ${full(m.credits)}"` : ''}><span>${trans('Revenue')}</span><b>${fmt(m.invoiced || 0)}</b></div>
                             <div class="jc-stat"><span>${trans('Cost')}</span><b>${fmt(m.cost || 0)}</b></div>
                             <div class="jc-stat"><span>${trans('Profit')}</span><b class="${pc}">${m.profit < 0 ? '-' : ''}${fmt(Math.abs(m.profit))}</b></div>
                             <div class="jc-stat"><span>${trans('Due')}</span><b class="${m.due > 0 ? 'text-warning-emphasis' : 'text-muted'}">${m.due > 0 ? fmt(m.due) : '✓'}</b></div></div>`;

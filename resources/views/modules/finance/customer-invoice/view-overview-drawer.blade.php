@@ -1,80 +1,113 @@
 <style>
-    .section {
-        margin-bottom: 1.5rem;
+    /* Invoice preview: a quiet, document-like layout (hairline rules, small uppercase labels, tabular figures) */
+    .civ { --civ-ink: #1f2933; --civ-muted: #6b7280; --civ-line: #e5e7eb; --civ-soft: #f9fafb; color: var(--civ-ink); font-size: 13.5px; }
+    .civ .civ-num { font-variant-numeric: tabular-nums; }
+    .civ-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--civ-muted); }
+    .civ-section { margin-top: 1.5rem; }
+    .civ-section > .civ-label { display: block; padding-bottom: .4rem; margin-bottom: .75rem; border-bottom: 1px solid var(--civ-line); }
+
+    /* summary strip */
+    .civ-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--civ-line); border-radius: 6px; margin-top: .25rem; }
+    .civ-strip > div { padding: .7rem .9rem; border-inline-start: 1px solid var(--civ-line); }
+    .civ-strip > div:first-child { border-inline-start: 0; }
+    .civ-strip .civ-v { font-size: 1.05rem; font-weight: 600; margin-top: .15rem; }
+    .civ-strip .civ-v small { font-size: .72rem; font-weight: 500; color: var(--civ-muted); }
+    .civ-due { color: #b42318; }
+
+    /* bill to + details */
+    .civ-head { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.5rem; }
+    .civ-billto .civ-name { font-size: 15px; font-weight: 600; margin: .2rem 0 .15rem; }
+    .civ-billto .civ-name a { color: var(--civ-ink); text-decoration: none; border-bottom: 1px dotted #9ca3af; }
+    .civ-billto .civ-name a:hover { color: #1d4ed8; border-bottom-color: #1d4ed8; }
+    .civ-billto div { color: var(--civ-muted); line-height: 1.6; }
+    .civ-dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; margin: 0; }
+    .civ-dl dt { font-weight: 500; color: var(--civ-muted); }
+    .civ-dl dd { margin: 0; text-align: end; }
+    .civ-dl a { color: #1d4ed8; text-decoration: none; }
+    .civ-dl a:hover { text-decoration: underline; }
+
+    /* profit line */
+    .civ-profit { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; padding: .55rem .9rem; background: var(--civ-soft); border: 1px solid var(--civ-line); border-radius: 6px; margin-top: 1rem; }
+    .civ-profit span { color: var(--civ-muted); }
+    .civ-profit b { font-weight: 600; color: var(--civ-ink); margin-inline-start: .3rem; }
+    .civ-profit b.civ-neg { color: #b42318; }
+
+    /* lines */
+    .civ-lines { width: 100%; border-collapse: collapse; }
+    /* headers may wrap so the table fits the drawer without a sideways scroll */
+    .civ-lines th { font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--civ-muted); padding: .45rem .4rem; border-bottom: 1px solid #d1d5db; vertical-align: bottom; line-height: 1.3; background: none; }
+    .civ-lines td { padding: .6rem .4rem; border-bottom: 1px solid var(--civ-line); vertical-align: top; }
+    .civ-lines td.text-end { white-space: nowrap; }
+    .civ-lines .civ-sub { white-space: nowrap; }
+    .civ-lines tbody tr:last-child td { border-bottom: 0; }
+    .civ-lines .civ-desc { font-weight: 500; }
+    .civ-lines .civ-sub { font-size: 12px; color: var(--civ-muted); margin-top: .1rem; }
+    .civ-lines .civ-src { font-size: 11.5px; color: var(--civ-muted); }
+    .civ-lines .civ-src i { margin-inline-end: .25rem; }
+    .civ-lines .civ-neg { color: #b42318; }
+
+    /* totals */
+    .civ-totals { width: 100%; max-width: 340px; margin-inline-start: auto; border-collapse: collapse; margin-top: .5rem; }
+    .civ-totals td { padding: .3rem 0; }
+    .civ-totals td:last-child { text-align: end; }
+    .civ-totals .civ-sep td { border-top: 1px solid #d1d5db; padding-top: .55rem; }
+    .civ-totals .civ-strong td { font-weight: 600; }
+    .civ-totals .civ-balance td { border-top: 2px solid var(--civ-ink); padding-top: .55rem; font-size: 15px; font-weight: 700; }
+    .civ-note { font-size: 12.5px; color: #1e40af; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 6px; padding: .5rem .75rem; margin-top: .75rem; }
+
+    /* activity + change log */
+    .civ-act { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+    .civ-act > div { border: 1px solid var(--civ-line); border-radius: 6px; padding: .5rem .7rem; }
+    .civ-act label { display: block; font-size: 12px; color: var(--civ-muted); }
+    .civ-act b { display: block; font-weight: 600; }
+    .civ-act small { color: var(--civ-muted); }
+    .civ-log { list-style: none; margin: 0; padding: 0; }
+    .civ-log > li { padding: .6rem 0; border-bottom: 1px solid var(--civ-line); }
+    .civ-log > li:last-child { border-bottom: 0; }
+    .civ-log .civ-what { font-weight: 500; margin-top: .1rem; }
+    .civ-log table { margin-top: .35rem; font-size: 12px; border-collapse: collapse; }
+    .civ-log td { padding: .15rem .75rem .15rem 0; vertical-align: top; }
+    .civ-log td:first-child { color: var(--civ-muted); white-space: nowrap; }
+    .civ-was { color: #9ca3af; text-decoration: line-through; }
+    #linkedDrawerBody .civ-act { grid-template-columns: 1fr; }
+
+    /* transactions */
+    .civ-tx { width: 100%; border-collapse: collapse; }
+    .civ-tx th { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--civ-muted); padding: .45rem .5rem; border-bottom: 1px solid #d1d5db; white-space: nowrap; }
+    .civ-tx td { padding: .55rem .5rem; border-bottom: 1px solid var(--civ-line); vertical-align: top; }
+    .civ-tx .civ-sub { font-size: 12px; color: var(--civ-muted); }
+    .civ-tag { display: inline-block; font-size: 11.5px; padding: .05rem .45rem; border-radius: 4px; background: #f3f4f6; color: #374151; }
+
+    @media (max-width: 640px) {
+        .civ-strip { grid-template-columns: repeat(2, 1fr); }
+        .civ-strip > div:nth-child(3) { border-inline-start: 0; border-top: 1px solid var(--civ-line); }
+        .civ-strip > div:nth-child(4) { border-top: 1px solid var(--civ-line); }
+        .civ-head { grid-template-columns: 1fr; gap: 1rem; }
+        .civ-act { grid-template-columns: 1fr; }
     }
-    .section h6 {
-        font-size: 14px;
-        font-weight: 600;
-        background: #f7f7f9;
-        padding: 8px 10px;
-        border-radius: 4px;
-        /*border-left: 4px solid #0d6efd;*/
-        margin-bottom: 1rem;
-    }
-    :where(#moduleOverview, #linkedDrawerBody) table.table {
-        font-size: 13px;
-    }
-    :where(#moduleOverview, #linkedDrawerBody) table.table th {
-        background: #f8f9fa;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-    .info-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.6rem 1.5rem;
-        font-size: 13.5px;
-        line-height: 1.6;
-    }
-    .info-grid div {
-        display: flex;
-        justify-content: space-between;
-        border-bottom: 1px dotted #eee;
-        padding-bottom: 3px;
-    }
-    .info-grid strong {
-        color: #333;
-        min-width: 140px;
-        font-weight: 600;
-    }
-    .info-grid span {
-        color: #555;
-        flex: 1;
-        text-align: left;
-        margin-left: 8px;
-    }
-    .total-table td {
-        padding: 4px 10px;
-        font-size: 13.5px;
-    }
-    .invoice-no-heading {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: #1a1a1a;
-        margin-bottom: 1rem;
-    }
-    /* two-sided time frame: Enquiry / Job / Credit Note on the right, Quotation / Invoice / Collection on the left */
+    #linkedDrawerBody .civ-head { grid-template-columns: 1fr; gap: 1rem; }
+
+    /* time frame (two-sided), in the same quiet colours */
     .ci-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
-    .ci-timeline::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #e2e8f0; }
-    .ci-timeline li { position: relative; width: 50%; padding: 0 2rem .9rem 0; font-size: 13.5px; text-align: right; }
-    .ci-timeline li.side-r { margin-left: 50%; padding: 0 0 .9rem 2rem; text-align: left; }
-    .ci-timeline .dot { position: absolute; top: 0; right: -.75rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #e7f0fe; color: #0d6efd; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; z-index: 1; }
-    .ci-timeline li.side-r .dot { right: auto; left: -.75rem; }
-    .ci-timeline .t-mod { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #0d6efd; background: #e7f0fe; border-radius: 10px; padding: 0 .5rem; margin-bottom: .15rem; }
-    .ci-timeline .t-label { font-weight: 600; color: #0f172a; }
-    .ci-timeline .t-meta { color: #64748b; font-size: 12.5px; }
-</style>
+    .ci-timeline::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #e5e7eb; }
+    .ci-timeline li { position: relative; width: 50%; padding: 0 1.75rem 1rem 0; text-align: right; }
+    .ci-timeline li.side-r { margin-left: 50%; padding: 0 0 1rem 1.75rem; text-align: left; }
+    .ci-timeline .dot { position: absolute; top: .2rem; right: -.4rem; width: .8rem; height: .8rem; border-radius: 50%; background: #fff; border: 2px solid #9ca3af; z-index: 1; }
+    .ci-timeline .dot i { display: none; }
+    .ci-timeline li.side-r .dot { right: auto; left: -.4rem; }
+    .ci-timeline .t-mod { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; }
+    .ci-timeline .t-label { font-weight: 500; color: #1f2933; }
+    .ci-timeline .t-meta { color: #6b7280; font-size: 12.5px; }
 
-
-<style>
-    /* Drawer tabs: flat, with an accent underline on the active one (no boxed tab borders). */
-    .ci-tabs { border-bottom: 1px solid #e5e7eb; gap: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    /* drawer tabs: plain text, a thin underline on the active one */
+    .ci-tabs { border-bottom: 1px solid #e5e7eb; gap: .25rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .ci-tabs::-webkit-scrollbar { display: none; }
-    .ci-tabs .nav-link { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #64748b; padding: .65rem .8rem; margin-bottom: -1px; white-space: nowrap; font-size: .9rem; }
-    .ci-tabs .nav-link:hover { color: #0d6efd; background: rgba(13, 110, 253, .05); }
-    .ci-tabs .nav-link.active { color: #0d6efd; background: transparent; border-bottom-color: #0d6efd; }
-    .ci-tabs .nav-link .badge { background: #eef2f7 !important; color: #475467 !important; font-weight: 600; }
-    .ci-tabs .nav-link.active .badge { background: rgba(13, 110, 253, .12) !important; color: #0d6efd !important; }
+    .ci-tabs .nav-link { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #6b7280; padding: .6rem .7rem; margin-bottom: -1px; white-space: nowrap; font-size: .875rem; font-weight: 500 !important; }
+    .ci-tabs .nav-link i { display: none; }
+    .ci-tabs .nav-link:hover { color: #1f2933; }
+    .ci-tabs .nav-link.active { color: #1f2933; border-bottom-color: #1f2933; }
+    .ci-tabs .nav-link .badge { background: #f3f4f6 !important; color: #4b5563 !important; font-weight: 500; }
+    .ci-tabs .nav-item.ms-auto .nav-link i { display: inline-block; }
 </style>
 <ul class="nav nav-tabs ci-tabs mb-3" role="tablist">
     <li class="nav-item">
@@ -107,7 +140,7 @@
         </button>
     </li>
 </ul>
-<div class="tab-content">
+<div class="tab-content civ">
 <div class="tab-pane fade show active" id="ciDetailsTab" role="tabpanel">
 @php
     $ciBalance = (float) $customerInvoice->grand_total - (float) ($customerInvoice->paid_amount ?? 0);
@@ -159,29 +192,13 @@
 </div>
 
 
-<div class="section">
-    <h6>{{ __('Customer & Invoice Information') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Customer') }}:</strong><span>@if($customerInvoice->customer_id)<a href="#" class="open-linked text-primary text-decoration-none" data-type="customer" data-id="{{ $customerInvoice->customer_id }}" data-title="{{ $customerInvoice->customer->name ?? '' }}">{{ $customerInvoice->customer->name ?? '-' }}</a>@else - @endif</span></div>
-        <div><strong>{{ __('Email') }}:</strong><span>{{ $customerInvoice->customer->email ?? '-' }}</span></div>
-        <div><strong>{{ __('Invoice Date') }}:</strong><span>{{ $customerInvoice->invoice_date }}</span></div>
-        <div><strong>{{ __('Phone') }}:</strong><span>{{ $customerInvoice->customer->phone ?? '-' }}</span></div>
-        <div><strong>{{ __('Due Date') }}:</strong><span>{{ $customerInvoice->due_at }}</span></div>
-        <div><strong>{{ __('Job') }}:</strong><span>@if($customerInvoice->job_id)<a href="#" class="open-linked text-primary text-decoration-none" data-type="job" data-id="{{ $customerInvoice->job_id }}" data-title="{{ $customerInvoice->job_no }}">{{ $customerInvoice->job_no }}</a>@else{{ $customerInvoice->job_no }}@endif</span></div>
-        <div><strong>{{ __('Currency') }}:</strong><span>{{ $customerInvoice->currency }} ({{ __('rate') }} {{ number_format($customerInvoice->currency_rate, decimals()) }})</span></div>
-        <div><strong>{{ __('Status') }}:</strong><span>{{ \App\Enums\CustomerInvoiceEnum::tryFrom($customerInvoice->status)?->label() ?? '-' }}</span></div>
-        @if($customerInvoice->costSheet)
-            {{-- made from a cost sheet: its read-only preview opens in the linked drawer --}}
-            <div><strong>{{ __('Cost Sheet') }}:</strong><span><a href="#" class="open-linked text-primary text-decoration-none" data-type="cost_sheet" data-id="{{ $customerInvoice->costSheet->id }}" data-title="{{ $customerInvoice->costSheet->row_no }}"><i class="bi bi-calculator me-1"></i>{{ $customerInvoice->costSheet->row_no ?: '#' . $customerInvoice->costSheet->id }}</a></span></div>
-        @endif
-    </div>
-</div>
-
 @php
     $ciCur = strtoupper((string) $customerInvoice->currency);
     $ciBase = strtoupper((string) (authUserCompany()?->base_currency ?: authUserCompany()?->currency ?: 'SAR'));
-    $ciUnits = \Illuminate\Support\Facades\DB::table('units')->pluck('unit_symbol', 'id');
-    $ciUnitNames = \Illuminate\Support\Facades\DB::table('units')->pluck('unit_name', 'id');
+    // this company's units and the shared ones
+    $ciUnitRows = \Illuminate\Support\Facades\DB::table('units')->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->get(['id', 'unit_symbol', 'unit_name']);
+    $ciUnits = $ciUnitRows->pluck('unit_symbol', 'id');
+    $ciUnitNames = $ciUnitRows->pluck('unit_name', 'id');
     $ciSubs = $customerInvoice->customerInvoiceSubs ?? collect();
     // cost tax comes from the supplier invoice line the cost was taken from
     $ciSrcSubs = \App\Models\Finance\SupplierInvoice\SupplierInvoiceSub::withoutGlobalScopes()
@@ -193,32 +210,86 @@
     $ciGpSale = (float) $ciCostLines->sum('base_total');
     $ciGpPct = $ciGpSale > 0 ? $ciGp / $ciGpSale * 100 : 0;
     $ciMarkup = $ciCost > 0 ? $ciGp / $ciCost * 100 : 0;
+    $grand = (float) $customerInvoice->grand_total;
+    $ciDec = decimals();
+    $ciDue = $customerInvoice->due_at ? \Carbon\Carbon::parse($customerInvoice->getRawOriginal('due_at') ?: $customerInvoice->due_at) : null;
+    $ciOverdue = $ciApproved && $balance > 0.004 && $ciDue && $ciDue->lt(now()->startOfDay());
 @endphp
+
+{{-- summary strip: what matters first --}}
+<div class="civ-strip">
+    <div>
+        <div class="civ-label">{{ $balance < 0 ? __('Customer Credit') : __('Balance Due') }}</div>
+        <div class="civ-v civ-num {{ $ciOverdue ? 'civ-due' : '' }}">{{ amountFormat(abs($balance)) }} <small>{{ $ciCur }}</small></div>
+    </div>
+    <div>
+        <div class="civ-label">{{ __('Invoice Total') }}</div>
+        <div class="civ-v civ-num">{{ amountFormat($grand) }} <small>{{ $ciCur }}</small></div>
+    </div>
+    <div>
+        <div class="civ-label">{{ __('Collected') }}</div>
+        <div class="civ-v civ-num">{{ amountFormat(($collected ?? 0) + ($credited ?? 0)) }} <small>{{ $ciCur }}</small></div>
+    </div>
+    <div>
+        <div class="civ-label">{{ __('Due Date') }}</div>
+        <div class="civ-v {{ $ciOverdue ? 'civ-due' : '' }}">{{ $customerInvoice->due_at ?: '—' }}@if($ciOverdue) <small class="civ-due">{{ __('overdue') }}</small>@endif</div>
+    </div>
+</div>
+
+{{-- bill to + invoice details --}}
+<div class="civ-section civ-head">
+    <div class="civ-billto">
+        <div class="civ-label">{{ __('Bill To') }}</div>
+        <div class="civ-name">
+            @if($customerInvoice->customer_id)
+                <a href="#" class="open-linked" data-type="customer" data-id="{{ $customerInvoice->customer_id }}" data-title="{{ $customerInvoice->customer->name ?? '' }}">{{ $customerInvoice->customer->name ?? '-' }}</a>
+            @else - @endif
+        </div>
+        @if($customerInvoice->customer?->email)<div>{{ $customerInvoice->customer->email }}</div>@endif
+        @if($customerInvoice->customer?->phone)<div>{{ $customerInvoice->customer->phone }}</div>@endif
+    </div>
+    <dl class="civ-dl">
+        <dt>{{ __('Invoice Date') }}</dt><dd>{{ $customerInvoice->invoice_date }}</dd>
+        <dt>{{ __('Due Date') }}</dt><dd>{{ $customerInvoice->due_at ?: '—' }}</dd>
+        <dt>{{ __('Job') }}</dt>
+        <dd>@if($customerInvoice->job_id)<a href="#" class="open-linked" data-type="job" data-id="{{ $customerInvoice->job_id }}" data-title="{{ $customerInvoice->job_no }}">{{ $customerInvoice->job_no }}</a>@else{{ __('General (without job)') }}@endif</dd>
+        @if($customerInvoice->costSheet)
+            {{-- made from a cost sheet: its read-only preview opens in the linked drawer --}}
+            <dt>{{ __('Cost Sheet') }}</dt>
+            <dd><a href="#" class="open-linked" data-type="cost_sheet" data-id="{{ $customerInvoice->costSheet->id }}" data-title="{{ $customerInvoice->costSheet->row_no }}">{{ $customerInvoice->costSheet->row_no ?: '#' . $customerInvoice->costSheet->id }}</a></dd>
+        @endif
+        <dt>{{ __('Currency') }}</dt><dd>{{ $ciCur }}@if((float) $customerInvoice->currency_rate != 1) · {{ __('rate') }} {{ number_format($customerInvoice->currency_rate, $ciDec) }}@endif</dd>
+        <dt>{{ __('Status') }}</dt><dd>{{ \App\Enums\CustomerInvoiceEnum::tryFrom($customerInvoice->status)?->label() ?? '-' }}</dd>
+    </dl>
+</div>
+
 @if($ciCostLines->count())
-    <div class="doc-tiles">
-        <div class="doc-tile t-slate"><small>{{ __('Total Cost') }}</small><b>{{ amountFormat($ciCost) }}</b><em>{{ $ciBase }}</em></div>
-        <div class="doc-tile t-blue"><small>{{ __('Total Sale') }}</small><b>{{ amountFormat($ciSale) }}</b><em>{{ $ciBase }}</em></div>
-        <div class="doc-tile {{ $ciGp >= 0 ? 't-green' : 't-red' }}"><small>{{ __('Gross Profit') }}</small><b>{{ amountFormat($ciGp) }}</b><em>{{ $ciBase }}</em></div>
-        <div class="doc-tile {{ $ciGp >= 0 ? 't-green' : 't-red' }}"><small>{{ __('Sale GP%') }}</small><b>{{ number_format($ciGpPct, 2) }}%</b><em>{{ __('Cost GP%') }} {{ number_format($ciMarkup, 2) }}%</em></div>
+    {{-- profitability of the lines that carry a cost (company currency, excl. VAT) --}}
+    <div class="civ-profit civ-num">
+        <div><span>{{ __('Cost') }}</span><b>{{ amountFormat($ciCost) }}</b></div>
+        <div><span>{{ __('Sale') }}</span><b>{{ amountFormat($ciSale) }}</b></div>
+        <div><span>{{ __('Gross Profit') }}</span><b class="{{ $ciGp < 0 ? 'civ-neg' : '' }}">{{ amountFormat($ciGp) }}</b></div>
+        <div><span>{{ __('Sale GP%') }}</span><b class="{{ $ciGp < 0 ? 'civ-neg' : '' }}">{{ number_format($ciGpPct, 2) }}%</b></div>
+        <div><span>{{ __('Cost GP%') }}</span><b class="{{ $ciGp < 0 ? 'civ-neg' : '' }}">{{ number_format($ciMarkup, 2) }}%</b></div>
+        <div class="ms-auto"><span>{{ $ciBase }}, {{ __('excl. VAT') }}</span></div>
     </div>
 @endif
 
-<div class="section">
-    <h6>{{ __('Line Items') }}</h6>
+<div class="civ-section">
+    <span class="civ-label">{{ __('Line Items') }}</span>
     @if($ciSubs->count())
         <div class="table-responsive">
-            <table class="table table-sm align-middle ci-lines">
+            <table class="civ-lines civ-num">
                 <thead>
                 <tr>
                     <th>#</th>
                     <th>{{ __('Description') }}</th>
-                    <th>{{ __('Unit') }}</th>
                     <th class="text-end">{{ __('Qty') }}</th>
-                    <th class="text-end">{{ __('Unit Price') }} ({{ $ciCur }})</th>
-                    <th class="text-end col-cost">{{ __('Cost') }} ({{ $ciBase }})</th>
-                    <th class="text-end col-sale">{{ __('Sale') }} ({{ $ciBase }})</th>
-                    <th class="text-end">{{ __('GP') }} ({{ $ciBase }})</th>
-                    <th class="text-end">{{ __('Total (Incl. Tax)') }} ({{ $ciBase }})</th>
+                    <th class="text-end">{{ __('Unit Price') }}<br><span class="fw-normal">{{ $ciCur }}</span></th>
+                    @if($ciCostLines->count())<th class="text-end">{{ __('Cost') }}</th>@endif
+                    <th class="text-end">{{ __('Amount') }}<br><span class="fw-normal">{{ $ciBase }}</span></th>
+                    @if($ciCostLines->count())<th class="text-end">{{ __('GP') }}</th>@endif
+                    <th class="text-end">{{ __('Total (Incl. Tax)') }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -228,43 +299,43 @@
                         $lineGp = $hasCost ? (float) $item->base_total - (float) $item->cost_base_amount : null;
                         $costTaxPct = $hasCost ? (float) ($ciSrcSubs[$item->source_sub_id]->tax_percent ?? 0) : null;
                         $costTax = $hasCost ? round((float) $item->cost_base_amount * $costTaxPct / 100, 2) : null;
+                        $ciEx = vatExemption($item->tax_code);
+                        // what was saved on the line wins over the current tax list
+                        if ($ciEx && $item->exemption_code) { $ciEx['code'] = $item->exemption_code; $ciEx['text'] = $item->exemption_code_text ?: $ciEx['text']; }
+                        $ciUnit = $item->unit ?: ($ciUnits[$item->unit_id] ?? $ciUnitNames[$item->unit_id] ?? '');
                     @endphp
                     <tr>
-                        <td>{{ $loop->iteration }}</td>
+                        <td class="text-muted">{{ $loop->iteration }}</td>
                         <td>
-                            <div class="fw-semibold">{{ $descriptions[$item->description_id] ?? $item->description }}</div>
-                            @if($item->comment)<div class="text-muted small">{{ $item->comment }}</div>@endif
+                            <div class="civ-desc">{{ $descriptions[$item->description_id] ?? $item->description }}</div>
+                            @if($item->comment)<div class="civ-sub">{{ $item->comment }}</div>@endif
                             @if($item->source_type)
-                                <span class="ci-src {{ $item->source_type === 'quotation' ? 'src-q' : 'src-s' }}"><i class="bi {{ $item->source_type === 'quotation' ? 'bi-file-earmark-text' : 'bi-receipt' }}"></i>{{ $item->source_no ?: ($item->source_type === 'quotation' ? __('Quotation') : __('Supplier Invoice')) }}</span>
+                                <div class="civ-src"><i class="bi {{ $item->source_type === 'quotation' ? 'bi-file-earmark-text' : 'bi-receipt' }}"></i>{{ $item->source_no ?: ($item->source_type === 'quotation' ? __('Quotation') : __('Supplier Invoice')) }}</div>
                             @endif
                         </td>
-                        <td>{{ $item->unit ?: ($ciUnits[$item->unit_id] ?? $ciUnitNames[$item->unit_id] ?? '-') }}</td>
-                        <td class="text-end">{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') }}</td>
-                        <td class="text-end">{{ number_format($item->unit_price, decimals()) }}</td>
-                        <td class="text-end col-cost">
-                            @if($hasCost)
-                                <div>{{ number_format($item->cost_base_amount, decimals()) }}</div>
-                                @if(isset($ciSrcSubs[$item->source_sub_id]))   {{-- the cost tax is only known for a cost taken from a supplier invoice line --}}
-                                    <div class="ci-tax">{{ rtrim(rtrim(number_format($costTaxPct, 2), '0'), '.') }}% · {{ number_format($costTax, decimals()) }}</div>
+                        <td class="text-end text-nowrap">{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') }}@if($ciUnit)<div class="civ-sub">{{ $ciUnit }}</div>@endif</td>
+                        <td class="text-end">{{ number_format($item->unit_price, $ciDec) }}</td>
+                        @if($ciCostLines->count())
+                            <td class="text-end">
+                                @if($hasCost)
+                                    {{ number_format($item->cost_base_amount, $ciDec) }}
+                                    @if(isset($ciSrcSubs[$item->source_sub_id]))   {{-- the cost tax is only known for a cost taken from a supplier invoice line --}}
+                                        <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format($costTaxPct, 2), '0'), '.') }}% · {{ number_format($costTax, $ciDec) }}</div>
+                                    @endif
+                                @else
+                                    <span class="text-muted">—</span>
                                 @endif
-                            @else
-                                -
-                            @endif
+                            </td>
+                        @endif
+                        <td class="text-end">
+                            {{ number_format($item->base_total, $ciDec) }}
+                            <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ number_format($item->base_tax_amount, $ciDec) }}</div>
+                            @if($ciEx)<div class="civ-sub" title="{{ $ciEx['text'] }}">{{ $ciEx['category'] }}@if($ciEx['code']) · {{ $ciEx['code'] }}@endif</div>@endif
                         </td>
-                        <td class="text-end col-sale">
-                            <div>{{ number_format($item->base_total, decimals()) }}</div>
-                            <div class="ci-tax">{{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ number_format($item->base_tax_amount, decimals()) }}</div>
-                            @php
-                                $ciEx = vatExemption($item->tax_code);
-                                // what was saved on the line wins over the current tax list
-                                if ($ciEx && $item->exemption_code) { $ciEx['code'] = $item->exemption_code; $ciEx['text'] = $item->exemption_code_text ?: $ciEx['text']; }
-                            @endphp
-                            @if($ciEx)
-                                <div><span class="ci-vatex" title="{{ $ciEx['text'] }}">{{ $ciEx['category'] }}@if($ciEx['code']) · {{ $ciEx['code'] }}@endif</span></div>
-                            @endif
-                        </td>
-                        <td class="text-end fw-bold {{ $lineGp === null ? 'text-muted' : ($lineGp < 0 ? 'text-danger' : 'text-success') }}">{{ $lineGp === null ? '-' : number_format($lineGp, decimals()) }}</td>
-                        <td class="text-end fw-semibold">{{ number_format($item->base_total_with_tax, decimals()) }}</td>
+                        @if($ciCostLines->count())
+                            <td class="text-end {{ $lineGp !== null && $lineGp < 0 ? 'civ-neg' : '' }}">{{ $lineGp === null ? '—' : number_format($lineGp, $ciDec) }}</td>
+                        @endif
+                        <td class="text-end fw-semibold">{{ number_format($item->base_total_with_tax, $ciDec) }}</td>
                     </tr>
                 @endforeach
                 </tbody>
@@ -273,105 +344,79 @@
     @else
         <div class="text-center py-4 text-muted">{{ __('No line items on this invoice.') }}</div>
     @endif
-</div>
 
-<div class="section section-totals">
-    <h6>{{ __('Totals') }}</h6>
-    @php
-        $grand = (float) $customerInvoice->grand_total;
-        $paid = (float) ($customerInvoice->paid_amount ?? 0);
-        $isFullyPaid = $grand > 0 && $paid >= $grand;
-        $isPartiallyPaid = $paid > 0 && $paid < $grand;
-    @endphp
-    <div class="row g-3 text-center mb-3">
-        <div class="col-6 col-md-3">
-            <div class="small text-muted text-uppercase">{{ __('Grand Total') }}</div>
-            <div class="fw-bold fs-5 text-primary">{{ amountFormat($grand) }}</div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="small text-muted text-uppercase">{{ __('Collection') }}</div>
-            <div class="fw-bold fs-5 text-success">{{ amountFormat($collected ?? 0) }}</div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="small text-muted text-uppercase">{{ __('Credit Note') }}</div>
-            <div class="fw-bold fs-5" style="color:#0891b2;">{{ amountFormat($credited ?? 0) }}</div>
-        </div>
-        <div class="col-6 col-md-3">
-            @if($balance < 0)
-                <div class="small text-muted text-uppercase">{{ __('Customer Credit') }}</div>
-                <div class="fw-bold fs-5 text-info">{{ amountFormat(abs($balance)) }}</div>
-            @else
-                <div class="small text-muted text-uppercase">{{ __('Balance') }}</div>
-                <div class="fw-bold fs-5 {{ $balance > 0 ? 'text-danger' : 'text-success' }}">{{ amountFormat($balance) }}</div>
-            @endif
-        </div>
-    </div>
+    <table class="civ-totals civ-num">
+        <tr><td>{{ __('Subtotal') }}</td><td>{{ amountFormat($customerInvoice->sub_total) }}</td></tr>
+        <tr><td>{{ __('VAT') }}</td><td>{{ amountFormat($customerInvoice->tax_total) }}</td></tr>
+        @if($customerInvoice->discount_total > 0)
+            <tr><td>{{ __('Discount') }}</td><td>−{{ amountFormat($customerInvoice->discount_total) }}</td></tr>
+        @endif
+        <tr class="civ-sep civ-strong"><td>{{ __('Total') }}</td><td>{{ amountFormat($grand) }} {{ $ciCur }}</td></tr>
+        <tr><td>{{ __('Collected') }}</td><td>{{ ($collected ?? 0) > 0 ? '−' : '' }}{{ amountFormat($collected ?? 0) }}</td></tr>
+        <tr><td>{{ __('Credit Notes') }}</td><td>{{ ($credited ?? 0) > 0 ? '−' : '' }}{{ amountFormat($credited ?? 0) }}</td></tr>
+        @if(abs($creditMoved ?? 0) > 0.004)
+            <tr><td>{{ ($creditMoved ?? 0) > 0 ? __('Customer Credit Applied') : __('Customer Credit Moved Out') }}</td><td>{{ ($creditMoved ?? 0) > 0 ? '−' : '+' }}{{ amountFormat(abs($creditMoved)) }}</td></tr>
+        @endif
+        <tr class="civ-balance"><td>{{ $balance < 0 ? __('Customer Credit') : __('Balance Due') }}</td><td class="{{ $ciOverdue ? 'civ-due' : '' }}">{{ amountFormat(abs($balance)) }} {{ $ciCur }}</td></tr>
+    </table>
     @if($balance < 0)
-        <div class="alert alert-info py-2 small mb-3">
+        <div class="civ-note">
             {{ __('Collections and credit notes together are more than this invoice. The extra :amount :cur is owed back to the customer (refund it, or keep it as a credit for their next invoice).', ['amount' => amountFormat(abs($balance)), 'cur' => $customerInvoice->currency]) }}
         </div>
     @endif
-    <div class="text-center mb-3">
-        @if($isFullyPaid)
-            <span class="badge bg-success-subtle text-success px-3 py-2">{{ __('Fully Paid') }}</span>
-        @elseif($isPartiallyPaid)
-            <span class="badge bg-warning-subtle text-warning px-3 py-2">{{ __('Partially Paid') }}</span>
-        @else
-            <span class="badge bg-danger-subtle text-danger px-3 py-2">{{ __('Unpaid') }}</span>
-        @endif
-    </div>
-    <table class="total-table ms-auto" style="min-width:320px;">
-        <tr>
-            <td><strong>{{ __('Subtotal') }}</strong></td>
-            <td class="text-end">{{ amountFormat($customerInvoice->sub_total) }}</td>
-        </tr>
-        <tr>
-            <td><strong>{{ __('Tax') }}</strong></td>
-            <td class="text-end">{{ amountFormat($customerInvoice->tax_total) }}</td>
-        </tr>
-        @if($customerInvoice->discount_total > 0)
-            <tr>
-                <td><strong>{{ __('Discount') }}</strong></td>
-                <td class="text-end">-{{ amountFormat($customerInvoice->discount_total) }}</td>
-            </tr>
-        @endif
-        <tr>
-            <td><strong>{{ __('Grand Total') }}</strong></td>
-            <td class="text-end text-primary fw-bold">{{ amountFormat($grand) }} {{ $customerInvoice->currency }}</td>
-        </tr>
-        <tr>
-            <td><strong>{{ __('Collection Amount') }}</strong></td>
-            <td class="text-end text-success fw-bold">{{ amountFormat($collected ?? 0) }} {{ $customerInvoice->currency }}</td>
-        </tr>
-        <tr>
-            <td><strong>{{ __('Credit Note Amount') }}</strong></td>
-            <td class="text-end fw-bold" style="color:#0891b2;">{{ amountFormat($credited ?? 0) }} {{ $customerInvoice->currency }}</td>
-        </tr>
-        @if(abs($creditMoved ?? 0) > 0.004)
-            <tr>
-                <td><strong>{{ ($creditMoved ?? 0) > 0 ? __('Customer Credit Applied') : __('Customer Credit Moved Out') }}</strong></td>
-                <td class="text-end fw-bold" style="color:#0891b2;">{{ ($creditMoved ?? 0) > 0 ? '' : '-' }}{{ amountFormat(abs($creditMoved)) }} {{ $customerInvoice->currency }}</td>
-            </tr>
-        @endif
-        <tr class="table-secondary">
-            <td><strong>{{ $balance < 0 ? __('Customer Credit') : __('Balance') }}</strong></td>
-            <td class="text-end fw-bold {{ $balance < 0 ? 'text-info' : ($balance > 0 ? 'text-danger' : 'text-success') }}">
-                {{ amountFormat(abs($balance)) }} {{ $customerInvoice->currency }}
-            </td>
-        </tr>
-    </table>
 </div>
 
+{{-- who created / approved / last changed it, then every change --}}
+<div class="civ-section">
+    <span class="civ-label">{{ __('Activity') }}</span>
+    <div class="civ-act">
+        <div><label>{{ __('Created') }}</label><b>{{ $activity['created'][1] ?? '—' }}</b><small>{{ $activity['created'][0] ? \Carbon\Carbon::parse($activity['created'][0])->format('d-m-Y H:i') : '' }}</small></div>
+        <div>
+            <label>{{ __('Approved') }}</label>
+            @if($activity['approved'])
+                <b>{{ $activity['approved'][1] ?? '—' }}</b><small>{{ $activity['approved'][0] ? \Carbon\Carbon::parse($activity['approved'][0])->format('d-m-Y H:i') : '' }}</small>
+            @else
+                <b class="fw-normal text-muted">{{ __('Not approved yet') }}</b>
+            @endif
+        </div>
+        <div><label>{{ __('Last updated') }}</label><b>{{ $activity['updated'][1] ?? '—' }}</b><small>{{ $activity['updated'][0] ? \Carbon\Carbon::parse($activity['updated'][0])->format('d-m-Y H:i') : '' }}</small></div>
+        @if($activity['cancelled'])
+            <div><label>{{ __('Cancelled') }}</label><b>{{ $activity['cancelled'][1] ?? '—' }}</b><small>{{ \Carbon\Carbon::parse($activity['cancelled'][0])->format('d-m-Y H:i') }}</small></div>
+        @endif
+    </div>
+</div>
 
+<div class="civ-section">
+    <span class="civ-label">{{ __('History') }}</span>
+    @if(count($history))
+        <ul class="civ-log">
+            @foreach($history as $h)
+                <li>
+                    <div class="civ-sub">{{ \Carbon\Carbon::parse($h['at'])->format('d-m-Y H:i') }} · {{ $h['by'] }}</div>
+                    <div class="civ-what">{{ $h['title'] }}</div>
+                    @if($h['items'])
+                        <table>
+                            @foreach($h['items'] as $it)
+                                <tr><td>{{ $it['field'] }}</td><td><span class="civ-was">{{ $it['old'] }}</span> → {{ $it['new'] }}</td></tr>
+                            @endforeach
+                        </table>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+    @else
+        <div class="text-muted small">{{ __('No changes recorded.') }}</div>
+    @endif
+</div>
 
 </div>
 
 <div class="tab-pane fade" id="ciTransactionsTab" role="tabpanel">
-<div class="section">
-    <h6>{{ __('Transactions') }}</h6>
+<div class="civ-section mt-0">
+    <span class="civ-label">{{ __('Collections & Credit Notes') }}</span>
     <div class="table-responsive">
-        <table class="table table-sm table-bordered align-middle">
-            <thead class="table-light">
+        <table class="civ-tx civ-num">
+            <thead>
             <tr>
                 <th>{{ __('Type') }}</th>
                 <th>{{ __('Reference') }}</th>
@@ -384,10 +429,10 @@
             <tbody>
             @forelse($transactions as $tx)
                 <tr>
-                    <td><span class="badge bg-{{ $tx['type_color'] }}-subtle text-{{ $tx['type_color'] }}-emphasis">{{ $tx['type'] }}</span></td>
+                    <td><span class="civ-tag">{{ $tx['type'] }}</span></td>
                     <td>
                         @if(!empty($tx['id']))
-                            <a href="#" class="open-linked text-primary text-decoration-none" data-type="{{ $tx['kind'] }}" data-id="{{ $tx['id'] }}" data-title="{{ $tx['reference'] }}">{{ $tx['reference'] }}</a>
+                            <a href="#" class="open-linked text-decoration-none" data-type="{{ $tx['kind'] }}" data-id="{{ $tx['id'] }}" data-title="{{ $tx['reference'] }}">{{ $tx['reference'] }}</a>
                         @elseif($tx['url'])
                             <a href="{{ $tx['url'] }}" target="_blank">{{ $tx['reference'] }}</a>
                         @else
@@ -402,11 +447,11 @@
                     </td>
                     <td>
                         <div>{{ $tx['by'] ?? '—' }}</div>
-                        <div class="small text-muted">{{ $tx['created_on'] ?? $tx['date'] }}</div>
+                        <div class="civ-sub">{{ $tx['created_on'] ?? $tx['date'] }}</div>
                     </td>
                     <td>
                         <div>{{ $tx['approved_by'] ?? '—' }}</div>
-                        <div class="small {{ !empty($tx['approved_on']) ? 'text-success' : 'text-muted' }}">{{ $tx['approved_on'] ?? '—' }}</div>
+                        <div class="civ-sub">{{ $tx['approved_on'] ?? '—' }}</div>
                     </td>
                     <td><span class="badge bg-{{ $tx['status_color'] }}-subtle text-{{ $tx['status_color'] }}-emphasis">{{ $tx['status_label'] }}</span></td>
                 </tr>
@@ -423,8 +468,8 @@
 
 @if($customerInvoice->terms)
 <div class="tab-pane fade" id="ciTermsTab" role="tabpanel">
-    <div class="section">
-        <h6>{{ __('Terms & Conditions') }}</h6>
+    <div class="civ-section mt-0">
+        <span class="civ-label">{{ __('Terms & Conditions') }}</span>
         <p class="mb-0" style="white-space: pre-line;">{{ $customerInvoice->terms }}</p>
     </div>
 </div>
@@ -433,8 +478,8 @@
 @include('modules.common.doc-entries', ['entrySource' => 'customer_invoice', 'entrySourceId' => $customerInvoice->id, 'entryPrefix' => 'ci'])
 
 <div class="tab-pane fade" id="ciTimeFrameTab" role="tabpanel">
-    <div class="section">
-        <h6>{{ __('Time Frame') }}</h6>
+    <div class="civ-section mt-0">
+        <span class="civ-label">{{ __('Time Frame') }}</span>
         <div class="text-muted small mb-3"><i class="bi bi-diagram-3 me-1"></i>{{ $origin }}</div>
         <ul class="ci-timeline">
             @php
