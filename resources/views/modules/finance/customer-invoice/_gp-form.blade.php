@@ -94,6 +94,9 @@
             $cs = $costSheet ?? null;
             $fromSheet = !$cs && !empty($invoice) && \App\Models\Job\CostSheet::forInvoice((int) $invoice->id);
             $linesLocked = ($cs && empty($canEdit)) || $fromSheet;
+            // general invoice (no job): only for users given "General Invoice (no job)"; a saved one stays general
+            $isGeneral = !$cs && ((!empty($invoice) && !$invoice->job_id) || !empty($generalOnly));
+            $showMode = !$cs && empty($invoice) && empty($generalOnly) && !empty($canGeneral);
         @endphp
         @if(!empty($inModal) && $cs)
             <div class="g-3 align-items-center border-bottom py-3 px-4 small cin-modal-head">
@@ -147,6 +150,9 @@
         @endif
         @if(!empty($inModal))<div id="moduleForm" class="px-4 pt-3 pb-4">@endif
         <div id="cinAlert" class="alert alert-danger d-none py-2"></div>
+        @if($cs && !empty($viewOnly) && !$cs->locked())
+            <div class="alert alert-info py-2 small"><i class="bi bi-eye me-1"></i>{{ __('View only. To change this cost sheet, open Invoices › Cost Sheet.') }}</div>
+        @endif
         @if($cs && $cs->locked())
             <div class="alert alert-info py-2 small"><i class="bi bi-lock me-1"></i>{{ __('Invoiced in :no, so this cost sheet is locked. To change it, delete the draft invoice, or raise a credit note for the full invoice.', ['no' => $cs->invoice?->row_no]) }}</div>
         @endif
@@ -166,16 +172,44 @@
         <form id="cinForm" novalidate onsubmit="return false">
             @csrf
             @if(!empty($invoice))<input type="hidden" name="data-id" value="{{ $invoice->id }}">@endif
-            <div class="row g-3 mb-3">
-                <div class="col-md-3">
-                    <label class="form-label">{{ __('Job') }} <sup class="text-danger">*</sup></label>
-                    <x-common.jobs :jobs="$jobs" :value="$selectedJob" id="cinJob" :required="true" :extra="fn ($job) => ['data-currency' => $job->customer?->currency]"/>
+            <input type="hidden" name="general" id="cinGeneral" value="{{ $isGeneral ? 1 : 0 }}">
+            @if($showMode)
+                {{-- Invoice type: Normal = with a job, General = without a job (the job box is hidden) --}}
+                <div class="d-flex align-items-center gap-3 flex-wrap mb-3" role="radiogroup" aria-label="{{ __('Invoice type') }}">
+                    <span class="form-label mb-0 fw-semibold">{{ __('Invoice type') }}</span>
+                    <div class="btn-group" role="group">
+                        <input type="radio" class="btn-check" name="cin_mode" id="cinModeJob" value="job" checked>
+                        <label class="btn btn-outline-primary btn-sm" for="cinModeJob"><i class="bi bi-briefcase me-1"></i>{{ __('Normal (with job)') }}</label>
+                        <input type="radio" class="btn-check" name="cin_mode" id="cinModeGeneral" value="general">
+                        <label class="btn btn-outline-primary btn-sm" for="cinModeGeneral"><i class="bi bi-receipt me-1"></i>{{ __('General (without job)') }}</label>
+                    </div>
                 </div>
-                <div class="col-md-3">
+            @elseif($isGeneral)
+                <div class="mb-3"><span class="badge bg-info-subtle text-info-emphasis"><i class="bi bi-receipt me-1"></i>{{ __('General invoice (without job)') }}</span></div>
+            @endif
+            <div class="row g-3 mb-3">
+                <div class="col-md-3 @if($isGeneral) d-none @endif" id="cinJobWrap">
+                    <label class="form-label">{{ __('Job') }} <sup class="text-danger">*</sup></label>
+                    <x-common.jobs :jobs="$jobs" :value="$selectedJob" id="cinJob" :required="!$isGeneral" :extra="fn ($job) => ['data-currency' => $job->customer?->currency]"/>
+                </div>
+                <div class="col-md-3 @if($isGeneral) d-none @endif" id="cinCustWrap">
                     <label class="form-label">{{ __('Customer') }}</label>
                     <input type="text" id="cinCustomerName" class="form-control" readonly>
-                    <input type="hidden" name="customer" id="cinCustomer">
+                    <input type="hidden" name="customer" id="cinCustomer" value="{{ $isGeneral && !empty($invoice) ? encodeId($invoice->customer_id) : '' }}">
                 </div>
+                @if($showMode || $isGeneral)
+                    {{-- general invoice: the customer is chosen here (in the customer's own currency) --}}
+                    <div class="col-md-6 @if(!$isGeneral) d-none @endif" id="cinGenCustWrap">
+                        <label class="form-label" for="cinGenCustomer">{{ __('Customer') }} <sup class="text-danger">*</sup></label>
+                        <x-common.customers id="cinGenCustomer" name="gen_customer" :new="false" :required="$isGeneral" :value="!empty($invoice) ? [(int) $invoice->customer_id] : null"></x-common.customers>
+                    </div>
+                @endif
+                @if($cs)
+                <div class="col-md-2">
+                    <label class="form-label" for="csDate">{{ __('Cost Sheet Date') }} <sup class="text-danger">*</sup></label>
+                    <input type="text" name="cost_sheet_date" id="csDate" class="form-control datepicker" value="{{ ($cs->cost_sheet_date ?? now())->format('d-m-Y') }}" autocomplete="off" required @if($linesLocked) readonly @endif>
+                </div>
+                @endif
                 @if(!$cs)
                 <div class="col-md-2">
                     <label class="form-label">{{ __('Invoice Date') }} <sup class="text-danger">*</sup></label>
@@ -377,6 +411,7 @@
                     $('.src-id', tr).value = v.source_id || '';
                     $('.src-sub', tr).value = v.source_sub_id || '';
                     if (COST_SHEET && v.bill === false) $('.bill', tr).checked = false;
+                    if (v.id) tr.dataset.lineId = v.id;   // a saved cost sheet line: saved again in place
                     calc();
                     return tr;
                 }
@@ -484,6 +519,33 @@
                 };
                 $('#cinJob').addEventListener('change', onJob);
 
+                // ---- general invoice (no job): the customer is picked directly, the job box and "Pick up from this job" are hidden ----
+                const genCust = $('#cinGenCustomer');
+                const setGeneral = on => {
+                    $('#cinGeneral').value = on ? 1 : 0;
+                    $('#cinJobWrap')?.classList.toggle('d-none', on);
+                    $('#cinCustWrap')?.classList.toggle('d-none', on);
+                    $('#cinGenCustWrap')?.classList.toggle('d-none', !on);
+                    $('#cinJob').required = !on;
+                    if (genCust) genCust.required = on;
+                    if (on) {
+                        setSel($('#cinJob'), '');
+                        $('#cinQuoteWrap').classList.add('d-none');
+                        $('#cinCustomer').value = genCust?.value || '';
+                    } else {
+                        $('#cinCustomer').value = ''; $('#cinCustomerName').value = '';
+                        if (genCust) setSel(genCust, '');
+                    }
+                };
+                $('#cinModeJob')?.addEventListener('change', () => setGeneral(false));
+                $('#cinModeGeneral')?.addEventListener('change', () => setGeneral(true));
+                genCust?.addEventListener('change', function () {
+                    $('#cinCustomer').value = this.value;
+                    // the invoice is in the customer's own currency (set in the Customer module)
+                    const cur = this.selectedOptions[0]?.dataset.currency, curBox = $('#cinCurrency').tomselect;
+                    if (cur && curBox && curBox.getValue() !== cur) { curBox.unlock(); curBox.setValue(cur); curBox.lock(); }
+                });
+
                 $('#cinPick').addEventListener('change', function () {
                     if (!this.value || !quoteData) return;
                     const [k, i] = this.value.split(':');
@@ -544,8 +606,12 @@
 
                 // ---- cost sheet: save the sheet (every line, billed or not), and create the final invoice from it ----
                 // a new sheet is saved through /create (Create right), a saved one through its job (Edit right)
-                const sheetUrl = '{{ $cs ? url('invoice/cost-sheets/job/' . $cs->job_id) : '' }}';
-                let saveUrl = @json($cs ? ($cs->exists ? url('invoice/cost-sheets/job/' . $cs->job_id) : url('invoice/cost-sheets/create')) : '');
+                // a new sheet picks its job in the Job box here: its URLs follow that job; it is saved through /create once (Create right),
+                // after that through its job (Edit right)
+                const sheetBase = @json(url('invoice/cost-sheets'));
+                const sheetUrl = () => sheetBase + '/job/' + $('#cinJob').value;
+                let sheetSaved = @json((bool) ($cs?->exists));
+                const saveUrl = () => sheetSaved ? sheetUrl() : sheetBase + '/create';
                 const post = (url, fd) => fetch(url, {method: 'POST', body: fd, headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': $('meta[name=csrf-token]').content}})
                     .then(async res => ({ok: res.ok, status: res.status, j: await res.json().catch(() => ({}))}));
                 const errorOf = ({status, j}, fallback) => (status === 422 && j.errors) ? Object.values(j.errors).flat().join(' ') : (j.message || fallback);
@@ -557,12 +623,14 @@
                     if (!rows.length) { fail('{{ __('Add at least one line.') }}'); return Promise.resolve(false); }
                     if (!validateForm(f, rows)) return Promise.resolve(false);
                     const fd = new FormData();
-                    fd.append('job_id', @json($cs?->job_id));
+                    fd.append('job_id', $('#cinJob').value);
+                    fd.append('cost_sheet_date', $('#csDate').value);
                     fd.append('currency', $('#cinCurrency').value);
                     fd.append('currency_rate', $('#cinRate').value);
                     fd.append('terms', f.querySelector('[name=terms]').value);
                     rows.forEach((tr, i) => {
                         const v = {
+                            id: tr.dataset.lineId || '',
                             description_id: $('.desc', tr).value, unit_id: $('.unit', tr).value, comment: $('.comment', tr).value, bill: billed(tr) ? 1 : 0,
                             s_qty: num($('.s-qty', tr).value), s_price: r4(num($('.s-price', tr).value)), tax: $('.s-tax', tr).value,
                             c_qty: num($('.c-qty', tr).value), c_price: r4(num($('.c-price', tr).value)), c_tax: $('.c-tax', tr).value,
@@ -571,8 +639,12 @@
                         };
                         Object.entries(v).forEach(([k, x]) => fd.append(`lines[${i}][${k}]`, x ?? ''));
                     });
-                    return post(saveUrl, fd).then(r => {
-                        if (r.ok && r.j.status === 'success') { saveUrl = sheetUrl; return true; }   // saved once: from now on it is an existing sheet
+                    return post(saveUrl(), fd).then(r => {
+                        if (r.ok && r.j.status === 'success') {
+                            // saved once: from now on it is that job's sheet, and the job is no longer changed
+                            sheetSaved = true; $('#cinJob').tomselect?.lock();
+                            return true;
+                        }
                         fail(errorOf(r, '{{ __('Could not save the cost sheet.') }}'));
                         return false;
                     }).catch(() => { fail('{{ __('Could not save the cost sheet.') }}'); return false; });
@@ -582,7 +654,7 @@
                     try { window.jQuery('#dataTable').DataTable().ajax.reload(null, false); } catch (e) { /* no list on this page */ }
                     if (typeof window.costSheetSaved === 'function') window.costSheetSaved();   // Invoices › Cost Sheet list
                     const drawer = document.getElementById('moduleDrawer');
-                    if (drawer?.classList.contains('show') && window.JOB?.list?.openDrawer) JOB.list.openDrawer(@json($cs?->job_id), document.getElementById('drawerSubtitle')?.textContent);
+                    if (drawer?.classList.contains('show') && window.JOB?.list?.openDrawer) JOB.list.openDrawer($('#cinJob').value, document.getElementById('drawerSubtitle')?.textContent);
                 };
                 if (COST_SHEET) {
                     $('#csInvoice')?.addEventListener('click', function () {
@@ -596,7 +668,7 @@
                             const msg = (left.length ? '{{ __('These lines will NOT go to the customer:') }}\n' + left.join('\n') + '\n\n' : '')
                                 + '{{ __('Create the final invoice? The cost sheet is locked after this.') }}';
                             if (!confirm(msg)) { btn.disabled = false; return; }
-                            post(sheetUrl + '/invoice', new FormData()).then(r => {
+                            post(sheetUrl() + '/invoice', new FormData()).then(r => {
                                 if (r.ok && r.j.status === 'success') {
                                     bootstrap.Modal.getInstance(document.getElementById('globalModal'))?.hide();
                                     if (window.toastr) toastr.success(r.j.message);
@@ -762,7 +834,7 @@
                 if ($('#cinJob').value) onJob.call($('#cinJob'));
                 // a cost sheet belongs to its job; a locked one (or an invoice made from a cost sheet) cannot change its lines
                 const lockGrid = () => {
-                    if (COST_SHEET) $('#cinJob').tomselect?.lock();
+                    if (COST_SHEET && (sheetSaved || $('#cinJob').value)) $('#cinJob').tomselect?.lock();   // a new sheet chooses its job here
                     if (!LINES_LOCKED) return;
                     $$('input', body).forEach(i => { if (i.type === 'checkbox') i.disabled = true; else { i.readOnly = true; i.tabIndex = -1; } });
                     $$('select', body).forEach(x => x.tomselect?.lock());

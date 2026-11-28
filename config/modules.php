@@ -103,7 +103,9 @@ return [
             'transfer-vouchers' => ['label' => 'Transfer Vouchers', 'prefixes' => ['finance/transfer-vouchers'], 'status_enum' => JournalVoucherStatusEnum::class],
             'credit-approvals' => ['label' => 'Credit Approval', 'prefixes' => ['finance/credit-approvals'], 'actions' => ['view', 'create', 'approve']],
             // approving a customer invoice that the credit check (Settings › Finance: Block) refuses; given only explicitly, see CreditCheck::mayOverride
-            'credit-override' => ['label' => 'Credit Limit Override', 'prefixes' => [], 'actions' => ['approve'], 'without_view' => true],
+            'credit-override' => ['label' => 'Credit Limit Override', 'prefixes' => [], 'actions' => ['approve'], 'without_view' => true, 'explicit' => true],
+            // customer / supplier invoice (and its credit / debit note) without a job: only for users given this right
+            'general-invoices' => ['label' => 'General Invoice (no job)', 'prefixes' => [], 'actions' => ['create'], 'without_view' => true, 'explicit' => true],
             'assets' => ['label' => 'Assets', 'prefixes' => ['finance/asset']],
             'reconciliation' => ['label' => 'Bank Reconciliation', 'prefixes' => ['finance/reconciliation']],
             'accounts' => ['label' => 'Chart of Accounts', 'prefixes' => ['finance/accounts', 'finance/account']],

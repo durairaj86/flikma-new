@@ -23,8 +23,8 @@ class FinanceSettings
     ];
 
     public const COST_SHEET = [
-        'off' => 'Off - invoices are created as usual',
-        'on' => 'On - customer invoices are created from the job\'s cost sheet only',
+        'off' => 'Off',
+        'on' => 'On',
     ];
 
     public const DEFAULTS = [

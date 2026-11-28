@@ -525,6 +525,8 @@ function appRights(): array
                 'custom_actions' => $child['custom_actions'] ?? [],
                 'action_labels' => $child['action_labels'] ?? [],
                 'inherits' => $child['inherits'] ?? null,
+                // given only when ticked on its own row (Credit Limit Override, General Invoice): never taken from the section
+                'explicit' => (bool) ($child['explicit'] ?? false),
                 'owner_only' => (bool) (($child['owner_only'] ?? false) || ($module['owner_only'] ?? false)),
                 'admin_only' => (bool) ($module['admin_only'] ?? false),
             ];
@@ -631,6 +633,9 @@ function rightActions(): array
 function savedRightRow(\Illuminate\Support\Collection $saved, string $module)
 {
     $inherits = appRights()[$module]['inherits'] ?? null;
+    if (appRights()[$module]['explicit'] ?? false) {
+        return $saved->get($module);   // an explicit-only right shows (and counts) only when its own row is saved
+    }
 
     return $saved->get($module)
         ?? ($inherits ? ($saved->get($inherits) ?? (str_contains($inherits, '.') ? $saved->get(strstr($inherits, '.', true)) : null)) : null)
@@ -650,7 +655,8 @@ function rightsMatrix(?\Illuminate\Support\Collection $saved): array
             'action_labels' => $module['action_labels'] ?? [],
         ];
         foreach (['view', 'create', 'edit', 'delete', 'approve', 'confirm'] as $action) {
-            $row[$action] = $saved === null ? true : (bool) ($permission?->{'can_' . $action} ?? false);
+            // a new department starts with every right ticked, except the explicit-only ones
+            $row[$action] = $saved === null ? !($module['explicit'] ?? false) : (bool) ($permission?->{'can_' . $action} ?? false);
         }
         $rights[$moduleKey] = $row;
     }
@@ -686,6 +692,26 @@ function userLinkRights($user = null): array
     }
 
     return $out;
+}
+
+/**
+ * A right that counts only when it is ticked on the rights screen itself (no fallback to the whole section): Credit Limit
+ * Override, General Invoice (no job). The Super User always has it.
+ */
+function userCanExplicit(string $module, string $action, $user = null): bool
+{
+    $user ??= auth()->user();
+    if (!$user) {
+        return false;
+    }
+    if (isSuperUser($user)) {
+        return true;
+    }
+    $saved = ($user->rights_mode ?? 'department') === 'manual'
+        ? \App\Models\Master\UserModulePermission::effectiveFor((int) $user->id)
+        : ($user->department_id ? \App\Models\Master\DepartmentModulePermission::effectiveFor((int) $user->department_id, $user->company_id ? (int) $user->company_id : null) : collect());
+
+    return (bool) ($saved->get($module)->{'can_' . $action} ?? false);
 }
 
 /**

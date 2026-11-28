@@ -226,7 +226,10 @@ SUPPLIER_INVOICE = {
             },
             invoiceNumber: (row) => `<div class="cell-primary fw-bold text-primary supplier-invoice-no-link" style="cursor:pointer;">${row.row_no ?? ''}</div><div class="mt-1">${SUPPLIER_INVOICE.list.templates.statusBadge[row.status] ?? ''}</div>`,
 
-            job: (row) => `<div class="cell-primary">${row.job_no ?? '—'}</div><div class="cell-secondary">${row.job_activity ?? ''}</div>`,
+            // a general invoice (no job) says so instead of an empty job
+            job: (row) => !row.job_id
+                ? '<span class="badge bg-info-subtle text-info-emphasis"><i class="bi bi-receipt me-1"></i>' + trans('General') + '</span>'
+                : `<div class="cell-primary">${row.job_no ?? '—'}</div><div class="cell-secondary">${row.job_activity ?? ''}</div>`,
 
             supplier: (row) => `<div class="cell-primary">${row.supplier?.name_en ?? ''}</div><div class="cell-secondary">${row.supplier?.row_no ?? ''}</div>`,
 

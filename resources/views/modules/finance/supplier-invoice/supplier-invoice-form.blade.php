@@ -39,10 +39,40 @@
             <div class="card-body">
                 <div class="row g-3">
                     <!-- Job Reference -->
-                    <div class="col-md-4">
-                        <label class="form-label required">{{ __('Job') }} <sup class="text-danger">*</sup></label>
-                        <x-common.jobs :jobs="$jobs" :value="[$supplier->job_id, $job_id]" :required="true" :disabled="(bool) $job_id" :placeholder="__('Search Job')"/>
+                    @php
+                        // general invoice (no job): a saved one stays general; a new one only for users with that right
+                        $siGeneral = $supplier->id && !$supplier->job_id;
+                        $siCanTick = !$supplier->id && !$job_id && !empty($canGeneral);
+                    @endphp
+                    <div class="col-md-4" id="si-job-col">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label required">{{ __('Job') }} <sup class="text-danger si-job-star @if($siGeneral) d-none @endif">*</sup></label>
+                            @if($siCanTick || $siGeneral)
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="si-general" name="general" value="1" @checked($siGeneral) @disabled($siGeneral)>
+                                    <label class="form-check-label small" for="si-general">{{ __('General (no job)') }}</label>
+                                    @if($siGeneral)<input type="hidden" name="general" value="1">@endif
+                                </div>
+                            @endif
+                        </div>
+                        <div id="si-job-box" class="@if($siGeneral) d-none @endif">
+                            <x-common.jobs :jobs="$jobs" :value="[$supplier->job_id, $job_id]" :required="!$siGeneral" :disabled="(bool) $job_id" :placeholder="__('Search Job')"/>
+                        </div>
+                        @if($siGeneral)<div class="form-control-plaintext small text-muted py-1">{{ __('General invoice (no job)') }}</div>@endif
                     </div>
+                    @if($siCanTick)
+                        <script>
+                            (function () {
+                                // ticking General: no job on this bill
+                                $('#si-general').on('change', function () {
+                                    const on = this.checked, sel = $('#si-job-box select')[0];
+                                    $('#si-job-box').toggleClass('d-none', on);
+                                    $('.si-job-star').toggleClass('d-none', on);
+                                    if (sel) { sel.required = !on; if (on) sel.tomselect ? sel.tomselect.clear() : (sel.value = ''); }
+                                });
+                            })();
+                        </script>
+                    @endif
 
                     <!-- Supplier -->
                     <div class="col-md-4">

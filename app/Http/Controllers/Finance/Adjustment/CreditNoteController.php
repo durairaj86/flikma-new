@@ -271,7 +271,9 @@ class CreditNoteController extends Controller
                 }
             }],
             'credit_note_date' => 'required|date',
-            'job_id' => 'required|exists:jobs,id',
+            // a credit note on a general invoice (no job) has no job either
+            'job_id' => [\Illuminate\Validation\Rule::requiredIf(fn () => !CustomerInvoice::whereKey($request->input('invoice_id'))->whereNull('job_id')->exists()),
+                'nullable', \Illuminate\Validation\Rule::exists('jobs', 'id')->where('company_id', companyId())],
             'reason' => 'required',
             //'currency_rate' => 'required',
             //'currency' => 'required|exists:currencies,code',

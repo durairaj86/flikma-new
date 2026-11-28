@@ -73,13 +73,21 @@ class CustomerInvoiceController extends Controller
         $currencies = currencies();
         $selectedJob = $request->filled('jobId') ? decodeId($request->input('jobId')) : null;
 
-        return compact('jobs', 'descriptions', 'units', 'taxes', 'currencies', 'selectedJob');
+        // "General (no job)" is offered only to users given that right
+        $canGeneral = userCanExplicit('finances.general-invoices', 'create');
+
+        return compact('jobs', 'descriptions', 'units', 'taxes', 'currencies', 'selectedJob', 'canGeneral');
     }
 
     public function newPage(Request $request)
     {
-        abort_if(\App\Models\Job\CostSheet::enabled(), 403, __('Cost sheet is on: create the customer invoice from the job\'s cost sheet.'));
-        return view('modules.finance.customer-invoice.customer-invoice-new', $this->gpFormData($request));
+        $data = $this->gpFormData($request);
+        // cost sheet on: job invoices come from the cost sheet, so this page is for a general invoice (no job) only
+        if (\App\Models\Job\CostSheet::enabled()) {
+            abort_unless($data['canGeneral'], 403, __('Cost sheet is on: create the customer invoice from the job\'s cost sheet.'));
+            $data['generalOnly'] = true;
+        }
+        return view('modules.finance.customer-invoice.customer-invoice-new', $data);
     }
 
     /** The same form as a modal (opened from the invoice list). */
@@ -88,9 +96,14 @@ class CustomerInvoiceController extends Controller
         if (\App\Models\Job\CostSheet::enabled()) {
             // opened from a job's invoice list: that job's cost sheet is where its invoice is made
             $jobId = $request->filled('jobId') ? decodeId($request->input('jobId')) : null;
-            return $jobId && userCan('finances.cost-sheets', 'view')
-                ? app(\App\Http\Controllers\Job\CostSheetController::class)->form($request, $jobId)
-                : view('modules.job.cost-sheet-required');
+            if ($jobId && userCan('finances.cost-sheets', 'view')) {
+                return app(\App\Http\Controllers\Job\CostSheetController::class)->form($request, $jobId);
+            }
+            // a general invoice (no job) has no cost sheet: users with that right still create it here
+            if (userCanExplicit('finances.general-invoices', 'create')) {
+                return view('modules.finance.customer-invoice._gp-form', $this->gpFormData($request) + ['inModal' => true, 'generalOnly' => true]);
+            }
+            return view('modules.job.cost-sheet-required');
         }
         return view('modules.finance.customer-invoice._gp-form', $this->gpFormData($request) + ['inModal' => true]);
     }
@@ -192,6 +205,9 @@ class CustomerInvoiceController extends Controller
             ->when(($filter['filter-overdue'] ?? 'all') === 'non_due', function ($q) {
                 $q->where('due_at', '>=', now())->whereColumn('paid_amount', '<', 'grand_total');
             })
+            // job invoices or general ones (no job)
+            ->when(($filter['filter-invoice-for'] ?? 'all') === 'job', fn ($q) => $q->whereNotNull('customer_invoices.job_id'))
+            ->when(($filter['filter-invoice-for'] ?? 'all') === 'general', fn ($q) => $q->whereNull('customer_invoices.job_id'))
             // ZATCA: submitted = reported (B2C) or cleared (B2B); not submitted = approved but never accepted by ZATCA
             ->when(($filter['filter-zatca'] ?? 'all') === 'submitted', function ($q) {
                 $q->whereIn('tax_submit_status', self::ZATCA_SUBMITTED);
@@ -258,6 +274,7 @@ class CustomerInvoiceController extends Controller
             ->with(['job:id,shipment_mode,pol,pod,activity_id,carrier,shipment_mode'])// eager load customer
             // credit notes raised against each invoice (cancelled ones left out) and the amount already on draft collections:
             // loaded once for the page instead of two queries per row
+            ->with(['costSheet:id,row_no,cost_sheet_date,job_id,customer_invoice_id'])   // the Cost Sheet column
             ->with(['creditNotes' => fn ($q) => $q->where('status', '!=', \App\Enums\CreditNoteEnum::CANCELLED->value)->orderBy('id')
                 ->select('id', 'invoice_id', 'row_no', 'grand_total', 'status')])
             ->addSelect(['draft_collected_sum' => DB::table('collection_invoices as ci')
@@ -378,6 +395,8 @@ class CustomerInvoiceController extends Controller
                 'id' => fn($model) => 'customer-invoice-' . strtolower($model->invoice_no ?? $model->id),
             ])
             ->addColumn('is_deleted', fn($model) => (bool) $model->deleted_at)
+            ->addColumn('cost_sheet', fn($model) => $model->costSheet ? ['id' => $model->costSheet->id, 'no' => $model->costSheet->row_no ?: '#' . $model->costSheet->id, 'job_id' => $model->costSheet->job_id,
+                'date' => $model->costSheet->cost_sheet_date?->translatedFormat('d-M-Y')] : null)
             ->addColumn('zatca', fn($model) => in_array((int) $model->tax_submit_status, self::ZATCA_SUBMITTED, true))
             ->editColumn('invoice_date', fn($model) => \Carbon\Carbon::parse($model->invoice_date)->format('d-m-Y'))
             ->editColumn('currency', fn($model) => strtoupper($model->currency))
@@ -427,15 +446,26 @@ class CustomerInvoiceController extends Controller
 
     public function store(Request $request)
     {
+        // General invoice: no job (rent, consulting ...), only for users given "General Invoice (no job)" on the rights screen
+        $existingGeneral = $request->filled('data-id') && CustomerInvoice::whereKey($request->input('data-id'))->whereNull('job_id')->exists();
+        $general = $request->boolean('general') || $existingGeneral;
+        if ($general) {
+            if (!userCanExplicit('finances.general-invoices', 'create')) {
+                return response()->json(['status' => 'error', 'message' => __('You do not have the right to create an invoice without a job.')], 403);
+            }
+            $request->merge(['job_id' => null]);
+        }
+
         // Settings › Finance › Cost sheet on: a new invoice is made from the job's cost sheet only (CostSheetController::invoice sets
         // the attribute), and an invoice made from a cost sheet always keeps the sheet's lines: only its dates and terms change here
+        // (a general invoice has no job, so no cost sheet)
         if ($request->filled('data-id')) {
             $sheet = \App\Models\Job\CostSheet::forInvoice((int) $request->input('data-id'));
             $existing = $sheet ? CustomerInvoice::find($request->input('data-id')) : null;
             if ($sheet && $existing) {
                 $request->merge(['job_id' => $existing->job_id, 'customer' => encodeId($existing->customer_id)] + $sheet->invoiceLines());
             }
-        } elseif (\App\Models\Job\CostSheet::enabled() && !$request->attributes->get('cost_sheet_id')) {
+        } elseif (\App\Models\Job\CostSheet::enabled() && !$request->attributes->get('cost_sheet_id') && !$general) {
             return response()->json(['status' => 'error', 'message' => __('Cost sheet is on: create the customer invoice from the job\'s cost sheet.')], 422);
         }
         // Remove commas from all unit prices
@@ -449,7 +479,7 @@ class CustomerInvoiceController extends Controller
         $request->merge(['customer' => decodeId($request->input('customer'))]);
 
         $validated = $request->validate([
-            'job_id' => 'required|exists:jobs,id',
+            'job_id' => $general ? 'nullable' : ['required', Rule::exists('jobs', 'id')->where('company_id', companyId())],
             'customer' => ['required', Rule::exists('customers', 'id')->where('company_id', companyId())],
             'invoice_date' => 'required|date',
             'due_date' => 'required|date',
@@ -989,7 +1019,7 @@ class CustomerInvoiceController extends Controller
 
     public function overviewDrawer($id)
     {
-        $customerInvoice = CustomerInvoice::with('customerInvoiceSubs', 'customer', 'job')->findOrFail($id);
+        $customerInvoice = CustomerInvoice::with('customerInvoiceSubs', 'customer', 'job', 'costSheet:id,row_no,customer_invoice_id')->findOrFail($id);
         $descriptions = Description::descriptions()->pluck('description', 'id')->toArray();
         $balance = (float) $customerInvoice->grand_total - (float) ($customerInvoice->paid_amount ?? 0);
         $transactions = $this->invoiceTransactions($id);

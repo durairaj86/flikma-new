@@ -43,7 +43,8 @@ class SupplierInvoiceController extends Controller
         $parents = Account::where('type', '!=', 'Equity')->where('is_active', 1)->orderBy('name')->get();//2=>Bank & Cash sub accounts
 
         $subAccounts = Account::where('type', '!=', 'Equity')->where('is_grouped', 0)->orderBy('name')->get();
-        return view('modules.finance.supplier-invoice.supplier-invoice-form', compact('supplier', 'jobs', 'parents', 'subAccounts', 'job_id'));
+        $canGeneral = userCanExplicit('finances.general-invoices', 'create');   // "General (no job)" tick on the form
+        return view('modules.finance.supplier-invoice.supplier-invoice-form', compact('supplier', 'jobs', 'parents', 'subAccounts', 'job_id', 'canGeneral'));
     }
 
     public function edit($id)
@@ -55,7 +56,8 @@ class SupplierInvoiceController extends Controller
 
         $subAccounts = Account::where('type', '!=', 'Equity')->where('is_grouped', 0)->orderBy('name')->get();
 
-        return view('modules.finance.supplier-invoice.supplier-invoice-form', compact('supplier', 'jobs', 'parents', 'subAccounts', 'job_id'));
+        $canGeneral = userCanExplicit('finances.general-invoices', 'create');   // "General (no job)" tick on the form
+        return view('modules.finance.supplier-invoice.supplier-invoice-form', compact('supplier', 'jobs', 'parents', 'subAccounts', 'job_id', 'canGeneral'));
     }
 
     public function listBasedOnJob($job_id)
@@ -266,8 +268,17 @@ class SupplierInvoiceController extends Controller
         }
         $request->merge(['supplier' => decodeId($request->input('supplier'))]);
 
+        // General invoice: no job (office rent, a bill not tied to a shipment), only for users given "General Invoice (no job)"
+        $general = $request->boolean('general') || ($request->filled('data-id') && SupplierInvoice::whereKey($request->input('data-id'))->whereNull('job_id')->exists());
+        if ($general) {
+            if (!userCanExplicit('finances.general-invoices', 'create')) {
+                return response()->json(['status' => 'error', 'message' => __('You do not have the right to create an invoice without a job.')], 403);
+            }
+            $request->merge(['job_id' => null]);
+        }
+
         $validated = $request->validate([
-            'job_id' => 'required|exists:jobs,id',
+            'job_id' => $general ? 'nullable' : ['required', Rule::exists('jobs', 'id')->where('company_id', companyId())],
             'supplier' => ['required', Rule::exists('suppliers', 'id')->where('company_id', companyId())],
             'invoice_date' => 'required|date',
             'invoice_number' => [

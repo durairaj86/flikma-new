@@ -68,6 +68,7 @@
             },
             collection: {title: @json(__('Collection Details')), url: id => '/transaction/collections/' + id + '/overview-drawer'},
             credit_note: {title: @json(__('Credit Note Details')), url: id => '/adjustment/credit-note/' + id + '/overview'},
+            cost_sheet: {title: @json(__('Cost Sheet')), url: id => '/invoice/cost-sheets/' + id + '/overview'},
             payment: {title: @json(__('Payment Details')), url: id => '/transaction/payments/' + id + '/overview-drawer'},
             debit_note: {title: @json(__('Debit Note Details')), url: id => '/adjustment/debit-note/' + id + '/overview'},
             master_bl: {title: @json(__('Master B/L Details')), url: id => '/bl/master-bl/' + id + '/overview'},

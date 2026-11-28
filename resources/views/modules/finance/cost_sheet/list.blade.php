@@ -59,6 +59,7 @@
                         <tr data-id="{{ $s->id }}" data-job="{{ $s->job_id }}" data-no="{{ $s->row_no }}">
                             <td>
                                 <a href="#" class="fw-bold text-primary text-decoration-none cs-open">{{ $s->row_no ?: '#' . $s->id }}</a>
+                                <div class="small text-muted">{{ $s->cost_sheet_date?->translatedFormat('d-M-Y') }}</div>
                                 <div class="d-flex align-items-center gap-2 mt-1">
                                     @if($s->locked())
                                         <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-lock-fill me-1"></i>{{ __('Invoiced') }}</span>
@@ -106,7 +107,8 @@
             });
 
             $('#costSheetNew').on('click', function () {
-                webModal.openGlobalModal({title: @json(__('New Cost Sheet')), url: base + '/create', content: null, size: 'lg', scroll: false});
+                // one modal: the job is chosen in the cost sheet's own Job box
+                webModal.openGlobalModal({title: @json(__('New Cost Sheet')), url: base + '/create', content: null, size: '3xl', scroll: true, heightPct: 90});
             });
             $(document).on('click', '#costSheets .cs-open', function (e) {
                 e.preventDefault();

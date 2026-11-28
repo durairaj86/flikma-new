@@ -332,6 +332,8 @@ CREDIT_NOTE = {
                     const $form = $('select[name=invoice_id]').closest('form');
                     setTs($form, 'customer', inv.customer_code || inv.customer_id);
                     setTs($form, 'job_id', inv.job_id);
+                    // a general invoice (no job): the credit note has no job either
+                    $form.find('select[name="job_id"]').prop('required', !!inv.job_id);
                     CREDIT_NOTE.form.lockCurrency(inv.currency);
 
                     const $tbody = $('#CREDIT_NOTE-tbody');

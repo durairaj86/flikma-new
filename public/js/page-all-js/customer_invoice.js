@@ -99,7 +99,9 @@ CUSTOMER_INVOICE = {
             GLOBAL_FN.destroyDataTable();
             activeTab = (activeTab && (typeof activeTab !== 'object')) ? activeTab : $("#listTabs").find('li button.active').attr('id');
             let templates = CUSTOMER_INVOICE.list.templates;
-            const jobScoped = $('#new').attr('data-loader-id') !== 'list';
+            // which list (all invoices, or one job's): on the page itself, not on the New button (that button is not always shown)
+            const loaderId = $('#ciList').attr('data-loader-id') || 'list';
+            const jobScoped = loaderId !== 'list';
             let table = $('#dataTable').DataTable({
                 processing: false,
                 serverSide: true,
@@ -110,7 +112,7 @@ CUSTOMER_INVOICE = {
                 dom: 'rt<"row mt-2"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
                 /*order: [[1, 'desc']],*/
                 ajax: {
-                    url: GLOBAL_FN.buildUrl('invoice/customer/data/' + $('#new').attr('data-loader-id')),
+                    url: GLOBAL_FN.buildUrl('invoice/customer/data/' + loaderId),
                     type: 'POST',
                     data: function (d) {
                         d.tab = activeTab;
@@ -127,8 +129,10 @@ CUSTOMER_INVOICE = {
                 columns: [
                     {data: 'row_no', render: (data, type, row) => templates.invoiceNumber(row)},
                     // The Job column is only useful on the all-invoices list; opened from a job the job is already named above.
-                    ...(jobScoped ? [] : [{data: 'job_no', render: (data, type, row) => templates.job(row)}]),
                     {data: 'customer_name', render: (data, type, row) => templates.customer(row)},
+                    ...(jobScoped ? [] : [{data: 'job_no', render: (data, type, row) => templates.job(row)}]),
+                    // cost sheet on: the sheet the invoice was made from, its date under the number
+                    ...($('#ciList').attr('data-cost-sheet') === '1' ? [{data: 'cost_sheet', render: (data, type, row) => templates.costSheet(row)}] : []),
                     {data: 'grand_total', class: 'text-end', render: (data, type, row) => templates.amount(row)},
                     {data: 'balance', class: 'text-end', render: (data, type, row) => templates.balance(row)},
                     {data: 'due_at', class: 'text-end', render: (data, type, row) => templates.due(row)},
@@ -170,7 +174,7 @@ CUSTOMER_INVOICE = {
                     '<button type="button" class="btn btn-primary rounded-pill px-3 ci-empty-new"><i class="bi bi-plus-lg me-1"></i>' + trans('Create Invoice') + '</button>' +
                     '</div></div>');
             });
-            $(document).off('click.ciEmpty').on('click.ciEmpty', '.ci-empty-new', function () { $('#new').trigger('click'); })
+            $(document).off('click.ciEmpty').on('click.ciEmpty', '.ci-empty-new', function () { ($('#new').length ? $('#new') : $('#newCostSheet')).trigger('click'); })
                 .on('click.ciEmpty', '.ci-empty-filter', function () { $('#filter-box').trigger('click'); });
             $('#dataTable_filter').closest('div.row').remove();
             webDataTable.loader(table);
@@ -201,6 +205,13 @@ CUSTOMER_INVOICE = {
                 frame.src = url;
             });
 
+            // the cost sheet number under the invoice number: a read-only preview in the same side drawer (changes: Invoices › Cost Sheet)
+            $('#dataTable tbody').off('click', '.ci-cs-link').on('click', '.ci-cs-link', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                CUSTOMER_INVOICE.list.openCostSheet($(this).data('id'), $(this).text().trim());
+            });
+
             // a credit note number under the invoice number: opens that credit note in the same side drawer
             $('#dataTable tbody').off('click', '.ci-cn-link').on('click', '.ci-cn-link', function (e) {
                 e.preventDefault();
@@ -221,6 +232,18 @@ CUSTOMER_INVOICE = {
             $('#paymentHistoryBody').html('<p>' + trans('Loading...') + '</p>');
             $.get('/invoice/customer/' + invoiceId + '/payment-history', function (data) {
                 $('#paymentHistoryBody').html(data);
+            });
+        },
+        /** The cost sheet's read-only preview in the side drawer. */
+        openCostSheet(id, no) {
+            $('#moduleDrawerLabel').text(trans('Cost Sheet'));
+            $('#drawerSubtitle').text(no || '');
+            bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('moduleDrawer')).show();
+            $('#moduleOverview').html('<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm me-2" role="status"></div> ' + trans('Loading...') + '</div>');
+            $.get('/invoice/cost-sheets/' + id + '/overview', function (data) {
+                $('#moduleOverview').html(data);
+            }).fail(function () {
+                $('#moduleOverview').html('<div class="alert alert-danger m-3">' + trans('Failed to load cost sheet details.') + '</div>');
             });
         },
         /** The credit note's own details in the side drawer (the same view the Credit Note list opens). */
@@ -282,9 +305,16 @@ CUSTOMER_INVOICE = {
             invoiceNumber: (row) => `<div class="cell-primary fw-bold ${row.is_deleted ? 'text-muted text-decoration-line-through' : 'text-primary customer-invoice-no-link'}" style="${row.is_deleted ? '' : 'cursor:pointer;'}">${Number(row.status) === 1 ? trans('Draft') : (row.row_no ?? '')}</div>
                 <div class="d-flex align-items-center gap-2 mt-1">${row.is_deleted ? '<span class="badge bg-danger text-white">' + trans('Deleted') + '</span>' : ''}${Number(row.status) === 1 ? '' : (CUSTOMER_INVOICE.list.templates.statusBadge[row.status] ?? '')}${row.zatca ? '<span class="badge bg-success-subtle text-success-emphasis" title="' + trans('Submitted to ZATCA') + '"><i class="bi bi-shield-check"></i> ZATCA</span>' : ''}<span class="cell-secondary">${row.invoice_date ?? ''}</span></div>${(row.credit_notes || []).map(cn => `<div class="cell-secondary"><a href="#" class="ci-cn-link text-danger text-decoration-none" data-id="${cn.id}" data-no="${cn.no}" title="${trans('Credit Note')}"><i class="bi bi-receipt-cutoff me-1"></i>${cn.draft ? trans('Draft') : cn.no} · -${cn.amount}</a></div>`).join('')}`,
 
-            job: (row) => row.job_no
-                ? `<div class="cell-primary">${row.job_no}</div><div class="cell-secondary">${row.job_activity && row.job_activity !== '-' ? row.job_activity : ''}</div>`
+            costSheet: (row) => row.cost_sheet
+                ? `<a href="#" class="ci-cs-link cell-primary text-decoration-none" data-id="${row.cost_sheet.id}" title="${trans('Cost Sheet')}"><i class="bi bi-calculator me-1"></i>${row.cost_sheet.no}</a><div class="cell-secondary">${row.cost_sheet.date ?? ''}</div>`
                 : '<span class="text-muted">—</span>',
+
+            // a general invoice (no job) says so instead of an empty job
+            job: (row) => !row.job_id
+                ? '<span class="badge bg-info-subtle text-info-emphasis"><i class="bi bi-receipt me-1"></i>' + trans('General') + '</span>'
+                : (row.job_no
+                    ? `<div class="cell-primary">${row.job_no}</div><div class="cell-secondary">${row.job_activity && row.job_activity !== '-' ? row.job_activity : ''}</div>`
+                    : '<span class="text-muted">—</span>'),
 
             customer: (row) => `<div class="cell-primary">${row.customer?.name_en ?? ''}</div><div class="cell-secondary">${row.customer?.row_no ?? ''}</div>`,
 
@@ -483,6 +513,15 @@ CUSTOMER_INVOICE = {
                     scroll: false,
                 });
             })*/
+            // cost sheet on: New Cost Sheet (the job's sheet when the list is opened from a job)
+            $('#newCostSheet').off().on('click', function () {
+                const jobId = $(this).attr('data-job-id');
+                webModal.openGlobalModal({
+                    title: trans('Cost Sheet'),
+                    url: GLOBAL_FN.buildUrl(jobId ? 'invoice/cost-sheets/job/' + jobId : 'invoice/cost-sheets/create'),
+                    content: null, size: '3xl', scroll: true, heightPct: 90,
+                });
+            });
             $('#new').off().on('click', function () {
                 webModal.openGlobalModal({
                     title: trans('New Customer Invoice'),

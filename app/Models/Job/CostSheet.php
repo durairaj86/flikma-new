@@ -12,7 +12,7 @@ use App\Traits\Log\LogHistoryTrait;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A job's cost sheet: expected sale and cost per charge, the "Bill to customer" tick per line. When Settings › Finance › Cost
+ * A job's cost sheet: expected sale and cost per charge (lines in cost_sheet_subs), the "Bill to customer" tick per line. When Settings › Finance › Cost
  * sheet is on, the customer invoice is created from it only, and it is locked from then on (see release()).
  */
 class CostSheet extends Model
@@ -22,10 +22,10 @@ class CostSheet extends Model
     public const OPEN = 1;
     public const INVOICED = 2;
 
-    protected $fillable = ['company_id', 'job_id', 'currency', 'currency_rate', 'lines', 'sale_total', 'cost_total', 'terms', 'status',
+    protected $fillable = ['company_id', 'job_id', 'row_no', 'cost_sheet_date', 'currency', 'currency_rate', 'sale_total', 'cost_total', 'terms', 'status',
         'customer_invoice_id', 'invoiced_at', 'created_by', 'updated_by'];
 
-    protected $casts = ['lines' => 'array', 'invoiced_at' => 'datetime'];
+    protected $casts = ['invoiced_at' => 'datetime', 'cost_sheet_date' => 'date'];
 
     public static function enabled(): bool
     {
@@ -35,6 +35,18 @@ class CostSheet extends Model
     public function job(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Job::class);
+    }
+
+    /** The lines (cost_sheet_subs), in the order they were entered. */
+    public function subs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(CostSheetSub::class)->orderBy('sort')->orderBy('id');
+    }
+
+    /** Every line in the grid's shape (see CostSheetSub::toLine). */
+    public function lines(): array
+    {
+        return $this->exists ? $this->subs->map->toLine()->values()->all() : [];
     }
 
     public function invoice(): \Illuminate\Database\Eloquent\Relations\BelongsTo
@@ -50,7 +62,7 @@ class CostSheet extends Model
     /** The lines that go on the customer invoice: ticked, with a sale price. */
     public function billableLines(): array
     {
-        return array_values(array_filter($this->lines ?? [], fn ($l) => !empty($l['bill']) && (float) ($l['s_price'] ?? 0) > 0));
+        return array_values(array_filter($this->lines(), fn ($l) => !empty($l['bill']) && (float) ($l['s_price'] ?? 0) > 0));
     }
 
     /** The billable lines in the shape the customer invoice's save takes (description_id[], quantity[], unit_price[] ...). */

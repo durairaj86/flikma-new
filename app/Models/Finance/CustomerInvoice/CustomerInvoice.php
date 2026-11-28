@@ -54,6 +54,12 @@ class CustomerInvoice extends Model
         return $this->hasMany(\App\Models\Finance\Adjustment\CreditNote::class, 'invoice_id');
     }
 
+    /** The cost sheet this invoice was made from (Settings › Finance › Cost sheet). */
+    public function costSheet(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(\App\Models\Job\CostSheet::class, 'customer_invoice_id');
+    }
+
     public function zatcaHistory()
     {
         return $this->morphOne(ZatcaHistory::class, 'invoice');

@@ -54,6 +54,7 @@ class AutocheckRunner
         'supplier_invoice' => ['Create supplier invoice', '/invoice/supplier'],
         'approve_supplier_invoice' => ['Approve supplier invoice (posts to ledger)', '/invoice/supplier'],
         'invoice' => ['Create customer invoice', '/invoice/customer'],
+        'general_invoice' => ['General invoice (no job): refused without the right; with it, saved and posted without a job', '/invoice/customer'],
         'cost_sheet' => ['Cost sheet: invoice only from the sheet, unticked lines left out, sheet locked after, opened again when the draft is deleted', '/operation/jobs'],
         'credit_control' => ['Credit control: Block refuses over the limit (also in bulk), Warn approves with a warning, request → approve updates the customer', '/finance/credit-approvals'],
         'approve_invoice' => ['Approve invoice (posts to ledger)', '/invoice/customer'],
@@ -1351,6 +1352,38 @@ class AutocheckRunner
         return '/finance/transfer-vouchers';
     }
 
+    private function stepGeneralInvoice(array &$ctx, array &$checks): string
+    {
+        $ci = app(CustomerInvoiceController::class);
+        $desc = (string) DB::table('descriptions')->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->value('id');
+        $unit = (int) DB::table('units')->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->value('id');
+        $payload = ['general' => 1, 'customer' => encodeId($ctx['customer_id']), 'invoice_date' => now()->format('d-m-Y'), 'due_date' => now()->addDays(30)->format('d-m-Y'),
+            'currency' => 'SAR', 'currency_rate' => 1, 'description_id' => [$desc], 'unit_id' => [$unit], 'quantity' => [1], 'unit_price' => ['200'], 'tax' => ['STANDARD'], 'account' => [32]];
+        // undone afterwards: the steps after this one see no extra invoice
+        DB::statement('SAVEPOINT general_try');
+        try {
+            if (!userCanExplicit('finances.general-invoices', 'create')) {
+                $r = $this->call($ci, 'store', $payload);
+                $this->check($checks, 'Without the "General Invoice (no job)" right the invoice is refused', ($r['status'] ?? '') === 'error', $r['message'] ?? '');
+            } else {
+                $r = $this->call($ci, 'store', $payload);
+                $inv = CustomerInvoice::find($r['customer_id'] ?? 0);
+                $this->check($checks, 'Saved without a job', $inv && $inv->job_id === null, $inv->row_no ?? ($r['message'] ?? 'not saved'));
+                if ($inv) {
+                    $ci->updateStatus($inv->id, CustomerInvoiceEnum::APPROVED->value);
+                    $inv->refresh();
+                    $lines = DB::table('finance_subs')->where('company_id', companyId())->where('reference_no', $inv->row_no)->get();
+                    $this->check($checks, 'Approved: balanced entry (receivable, revenue, VAT) with no job', $lines->count() > 0
+                        && abs($lines->sum('base_debit') - $lines->sum('base_credit')) < 0.01 && $lines->whereNotNull('job_id')->isEmpty(), $lines->count() . ' lines');
+                }
+            }
+        } finally {
+            DB::statement('ROLLBACK TO SAVEPOINT general_try');
+        }
+
+        return '/invoice/customer';
+    }
+
     private function stepCostSheet(array &$ctx, array &$checks): string
     {
         $settings = \App\Services\Finance\FinanceSettings::class;
@@ -1367,7 +1400,7 @@ class AutocheckRunner
             $this->check($checks, 'Cost sheet on: a customer invoice made the usual way is refused', ($plain['status'] ?? '') === 'error', $plain['message'] ?? '');
 
             $line = fn (bool $bill, float $sale, float $cost) => ['description_id' => $desc, 'unit_id' => $unit, 'bill' => $bill ? 1 : 0, 's_qty' => 1, 's_price' => $sale, 'tax' => 'STANDARD', 'c_qty' => 1, 'c_price' => $cost, 'c_tax' => 'STANDARD'];
-            $saved = $this->call($cs, 'save', ['currency' => 'SAR', 'currency_rate' => 1, 'lines' => [$line(true, 1000, 700), $line(false, 0, 200)]], [$jobId]);
+            $saved = $this->call($cs, 'save', ['cost_sheet_date' => now()->format('d-m-Y'), 'currency' => 'SAR', 'currency_rate' => 1, 'lines' => [$line(true, 1000, 700), $line(false, 0, 200)]], [$jobId]);
             $sheet = \App\Models\Job\CostSheet::where('job_id', $jobId)->first();
             $this->check($checks, 'Saved: sale counts the billed line only, cost counts both', $sheet && (float) $sheet->sale_total === 1000.0 && (float) $sheet->cost_total === 900.0,
                 $sheet ? $sheet->sale_total . ' / ' . $sheet->cost_total : ($saved['message'] ?? 'not saved'));
@@ -1379,7 +1412,7 @@ class AutocheckRunner
             $this->check($checks, 'Create final invoice: a draft with the billed line only (1,000 + VAT)', $inv && $subs->count() === 1 && (float) $inv->sub_total === 1000.0, ($inv->row_no ?? 'none') . ' · ' . $subs->count() . ' line(s)');
             $this->check($checks, 'The cost sheet is locked to that invoice', $sheet && $sheet->locked() && (int) $sheet->customer_invoice_id === (int) ($inv->id ?? 0), 'status ' . ($sheet->status ?? '-'));
             $again = $this->callNoRequest($cs, 'invoice', [$jobId]);
-            $edit = $this->call($cs, 'save', ['currency' => 'SAR', 'currency_rate' => 1, 'lines' => [$line(true, 5, 1)]], [$jobId]);
+            $edit = $this->call($cs, 'save', ['cost_sheet_date' => now()->format('d-m-Y'), 'currency' => 'SAR', 'currency_rate' => 1, 'lines' => [$line(true, 5, 1)]], [$jobId]);
             $this->check($checks, 'Locked: no second invoice and no change to the sheet', ($again['status'] ?? '') === 'error' && ($edit['status'] ?? '') === 'error', 'refused');
 
             if ($inv) {

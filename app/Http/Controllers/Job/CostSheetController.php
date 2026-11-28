@@ -43,16 +43,34 @@ class CostSheetController extends Controller
         return view('modules.finance.cost_sheet.list', compact('sheets', 'counts', 'tab', 'q'));
     }
 
-    /** New Cost Sheet: pick the job (open or completed jobs that have no cost sheet yet). */
-    public function picker()
+    /** New Cost Sheet: the sheet itself, with the job chosen in its Job box (open or completed jobs that have no cost sheet yet). */
+    public function create(Request $request)
     {
         abort_unless(CostSheet::enabled(), 404);
-        $jobs = Job::select('id', 'row_no', 'customer_id')->with('customer:id,name_en')
+        $data = app(CustomerInvoiceController::class)->gpFormData($request);
+        $data['jobs'] = Job::select('id', 'row_no', 'customer_id')->with('customer:id,name_en,currency')
             ->whereIn('status', [JobEnum::PENDING->value, JobEnum::COMPLETED->value])
             ->whereNotIn('id', CostSheet::query()->select('job_id'))
             ->orderByDesc('id')->get();
+        $data['selectedJob'] = null;
 
-        return view('modules.finance.cost_sheet.picker', compact('jobs'));
+        return view('modules.finance.customer-invoice._gp-form', $data + [
+            'inModal' => true, 'costSheet' => new CostSheet(['status' => CostSheet::OPEN, 'currency' => 'SAR', 'currency_rate' => 1]),
+            'editLines' => [], 'otherInvoices' => [],
+            'canEdit' => userCan('finances.cost-sheets', 'create'), 'canInvoice' => userCan('finances.customer-invoices', 'create'),
+        ]);
+    }
+
+    /** Read-only preview in the side drawer (from the cost sheet number under a customer invoice). */
+    public function overview($id)
+    {
+        abort_unless(CostSheet::enabled() || CostSheet::whereKey($id)->exists(), 404);
+        $sheet = CostSheet::with(['subs', 'job:id,row_no,customer_id', 'job.customer:id,name_en', 'invoice:id,row_no'])->findOrFail($id);
+        $descriptions = DB::table('descriptions')->whereIn('id', $sheet->subs->pluck('description_id'))
+            ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->pluck('description', 'id');
+        $updatedBy = $sheet->updated_by ? DB::table('users')->where('id', $sheet->updated_by)->where('company_id', companyId())->value('name') : null;
+
+        return view('modules.finance.cost_sheet.overview', compact('sheet', 'descriptions', 'updatedBy'));
     }
 
     /** Delete an open cost sheet (an invoiced one is locked: its invoice must be deleted or credited first). */
@@ -63,7 +81,10 @@ class CostSheetController extends Controller
         if ($sheet->locked()) {
             return response()->json(['status' => 'error', 'message' => __('This cost sheet is invoiced and locked. Delete the draft invoice or raise a full credit note to change it.')], 422);
         }
-        $sheet->delete();
+        DB::transaction(function () use ($sheet) {
+            $sheet->subs()->get()->each->delete();
+            $sheet->delete();
+        });
 
         return response()->json(['status' => 'success', 'message' => __('Cost sheet deleted')]);
     }
@@ -76,7 +97,7 @@ class CostSheetController extends Controller
     private function sheetFor(Job $job): CostSheet
     {
         return CostSheet::firstOrNew(['job_id' => $job->id], [
-            'company_id' => companyId(), 'currency' => $job->customer?->currency ?: 'SAR', 'currency_rate' => 1, 'lines' => [], 'status' => CostSheet::OPEN,
+            'company_id' => companyId(), 'currency' => $job->customer?->currency ?: 'SAR', 'currency_rate' => 1, 'status' => CostSheet::OPEN,
         ]);
     }
 
@@ -91,7 +112,7 @@ class CostSheetController extends Controller
             $data['jobs']->push($job);
         }
         $data['selectedJob'] = $job->id;
-        $lines = collect($sheet->lines ?? []);
+        $lines = collect($sheet->lines());
         $data['units'] = \App\Models\Master\Unit::units($lines->pluck('unit_id')->filter()->all());
 
         // invoices this job already has that were not made from the cost sheet (e.g. created while the cost sheet was off)
@@ -102,7 +123,9 @@ class CostSheetController extends Controller
         return view('modules.finance.customer-invoice._gp-form', $data + [
             'inModal' => true, 'costSheet' => $sheet, 'editLines' => $lines->values(), 'otherInvoices' => $otherInvoices,
             // a new sheet needs the Create right, changing a saved one the Edit right
-            'canEdit' => userCan('finances.cost-sheets', $sheet->exists ? 'edit' : 'create') && !$sheet->locked() && (int) $job->status !== JobEnum::CANCELLED->value,
+            // ?view=1 (opened from the Customer Invoice list): view only; changes are made on Invoices › Cost Sheet
+            'canEdit' => !$request->boolean('view') && userCan('finances.cost-sheets', $sheet->exists ? 'edit' : 'create') && !$sheet->locked() && (int) $job->status !== JobEnum::CANCELLED->value,
+            'viewOnly' => $request->boolean('view'),
             'canInvoice' => userCan('finances.customer-invoices', 'create'),
         ]);
     }
@@ -127,6 +150,7 @@ class CostSheetController extends Controller
         }
 
         $data = $request->validate([
+            'cost_sheet_date' => 'required|date',
             'currency' => 'required|exists:currencies,code',
             'currency_rate' => 'required|numeric|gt:0',
             'terms' => 'nullable|string|max:1000',
@@ -146,7 +170,8 @@ class CostSheetController extends Controller
             'lines.*.source_id' => 'nullable|integer',
             'lines.*.source_sub_id' => 'nullable|integer',
             'lines.*.source_label' => 'nullable|string|max:100',
-        ], [], ['lines' => __('Lines')]);
+            'lines.*.id' => 'nullable|integer',
+        ], [], ['lines' => __('Lines'), 'cost_sheet_date' => __('Cost Sheet Date')]);
 
         $lines = [];
         foreach (array_values($data['lines']) as $n => $l) {
@@ -159,6 +184,7 @@ class CostSheetController extends Controller
                 throw \Illuminate\Validation\ValidationException::withMessages(['lines' => __('Line :n: choose the VAT exemption reason for this zero rated / exempt / out of scope line.', ['n' => $n + 1])]);
             }
             $lines[] = [
+                'id' => !empty($l['id']) ? (int) $l['id'] : null,
                 'description_id' => (int) $l['description_id'], 'unit_id' => (int) $l['unit_id'], 'comment' => $l['comment'] ?? null, 'bill' => $bill,
                 's_qty' => (float) ($l['s_qty'] ?? 0), 's_price' => round((float) ($l['s_price'] ?? 0), 4), 'tax' => $l['tax'] ?? null,
                 'c_qty' => (float) ($l['c_qty'] ?? 0), 'c_price' => round((float) ($l['c_price'] ?? 0), 4), 'c_tax' => $l['c_tax'] ?? null,
@@ -169,16 +195,37 @@ class CostSheetController extends Controller
         $totals = CostSheet::totals($lines, (float) $data['currency_rate']);
 
         $sheet->fill([
-            'company_id' => companyId(), 'currency' => $data['currency'], 'currency_rate' => $data['currency_rate'], 'terms' => $data['terms'] ?? null,
-            'lines' => $lines, 'sale_total' => $totals['sale'], 'cost_total' => $totals['cost'], 'updated_by' => auth()->id(),
+            'company_id' => companyId(), 'cost_sheet_date' => \Carbon\Carbon::parse($data['cost_sheet_date'])->toDateString(),
+            'currency' => $data['currency'], 'currency_rate' => $data['currency_rate'], 'terms' => $data['terms'] ?? null,
+            'sale_total' => $totals['sale'], 'cost_total' => $totals['cost'], 'updated_by' => auth()->id(),
         ]);
         $sheet->created_by ??= auth()->id();
-        DB::transaction(function () use ($sheet) {
+        DB::transaction(function () use ($sheet, $lines) {
             if (!$sheet->row_no) {
                 $prefix = 'CS/' . date('y') . '/';
                 $sheet->row_no = $prefix . sprintf('%04d', DocumentNumber::next(CostSheet::class, $prefix));
             }
             $sheet->save();
+
+            // lines are updated in place (by id), so the history shows exactly what changed on which line (e.g. who unticked "Bill")
+            $existing = $sheet->subs()->get()->keyBy('id');
+            $kept = [];
+            foreach ($lines as $i => $l) {
+                $values = [
+                    'company_id' => $sheet->company_id, 'sort' => $i, 'description_id' => $l['description_id'], 'comment' => $l['comment'], 'unit_id' => $l['unit_id'],
+                    'bill' => $l['bill'], 'quantity' => $l['s_qty'], 'unit_price' => $l['s_price'], 'tax_code' => $l['tax'],
+                    'cost_quantity' => $l['c_qty'], 'cost_unit_price' => $l['c_price'], 'cost_tax_code' => $l['c_tax'],
+                    'source_type' => $l['source_type'], 'source_id' => $l['source_id'], 'source_sub_id' => $l['source_sub_id'], 'source_label' => $l['source_label'],
+                ];
+                $sub = $l['id'] ? $existing->get($l['id']) : null;
+                if ($sub) {
+                    $sub->update($values);
+                    $kept[] = $sub->id;
+                } else {
+                    $kept[] = $sheet->subs()->create($values)->id;
+                }
+            }
+            $existing->except($kept)->each->delete();
         });
 
         return response()->json(['status' => 'success', 'message' => __('Cost sheet saved'), 'id' => $sheet->id, 'row_no' => $sheet->row_no]);

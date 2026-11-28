@@ -38,11 +38,22 @@
                 @stack('page-title-action')
             </div>
             <div class="d-flex align-items-center gap-2 ms-auto">
+                <span id="ciList" class="d-none" data-loader-id="{{ $job_id ?? 'list' }}" data-cost-sheet="{{ \App\Models\Job\CostSheet::enabled() ? 1 : 0 }}"></span>
                 @if(userCan('finances', 'create'))
                 {{-- The old "New Customer Invoice" modal is replaced by the cost / sale (GP) form: this one button (id="new", also used by the
                      keyboard shortcut and the empty-list button) now opens it.
                 <button type="button" class="btn btn-outline-primary rounded-pill px-4" id="newGp" ...>Invoice with Cost (GP)</button> --}}
-                <button class="btn btn-primary rounded-pill px-4" id="new" data-loader-id="{{ $job_id ?? 'list' }}" data-job-id="{{ !empty($job_id) ? encodeId($job_id) : '' }}">{{ __('New Customer Invoice') }}</button>
+                @if(\App\Models\Job\CostSheet::enabled())
+                    {{-- cost sheet on: a job invoice is made from the cost sheet; New Customer Invoice is the general invoice (no job), for users with that right --}}
+                    @if(userCan('finances.cost-sheets', 'create'))
+                        <button class="btn btn-outline-primary rounded-pill px-4" id="newCostSheet" data-job-id="{{ !empty($job_id) ? decodeId($job_id) : '' }}">{{ empty($job_id) ? __('New Cost Sheet') : __('Cost Sheet') }}</button>
+                    @endif
+                    @if(empty($job_id) && userCanExplicit('finances.general-invoices', 'create'))
+                        <button class="btn btn-primary rounded-pill px-4" id="new" data-loader-id="list" data-job-id="">{{ __('New Customer Invoice') }}</button>
+                    @endif
+                @else
+                    <button class="btn btn-primary rounded-pill px-4" id="new" data-loader-id="{{ $job_id ?? 'list' }}" data-job-id="{{ !empty($job_id) ? encodeId($job_id) : '' }}">{{ __('New Customer Invoice') }}</button>
+                @endif
                 @endif
             </div>
         </div>
@@ -113,6 +124,15 @@
                                     <option value="all" selected>{{ __('All Invoices') }}</option>
                                     <option value="overdue">{{ __('Overdue Invoices') }}</option>
                                     <option value="non_due">{{ __('Non-Due Invoices') }}</option>
+                                </select>
+                        </div>
+
+                        <div class="col-md-6 col-xl-4 form-filter">
+                            <label class="form-label fw-medium filter-label-row">{{ __('Invoice For') }}</label>
+                            <select class="tom-select avoid-filter" name="filter-invoice-for" id="filter-invoice-for">
+                                    <option value="all" selected>{{ __('All') }}</option>
+                                    <option value="job">{{ __('Job invoices') }}</option>
+                                    <option value="general">{{ __('General (no job)') }}</option>
                                 </select>
                         </div>
 
@@ -288,8 +308,9 @@
                     <thead>
                     <tr class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.03em;">
                         <th>{{ __('Invoice') }}</th>
-                        @unless(isset($job_no))<th>{{ __('Job') }}</th>@endunless
                         <th>{{ __('Customer') }}</th>
+                        @unless(isset($job_no))<th>{{ __('Job') }}</th>@endunless
+                        @if(\App\Models\Job\CostSheet::enabled())<th>{{ __('Cost Sheet') }}</th>@endif
                         <th class="text-end">{{ __('Amount') }}</th>
                         <th class="text-end">{{ __('Balance') }}</th>
                         <th class="text-end">{{ __('Due') }}</th>

@@ -170,6 +170,10 @@
         <div><strong>{{ __('Job') }}:</strong><span>@if($customerInvoice->job_id)<a href="#" class="open-linked text-primary text-decoration-none" data-type="job" data-id="{{ $customerInvoice->job_id }}" data-title="{{ $customerInvoice->job_no }}">{{ $customerInvoice->job_no }}</a>@else{{ $customerInvoice->job_no }}@endif</span></div>
         <div><strong>{{ __('Currency') }}:</strong><span>{{ $customerInvoice->currency }} ({{ __('rate') }} {{ number_format($customerInvoice->currency_rate, decimals()) }})</span></div>
         <div><strong>{{ __('Status') }}:</strong><span>{{ \App\Enums\CustomerInvoiceEnum::tryFrom($customerInvoice->status)?->label() ?? '-' }}</span></div>
+        @if($customerInvoice->costSheet)
+            {{-- made from a cost sheet: its read-only preview opens in the linked drawer --}}
+            <div><strong>{{ __('Cost Sheet') }}:</strong><span><a href="#" class="open-linked text-primary text-decoration-none" data-type="cost_sheet" data-id="{{ $customerInvoice->costSheet->id }}" data-title="{{ $customerInvoice->costSheet->row_no }}"><i class="bi bi-calculator me-1"></i>{{ $customerInvoice->costSheet->row_no ?: '#' . $customerInvoice->costSheet->id }}</a></span></div>
+        @endif
     </div>
 </div>
 

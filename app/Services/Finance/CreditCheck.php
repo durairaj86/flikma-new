@@ -94,17 +94,6 @@ class CreditCheck
      */
     public function mayOverride($user = null): bool
     {
-        $user ??= auth()->user();
-        if (!$user) {
-            return false;
-        }
-        if (isSuperUser($user)) {
-            return true;
-        }
-        $saved = ($user->rights_mode ?? 'department') === 'manual'
-            ? \App\Models\Master\UserModulePermission::effectiveFor((int) $user->id)
-            : ($user->department_id ? \App\Models\Master\DepartmentModulePermission::effectiveFor((int) $user->department_id, $user->company_id ? (int) $user->company_id : null) : collect());
-
-        return (bool) ($saved->get('finances.credit-override')->can_approve ?? false);
+        return userCanExplicit('finances.credit-override', 'approve', $user);
     }
 }

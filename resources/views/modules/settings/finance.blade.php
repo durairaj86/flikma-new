@@ -5,7 +5,7 @@
         <section class="flex-grow-1 px-4 d-flex flex-column">
             <div class="card border-0 shadow-sm rounded-3 p-4 mt-4" style="max-width: 1100px;">
                 <h5 class="fw-semibold mb-1">{{ __('Finance Settings') }}</h5>
-                <p class="small text-muted mb-4">{{ __('How customer invoices treat credit limits, and what emailed statements carry.') }}</p>
+                <p class="small text-muted mb-4">{{ __('How customer invoices treat credit limits, what emailed statements carry, and whether job invoices come from a cost sheet.') }}</p>
                 <form id="financeSettingsForm" class="row g-3" novalidate>
                     @csrf
                     <div class="col-lg-5">
