@@ -284,6 +284,7 @@ class CreditNoteController extends Controller
             'unit_id.*' => 'required|numeric',
             'quantity.*' => 'required|numeric|min:1',
             'unit_price.*' => 'required|min:0|regex:/^\d+(\.\d{1,4})?$/',
+            'discount.*' => 'nullable|numeric|min:0',
             'tax.*' => 'nullable|string',
         ]);
 
@@ -322,7 +323,8 @@ class CreditNoteController extends Controller
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
 
-            $lineTotal = round($qty * $price, 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
+            $discount = min(round((float) ($request->discount[$i] ?? 0), 4), round($qty * $price, 4));   // the invoice line's discount, before VAT
+            $lineTotal = round($qty * $price - $discount, 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
             $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
 
             $subTotal += $lineTotal;
@@ -431,7 +433,8 @@ class CreditNoteController extends Controller
             $qty = $request->quantity[$i] ?? 0;
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
-            $lineTotal = round($qty * $price, 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
+            $discount = min(round((float) ($request->discount[$i] ?? 0), 4), round($qty * $price, 4));   // the invoice line's discount, before VAT
+            $lineTotal = round($qty * $price - $discount, 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
             $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
             $netAmount = $lineTotal + $lineTax;
 
@@ -445,6 +448,7 @@ class CreditNoteController extends Controller
                 'unit_id' => $request->unit_id[$i],
                 'quantity' => $qty,
                 'unit_price' => $price,
+                'discount' => $discount,
                 'tax_code' => $request->tax[$i] ?? null,
                 'tax_percent' => $taxRate,
                 'tax_amount' => $lineTax,
@@ -523,6 +527,8 @@ class CreditNoteController extends Controller
                 'tax_code' => $l->tax_code,
                 'quantity' => $left,
                 'unit_price' => $l->unit_price,
+                // the invoice line's discount (before VAT), per unit: the credit note line takes its share for the quantity credited
+                'discount_per_unit' => $qty > 0 ? round((float) $l->discount / $qty, 8) : 0,
                 'comment' => $l->comment,
             ];
         }
@@ -749,11 +755,14 @@ class CreditNoteController extends Controller
             . ($creditNote->invoice_no ? ' against invoice ' . $creditNote->invoice_no : '');
         $finance->currency = $creditNote->currency ?? 'SAR';
         $finance->exchange_rate = $currencyRate;
-        $finance->total_debit = $grandTotal;
-        $finance->total_credit = $grandTotal;
+        // the entry's total includes the Sales Discount credit when the discount is posted on its own line (see below)
+        $discAcc = \App\Models\Finance\Account\Account::salesDiscountAccountId();
+        $headDisc = $discAcc > 0 ? round((float) $creditNote->creditNoteSubs->sum('discount'), 2) : 0.0;
+        $finance->total_debit = round((float) $grandTotal + $headDisc, 2);
+        $finance->total_credit = $finance->total_debit;
         $finance->base_currency = 'SAR';
-        $finance->base_total_debit = $baseGrandTotal;
-        $finance->base_total_credit = $baseGrandTotal;
+        $finance->base_total_debit = round($baseGrandTotal + round($headDisc * (float) $currencyRate, 2), 2);
+        $finance->base_total_credit = $finance->base_total_debit;
         $finance->job_id = $creditNote->job_id;
         $finance->job_no = $creditNote->job_no ?? '';
         $finance->is_approved = 1;
@@ -790,9 +799,15 @@ class CreditNoteController extends Controller
 
         // DR revenue reversal per line (uses each line's account)
         // lines keep 4 decimals: round them so they add up exactly to the subtotal (and to it in SAR)
+        // A line discount (copied from the invoice line): the revenue reversal is at its full amount and the discount goes back
+        // to 4190 Sales Discount (a credit), the reverse of the invoice. Without that account it is netted, as before.
+        $discountAccount = \App\Models\Finance\Account\Account::salesDiscountAccountId();
         $subs = $creditNote->creditNoteSubs->values();
-        $lineAmounts = \App\Services\Finance\Rounding::fit($subs->map(fn ($l) => (float) ($l->total ?? $l->line_total ?? 0))->all(), (float) $creditNote->sub_total);
-        $lineBase = \App\Services\Finance\Rounding::fit($subs->map(fn ($l) => (float) ($l->total ?? $l->line_total ?? 0) * $currencyRate)->all(), $baseSubTotal);
+        $discTotal = $discountAccount > 0 ? round((float) $subs->sum('discount'), 2) : 0.0;
+        $baseDiscTotal = round($discTotal * (float) $currencyRate, 2);
+        $gross = fn ($l) => (float) ($l->total ?? $l->line_total ?? 0) + ($discTotal > 0 ? (float) $l->discount : 0.0);
+        $lineAmounts = \App\Services\Finance\Rounding::fit($subs->map($gross)->all(), round((float) $creditNote->sub_total + $discTotal, 2));
+        $lineBase = \App\Services\Finance\Rounding::fit($subs->map(fn ($l) => $gross($l) * $currencyRate)->all(), round($baseSubTotal + $baseDiscTotal, 2));
         foreach ($subs as $i => $sub) {
             $financeSubs[] = array_merge($commonData, [
                 'account_id' => $sub->account_id ?? 38, // fall back to 4160 Sales Revenue
@@ -801,6 +816,17 @@ class CreditNoteController extends Controller
                 'credit' => 0,
                 'base_debit' => $lineBase[$i],
                 'base_credit' => 0,
+            ]);
+        }
+
+        if ($discTotal > 0) {
+            $financeSubs[] = array_merge($commonData, [
+                'account_id' => $discountAccount,
+                'description' => 'Sales Discount reversal - Credit Note ' . $creditNote->row_no,
+                'debit' => 0,
+                'credit' => $discTotal,
+                'base_debit' => 0,
+                'base_credit' => $baseDiscTotal,
             ]);
         }
 
@@ -979,7 +1005,7 @@ class CreditNoteController extends Controller
             'row_no' => $creditNote->row_no, 'draft_no' => $creditNote->draft_no, 'status' => $status,
             'customer_id' => $creditNote->customer_id, 'job_id' => $creditNote->job_id, 'job_no' => $creditNote->job_no,
             'currency' => $creditNote->currency ?: 'SAR', 'currency_rate' => $creditNote->currency_rate ?: 1,
-            'sub_total' => $creditNote->sub_total, 'tax_total' => $creditNote->tax_total, 'grand_total' => $creditNote->grand_total, 'discount_total' => 0,
+            'sub_total' => $creditNote->sub_total, 'tax_total' => $creditNote->tax_total, 'grand_total' => $creditNote->grand_total, 'discount_total' => round((float) $creditNote->creditNoteSubs->sum('discount'), 2),
             'base_sub_total' => $creditNote->base_sub_total, 'base_tax_total' => $creditNote->base_tax_total, 'base_grand_total' => $creditNote->base_grand_total,
             'total_amount' => $creditNote->sub_total, 'total_tax_amount' => $creditNote->tax_total,
             'invoice_date' => $creditNote->getRawOriginal('posted_at'), 'due_date' => null,
@@ -991,7 +1017,7 @@ class CreditNoteController extends Controller
             'description_id' => $l->description_id, 'description' => $l->description, 'comment' => $l->comment, 'unit_id' => $l->unit_id,
             'quantity' => $l->quantity, 'unit_price' => $l->unit_price, 'total' => $l->total ?? $l->line_total, 'line_total' => $l->line_total,
             'tax_code' => $l->tax_code, 'tax_percent' => $l->tax_percent, 'tax_amount' => $l->tax_amount, 'total_with_tax' => $l->total_with_tax,
-            'discount' => 0, 'account_id' => $l->account_id,
+            'discount' => (float) $l->discount, 'account_id' => $l->account_id,
         ])));
         $doc->setRelation('jobContainers', $creditNote->job_id ? \App\Models\Job\JobContainer::where('job_id', $creditNote->job_id)->get() : collect());
         $doc->setRelation('jobPackages', $creditNote->job_id ? \App\Models\Job\JobPackage::where('job_id', $creditNote->job_id)->get() : collect());

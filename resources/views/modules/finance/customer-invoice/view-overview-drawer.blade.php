@@ -153,6 +153,7 @@
     } else {
         $ciChip = [\App\Enums\CustomerInvoiceEnum::tryFrom((int) $customerInvoice->status)?->label() ?? '-', (int) $customerInvoice->status === 1 ? 'bg-warning-subtle text-warning' : 'bg-danger-subtle text-danger'];
     }
+    $ciHasDisc = $customerInvoice->customerInvoiceSubs->contains(fn ($l) => (float) $l->discount > 0);
 @endphp
 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
     <div class="invoice-no-heading" data-no="{{ $customerInvoice->row_no }}">{{ docNumber($customerInvoice, '#') }}<span class="badge {{ $ciChip[1] }} rounded-pill px-3 py-1 fw-semibold fs-6 align-middle ms-2">{{ $ciChip[0] }}</span></div>
@@ -286,6 +287,7 @@
                     <th>{{ __('Description') }}</th>
                     <th class="text-end">{{ __('Qty') }}</th>
                     <th class="text-end">{{ __('Unit Price') }}<br><span class="fw-normal">{{ $ciCur }}</span></th>
+                    @if($ciHasDisc)<th class="text-end">{{ __('Discount') }}<br><span class="fw-normal">{{ $ciCur }}</span></th>@endif
                     @if($ciCostLines->count())<th class="text-end">{{ __('Cost') }}</th>@endif
                     <th class="text-end">{{ __('Amount') }}<br><span class="fw-normal">{{ $ciBase }}</span></th>
                     @if($ciCostLines->count())<th class="text-end">{{ __('GP') }}</th>@endif
@@ -315,6 +317,7 @@
                         </td>
                         <td class="text-end text-nowrap">{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') }}@if($ciUnit)<div class="civ-sub">{{ $ciUnit }}</div>@endif</td>
                         <td class="text-end">{{ number_format($item->unit_price, lineDecimals()) }}</td>
+                        @if($ciHasDisc)<td class="text-end">{{ (float) $item->discount ? number_format((float) $item->discount, lineDecimals()) : '—' }}</td>@endif
                         @if($ciCostLines->count())
                             <td class="text-end">
                                 @if($hasCost)
@@ -346,6 +349,11 @@
     @endif
 
     <table class="civ-totals civ-num">
+        @if((float) $customerInvoice->discount_total > 0)
+            {{-- the discount is taken off before tax: VAT is on the subtotal after it --}}
+            <tr><td>{{ __('Subtotal Before Discount') }}</td><td>{{ amountFormat((float) $customerInvoice->sub_total + (float) $customerInvoice->discount_total) }}</td></tr>
+            <tr><td>{{ __('Discount') }} <small class="text-muted">({{ __('before tax') }})</small></td><td>−{{ amountFormat($customerInvoice->discount_total) }}</td></tr>
+        @endif
         <tr><td>{{ __('Subtotal') }}</td><td>{{ amountFormat($customerInvoice->sub_total) }}</td></tr>
         <tr><td>{{ __('VAT') }}</td><td>{{ amountFormat($customerInvoice->tax_total) }}</td></tr>
         @if($customerInvoice->discount_total > 0)

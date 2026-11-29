@@ -6491,5 +6491,17 @@
     "Passed": "انتهى",
     "Notice No": "رقم الإشعار",
     "changed": "تم التغيير",
-    "{1} Late by :n day|[2,*] Late by :n days": "{1} متأخر يوماً واحداً|[2,*] متأخر :n أيام"
+    "{1} Late by :n day|[2,*] Late by :n days": "{1} متأخر يوماً واحداً|[2,*] متأخر :n أيام",
+    "before tax": "قبل الضريبة",
+    "Sale Before Discount": "البيع قبل الخصم",
+    "Subtotal Before Discount": "المجموع قبل الخصم",
+    "The discount cannot be more than the line amount.": "لا يمكن أن يكون الخصم أكبر من مبلغ البند.",
+    "Line :n: the discount cannot be more than the line amount.": "البند :n: لا يمكن أن يكون الخصم أكبر من مبلغ البند.",
+    "Line :n: the account :account cannot be used on a document line (cash / bank, receivable, payable, VAT, sales discount or a group account).": "السطر :n: لا يمكن استخدام الحساب :account في سطر المستند (نقدية / بنك، ذمم مدينة، ذمم دائنة، ضريبة القيمة المضافة، خصم المبيعات أو حساب رئيسي).",
+    "Sales Discount": "خصم المبيعات",
+    "With a line discount (taken off before VAT): invoice of 2,000 less a 100 discount, 15% VAT on the 1,900:": "مع خصم على البند (يُخصم قبل الضريبة): فاتورة بقيمة 2,000 مخصوماً منها 100، وضريبة 15% على 1,900:",
+    "invoice total: 1,900 + 285 VAT": "إجمالي الفاتورة: 1,900 + 285 ضريبة",
+    "the discount, as its own line": "الخصم كسطر مستقل",
+    "revenue at the full amount": "الإيراد بكامل المبلغ",
+    "tax line: 15% of the 1,900 after discount": "سطر الضريبة: 15% من 1,900 بعد الخصم"
 }

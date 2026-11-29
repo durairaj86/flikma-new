@@ -93,7 +93,7 @@
                     <thead><tr><th>{{ __('Document') }}</th><th>{{ __('Voucher') }}</th><th>{{ __('Posts when') }}</th><th>{{ __('Debit') }}</th><th>{{ __('Credit') }}</th><th>{{ __('Source link') }}</th></tr></thead>
                     <tbody>
                     @foreach([
-                        ['Customer Invoice', 'CI', 'Approved', 'Accounts Receivable 1130 (invoice total)', 'Income account per line (e.g. 4160) + Output VAT 2130', 'customer_invoice'],
+                        ['Customer Invoice', 'CI', 'Approved', 'Accounts Receivable 1130 (invoice total) + Sales Discount 4190 (line discounts, when used)', 'Income account per line at its full amount (e.g. 4160) + Output VAT 2130', 'customer_invoice'],
                         ['Supplier Invoice', 'SI', 'Approved', 'Expense / cost account per line (e.g. 5110) + Input VAT 1150', 'Accounts Payable 2110 (invoice total)', 'supplier_invoice'],
                         ['Collection (receipt)', 'CV', 'Approved', 'Bank / cash account chosen (received amount); Bank Charges 5260; Other Charges 5280', 'Accounts Receivable 1130, one line per invoice settled', 'collection (+ collection_invoices)'],
                         ['Payment', 'PV', 'Approved', 'Accounts Payable 2110, one line per invoice paid; Bank Charges 5260; Other Charges 5280; extra transactions', 'Bank / cash account chosen (whole amount going out)', 'payment (+ payment_invoices)'],
@@ -105,7 +105,7 @@
                         ['Payment - advance used on bills', 'PV', 'Approved', 'Accounts Payable 2110, one line per bill paid', 'Accounts Payable 2110, line "Advance applied" (clears the supplier advance); Bank only for the cash part', 'payment (advance_used)'],
                         ['Payment - opening balance', 'PV', 'Approved', 'Accounts Payable 2110, line "Payment against opening balance"', 'Bank / cash account chosen', 'payment (+ opening_settlements)'],
                         ['Refund from supplier', 'PV', 'Approved', 'Bank / cash account chosen', 'Accounts Payable 2110 (clears the supplier advance)', 'payment (doc_type refund, number PRF/yy/)'],
-                        ['Credit Note', 'CN', 'Approved', 'Income account per line + Output VAT 2130 (reversal)', 'Accounts Receivable 1130', 'credit_note (against an invoice)'],
+                        ['Credit Note', 'CN', 'Approved', 'Income account per line at its full amount + Output VAT 2130 (reversal)', 'Accounts Receivable 1130 + Sales Discount 4190 (reversal, when the invoice line had a discount)', 'credit_note (against an invoice)'],
                         ['Debit Note', 'DN', 'Approved', 'Accounts Payable 2110', 'Cost account per line + Input VAT 1150 (reversal)', 'debit_note (against a supplier invoice)'],
                         ['Expense', 'EV', 'Approved', 'Expense account per line + Input VAT 1150', 'Bank / cash account chosen; currency difference account when rates differ', 'expense'],
                         ['Opening Balance', 'OB', 'Saved (no approval)', 'Customer / supplier balances on 1130 / 2110, or any other account', 'Opposite side; one automatic balancing line on Owner Capital 3100 if needed', 'opening_balance'],
@@ -137,6 +137,18 @@
                     <tr><td rowspan="3">CN (credit note)</td><td>4160 Service Income</td><td class="text-end dr">500.00</td><td></td><td></td></tr>
                     <tr><td>2130 Output VAT Payable</td><td class="text-end dr">75.00</td><td></td><td></td></tr>
                     <tr><td>1130 Accounts Receivable</td><td></td><td class="text-end cr">575.00</td><td>{{ __('settles the rest of the invoice') }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="lead-s">{{ __('With a line discount (taken off before VAT): invoice of 2,000 less a 100 discount, 15% VAT on the 1,900:') }}</p>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered" style="max-width:760px">
+                    <thead><tr><th>{{ __('Entry') }}</th><th>{{ __('Account') }}</th><th class="text-end">{{ __('Debit') }}</th><th class="text-end">{{ __('Credit') }}</th><th>{{ __('Notes') }}</th></tr></thead>
+                    <tbody>
+                    <tr><td rowspan="4">CI</td><td>1130 Accounts Receivable</td><td class="text-end dr">2,185.00</td><td></td><td>{{ __('invoice total: 1,900 + 285 VAT') }}</td></tr>
+                    <tr><td>4190 Sales Discount</td><td class="text-end dr">100.00</td><td></td><td>{{ __('the discount, as its own line') }}</td></tr>
+                    <tr><td>4160 Service Income</td><td></td><td class="text-end cr">2,000.00</td><td>{{ __('revenue at the full amount') }}</td></tr>
+                    <tr><td>2130 Output VAT Payable</td><td></td><td class="text-end cr">285.00</td><td>{{ __('tax line: 15% of the 1,900 after discount') }}</td></tr>
                     </tbody>
                 </table>
             </div>

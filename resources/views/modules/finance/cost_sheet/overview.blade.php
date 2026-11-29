@@ -9,14 +9,18 @@
     $taxOf = fn ($code) => $code ? ($vat[$code] ?? null) : null;
     // the modal's own figures: every amount in the sheet's currency × rate, tax per line from its tax code; an unbilled line adds its cost only
     $rows = $sheet->subs->map(function ($l) use ($rate, $taxOf) {
-        $sAmt = $l->bill ? (float) $l->quantity * (float) $l->unit_price * $rate : 0.0;
+        // the sale after its discount (taken off before tax)
+        $disc = $l->bill ? (float) $l->discount : 0.0;
+        $sAmt = $l->bill ? round((float) $l->quantity * (float) $l->unit_price - $disc, 4) * $rate : 0.0;
         $cAmt = (float) $l->cost_quantity * (float) $l->cost_unit_price * $rate;
         $sTax = $taxOf($l->tax_code); $cTax = $taxOf($l->cost_tax_code);
-        return ['l' => $l, 'sAmt' => $sAmt, 'cAmt' => $cAmt, 'sTax' => $sTax, 'cTax' => $cTax,
+        return ['l' => $l, 'sAmt' => $sAmt, 'disc' => $disc * $rate, 'cAmt' => $cAmt, 'sTax' => $sTax, 'cTax' => $cTax,
             'sTaxAmt' => round($sAmt * (float) ($sTax['percent'] ?? 0) / 100, 4), 'cTaxAmt' => round($cAmt * (float) ($cTax['percent'] ?? 0) / 100, 4)];
     });
     $t = ['sale' => round($rows->sum('sAmt'), 2), 'cost' => round($rows->sum('cAmt'), 2), 'sTax' => round($rows->sum('sTaxAmt'), 2), 'cTax' => round($rows->sum('cTaxAmt'), 2)];
     $gp = round($t['sale'] - $t['cost'], 2);
+    $t['disc'] = round($rows->sum('disc'), 2);
+    $hasDisc = $t['disc'] > 0;
 @endphp
 <style>
     .csv { color: #1f2933; font-size: 13px; }
@@ -134,6 +138,7 @@
                 <th class="cost">{{ __('Amount') }}<br>({{ $cur }})</th>
                 <th class="cost">{{ __('Tax') }}</th>
                 <th class="sale">{{ __('Sale') }}</th>
+                @if($hasDisc)<th class="sale">{{ __('Discount') }}<br>({{ $cur }})</th>@endif
                 <th class="sale">{{ __('Amount') }}<br>({{ $cur }})</th>
                 <th class="sale">{{ __('Tax') }}</th>
                 <th>{{ __('GP') }}</th>
@@ -159,6 +164,7 @@
                         <div class="tax"><span>{{ $money($r['cTaxAmt']) }}</span><span>Dr(+)</span></div>
                     </td>
                     <td class="sale text-nowrap">@if($l->bill){{ $qty($l->quantity) }} × {{ $money($l->unit_price) }}@else — @endif</td>
+                    @if($hasDisc)<td class="sale">{{ (float) $l->discount ? lineAmount($l->discount) : '—' }}</td>@endif
                     <td class="sale">{{ $money($r['sAmt']) }}</td>
                     <td class="sale">
                         @if($l->bill)
@@ -181,7 +187,11 @@
             <div class="cost">{{ __('Cost') }} <small class="fw-normal text-muted">({{ $cur }})</small></div>
             <div class="sale">{{ __('Sale') }} <small class="fw-normal text-muted">({{ $cur }})</small></div>
         </div>
-        <div class="csv-sum-r">
+        @if($hasDisc)
+            <div class="csv-sum-r"><div class="c cost"></div><div class="c sale"><span>{{ __('Sale Before Discount') }}</span><b>{{ $money($t['sale'] + $t['disc']) }}</b></div></div>
+            <div class="csv-sum-r"><div class="c cost"></div><div class="c sale"><span>{{ __('Discount') }} <small>({{ __('before tax') }})</small></span><b>−{{ $money($t['disc']) }}</b></div></div>
+            @endif
+            <div class="csv-sum-r">
             <div class="c cost"><span>{{ __('Total Cost') }}</span><b>{{ $money($t['cost']) }}</b></div>
             <div class="c sale"><span>{{ __('Total Sale') }}</span><b>{{ $money($t['sale']) }}</b></div>
         </div>

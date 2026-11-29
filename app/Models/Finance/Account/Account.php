@@ -54,7 +54,7 @@ class Account extends BaseModel
         $key = companyId();
         return $ids[$key] ??= array_values(array_unique(array_merge(
             static::query()->cashOrBank()->pluck('accounts.id')->all(),
-            static::whereIn('code', ['1130', '2110', '1150', '2130'])->pluck('id')->all()
+            static::whereIn('code', ['1130', '2110', '1150', '2130', '4190'])->pluck('id')->all()   // + 4190 Sales Discount: posted by the system from the line discount
         )));
     }
 
@@ -79,6 +79,14 @@ class Account extends BaseModel
         }
 
         return $q->whereIn('accounts.id', $all);
+    }
+
+    /** 4190 Sales Discount: the discount given on customer invoice lines (before VAT), posted as a debit next to the gross revenue. */
+    public static function salesDiscountAccountId(): int
+    {
+        static $id = null;
+
+        return $id ??= (int) static::withoutGlobalScopes()->whereNull('company_id')->where('code', '4190')->value('id');
     }
 
     /** 4180 Exchange Gain / Loss: where the booking-rate vs settlement-rate difference of foreign-currency documents goes. */

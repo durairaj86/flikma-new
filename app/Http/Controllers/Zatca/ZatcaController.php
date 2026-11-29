@@ -69,7 +69,9 @@ class ZatcaController extends Controller
                     /*'tax_exclusive_price' => 1000.0,
                     'VAT_percent' => 0.5,*/
                     'other_taxes' => [],
-                    'discounts' => []
+                    // the line's discount (before VAT), in SAR like the price: sent as the line's allowance
+                    'discounts' => (float) ($item->discount ?? 0) > 0
+                        ? [['amount' => round((float) $item->discount * (float) ($invoice->currency_rate ?: 1), 2), 'reason' => 'Discount']] : [],
                 ];
             }
         }

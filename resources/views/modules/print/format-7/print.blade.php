@@ -233,7 +233,7 @@
                 <th align="left" style="width: 8%;{{ ($settings->unit ?? true) ? '' : 'display:none' }}" data-toggle="unit">UNIT<br><span class="ar" style="font-weight: normal;">الوحدة</span></th>
                 <th align="right" style="width: 7%;">QTY<br><span class="ar" style="font-weight: normal;">الكمية</span></th>
                 <th align="right" style="width: 12%;{{ ($settings->rate ?? true) ? '' : 'display:none' }}" data-toggle="rate">UNIT PRICE<br><span class="ar" style="font-weight: normal;">سعر الوحدة</span></th><th align="right" style="width: 6%;{{ ($settings->currency ?? false) ? '' : 'display:none' }}" data-toggle="currency">Currency<br><span class="ar" style="font-weight: normal;">العملة</span></th>
-                <th align="right" style="width: 9%;{{ ($settings->discount ?? false) ? '' : 'display:none' }}" data-toggle="discount">DISC<br><span class="ar" style="font-weight: normal;">الخصم</span></th>
+                <th align="right" style="width: 9%;{{ (($settings->discount ?? false) || (float) $customerInvoice->discount_total > 0) ? '' : 'display:none' }}" data-toggle="discount">DISC<br><span class="ar" style="font-weight: normal;">الخصم</span></th>
                 <th align="right" style="width: 13%;">BEFORE VAT<br><span class="ar" style="font-weight: normal;">الإجمالي قبل الضريبة</span></th>
                 <th align="right" style="width: 8%;">VAT %<br><span class="ar" style="font-weight: normal;">نسبة الضريبة</span></th>
                 <th align="right" style="width: 12%;">VAT AMOUNT<br><span class="ar" style="font-weight: normal;">قيمة الضريبة</span></th>
@@ -251,7 +251,7 @@
                     <td data-toggle="unit" style="{{ ($settings->unit ?? true) ? '' : 'display:none' }}">{{ $item->unit ?: '-' }}</td>
                     <td align="right">{{ amountFormat($item->quantity) }}</td>
                     <td align="right" data-toggle="rate" style="{{ ($settings->rate ?? true) ? '' : 'display:none' }}">{{ lineAmount($item->unit_price) }}</td><td align="right" data-toggle="currency" style="{{ ($settings->currency ?? false) ? '' : 'display:none' }}">{{ $customerInvoice->currency }}</td>
-                    <td align="right" data-toggle="discount" style="{{ ($settings->discount ?? false) ? '' : 'display:none' }}">{{ amountFormat($customerInvoice->discount_total ?? 0) }}</td>
+                    <td align="right" data-toggle="discount" style="{{ (($settings->discount ?? false) || (float) $customerInvoice->discount_total > 0) ? '' : 'display:none' }}">{{ lineAmount($item->discount ?? 0) }}</td>
                     <td align="right">{{ lineAmount($item->total) }}</td>
                     <td align="right">{{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}%</td>
                     <td align="right">{{ lineAmount($item->tax_amount) }}</td>
@@ -274,6 +274,10 @@
                 <td width="4%"></td>
                 <td width="48%" valign="top">
                     <table width="100%" cellpadding="8" cellspacing="0" border="0" style="border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden;">
+                        @if((float) $customerInvoice->discount_total > 0)
+                            <tr style="border-bottom: 1px solid #e5e7eb;"><td style="font-size: 8pt;padding-bottom: 3px;padding-top: 3px">SUBTOTAL BEFORE DISCOUNT | <span class="ar muted" style="font-size: 7pt;">الإجمالي قبل الخصم</span></td><td align="right">{!! printMoney((float) $customerInvoice->sub_total + (float) $customerInvoice->discount_total, $customerInvoice->currency) !!}</td></tr>
+                            <tr style="border-bottom: 1px solid #e5e7eb;"><td style="font-size: 8pt;padding-bottom: 3px;padding-top: 3px">DISCOUNT (BEFORE TAX) | <span class="ar muted" style="font-size: 7pt;">الخصم (قبل الضريبة)</span></td><td align="right">−{!! printMoney($customerInvoice->discount_total, $customerInvoice->currency) !!}</td></tr>
+                        @endif
                         <tr style="border-bottom: 1px solid #e5e7eb;">
                             <td style="font-size: 8pt;padding-bottom: 3px;padding-top: 3px">TOTAL BEFORE VAT | <span class="ar muted" style="font-size: 7pt;">المحموع قبل لضريبة</span></td>
                             <td align="right" style="font-weight: bold;">{!! printMoney($customerInvoice->sub_total, $customerInvoice->currency) !!}</td>

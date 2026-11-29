@@ -1569,10 +1569,12 @@ class CustomerInvoiceController extends Controller
             $finance->currency = $customerInvoice->currency ?? 'SAR';
             $finance->exchange_rate = $customerInvoice->currency_rate ?? 1;
 
-            $finance->total_debit = $customerInvoice->grand_total;
-            $finance->total_credit = $customerInvoice->grand_total;
-            $finance->base_total_debit = $customerInvoice->base_grand_total;
-            $finance->base_total_credit = $customerInvoice->base_grand_total;
+            // the entry's total includes the Sales Discount debit when the discount is posted on its own line (see below)
+            $postedDiscount = (float) $customerInvoice->discount_total > 0 && \App\Models\Finance\Account\Account::salesDiscountAccountId() > 0;
+            $finance->total_debit = round((float) $customerInvoice->grand_total + ($postedDiscount ? (float) $customerInvoice->discount_total : 0), 2);
+            $finance->total_credit = $finance->total_debit;
+            $finance->base_total_debit = round((float) $customerInvoice->base_grand_total + ($postedDiscount ? (float) $customerInvoice->base_discount_total : 0), 2);
+            $finance->base_total_credit = $finance->base_total_debit;
 
             $finance->job_id = $customerInvoice->job_id;
             $finance->job_no = $customerInvoice->job_no ?? '';
@@ -1618,18 +1620,27 @@ class CustomerInvoiceController extends Controller
 
             // LINE 2: Revenue (CREDIT) — one line per income account chosen on the invoice lines
             // (falls back to Sales Revenue 4160 for lines without an account), so income reports split correctly.
+            // A line discount (before VAT): revenue is posted at its full amount and the discount to 4190 Sales Discount (a debit),
+            // so the P&L shows both. Revenue − discount = the invoice subtotal, which VAT and the receivable are worked out on.
+            // (Without the 4190 account the discount is netted into the revenue, as before.)
+            $discountAccount = \App\Models\Finance\Account\Account::salesDiscountAccountId();
+            $discountTotal = (float) $customerInvoice->discount_total;
+            $baseDiscountTotal = (float) $customerInvoice->base_discount_total;
+            $postDiscount = $discountTotal > 0 && $discountAccount > 0;
+            $rate = (float) ($customerInvoice->currency_rate ?: 1);
             $revenueByAccount = [];
             foreach ($customerInvoice->customerInvoiceSubs as $sub) {
                 $accId = $sub->account_id ?: 38; // 4160 Sales Revenue
-                $revenueByAccount[$accId]['total'] = ($revenueByAccount[$accId]['total'] ?? 0) + (float) $sub->total;
-                $revenueByAccount[$accId]['base'] = ($revenueByAccount[$accId]['base'] ?? 0) + (float) $sub->base_total;
+                $disc = $postDiscount ? (float) $sub->discount : 0.0;
+                $revenueByAccount[$accId]['total'] = ($revenueByAccount[$accId]['total'] ?? 0) + (float) $sub->total + $disc;
+                $revenueByAccount[$accId]['base'] = ($revenueByAccount[$accId]['base'] ?? 0) + (float) $sub->base_total + round($disc * $rate, 4);
             }
             if (!$revenueByAccount) {
-                $revenueByAccount[38] = ['total' => (float) $customerInvoice->sub_total, 'base' => (float) $customerInvoice->base_sub_total];
+                $revenueByAccount[38] = ['total' => (float) $customerInvoice->sub_total + ($postDiscount ? $discountTotal : 0), 'base' => (float) $customerInvoice->base_sub_total + ($postDiscount ? $baseDiscountTotal : 0)];
             }
-            // lines keep 4 decimals: round per account so the income adds up exactly to the subtotal (and to it in SAR)
-            $revenue = \App\Services\Finance\Rounding::fit(array_map(fn ($a) => $a['total'], $revenueByAccount), (float) $customerInvoice->sub_total);
-            $revenueBase = \App\Services\Finance\Rounding::fit(array_map(fn ($a) => $a['base'], $revenueByAccount), (float) $customerInvoice->base_sub_total);
+            // lines keep 4 decimals: round per account so the income adds up exactly to the subtotal (+ discount), and to it in SAR
+            $revenue = \App\Services\Finance\Rounding::fit(array_map(fn ($a) => $a['total'], $revenueByAccount), round((float) $customerInvoice->sub_total + ($postDiscount ? $discountTotal : 0), 2));
+            $revenueBase = \App\Services\Finance\Rounding::fit(array_map(fn ($a) => $a['base'], $revenueByAccount), round((float) $customerInvoice->base_sub_total + ($postDiscount ? $baseDiscountTotal : 0), 2));
             foreach ($revenueByAccount as $accId => $amt) {
                 $financeSubs[] = array_merge($commonData, [
                     'account_id' => $accId,
@@ -1638,6 +1649,16 @@ class CustomerInvoiceController extends Controller
                     'credit' => $revenue[$accId],
                     'base_debit' => 0,
                     'base_credit' => $revenueBase[$accId],
+                ]);
+            }
+            if ($postDiscount) {
+                $financeSubs[] = array_merge($commonData, [
+                    'account_id' => $discountAccount,
+                    'description' => 'Sales Discount - Invoice ' . $customerInvoice->row_no,
+                    'debit' => round($discountTotal, 2),
+                    'credit' => 0,
+                    'base_debit' => round($baseDiscountTotal, 2),
+                    'base_credit' => 0,
                 ]);
             }
 

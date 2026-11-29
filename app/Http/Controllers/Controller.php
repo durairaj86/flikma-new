@@ -88,7 +88,7 @@ abstract class Controller
         foreach ($ids as $n => $id) {
             $a = $accounts->get($id);
             if (!$a || !(int) $a->is_last || in_array($id, $blocked, true)) {
-                throw ValidationException::withMessages([$field => __('Line :n: the account :account cannot be used on a document line (cash / bank, receivable, payable, VAT or a group account).',
+                throw ValidationException::withMessages([$field => __('Line :n: the account :account cannot be used on a document line (cash / bank, receivable, payable, VAT, sales discount or a group account).',
                     ['n' => $n + 1, 'account' => $a ? trim($a->code . ' ' . $a->name) : '#' . $id])]);
             }
         }

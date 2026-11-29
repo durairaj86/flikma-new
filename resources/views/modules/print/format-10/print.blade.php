@@ -213,7 +213,7 @@
                     <th align="right" style="width: 7%;">Qty<span class="ar">الكمية</span></th>
                     <th align="right" style="width: 11%;{{ ($settings->rate ?? true) ? '' : 'display:none' }}" data-toggle="rate">Unit Price<span class="ar">سعر الوحدة</span></th>
                     <th align="right" style="width: 6%;{{ ($settings->currency ?? false) ? '' : 'display:none' }}" data-toggle="currency">Cur.<span class="ar">العملة</span></th>
-                    <th align="right" style="width: 8%;{{ ($settings->discount ?? false) ? '' : 'display:none' }}" data-toggle="discount">Disc.<span class="ar">الخصم</span></th>
+                    <th align="right" style="width: 8%;{{ (($settings->discount ?? false) || (float) $customerInvoice->discount_total > 0) ? '' : 'display:none' }}" data-toggle="discount">Disc.<span class="ar">الخصم</span></th>
                     <th align="right" style="width: 12%;">Before VAT<span class="ar">قبل الضريبة</span></th>
                     <th align="right" style="width: 7%;">VAT<span class="ar">النسبة</span></th>
                     <th align="right" style="width: 10%;">VAT Amt<span class="ar">قيمة الضريبة</span></th>
@@ -233,7 +233,7 @@
                         <td align="right">{{ $pct($item->quantity) }}</td>
                         <td align="right" data-toggle="rate" style="{{ ($settings->rate ?? true) ? '' : 'display:none' }}">{{ lineAmount($item->unit_price) }}</td>
                         <td align="right" data-toggle="currency" style="{{ ($settings->currency ?? false) ? '' : 'display:none' }}">{{ $cur }}</td>
-                        <td align="right" data-toggle="discount" style="{{ ($settings->discount ?? false) ? '' : 'display:none' }}">{{ lineAmount($item->discount ?? 0) }}</td>
+                        <td align="right" data-toggle="discount" style="{{ (($settings->discount ?? false) || (float) $customerInvoice->discount_total > 0) ? '' : 'display:none' }}">{{ lineAmount($item->discount ?? 0) }}</td>
                         <td align="right">{{ lineAmount($item->total) }}</td>
                         <td align="right">{{ $pct($item->tax_percent) }}%</td>
                         <td align="right">{{ lineAmount($item->tax_amount) }}</td>
@@ -260,10 +260,12 @@
                     </td>
                     <td width="44%" valign="top">
                         <table class="totals" cellpadding="0" cellspacing="0" border="0" width="100%" style="border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden;">
-                            <tr><td>Total Before VAT<span class="ar">قبل الضريبة</span></td><td>{!! printMoney($customerInvoice->sub_total, $cur) !!}</td></tr>
                             @if((float) ($customerInvoice->discount_total ?? 0) > 0)
-                                <tr><td>Discount<span class="ar">الخصم</span></td><td>−{!! printMoney($customerInvoice->discount_total, $cur) !!}</td></tr>
+                                {{-- the discount is taken off before tax: VAT is on the total after it --}}
+                                <tr><td>Subtotal Before Discount<span class="ar">الإجمالي قبل الخصم</span></td><td>{!! printMoney((float) $customerInvoice->sub_total + (float) $customerInvoice->discount_total, $cur) !!}</td></tr>
+                                <tr><td>Discount (before tax)<span class="ar">الخصم (قبل الضريبة)</span></td><td>−{!! printMoney($customerInvoice->discount_total, $cur) !!}</td></tr>
                             @endif
+                            <tr><td>Total Before VAT<span class="ar">قبل الضريبة</span></td><td>{!! printMoney($customerInvoice->sub_total, $cur) !!}</td></tr>
                             <tr><td>VAT ({{ $pct($vatPct) }}%)<span class="ar">الضريبة</span></td><td>{!! printMoney($customerInvoice->tax_total, $cur) !!}</td></tr>
                             <tr data-toggle="party_balance" style="{{ ($settings->party_balance ?? false) ? '' : 'display:none' }}">
                                 <td>Outstanding<span class="ar">الرصيد المستحق</span></td><td>{!! printMoney($customerBalance, $company->currency ?? 'SAR') !!}</td>

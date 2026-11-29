@@ -9,13 +9,15 @@
     $vat = collect(vat())->keyBy('code');
     $pct = fn ($code) => (float) ($code ? ($vat[$code]['percent'] ?? 0) : 0);
     $rows = $sheet->subs->map(function ($l) use ($rate, $pct) {
-        $s = $l->bill ? (float) $l->quantity * (float) $l->unit_price * $rate : 0.0;
+        $d = $l->bill ? (float) $l->discount : 0.0;   // taken off the sale before tax
+        $s = $l->bill ? round((float) $l->quantity * (float) $l->unit_price - $d, 4) * $rate : 0.0;
         $c = (float) $l->cost_quantity * (float) $l->cost_unit_price * $rate;
-        return ['l' => $l, 's' => $s, 'c' => $c, 'sTax' => $s * $pct($l->tax_code) / 100, 'cTax' => $c * $pct($l->cost_tax_code) / 100];
+        return ['l' => $l, 's' => $s, 'd' => $d * $rate, 'c' => $c, 'sTax' => $s * $pct($l->tax_code) / 100, 'cTax' => $c * $pct($l->cost_tax_code) / 100];
     });
     $sale = round($rows->sum('s'), 2); $cost = round($rows->sum('c'), 2);
     $sTax = round($rows->sum('sTax'), 2); $cTax = round($rows->sum('cTax'), 2);
     $gp = $sale - $cost;
+    $disc = round($rows->sum('d'), 2);
     $isRtl = app()->getLocale() === 'ar';
 @endphp
 <!doctype html>
@@ -83,6 +85,7 @@
         <th class="r">{{ __('Cost') }}</th>
         <th class="r">{{ __('Cost Amount') }}</th>
         <th class="r">{{ __('Sale') }}</th>
+        @if($disc > 0)<th class="r">{{ __('Discount') }}</th>@endif
         <th class="r">{{ __('Sale Amount') }}</th>
         <th class="r">{{ __('GP') }}</th>
     </tr>
@@ -101,6 +104,7 @@
             <td class="r">{{ $qty($l->cost_quantity) }} × {{ lineAmount($l->cost_unit_price) }}</td>
             <td class="r">{{ lineAmount($r['c']) }}</td>
             <td class="r">@if($l->bill){{ $qty($l->quantity) }} × {{ lineAmount($l->unit_price) }}@else — @endif</td>
+            @if($disc > 0)<td class="r">{{ (float) $l->discount ? lineAmount($l->discount) : '—' }}</td>@endif
             <td class="r">{{ lineAmount($r['s']) }}</td>
             <td class="r {{ $r['s'] - $r['c'] < 0 ? 'neg' : '' }}">{{ lineAmount($r['s'] - $r['c']) }}</td>
         </tr>
@@ -112,6 +116,10 @@
 
 <div class="totals">
     <table>
+        @if($disc > 0)
+            <tr><td>{{ __('Sale Before Discount') }}</td><td class="r">{!! $sum($sale + $disc) !!}</td></tr>
+            <tr><td>{{ __('Discount') }} <span class="muted">({{ __('before tax') }})</span></td><td class="r">−{!! $sum($disc) !!}</td></tr>
+        @endif
         <tr><td>{{ __('Total Sale') }}</td><td class="r">{!! $sum($sale) !!}</td></tr>
         <tr><td>{{ __('Total Cost') }}</td><td class="r">{!! $sum($cost) !!}</td></tr>
         <tr class="sep"><td class="muted">{{ __('Sale Tax Amount') }}</td><td class="r muted">{!! $sum($sTax) !!}</td></tr>

@@ -354,6 +354,8 @@ CREDIT_NOTE = {
                         setTs($row, 'unit_id[]', line.unit_id);
                         setTs($row, 'tax[]', line.tax_code);
                         $row.find('textarea[name="comment[]"]').val(line.comment || '');
+                        // the invoice line's discount, per unit (it follows the quantity typed)
+                        $row.find('.line-discount').attr('data-per-unit', line.discount_per_unit || 0);
                         $row.find('.quantity').val(line.quantity).trigger('input');
                         $row.find('.unit_price').val(line.unit_price).trigger('input');
                     });
@@ -374,6 +376,8 @@ CREDIT_NOTE = {
                 let $tbody = $(this).closest('tbody');
                 let $newRow = $tbody.find('tr:first').clone();
                 $newRow.find('input, select, textarea').val('');
+                $newRow.find('.line-discount').attr('data-per-unit', 0).val(0);   // a new line has no discount
+                $newRow.find('.line-discount-note').addClass('d-none');
                 $newRow.find('select').removeClass('tomselected').removeClass('ts-hidden-accessible');
                 $newRow.find('div.ts-wrapper').remove();
                 initTomSelectForm($newRow);

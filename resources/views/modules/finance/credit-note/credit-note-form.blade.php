@@ -153,13 +153,17 @@
                             <td class="col-md-2">
                                 <input type="text" name="unit_price[]" class="form-control text-end float unit_price" data-decimal="4"
                                        value="{{ $subItem->unit_price !== null && $subItem->unit_price !== '' ? rtrim(rtrim(number_format((float) $subItem->unit_price, 4, '.', ''), '0'), '.') : '' }}">
+                                {{-- the discount of the invoice line it credits (before VAT), per unit so it follows the quantity --}}
+                                <input type="hidden" name="discount[]" class="line-discount" value="{{ (float) ($subItem->discount ?? 0) }}"
+                                       data-per-unit="{{ (float) $subItem->quantity > 0 ? round((float) ($subItem->discount ?? 0) / (float) $subItem->quantity, 8) : 0 }}">
+                                <div class="small text-muted mt-1 line-discount-note {{ (float) ($subItem->discount ?? 0) > 0 ? '' : 'd-none' }}">{{ __('Discount') }} <b>{{ number_format((float) ($subItem->discount ?? 0), 2) }}</b></div>
                             </td>
 
                             <td class="col-md-1"><x-common.tax :value="$subItem->tax_code" width="200" dropdown-width="275"/></td>
 
                             <td class="d-none">
                                 <input type="text" class="form-control text-end row-total" readonly
-                                       value="{{ number_format($subItem->unit_price * $subItem->quantity, lineDecimals()) }}">
+                                       value="{{ number_format($subItem->unit_price * $subItem->quantity - (float) ($subItem->discount ?? 0), lineDecimals()) }}">
                             </td>
 
                             <td class="align-content-center">

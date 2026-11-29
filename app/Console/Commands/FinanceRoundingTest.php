@@ -70,6 +70,9 @@ class FinanceRoundingTest extends FinanceChainTest
             $this->step('Customer documents', fn () => $this->customerDocs());
             $this->step('Supplier documents', fn () => $this->supplierDocs());
             $this->step('Expense', fn () => $this->expenseDoc());
+            $this->step('Discount', fn () => $this->discountDocs());
+            $this->step('Discount reports & FX', fn () => $this->discountReportsAndFx());
+            $this->step('Discount screens', fn () => $this->discountScreens());
             $this->step('Books', fn () => $this->booksAfter($before));
         } finally {
             DB::rollBack();
@@ -85,12 +88,14 @@ class FinanceRoundingTest extends FinanceChainTest
         return $fail ? 1 : 0;
     }
 
-    private function lineArrays(int $costAccount = null): array
+    private function lineArrays(int $costAccount = null, array $discounts = []): array
     {
         $a = ['description_id' => [], 'comment' => [], 'unit_id' => [], 'quantity' => [], 'unit_price' => [], 'tax' => [], 'account' => []];
+        if ($discounts) $a['discount'] = [];
         foreach ($this->lines as $i => [$q, $p, $acc]) {
             $a['description_id'][] = '2'; $a['comment'][] = self::TAG . " line $i"; $a['unit_id'][] = '1';
             $a['quantity'][] = $q; $a['unit_price'][] = $p; $a['tax'][] = 'STANDARD';
+            if ($discounts) $a['discount'][] = $discounts[$i] ?? '0';
             $a['account'][] = $costAccount ? ($i % 2 ? self::COST_2 : $costAccount) : $acc;
         }
         return $a;
@@ -213,6 +218,243 @@ class FinanceRoundingTest extends FinanceChainTest
         $this->checkBalanced('Expense', null, null, Expense::class, $e->id);
     }
 
+    /** a line discount (before VAT) on an invoice, a full credit note built from the credit note form's own prefill, and a cost sheet */
+    private function discountDocs(): void
+    {
+        $disc = ['1.0000', '0.1234', '0', '3.3333'];
+        $c = app(CustomerInvoiceController::class);
+        $this->send($c, 'store', ['job_id' => $this->ids['job'], 'customer' => encodeId($this->ids['customer']), 'invoice_date' => '2026-11-17',
+            'due_date' => '2026-12-17', 'currency' => 'SAR', 'currency_rate' => 1, 'terms' => 'RND-CI-DISC'] + $this->lineArrays(null, $disc));
+        $inv = CustomerInvoice::where('terms', 'RND-CI-DISC')->latest('id')->firstOrFail();
+        $this->status($c, $inv->id, CustomerInvoiceEnum::APPROVED->value);
+        $inv->refresh();
+        $this->doc('Invoice with line discounts', $inv);
+        $subs = $inv->customerInvoiceSubs;
+        $expectSub = round(collect($this->lines)->map(fn ($l, $i) => round($l[0] * (float) $l[1] - (float) $disc[$i], 4))->sum(), 2);
+        $this->chk('Discount invoice', 'Subtotal = sum of (qty × price − discount) rounded to 2', $expectSub, (float) $inv->sub_total, self::CENT);
+        $this->chk('Discount invoice', 'Discount total = sum of the line discounts', round(array_sum(array_map('floatval', $disc)), 2), (float) $inv->discount_total, self::CENT);
+        $this->chk('Discount invoice', 'VAT is on the amount after discount', round($subs->sum(fn ($l) => round((float) $l->total * 0.15, 4)), 2), (float) $inv->tax_total, self::CENT);
+        $this->chk('Discount invoice', 'Line 1 keeps its discount (1.0000)', 1.0, (float) $subs->first()->discount, 0.00001);
+        $this->checkEntry('Discount invoice', 'CI', $inv->row_no, $inv, self::AR, 'debit', self::VAT_OUT, 'credit');
+        $this->checkDiscountPosting('Discount invoice', 'CI', $inv, 'debit');
+
+        // full credit note made the way the form makes it: the prefill's lines, discount = per unit × qty
+        $pre = app(CreditNoteController::class)->invoiceLines($inv->id)->getData(true);
+        $cn = ['credit_note_type' => '1', 'invoice_id' => $inv->id, 'customer' => encodeId($this->ids['customer']), 'credit_note_date' => '2026-11-18',
+            'job_id' => $this->ids['job'], 'reason' => 'rate_correction', 'terms' => self::TAG . ' RND-CN-DISC', 'confirm_credit' => 1,
+            'description_id' => [], 'comment' => [], 'unit_id' => [], 'quantity' => [], 'unit_price' => [], 'discount' => [], 'tax' => [], 'account' => []];
+        foreach ($pre['lines'] ?? [] as $l) {
+            $cn['description_id'][] = (string) $l['description_id']; $cn['comment'][] = $l['comment'] ?? ''; $cn['unit_id'][] = (string) $l['unit_id'];
+            $cn['quantity'][] = $l['quantity']; $cn['unit_price'][] = (string) round((float) $l['unit_price'], 4); $cn['tax'][] = $l['tax_code'];
+            $cn['discount'][] = (string) round((float) $l['discount_per_unit'] * (float) $l['quantity'], 4); $cn['account'][] = (string) $l['account_id'];
+        }
+        $res = $this->send(app(CreditNoteController::class), 'store', $cn);
+        $note = CreditNote::where('terms', self::TAG . ' RND-CN-DISC')->latest('id')->first();
+        $this->ok('Discount credit note', 'Full credit note saved', (bool) $note, json_encode($res));
+        if ($note) {
+            $this->status(app(CreditNoteController::class), $note->id, CreditNoteEnum::APPROVED->value);
+            $note->refresh();
+            $this->doc('Full credit note of the discount invoice', $note);
+            $this->chk('Discount credit note', 'Credit note total = invoice total exactly', (float) $inv->grand_total, (float) $note->grand_total, self::CENT);
+            $this->chk('Discount credit note', 'Credit note VAT = invoice VAT exactly', (float) $inv->tax_total, (float) $note->tax_total, self::CENT);
+            $this->checkEntry('Discount credit note', 'CN', $note->row_no, $note, self::AR, 'credit', self::VAT_OUT, 'debit');
+            $this->checkDiscountPosting('Discount credit note', 'CN', $note, 'credit');
+            // invoice + its full credit note: 4190 Sales Discount nets to exactly 0 (SAR and document currency)
+            $net = DB::table('finance_subs as s')->join('finance as f', 'f.id', '=', 's.finance_id')->where('s.account_id', \App\Models\Finance\Account\Account::salesDiscountAccountId())
+                ->where(fn ($q) => $q->where(fn ($i) => $i->where('f.voucher_type', 'CI')->where('f.voucher_no', $inv->row_no))->orWhere(fn ($i) => $i->where('f.voucher_type', 'CN')->where('f.voucher_no', $note->row_no)))
+                ->selectRaw('SUM(s.base_debit - s.base_credit) b, SUM(s.debit - s.credit) d')->first();
+            $this->chk('Discount credit note', 'Sales Discount nets to 0 after the full credit note (SAR)', 0, (float) $net->b, self::CENT);
+            $this->chk('Discount credit note', 'Sales Discount nets to 0 after the full credit note', 0, (float) $net->d, self::CENT);
+        }
+
+        // a cost sheet with discounts → its final invoice carries them
+        \App\Services\Finance\FinanceSettings::save(['cost_sheet' => 'on']);   // rolled back
+        $lines = [];
+        foreach ($this->lines as $i => [$q, $p]) {
+            $lines[] = ['description_id' => 2, 'unit_id' => 1, 'comment' => self::TAG . " sheet $i", 'bill' => 1, 's_qty' => $q, 's_price' => $p, 'discount' => $disc[$i],
+                'tax' => 'STANDARD', 'c_qty' => 1, 'c_price' => '5.5555', 'c_tax' => 'STANDARD'];
+        }
+        $sheetRes = $this->send(app(\App\Http\Controllers\Job\CostSheetController::class), 'save', ['job_id' => $this->ids['job'], 'cost_sheet_date' => '17-11-2026',
+            'currency' => 'SAR', 'currency_rate' => 1, 'terms' => self::TAG . ' sheet', 'lines' => $lines]);
+        $sheet = \App\Models\Job\CostSheet::where('job_id', $this->ids['job'])->latest('id')->first();
+        $this->ok('Discount cost sheet', 'Cost sheet saved', (bool) $sheet, json_encode($sheetRes));
+        if ($sheet) {
+            $this->chk('Discount cost sheet', 'Sheet sale total = after discount', $expectSub, (float) $sheet->sale_total, self::CENT);
+            $this->ok('Discount cost sheet', 'Sheet line keeps its discount', abs((float) $sheet->subs()->orderBy('sort')->value('discount') - 1.0) < 0.00001);
+            $this->request();   // invoice() takes only the job id: bind a request for it
+            $out = app(\App\Http\Controllers\Job\CostSheetController::class)->invoice($this->ids['job']);
+            $invRes = method_exists($out, 'getData') ? (array) $out->getData(true) : [];
+            $fromSheet = CustomerInvoice::where('id', $sheet->fresh()->customer_invoice_id)->first();
+            $this->ok('Discount cost sheet', 'Final invoice created from the sheet', (bool) $fromSheet, json_encode($invRes));
+            if ($fromSheet) {
+                $this->chk('Discount cost sheet', 'Invoice subtotal = sheet sale after discount', $expectSub, (float) $fromSheet->sub_total, self::CENT);
+                $this->chk('Discount cost sheet', 'Invoice discount total = sheet discounts', round(array_sum(array_map('floatval', $disc)), 2), (float) $fromSheet->discount_total, self::CENT);
+            }
+        }
+        \App\Services\Finance\FinanceSettings::save(['cost_sheet' => 'off']);
+    }
+
+    /**
+     * A discounted invoice / credit note posts its revenue at the FULL amount (qty × price) and the discount to 4190 Sales Discount:
+     * revenue − discount = the subtotal. $discountSide is the side the discount is on (invoice: debit, credit note: credit).
+     */
+    private function checkDiscountPosting(string $area, string $type, $doc, string $discountSide): void
+    {
+        $acc = \App\Models\Finance\Account\Account::salesDiscountAccountId();
+        $this->ok($area, '4190 Sales Discount account exists', $acc > 0);
+        $subs = $this->entryLines($type, $doc->row_no);
+        $d = $subs->where('account_id', $acc);
+        $other = $discountSide === 'debit' ? 'credit' : 'debit';
+        // an invoice carries discount_total; a credit note's is the sum of its lines' discounts
+        $discTotal = $type === 'CN' ? round((float) $doc->creditNoteSubs->sum('discount'), 2) : round((float) $doc->discount_total, 2);
+        $discBase = $type === 'CN' ? round($discTotal * (float) ($doc->currency_rate ?: 1), 2) : round((float) $doc->base_discount_total, 2);
+        $this->chk($area, 'Sales Discount line = discount total', $discTotal, $d->sum($discountSide) - $d->sum($other), self::CENT);
+        $this->chk($area, 'Sales Discount line (SAR) = discount total in SAR', $discBase, $d->sum('base_' . $discountSide) - $d->sum('base_' . $other), self::CENT);
+        $rev = $subs->whereNotIn('account_id', [self::AR, self::VAT_OUT, $acc]);
+        $revSide = $discountSide === 'debit' ? 'credit' : 'debit';
+        $revOther = $revSide === 'credit' ? 'debit' : 'credit';
+        $grossExpected = round((float) $doc->sub_total + $discTotal, 2);
+        $this->chk($area, 'Revenue lines are at the full amount (subtotal + discount)', $grossExpected, $rev->sum($revSide) - $rev->sum($revOther), self::CENT);
+        $this->chk($area, 'Revenue − discount = subtotal', (float) $doc->sub_total, ($rev->sum($revSide) - $rev->sum($revOther)) - ($d->sum($discountSide) - $d->sum($other)), self::CENT);
+    }
+
+    /**
+     * The screens people read, for the discounted documents: Trial Balance (data, page and the 4190 drill-down), the customer ledger
+     * ("General Ledger" report) and the customer statement. Numbers are checked on the pages themselves, as printed.
+     */
+    private function discountScreens(): void
+    {
+        \App\Services\Finance\LedgerSync::ensureFresh();
+        $acc = \App\Models\Finance\Account\Account::salesDiscountAccountId();
+        $inv = CustomerInvoice::findOrFail($this->ids['RND-CI-DISC-USD']);
+        $cn = CreditNote::where('terms', self::TAG . ' RND-CN-DISC')->first();
+        $f = fn ($v) => number_format((float) $v, 2);
+
+        // ── Trial Balance ──
+        $dr = (float) DB::table('finance_subs')->where('company_id', 1)->where('account_id', $acc)->sum('base_debit');
+        $cr = (float) DB::table('finance_subs')->where('company_id', 1)->where('account_id', $acc)->sum('base_credit');
+        $tb = LedgerReports::trialBalance(self::FROM, self::TO);
+        $row = collect($tb['accounts'])->firstWhere('account_code', '4190');
+        $this->ok('Trial balance', 'Sales Discount (4190) has its own row', (bool) $row);
+        $this->chk('Trial balance', '4190 debit = the invoices\' discounts (SAR)', $dr, (float) ($row['debit'] ?? 0), self::CENT);
+        $this->chk('Trial balance', '4190 credit = the credit note reversal (SAR)', $cr, (float) ($row['credit'] ?? 0), self::CENT);
+        $this->chk('Trial balance', 'Total debit = total credit', (float) $tb['total_debit'], (float) $tb['total_credit'], self::CENT);
+        $tbText = $this->livewire(\App\Livewire\Report\Finance\TrialBalanceTable::class, [], true);
+        $this->has('Trial balance', 'Page lists Sales Discount', $tbText, 'Sales Discount');
+        $this->has('Trial balance', 'Page shows the 4190 debit ' . $f($dr), $tbText, $f($dr));
+        if ($cr > 0) $this->has('Trial balance', 'Page shows the 4190 credit ' . $f($cr), $tbText, $f($cr));
+        $this->has('Trial balance', 'Page shows the total ' . $f($tb['total_debit']), $tbText, $f($tb['total_debit']));
+
+        // ── drill-down: the journal lines behind the 4190 debit ──
+        $detail = app(\App\Http\Controllers\Finance\Report\TrialBalanceDetailController::class)->show($this->request(['account_id' => $acc, 'to' => self::TO, 'type' => 'debit'], 'GET'));
+        $data = $detail->getData();
+        $this->chk('Trial balance details', '4190 debit lines add up to the Trial Balance figure', $dr, (float) $data['total'], self::CENT);
+        $this->ok('Trial balance details', 'Lists the discounted invoice ' . $inv->row_no, $data['lines']->contains(fn ($l) => $l->voucher_no === $inv->row_no));
+        $detailText = $this->text($detail->render());
+        $this->has('Trial balance details', 'Page shows the invoice discount ' . $f($inv->base_discount_total), $detailText, $f($inv->base_discount_total));
+        $income = \App\Models\Finance\Account\Account::withoutGlobalScopes()->whereNull('company_id')->where('code', '4000')->value('id');
+        $roll = app(\App\Http\Controllers\Finance\Report\TrialBalanceDetailController::class)->show($this->request(['account_id' => $income, 'to' => self::TO, 'type' => 'debit'], 'GET'))->getData();
+        $this->ok('Trial balance details', 'The Income group (4000) drill-down includes the discount lines', $roll['lines']->contains(fn ($l) => (int) $l->account_id === $acc));
+
+        // ── customer ledger ("General Ledger" report) and statement ──
+        $cid = $this->ids['customer'];
+        $bal = (float) DB::table('finance_subs')->where('company_id', 1)->where('account_id', self::AR)->where('customer_id', $cid)->sum(DB::raw('base_debit - base_credit'));
+        $gl = $this->livewire(\App\Livewire\Report\Finance\GeneralLedgerTable::class, ['customerId' => (string) $cid], true);
+        $cs = $this->livewire(\App\Livewire\Report\Finance\CustomerStatement::class, ['startDate' => self::FROM, 'endDate' => self::TO, 'customerId' => encodeId($cid)]);
+        foreach (['General ledger' => $gl, 'Customer statement' => $cs] as $area => $text) {
+            $this->has($area, 'Shows the discounted invoice ' . $inv->row_no, $text, (string) $inv->row_no);
+            $this->has($area, 'Invoice amount in SAR ' . $f($inv->base_grand_total), $text, $f($inv->base_grand_total));
+            if ($cn) {
+                $this->has($area, 'Shows the full credit note ' . $cn->row_no, $text, (string) $cn->row_no);
+            }
+            $this->has($area, 'Customer balance ' . $f(abs($bal)), $text, $f(abs($bal)));
+        }
+        // the statement's own lines: the discounted USD invoice is collected in full, so its three entries net to 0 in SAR
+        $lines = LedgerReports::statementLines('customer', $cid, 1, self::FROM, self::TO);
+        $usdRows = $lines->filter(fn ($l) => $l->voucher_no === $inv->row_no || ($l->voucher_type === 'CV' && str_contains((string) $l->reference_no, (string) $inv->row_no)));
+        $this->chk('Customer statement', 'The discounted USD invoice nets to 0 on the statement after its collections (SAR)', 0,
+            round($usdRows->sum('base_debit') - $usdRows->sum('base_credit'), 2), self::CENT);
+        $this->chk('Customer statement', 'Statement closing = receivable account for the customer', round($bal, 2),
+            round($lines->sum('base_debit') - $lines->sum('base_credit') + (float) LedgerReports::statementOpening('customer', $cid, 1, self::FROM)->debit - (float) LedgerReports::statementOpening('customer', $cid, 1, self::FROM)->credit, 2), self::CENT);
+    }
+
+    /** what the report screens show for this test's customer / job / period (all in SAR) */
+    private function reportFigures(): array
+    {
+        \App\Services\Finance\LedgerSync::ensureFresh();
+        $vat = VatReturn::compute(self::FROM, self::TO);
+        $stmt = LedgerReports::statementLines('customer', $this->ids['customer'], 1, self::FROM, self::TO);
+        return [
+            'revenue' => (float) LedgerReports::profitAndLoss(self::FROM, self::TO)['total_revenue'],
+            'fx' => (float) DB::table('finance_subs')->where('company_id', 1)->where('account_id', \App\Models\Finance\Account\Account::exchangeAccountId())->sum(DB::raw('base_credit - base_debit')),
+            'output_tax' => (float) LedgerReports::taxSummary(self::FROM, self::TO)['total_output_tax'],
+            'output_lines' => (float) LedgerReports::taxLines('output', self::FROM, self::TO)['total'],
+            'vat_sales_amount' => (float) data_get($vat, 'sales.standard.amount'),
+            'vat_sales_vat' => (float) data_get($vat, 'sales.standard.vat'),
+            'statement' => round((float) $stmt->sum('base_debit') - (float) $stmt->sum('base_credit'), 2),
+            'job_income' => (float) (LedgerReports::jobActuals([$this->ids['job']])[$this->ids['job']]['income'] ?? 0),
+            'sales_discount' => (float) DB::table('finance_subs')->where('company_id', 1)->where('account_id', \App\Models\Finance\Account\Account::salesDiscountAccountId())->sum(DB::raw('base_debit - base_credit')),
+        ];
+    }
+
+    /** an open discounted USD invoice: every report moves by its after-discount SAR figures; collected in two parts at two other rates */
+    private function discountReportsAndFx(): void
+    {
+        $before = $this->reportFigures();
+        DB::table('customers')->where('id', $this->ids['customer'])->update(['currency' => 'USD']);   // rolled back
+        $disc = ['1.0000', '0.1234', '0', '3.3333'];
+        $c = app(CustomerInvoiceController::class);
+        $this->send($c, 'store', ['job_id' => $this->ids['job'], 'customer' => encodeId($this->ids['customer']), 'invoice_date' => '2026-11-19',
+            'due_date' => '2026-12-19', 'currency' => 'USD', 'currency_rate' => self::RATE, 'terms' => 'RND-CI-DISC-USD'] + $this->lineArrays(null, $disc));
+        $inv = CustomerInvoice::where('terms', 'RND-CI-DISC-USD')->latest('id')->firstOrFail();
+        $this->status($c, $inv->id, CustomerInvoiceEnum::APPROVED->value);
+        $inv->refresh();
+        $this->doc('USD invoice with line discounts', $inv);
+        $this->ids['RND-CI-DISC-USD'] = $inv->id;
+        $this->checkEntry('Discount USD invoice', 'CI', $inv->row_no, $inv, self::AR, 'debit', self::VAT_OUT, 'credit');
+        $this->chk('Discount USD invoice', 'SAR discount total = discount × rate', round((float) $inv->discount_total * (float) self::RATE, 2), (float) $inv->base_discount_total, 0.011);
+
+        $after = $this->reportFigures();
+        $move = fn ($k) => round($after[$k] - $before[$k], 2);
+        $net = (float) $inv->base_sub_total; $vat = (float) $inv->base_tax_total;
+        $this->chk('Discount reports', 'P&L income moves by the SAR subtotal after discount', $net, $move('revenue'), self::CENT);
+        $this->chk('Discount reports', 'Tax summary output VAT moves by the SAR VAT', $vat, $move('output_tax'), self::CENT);
+        $this->chk('Discount reports', 'Output tax report moves by the SAR VAT', $vat, $move('output_lines'), self::CENT);
+        $this->chk('Discount reports', 'VAT return taxable sales move by the SAR amount after discount', $net, $move('vat_sales_amount'), self::CENT);
+        $this->chk('Discount reports', 'VAT return sales VAT moves by the SAR VAT', $vat, $move('vat_sales_vat'), self::CENT);
+        $this->chk('Discount reports', 'Customer statement moves by the SAR total', (float) $inv->base_grand_total, $move('statement'), self::CENT);
+        $this->chk('Discount reports', 'Job income moves by the SAR subtotal after discount', $net, $move('job_income'), self::CENT);
+        $this->chk('Discount reports', 'Sales Discount account moves by the SAR discount (debit)', (float) $inv->base_discount_total, $move('sales_discount'), self::CENT);
+        $pl = LedgerReports::profitAndLoss(self::FROM, self::TO);
+        $plRows = collect($pl['revenue'] ?? [])->map(fn ($r) => (array) $r);
+        $this->ok('Discount reports', 'P&L lists Sales Discount as its own line', $plRows->contains(fn ($r) => str_contains((string) ($r['account_name'] ?? $r['name'] ?? ''), 'Sales Discount')), 'rows: ' . $plRows->map(fn ($r) => (string) ($r['account_name'] ?? $r['name'] ?? '?'))->implode(', '));
+
+        // collected in two parts at two other rates: the receivable ends at exactly 0 in SAR, the difference is an exchange gain / loss
+        $grand = (float) $inv->grand_total;
+        $part1 = round($grand / 3, 2);
+        $cv = app(CollectionController::class);
+        $bank = 0.0;
+        foreach ([[$part1, '3.749871'], [round($grand - $part1, 2), '3.760001']] as $n => [$amt, $rate]) {
+            $this->send($cv, 'store', ['customer' => encodeId($this->ids['customer']), 'collection_date' => '2026-11-2' . ($n + 1), 'account' => [self::BANK],
+                'reference_no' => self::TAG, 'currency' => 'USD', 'currency_rate' => $rate, 'customer_invoice_ids' => [$inv->id],
+                'invoice_amounts' => [$inv->id => $amt], 'notes' => self::TAG . ' RND-COL-DISC-' . $n]);
+            $col = Collection::where('notes', self::TAG . ' RND-COL-DISC-' . $n)->latest('id')->firstOrFail();
+            $this->status($cv, $col->id, CollectionEnum::APPROVED->value);
+            $this->checkBalanced('Discount USD collection ' . ($n + 1), 'CV', $col->fresh()->row_no);
+            $bank += round($amt * (float) $rate, 2);
+        }
+        $ar = DB::table('finance_subs as s')->join('finance as f', 'f.id', '=', 's.finance_id')->where('s.account_id', self::AR)
+            ->where(fn ($q) => $q->where(fn ($i) => $i->where('f.voucher_type', 'CI')->where('f.voucher_no', $inv->row_no))
+                ->orWhere(fn ($i) => $i->where('f.voucher_type', 'CV')->where('s.reference_no', $inv->row_no)))
+            ->selectRaw('SUM(s.base_debit - s.base_credit) b, SUM(s.debit - s.credit) d')->first();
+        $this->chk('Discount USD collection', 'Invoice fully collected (USD)', $grand, (float) $inv->fresh()->paid_amount, self::CENT);
+        $this->chk('Discount USD collection', 'Receivable for the invoice ends at 0 in USD', 0, (float) $ar->d, self::CENT);
+        $this->chk('Discount USD collection', 'Receivable for the invoice ends at 0 in SAR', 0, (float) $ar->b, self::CENT);
+        $fxMove = round($this->reportFigures()['fx'] - $after['fx'], 2);
+        $this->chk('Discount USD collection', 'Exchange gain / loss = bank SAR − invoice SAR', round($bank - (float) $inv->base_grand_total, 2), $fxMove, self::CENT);
+        DB::table('customers')->where('id', $this->ids['customer'])->update(['currency' => 'SAR']);
+    }
+
     // ───────────── checks ─────────────
 
     /** subtotal / VAT = rounded sum of the lines, total = subtotal + VAT, and the lines themselves hold 4 decimals */
@@ -289,9 +531,10 @@ class FinanceRoundingTest extends FinanceChainTest
         $after = $this->books();
         $this->chk('Books', 'Trial balance: debit = credit', $after['tb'][0], $after['tb'][1], self::CENT);
 
-        $ci = CustomerInvoice::whereIn('id', [$this->ids['RND-CI-SAR'], $this->ids['RND-CI-USD']])->get();
+        // every document this test made (the discount steps included)
+        $ci = CustomerInvoice::where('terms', 'like', 'RND-CI-%')->where('status', CustomerInvoiceEnum::APPROVED->value)->get();
         $si = SupplierInvoice::whereIn('id', [$this->ids['RND-SI-SAR'], $this->ids['RND-SI-USD']])->get();
-        $cn = CreditNote::where('terms', self::TAG . ' RND-CN')->get();
+        $cn = CreditNote::where('terms', 'like', self::TAG . ' RND-CN%')->where('status', CreditNoteEnum::APPROVED->value)->get();
         $dn = DebitNote::where('terms', self::TAG . ' RND-DN')->get();
         $outVat = $ci->sum(fn ($d) => (float) $d->base_tax_total) - $cn->sum(fn ($d) => (float) $d->base_tax_total);
         $vatKey = fn ($v, $k) => (float) data_get($v, $k, 0);
@@ -303,7 +546,7 @@ class FinanceRoundingTest extends FinanceChainTest
             round($vatKey($after['vat'], 'purchasesTotal.vat') - $vatKey($before['vat'], 'purchasesTotal.vat'), 2), self::CENT);
 
         $collected = (float) DB::table('finance_subs as s')->join('finance as f', 'f.id', '=', 's.finance_id')->where('f.voucher_type', 'CV')
-            ->where('f.voucher_no', Collection::where('notes', self::TAG . ' RND-COL')->value('row_no'))->where('s.account_id', self::AR)->sum('s.base_credit');
+            ->whereIn('f.voucher_no', Collection::where('notes', 'like', self::TAG . ' RND-COL%')->pluck('row_no'))->where('s.account_id', self::AR)->sum('s.base_credit');
         $arMove = $ci->sum(fn ($d) => (float) $d->base_grand_total) - $cn->sum(fn ($d) => (float) $d->base_grand_total) - $collected;
         $this->chk('Books', 'Receivable account moves by invoices − credit note − collection (SAR)', round($arMove, 2), round($after['ar'] - $before['ar'], 2), self::CENT);
 
@@ -312,6 +555,9 @@ class FinanceRoundingTest extends FinanceChainTest
         $apMove = $si->sum(fn ($d) => (float) $d->base_grand_total) - $dn->sum(fn ($d) => (float) $d->base_grand_total) - $paid;
         $this->chk('Books', 'Payable account moves by bills − debit note − payment (SAR)', round($apMove, 2), round($after['ap'] - $before['ap'], 2), self::CENT);
 
+        // the reporting columns and allocations are filled by the scheduled syncs (ensureFresh runs at most once a minute)
+        Artisan::call('finance:sync-columns');
+        Artisan::call('finance:sync-allocations');
         Artisan::call('finance:reconcile');
         $out = Artisan::output();
         preg_match_all('/^FAIL (.*)$/m', $out, $m);

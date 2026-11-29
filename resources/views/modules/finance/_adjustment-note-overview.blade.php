@@ -20,6 +20,7 @@
     $nInv = $note->invoice;
     $nInvTotal = $nInv ? (float) $nInv->grand_total : null;
     $nPartyName = $party ? (($party->name ?? null) ?: $party->name_en) : null;
+ $nHasDisc = $lines && $lines->contains(fn ($l) => (float) ($l->discount ?? 0) > 0);   // only credit notes carry a line discount (from the invoice line)
     $nUnits = \Illuminate\Support\Facades\DB::table('units')->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->get(['id', 'unit_symbol', 'unit_name'])->keyBy('id');
 @endphp
 <style>
@@ -172,6 +173,7 @@
                     <th>{{ __('Description') }}</th>
                     <th class="text-end">{{ __('Qty') }}</th>
                     <th class="text-end">{{ __('Unit Price') }}<br><span class="fw-normal">{{ $nCur }}</span></th>
+                    @if($nHasDisc)<th class="text-end">{{ __('Discount') }}</th>@endif
                     <th class="text-end">{{ __('Amount') }}</th>
                     <th class="text-end">{{ __('VAT') }}</th>
                     <th class="text-end">{{ __('Total (Incl. Tax)') }}</th>
@@ -190,6 +192,7 @@
                         </td>
                         <td class="text-end">{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') }}@if($nU)<div class="sub">{{ $nU }}</div>@endif</td>
                         <td class="text-end">{{ number_format((float) $item->unit_price, lineDecimals()) }}</td>
+                        @if($nHasDisc)<td class="text-end">{{ (float) ($item->discount ?? 0) ? lineAmount($item->discount) : '—' }}</td>@endif
                         <td class="text-end">{{ number_format((float) ($item->total ?? $item->line_total ?? (float) $item->quantity * (float) $item->unit_price), lineDecimals()) }}</td>
                         <td class="text-end">{{ number_format((float) $item->tax_amount, lineDecimals()) }}<div class="sub">{{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ vatLabel($item->tax_code ?? null) }}</div></td>
                         <td class="text-end fw-semibold">{{ number_format((float) ($item->total_with_tax ?? $item->total), lineDecimals()) }}</td>

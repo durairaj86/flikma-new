@@ -330,7 +330,7 @@
                     data-toggle="rate">Unit Price<br><span style="font-size: 6pt; font-weight: normal;"
                                                             class="ar">السعر</span></th><th align="right" style="width: 6%;{{ ($settings->currency ?? false) ? '' : 'display:none' }}"
                     data-toggle="currency">Currency<br><span class="ar" style="font-weight: normal;">العملة</span></th>
-                <th align="right" style="width: 8%;{{ ($settings->discount ?? false) ? '' : 'display:none' }}"
+                <th align="right" style="width: 8%;{{ (($settings->discount ?? false) || (float) $customerInvoice->discount_total > 0) ? '' : 'display:none' }}"
                     data-toggle="discount">Disc<br><span style="font-size: 6pt; font-weight: normal;"
                                                       class="ar">الخصم</span></th>
                 <th align="right" style="width: 11%;">Total Price<br>
@@ -358,7 +358,7 @@
                     <td data-toggle="unit" style="{{ ($settings->unit ?? true) ? '' : 'display:none' }}">{{ $item->unit ?: '-' }}</td>
                     <td align="right">{{ amountFormat($item->quantity) }}</td>
                     <td align="right" data-toggle="rate" style="{{ ($settings->rate ?? true) ? '' : 'display:none' }}">{{ lineAmount($item->unit_price) }}</td><td align="right" data-toggle="currency" style="{{ ($settings->currency ?? false) ? '' : 'display:none' }}">{{ $customerInvoice->currency }}</td>
-                    <td align="right" data-toggle="discount" style="{{ ($settings->discount ?? false) ? '' : 'display:none' }}">{{ amountFormat($customerInvoice->discount_total ?? 0) }}</td>
+                    <td align="right" data-toggle="discount" style="{{ (($settings->discount ?? false) || (float) $customerInvoice->discount_total > 0) ? '' : 'display:none' }}">{{ lineAmount($item->discount ?? 0) }}</td>
                     <td align="right">{{ lineAmount($item->total) }}</td>
                     <td align="right">{{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}%</td>
                     <td align="right">{{ lineAmount($item->tax_amount) }}</td>
@@ -375,6 +375,10 @@
                 </td>
                 <td width="48%" valign="top">
                     <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border: 1px solid #e5e7eb;">
+                        @if((float) $customerInvoice->discount_total > 0)
+                            <tr style="border-bottom: 1px solid #e5e7eb;"><td style="padding: 6px 8px; font-size: 7.5pt;">Subtotal before discount<br><span class="ar muted" style="font-size: 6.5pt;">الإجمالي قبل الخصم</span></td><td align="right" style="padding: 6px 8px;">{!! printMoney((float) $customerInvoice->sub_total + (float) $customerInvoice->discount_total, $customerInvoice->currency) !!}</td></tr>
+                            <tr style="border-bottom: 1px solid #e5e7eb;"><td style="padding: 6px 8px; font-size: 7.5pt;">Discount (before tax)<br><span class="ar muted" style="font-size: 6.5pt;">الخصم (قبل الضريبة)</span></td><td align="right" style="padding: 6px 8px;">−{!! printMoney($customerInvoice->discount_total, $customerInvoice->currency) !!}</td></tr>
+                        @endif
                         <tr style="border-bottom: 1px solid #e5e7eb;">
                             <td style="padding: 6px 8px; font-size: 7.5pt;">
                                 Total before VAT<br><span class="ar muted"

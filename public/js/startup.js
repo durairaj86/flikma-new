@@ -422,7 +422,17 @@ CALCULATION = {
 
         // an invoice line may hold up to 4 decimals (price box has data-decimal="4"); other forms keep 2
         const lp = CALCULATION.lineDecimals($row);
-        let baseAmount = CALCULATION.round(qty * price, lp);
+        // a line may carry a discount taken off before VAT (a credit note line copied from a discounted invoice line):
+        // it is per unit, so it follows the quantity
+        const $disc = $row.find('.line-discount');
+        let disc = 0;
+        if ($disc.length) {
+            const perUnit = parseFloat($disc.attr('data-per-unit')) || 0;
+            disc = CALCULATION.round(perUnit * qty, 4);
+            $disc.val(disc ? disc.toFixed(4) : 0);
+            $row.find('.line-discount-note').toggleClass('d-none', !disc).find('b').text(disc.toFixed(2));
+        }
+        let baseAmount = CALCULATION.round(Math.max(0, qty * price - disc), lp);
         $row.find('.row-total').val(baseAmount.toFixed(lp));
     },
     finalTotals() {

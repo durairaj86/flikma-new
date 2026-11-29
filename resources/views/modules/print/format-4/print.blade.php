@@ -169,7 +169,7 @@
             <th data-toggle="rate" style="{{ ($settings->rate ?? true) ? '' : 'display:none' }}">Rate</th><th data-toggle="currency" style="{{ ($settings->currency ?? false) ? '' : 'display:none' }}">Currency</th>
             <th>Qty</th>
             <th data-toggle="unit" style="{{ ($settings->unit ?? true) ? '' : 'display:none' }}">Unit</th>
-            <th data-toggle="discount" style="{{ ($settings->discount ?? false) ? '' : 'display:none' }}">Disc.</th>
+            <th data-toggle="discount" style="{{ (($settings->discount ?? false) || (float) $customerInvoice->discount_total > 0) ? '' : 'display:none' }}">Disc.</th>
             <th>Amount</th>
             <th>VAT%</th>
             <th>VAT Amt</th>
@@ -187,7 +187,7 @@
                 <td data-toggle="rate" style="{{ ($settings->rate ?? true) ? '' : 'display:none' }}">{{ lineAmount($items->unit_price) }}</td><td data-toggle="currency" style="{{ ($settings->currency ?? false) ? '' : 'display:none' }}">{{ $customerInvoice->currency }}</td>
                 <td>{{ $items->quantity }}</td>
                 <td data-toggle="unit" style="{{ ($settings->unit ?? true) ? '' : 'display:none' }}">{{ $items->unit }}</td>
-                <td data-toggle="discount" style="{{ ($settings->discount ?? false) ? '' : 'display:none' }}">0.00</td>
+                <td data-toggle="discount" style="{{ (($settings->discount ?? false) || (float) $customerInvoice->discount_total > 0) ? '' : 'display:none' }}">{{ lineAmount($items->discount ?? 0) }}</td>
                 <td>{{ lineAmount($items->total) }}</td>
                 <td>{{ $items->tax_percent }}</td>
                 <td>{{ lineAmount($items->tax_amount) }}</td>
@@ -198,6 +198,10 @@
     </table>
 
     <table class="grid tg-totals-table">
+        @if((float) $customerInvoice->discount_total > 0)
+            <tr><td class="label">Subtotal Before Discount</td><td>{!! printMoney((float) $customerInvoice->sub_total + (float) $customerInvoice->discount_total, $customerInvoice->currency) !!}</td></tr>
+            <tr><td class="label">Discount (before tax)</td><td>−{!! printMoney($customerInvoice->discount_total, $customerInvoice->currency) !!}</td></tr>
+        @endif
         <tr><td class="label">Subtotal</td><td>{!! printMoney($customerInvoice->sub_total, $customerInvoice->currency) !!}</td></tr>
         <tr><td class="label">VAT Total</td><td>{!! printMoney($customerInvoice->tax_total, $customerInvoice->currency) !!}</td></tr>
         <tr class="grand"><td class="label">GRAND TOTAL</td><td>{!! printMoney($customerInvoice->grand_total, $customerInvoice->currency) !!}</td></tr>
