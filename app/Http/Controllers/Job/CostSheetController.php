@@ -182,6 +182,7 @@ class CostSheetController extends Controller
             'lines.*.bill' => 'required|boolean',
             'lines.*.s_qty' => 'nullable|numeric|min:0',
             'lines.*.s_price' => 'nullable|numeric|min:0',
+            'lines.*.discount' => 'nullable|numeric|min:0',
             'lines.*.tax' => 'nullable|string|max:40',
             'lines.*.c_qty' => 'nullable|numeric|min:0',
             'lines.*.c_price' => 'nullable|numeric|min:0',
@@ -200,6 +201,11 @@ class CostSheetController extends Controller
             if ($bill && (!((float) ($l['s_price'] ?? 0) > 0) || !((float) ($l['s_qty'] ?? 0) > 0))) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['lines' => __('Line :n: enter the sale quantity and price, or untick "Bill to customer".', ['n' => $n + 1])]);
             }
+            // a discount comes off the sale line before VAT: never more than the line itself
+            $disc = $bill ? round((float) ($l['discount'] ?? 0), 4) : 0.0;
+            if ($disc > round((float) ($l['s_qty'] ?? 0) * (float) ($l['s_price'] ?? 0), 4) + 0.00005) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['lines' => __('Line :n: the discount cannot be more than the line amount.', ['n' => $n + 1])]);
+            }
             if ($bill && vatNeedsExemption($l['tax'] ?? null)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['lines' => __('Line :n: choose the VAT exemption reason for this zero rated / exempt / out of scope line.', ['n' => $n + 1])]);
             }
@@ -207,6 +213,7 @@ class CostSheetController extends Controller
                 'id' => !empty($l['id']) ? (int) $l['id'] : null,
                 'description_id' => (int) $l['description_id'], 'unit_id' => (int) $l['unit_id'], 'comment' => $l['comment'] ?? null, 'bill' => $bill,
                 's_qty' => (float) ($l['s_qty'] ?? 0), 's_price' => round((float) ($l['s_price'] ?? 0), 4), 'tax' => $l['tax'] ?? null,
+                'discount' => $disc,
                 'c_qty' => (float) ($l['c_qty'] ?? 0), 'c_price' => round((float) ($l['c_price'] ?? 0), 4), 'c_tax' => $l['c_tax'] ?? null,
                 'source_type' => $l['source_type'] ?? null, 'source_id' => $l['source_id'] ?? null, 'source_sub_id' => $l['source_sub_id'] ?? null,
                 'source_label' => $l['source_label'] ?? null,
@@ -234,7 +241,7 @@ class CostSheetController extends Controller
             foreach ($lines as $i => $l) {
                 $values = [
                     'company_id' => $sheet->company_id, 'sort' => $i, 'description_id' => $l['description_id'], 'comment' => $l['comment'], 'unit_id' => $l['unit_id'],
-                    'bill' => $l['bill'], 'quantity' => $l['s_qty'], 'unit_price' => $l['s_price'], 'tax_code' => $l['tax'],
+                    'bill' => $l['bill'], 'quantity' => $l['s_qty'], 'unit_price' => $l['s_price'], 'discount' => $l['discount'], 'tax_code' => $l['tax'],
                     'cost_quantity' => $l['c_qty'], 'cost_unit_price' => $l['c_price'], 'cost_tax_code' => $l['c_tax'],
                     'source_type' => $l['source_type'], 'source_id' => $l['source_id'], 'source_sub_id' => $l['source_sub_id'], 'source_label' => $l['source_label'],
                 ];
@@ -290,7 +297,7 @@ class CostSheetController extends Controller
             'status' => __('Status'), 'customer_invoice_id' => __('Customer Invoice'), 'cost_sheet_date' => __('Cost Sheet Date'), 'currency' => __('Currency'),
             'currency_rate' => __('Ex. Rate'), 'terms' => __('Terms & Conditions'), 'sale_total' => __('Expected Sale'), 'cost_total' => __('Expected Cost'),
             'description_id' => __('Description'), 'comment' => __('Comment'), 'unit_id' => __('Unit'), 'bill' => __('Bill to customer'),
-            'quantity' => __('Sale qty'), 'unit_price' => __('Sale price'), 'tax_code' => __('Sale tax'),
+            'quantity' => __('Sale qty'), 'unit_price' => __('Sale price'), 'discount' => __('Discount'), 'tax_code' => __('Sale tax'),
             'cost_quantity' => __('Cost qty'), 'cost_unit_price' => __('Cost price'), 'cost_tax_code' => __('Cost tax'),
         ];
         $skip = ['updated_at', 'updated_by', 'created_by', 'sort', 'company_id', 'invoiced_at', 'row_no', 'created_at', 'id', 'source_type', 'source_id', 'source_sub_id', 'source_label'];

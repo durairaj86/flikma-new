@@ -230,6 +230,11 @@
                         </select>
                         <input type="text" name="currency_rate" id="cinRate" class="form-control text-end decimal" data-decimals="{{ rateDecimals() }}" value="{{ $cs ? (float) $cs->currency_rate : (isset($invoice) ? (float) $invoice->currency_rate : 1) }}" @if($linesLocked) readonly @endif>
                     </div>
+                    {{-- a discount per line (sale side, before VAT): ticking shows the Discount column on every line --}}
+                    <div class="form-check mt-1">
+                        <input class="form-check-input" type="checkbox" id="cinDiscOn" @if($linesLocked) disabled @endif>
+                        <label class="form-check-label small" for="cinDiscOn">{{ __('Discount') }}</label>
+                    </div>
                 </div>
                 @if(!$cs)
                 <div class="col-md-2">
@@ -278,6 +283,7 @@
                         <th class="cost" style="min-width:97px;width:97px">{{ __('Amount') }}<br>(<span class="cur">SAR</span>)</th>
                         <th class="cost" style="min-width:169px;width:169px">{{ __('Tax') }}<br><small class="fw-normal">{{ __('Amount') }} (<span class="cur">SAR</span>) · {{ __('Dr / Cr') }}</small></th>
                         <th class="sale" style="min-width:166px;width:166px">{{ __('Sale') }}</th>
+                        <th class="sale disc-col d-none" style="min-width:110px;width:110px">{{ __('Discount') }}<br>(<span class="cur">SAR</span>)</th>
                         <th class="sale" style="min-width:97px;width:97px">{{ __('Amount') }}<br>(<span class="cur">SAR</span>)</th>
                         <th class="sale" style="min-width:169px;width:169px">{{ __('Tax') }}<br><small class="fw-normal">{{ __('Amount') }} (<span class="cur">SAR</span>) · {{ __('Dr / Cr') }}</small></th>
                         <th style="width:1%;min-width:100px">{{ __('GP') }}</th>   {{-- as narrow as its figure: the spare width goes to the description column, not to GP --}}
@@ -302,6 +308,14 @@
                         <div class="cin-sum-h">
                             <div class="cost">{{ __('Cost') }} <small>(<span class="cur">SAR</span>)</small></div>
                             <div class="sale">{{ __('Sale') }} <small>(<span class="cur">SAR</span>)</small></div>
+                        </div>
+                        <div class="cin-sum-r disc-sum d-none">
+                            <div class="c cost"></div>
+                            <div class="c sale"><span>{{ __('Sale Before Discount') }}</span><b id="tSaleGross">0.00</b></div>
+                        </div>
+                        <div class="cin-sum-r disc-sum d-none">
+                            <div class="c cost"></div>
+                            <div class="c sale"><span>{{ __('Discount') }} <small class="text-muted">({{ __('before tax') }})</small></span><b id="tDisc">0.00</b></div>
                         </div>
                         <div class="cin-sum-r">
                             <div class="c cost"><span>{{ __('Total Cost') }}</span><b id="tCost">0.00</b></div>
@@ -355,6 +369,7 @@
                 <td class="cost c-amt">0.00</td>
                 <td class="cost"><select class="tom-select c-tax" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="280">@foreach($taxes as $taxGroup => $taxRates)<optgroup label="{{ __($taxGroup) }}">@foreach($taxRates as $t)<option value="{{ $t['code'] }}" data-p="{{ $t['percent'] }}" data-subtext="{{ $t['description'] }}" @selected($t['code'] === 'STANDARD')>{{ $t['label'] }}</option>@endforeach</optgroup>@endforeach</select><div class="tax-line"><span class="c-taxamt">0.00</span> <span class="drcr">Dr(+)</span></div></td>
                 <td class="sale"><div class="calc position-relative"><input class="form-control decimal s-qty" data-decimals="4" value="1"> x <input class="form-control decimal price s-price" data-decimals="4" placeholder="0.00"></div></td>
+                <td class="sale disc-col d-none"><input class="form-control decimal s-disc" data-decimals="4" placeholder="0.00" aria-label="{{ __('Discount') }}"></td>
                 <td class="sale s-amt">0.00</td>
                 <td class="sale"><select class="tom-select s-tax" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="280">@foreach($taxes as $taxGroup => $taxRates)<optgroup label="{{ __($taxGroup) }}">@foreach($taxRates as $t)<option value="{{ $t['code'] }}" data-p="{{ $t['percent'] }}" data-subtext="{{ $t['description'] }}" @selected($t['code'] === 'STANDARD')>{{ $t['label'] }}</option>@endforeach</optgroup>@endforeach</select><div class="tax-line"><span class="s-taxamt">0.00</span> <span class="drcr">Cr(+)</span></div></td>
                 <td class="text-end gp">0.00</td>
@@ -380,6 +395,8 @@
                 const billed = tr => !COST_SHEET || $('.bill', tr)?.checked;
 
                 const rate = () => num($('#cinRate').value) || 1;
+                const discOn = () => !!$('#cinDiscOn')?.checked;
+                const showDisc = () => { $$('.disc-col', $('#cinTable')).forEach(e => e.classList.toggle('d-none', !discOn())); };
                 // selects are tom-select boxes: keep the underlying <select> and the box in step
                 const initTs = scope => { if (typeof initTomSelectForm === 'function') initTomSelectForm(window.jQuery(scope)); };
                 const setSel = (el, v) => { if (el.tomselect) el.tomselect.setValue(String(v), true); else el.value = v; };
@@ -396,6 +413,8 @@
                     if (v.comment) $('.comment', tr).value = v.comment;
                     if (v.s_price != null) $('.s-price', tr).value = v.s_price;
                     if (v.s_qty != null) $('.s-qty', tr).value = v.s_qty;
+                    if (+v.discount) { $('.s-disc', tr).value = v.discount; if (!discOn()) { $('#cinDiscOn').checked = true; showDisc(); } }
+                    $$('.disc-col', tr).forEach(e => e.classList.toggle('d-none', !discOn()));
                     if (v.c_price != null) $('.c-price', tr).value = v.c_price;
                     if (v.c_qty != null) $('.c-qty', tr).value = v.c_qty;
                     if (v.tax) setSel($('.s-tax', tr), v.tax);
@@ -418,14 +437,19 @@
 
                 function calc() {
                     const r = rate();
-                    let t = {sale: 0, cost: 0, sTax: 0, cTax: 0};
+                    let t = {sale: 0, cost: 0, sTax: 0, cTax: 0, disc: 0};
                     $$('.cin-row', body).forEach((tr, i) => {
                         $('.line-no', tr).textContent = i + 1;
                         $$('.rate-txt', tr).forEach(e => e.textContent = r);
                         // cost sheet: a line not billed to the customer adds its cost only
                         const bill = billed(tr);
                         tr.classList.toggle('cin-nobill', !bill);
-                        const sAmt = bill ? r4(num($('.s-qty', tr).value) * num($('.s-price', tr).value) * r) : 0;
+                        // a discount (amount, document currency) comes off the line before VAT; never more than the line itself
+                        const gross = r4(num($('.s-qty', tr).value) * num($('.s-price', tr).value));
+                        const discBox = $('.s-disc', tr);
+                        const disc = bill && discOn() ? r4(num(discBox.value)) : 0;
+                        discBox.setCustomValidity(disc > gross + 0.00005 ? '{{ __('The discount cannot be more than the line amount.') }}' : '');
+                        const sAmt = bill ? r4((gross - Math.min(disc, gross)) * r) : 0;
                         const cAmt = r4(num($('.c-qty', tr).value) * num($('.c-price', tr).value) * r);
                         const sp = num($('.s-tax option:checked', tr)?.dataset.p), cp = num($('.c-tax option:checked', tr)?.dataset.p);
                         const sTax = r4(sAmt * sp / 100), cTax = r4(cAmt * cp / 100);
@@ -434,9 +458,13 @@
                         const gp = r4(sAmt - cAmt), g = $('.gp', tr);
                         g.textContent = fmtLine(gp); g.className = 'text-end gp ' + (gp < 0 ? 'cin-gp-neg' : 'cin-gp-pos');
                         t.sale += sAmt; t.cost += cAmt; t.sTax += sTax; t.cTax += cTax;
+                        t.disc += bill ? r4(Math.min(disc, gross) * r) : 0;
                     });
                     // the summary is rounded to 2 decimals, and every figure in it comes from the rounded ones
-                    t.sale = r2(t.sale); t.cost = r2(t.cost); t.sTax = r2(t.sTax); t.cTax = r2(t.cTax);
+                    t.sale = r2(t.sale); t.cost = r2(t.cost); t.sTax = r2(t.sTax); t.cTax = r2(t.cTax); t.disc = r2(t.disc);
+                    // the summary shows the discount taken off before tax: Sale before discount − Discount = Total Sale (the amount VAT is on)
+                    $('#tSaleGross').textContent = fmt(r2(t.sale + t.disc)); $('#tDisc').textContent = '−' + fmt(t.disc);
+                    $$('.disc-sum').forEach(e => e.classList.toggle('d-none', !discOn()));
                     const gp = r2(t.sale - t.cost);
                     $('#tSale').textContent = fmt(t.sale); $('#tCost').textContent = fmt(t.cost); $('#tGp').textContent = fmt(gp);
                     $('#tGp').className = gp < 0 ? 'cin-gp-neg' : 'cin-gp-pos';
@@ -450,6 +478,10 @@
 
                 body.addEventListener('input', e => { if (e.target.classList.contains('s-price') || e.target.classList.contains('s-qty')) e.target.setCustomValidity(''); });
                 body.addEventListener('input', calc);
+                $('#cinDiscOn')?.addEventListener('change', () => {
+                    if (!discOn()) $$('.s-disc', body).forEach(i => { i.value = ''; i.setCustomValidity(''); });   // no discount column: no discount
+                    showDisc(); calc();
+                });
                 body.addEventListener('change', e => {
                     if (e.target.classList.contains('desc')) {
                         // the description decides the default unit-less account; nothing else to prefill
@@ -463,9 +495,9 @@
                 });
                 // Enter in a price/qty box moves to the next field; Enter on the last price adds a line
                 body.addEventListener('keydown', e => {
-                    if (e.key !== 'Enter' || !e.target.matches('.s-qty,.s-price,.c-qty,.c-price,.comment')) return;
+                    if (e.key !== 'Enter' || !e.target.matches('.s-qty,.s-price,.s-disc,.c-qty,.c-price,.comment')) return;
                     e.preventDefault();
-                    const f = $$('.s-qty,.s-price,.c-qty,.c-price,.ts-control input,.comment', $('#cinTable')).filter(x => !x.disabled && !x.readOnly && x.offsetParent);
+                    const f = $$('.s-qty,.s-price,.s-disc,.c-qty,.c-price,.ts-control input,.comment', $('#cinTable')).filter(x => !x.disabled && !x.readOnly && x.offsetParent);
                     const i = f.indexOf(e.target);
                     if (i === f.length - 1) { addRow(); $$('.desc', body).pop().tomselect?.focus(); } else f[i + 1].focus();
                 });
@@ -633,6 +665,7 @@
                             id: tr.dataset.lineId || '',
                             description_id: $('.desc', tr).value, unit_id: $('.unit', tr).value, comment: $('.comment', tr).value, bill: billed(tr) ? 1 : 0,
                             s_qty: num($('.s-qty', tr).value), s_price: r4(num($('.s-price', tr).value)), tax: $('.s-tax', tr).value,
+                            discount: discOn() ? r4(num($('.s-disc', tr).value)) : 0,
                             c_qty: num($('.c-qty', tr).value), c_price: r4(num($('.c-price', tr).value)), c_tax: $('.c-tax', tr).value,
                             source_type: $('.src-type', tr).value, source_id: $('.src-id', tr).value, source_sub_id: $('.src-sub', tr).value,
                             source_label: $('.src-label', tr).textContent,
@@ -711,6 +744,7 @@
                         fd.append('unit_id[]', $('.unit', tr).value);
                         fd.append('quantity[]', num($('.s-qty', tr).value) || 1);
                         fd.append('unit_price[]', String(r4(num($('.s-price', tr).value))));
+                        fd.append('discount[]', String(discOn() ? r4(num($('.s-disc', tr).value)) : 0));
                         fd.append('tax[]', $('.s-tax', tr).value);
                         fd.append('account[]', d.dataset.acc || 32);
                         fd.append('source_type[]', $('.src-type', tr).value);

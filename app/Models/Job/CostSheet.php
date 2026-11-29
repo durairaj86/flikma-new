@@ -71,12 +71,12 @@ class CostSheet extends Model
         $lines = $this->billableLines();
         $rate = (float) $this->currency_rate ?: 1.0;
         $accounts = \Illuminate\Support\Facades\DB::table('descriptions')->whereIn('id', array_column($lines, 'description_id'))->pluck('sale_account_id', 'id');
-        $out = array_fill_keys(['description_id', 'comment', 'unit_id', 'quantity', 'unit_price', 'tax', 'account', 'source_type', 'source_id', 'source_sub_id', 'cost_base_amount'], []);
+        $out = array_fill_keys(['description_id', 'comment', 'unit_id', 'quantity', 'unit_price', 'discount', 'tax', 'account', 'source_type', 'source_id', 'source_sub_id', 'cost_base_amount'], []);
         foreach ($lines as $l) {
             $cost = round((float) $l['c_qty'] * (float) $l['c_price'] * $rate, 4);
             foreach ([
                 'description_id' => (string) $l['description_id'], 'comment' => $l['comment'], 'unit_id' => $l['unit_id'], 'quantity' => $l['s_qty'],
-                'unit_price' => (string) $l['s_price'], 'tax' => $l['tax'], 'account' => $accounts[$l['description_id']] ?? 32,
+                'unit_price' => (string) $l['s_price'], 'discount' => (string) ($l['discount'] ?? 0), 'tax' => $l['tax'], 'account' => $accounts[$l['description_id']] ?? 32,
                 'source_type' => $l['source_type'], 'source_id' => $l['source_id'], 'source_sub_id' => $l['source_sub_id'],
                 'cost_base_amount' => $cost > 0 ? $cost : null,
             ] as $k => $v) {
@@ -93,7 +93,8 @@ class CostSheet extends Model
         $sale = $cost = 0.0;
         foreach ($lines as $l) {
             if (!empty($l['bill'])) {
-                $sale += (float) ($l['s_qty'] ?? 0) * (float) ($l['s_price'] ?? 0) * $rate;
+                // the sale after its discount (the amount the customer is invoiced, VAT is on it)
+                $sale += round((float) ($l['s_qty'] ?? 0) * (float) ($l['s_price'] ?? 0) - (float) ($l['discount'] ?? 0), 4) * $rate;
             }
             $cost += (float) ($l['c_qty'] ?? 0) * (float) ($l['c_price'] ?? 0) * $rate;
         }

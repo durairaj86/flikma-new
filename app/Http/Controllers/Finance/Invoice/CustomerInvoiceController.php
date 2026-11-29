@@ -135,7 +135,7 @@ class CustomerInvoiceController extends Controller
         $editLines = $invoice->customerInvoiceSubs->map(function ($l) use ($rate, $bills) {
             $line = [
                 'description_id' => $l->description_id, 'unit_id' => $l->unit_id, 'comment' => $l->comment,
-                's_qty' => (float) $l->quantity, 's_price' => (float) $l->unit_price, 'tax' => $l->tax_code,
+                's_qty' => (float) $l->quantity, 's_price' => (float) $l->unit_price, 'discount' => (float) $l->discount, 'tax' => $l->tax_code,
                 'source_type' => $l->source_type, 'source_id' => $l->source_id, 'source_sub_id' => $l->source_sub_id,
             ];
             $bill = $l->source_type === 'supplier_invoice' ? ($bills[$l->source_sub_id] ?? null) : null;
@@ -493,8 +493,15 @@ class CustomerInvoiceController extends Controller
             'unit_id.*' => 'required|numeric',
             'quantity.*' => 'required|numeric|min:1',
             'unit_price.*' => 'required|min:0|regex:/^\d+(\.\d{1,4})?$/',
+            'discount.*' => 'nullable|numeric|min:0',
             'tax.*' => 'nullable|string',
         ]);
+        // a line discount comes off the line before VAT: never more than the line itself
+        foreach ($request->quantity ?? [] as $i => $qty) {
+            if (round((float) ($request->discount[$i] ?? 0), 4) > round((float) $qty * (float) ($request->unit_price[$i] ?? 0), 4) + 0.00005) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['discount' => __('Line :n: the discount cannot be more than the line amount.', ['n' => $i + 1])]);
+            }
+        }
 
         $this->assertPeriodOpen($validated['invoice_date'], 'invoice_date');
         $this->assertLineAccounts($request->input('account', []));
@@ -541,15 +548,19 @@ class CustomerInvoiceController extends Controller
         $subTotal = 0;
         $taxTotal = 0;
 
+        $discountTotal = 0;
         foreach ($request->quantity as $i => $qty) {
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
+            $discount = round((float) ($request->discount[$i] ?? 0), 4);
 
-            $lineTotal = round($qty * $price, 4);   // a line keeps up to 4 decimals; only the invoice summary is rounded to 2
-            $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
+            // a line keeps up to 4 decimals (after its discount); only the invoice summary is rounded to 2
+            $lineTotal = round($qty * $price - $discount, 4);
+            $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals, on the amount after discount
 
             $subTotal += $lineTotal;
             $taxTotal += $lineTax;
+            $discountTotal += $discount;
         }
 
         // the invoice summary is always 2 decimals
@@ -572,6 +583,9 @@ class CustomerInvoiceController extends Controller
         $customer->other_invoice_no = $validated['other_invoice_no'] ?? null;
         $customer->base_sub_total = round($customer->currency_rate * $subTotal, 2);
         $customer->base_tax_total = round($customer->currency_rate * $taxTotal, 2);
+        // the discount given before tax (sub_total is already after it): shown on the invoice, Subtotal before discount = sub_total + discount_total
+        $customer->discount_total = round($discountTotal, 2);
+        $customer->base_discount_total = round($customer->currency_rate * $discountTotal, 2);
         $customer->sub_total = $subTotal;
         $customer->tax_total = $taxTotal;
         $customer->base_grand_total = round($customer->base_sub_total + $customer->base_tax_total, 2);
@@ -618,8 +632,9 @@ class CustomerInvoiceController extends Controller
             $qty = $request->quantity[$i] ?? 0;
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
-            $lineTotal = round($qty * $price, 4);   // a line keeps up to 4 decimals; only the invoice summary is rounded to 2
-            $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
+            $discount = round((float) ($request->discount[$i] ?? 0), 4);
+            $lineTotal = round($qty * $price - $discount, 4);   // after the line's discount; a line keeps up to 4 decimals, only the summary 2
+            $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals, on the amount after discount
             $netAmount = $lineTotal + $lineTax;
 
             $customerSub[] = [
@@ -632,6 +647,7 @@ class CustomerInvoiceController extends Controller
                 'unit_id' => $request->unit_id[$i],
                 'quantity' => $qty,
                 'unit_price' => $price,
+                'discount' => $discount,
                 'base_unit_price' => round($price * $customer->currency_rate, 4),
                 'tax_code' => $request->tax[$i] ?? null,
                 'exemption_code' => vatExemption($request->tax[$i] ?? null)['code'] ?? null,        // e.g. VATEX-SA-32 (zero rated / exempt / out of scope lines)
