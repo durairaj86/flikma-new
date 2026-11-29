@@ -133,15 +133,15 @@
                             </td>
 
                             <td class="col-md-2">
-                                <input type="text" name="unit_price[]" class="form-control text-end float unit_price"
-                                       value="{{ $subItem->unit_price }}">
+                                <input type="text" name="unit_price[]" class="form-control text-end float unit_price" data-decimal="4"
+                                       value="{{ $subItem->unit_price !== null && $subItem->unit_price !== '' ? rtrim(rtrim(number_format((float) $subItem->unit_price, 4, '.', ''), '0'), '.') : '' }}">
                             </td>
 
                             <td class="col-md-1"><x-common.tax :value="$subItem->tax_code" width="200" dropdown-width="275"/></td>
 
                             <td class="d-none">
                                 <input type="text" class="form-control text-end row-total" readonly
-                                       value="{{ number_format($subItem->unit_price * $subItem->quantity, decimals()) }}">
+                                       value="{{ number_format($subItem->unit_price * $subItem->quantity, lineDecimals()) }}">
                             </td>
 
                             <td class="align-content-center">

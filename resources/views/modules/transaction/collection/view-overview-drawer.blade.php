@@ -136,7 +136,7 @@
         <div><strong>{{ __('Reference No') }}:</strong><span>{{ $collection->reference_no ?? '-' }}</span></div>
         <div><strong>{{ __('Collected Into') }}:</strong><span>{{ $paidIntoAccount->name ?? '-' }}</span></div>
         <div><strong>{{ __('Payment Method') }}:</strong><span>{{ $collection->payment_method ?? $collection->collection_method ?? '-' }}</span></div>
-        <div><strong>{{ __('Currency') }}:</strong><span>{{ strtoupper($collection->currency) }} ({{ __('rate') }} {{ number_format($collection->currency_rate, decimals()) }})</span></div>
+        <div><strong>{{ __('Currency') }}:</strong><span>{{ strtoupper($collection->currency) }} ({{ __('rate') }} {{ rateFormat($collection->currency_rate) }})</span></div>
         <div><strong>{{ __('Status') }}:</strong><span>{{ \App\Enums\CollectionEnum::tryFrom($collection->status)?->label() ?? '-' }}</span></div>
         @if($collection->disapproval_reason)
             <div><strong>{{ __('Disapproval Reason') }}:</strong><span>{{ $collection->disapproval_reason }}</span></div>

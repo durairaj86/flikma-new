@@ -298,7 +298,7 @@
                                 {{ __('Grand Total') }}
                                 <div class="grand-total-fx {{ $isForeignCurrency ? '' : 'd-none' }}">
                                     <small class="text-muted d-block mt-1">
-                                        &asymp; <span id="sarRate">{{ number_format($supplier->currency_rate ?? 1, 4) }}</span>
+                                        &asymp; <span id="sarRate">{{ rateFormat($supplier->currency_rate ?? 1) }}</span>
                                         {{ $baseCurrency }}/<span id="fxCurrencyCode">{{ $supplier->currency ?? '' }}</span>
                                     </small>
                                 </div>

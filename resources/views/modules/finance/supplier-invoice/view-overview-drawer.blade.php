@@ -155,7 +155,7 @@
         <dt>{{ __('Invoice Date') }}</dt><dd>{{ $supplierInvoice->invoice_date }}</dd>
         <dt>{{ __('Due Date') }}</dt><dd>{{ $supplierInvoice->due_at ?: '—' }}</dd>
         <dt>{{ __('Job') }}</dt><dd>@if($supplierInvoice->job_id)<a href="#" class="open-linked" data-type="job" data-id="{{ $supplierInvoice->job_id }}" data-title="{{ $supplierInvoice->job_no }}">{{ $supplierInvoice->job_no }}</a>@else{{ __('General (without job)') }}@endif</dd>
-        <dt>{{ __('Currency') }}</dt><dd>{{ $siCur }}@if((float) $supplierInvoice->currency_rate != 1) · {{ __('rate') }} {{ number_format($supplierInvoice->currency_rate, $siDec) }}@endif</dd>
+        <dt>{{ __('Currency') }}</dt><dd>{{ $siCur }}@if((float) $supplierInvoice->currency_rate != 1) · {{ __('rate') }} {{ rateFormat($supplierInvoice->currency_rate) }}@endif</dd>
         <dt>{{ __('Status') }}</dt><dd>{{ \App\Enums\SupplierInvoiceEnum::tryFrom($supplierInvoice->status)?->label() ?? '-' }}</dd>
     </dl>
 </div>
@@ -188,10 +188,10 @@
                             @if($item->comment)<div class="sub">{{ $item->comment }}</div>@endif
                         </td>
                         <td class="text-end">{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') }}@if($siU)<div class="sub">{{ $siU }}</div>@endif</td>
-                        <td class="text-end">{{ number_format((float) $item->unit_price, $siDec) }}</td>
-                        <td class="text-end">{{ number_format((float) ($item->total ?? (float) $item->quantity * (float) $item->unit_price), $siDec) }}</td>
-                        <td class="text-end">{{ number_format((float) $item->tax_amount, $siDec) }}<div class="sub">{{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ vatLabel($item->tax_code ?? null) }}</div></td>
-                        <td class="text-end fw-semibold">{{ number_format((float) ($item->total_with_tax ?? $item->total), $siDec) }}</td>
+                        <td class="text-end">{{ number_format((float) $item->unit_price, lineDecimals()) }}</td>
+                        <td class="text-end">{{ number_format((float) ($item->total ?? (float) $item->quantity * (float) $item->unit_price), lineDecimals()) }}</td>
+                        <td class="text-end">{{ number_format((float) $item->tax_amount, lineDecimals()) }}<div class="sub">{{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ vatLabel($item->tax_code ?? null) }}</div></td>
+                        <td class="text-end fw-semibold">{{ number_format((float) ($item->total_with_tax ?? $item->total), lineDecimals()) }}</td>
                     </tr>
                 @endforeach
                 </tbody>

@@ -15,7 +15,7 @@
         ['Job No', 'رقم المهمة', $supplierInvoice->job_no],
         ['Currency', 'العملة', $currency],
         strtoupper($currency) !== strtoupper($company->base_currency ?: 'SAR')
-            ? ['Exchange Rate', 'سعر الصرف', number_format((float) $supplierInvoice->currency_rate, 4)] : null,
+            ? ['Exchange Rate', 'سعر الصرف', rateFormat($supplierInvoice->currency_rate)] : null,
         ['Status', 'الحالة', $statusLabel],
     ])),
     'footerLine' => ['THANK YOU FOR YOUR SERVICE!', 'شكراً لتعاونكم!'],

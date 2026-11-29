@@ -468,7 +468,7 @@ CALCULATION = {
             $('#sarRate, #sarEquivalent').closest('.grand-total-fx').toggleClass('d-none', !isForeign);
 
             if (isForeign) {
-                $('#sarRate').text(rate.toFixed(4));
+                $('#sarRate').text(rate.toFixed(6));   // exchange rate: 6 decimals
                 $('#sarEquivalent').text((grandTotal * rate).toFixed(2));
                 $('#fxCurrencyCode').text(selectedCurrency);
             }

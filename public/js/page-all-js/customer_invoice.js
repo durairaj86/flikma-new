@@ -728,7 +728,7 @@ CUSTOMER_INVOICE = {
                     $row.find('textarea[name="comment[]"]').val(note);
                     const price = kind === 'q' ? (line.unit_price_local / rate) : line.unit_price;
                     $row.find('.quantity').val(line.quantity).trigger('input');
-                    $row.find('.unit_price').val(Number(price).toFixed(2)).trigger('input');
+                    $row.find('.unit_price').val(+Number(price).toFixed(4)).trigger('input');   // line price: up to 4 decimals
                     // remember the source (and, for a supplier line, the cost behind it)
                     $row.find('[name="source_type[]"]').val(kind === 'q' ? 'quotation' : 'supplier_invoice');
                     $row.find('[name="source_id[]"]').val(doc.id);

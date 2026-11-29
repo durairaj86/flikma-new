@@ -184,14 +184,14 @@
                     @if($items->comment)<span data-toggle="item_description" style="{{ ($settings->item_description ?? true) ? '' : 'display:none' }}"> - {{ $items->comment }}</span>@endif
                 </td>
                 <td data-toggle="hsn_sac" style="{{ ($settings->hsn_sac ?? false) ? '' : 'display:none' }}">-</td>
-                <td data-toggle="rate" style="{{ ($settings->rate ?? true) ? '' : 'display:none' }}">{{ amountFormat($items->unit_price) }}</td><td data-toggle="currency" style="{{ ($settings->currency ?? false) ? '' : 'display:none' }}">{{ $customerInvoice->currency }}</td>
+                <td data-toggle="rate" style="{{ ($settings->rate ?? true) ? '' : 'display:none' }}">{{ lineAmount($items->unit_price) }}</td><td data-toggle="currency" style="{{ ($settings->currency ?? false) ? '' : 'display:none' }}">{{ $customerInvoice->currency }}</td>
                 <td>{{ $items->quantity }}</td>
                 <td data-toggle="unit" style="{{ ($settings->unit ?? true) ? '' : 'display:none' }}">{{ $items->unit }}</td>
                 <td data-toggle="discount" style="{{ ($settings->discount ?? false) ? '' : 'display:none' }}">0.00</td>
-                <td>{{ amountFormat($items->total) }}</td>
+                <td>{{ lineAmount($items->total) }}</td>
                 <td>{{ $items->tax_percent }}</td>
-                <td>{{ amountFormat($items->tax_amount) }}</td>
-                <td>{{ amountFormat($items->total_with_tax) }}</td>
+                <td>{{ lineAmount($items->tax_amount) }}</td>
+                <td>{{ lineAmount($items->total_with_tax) }}</td>
             </tr>
         @endforeach
         </tbody>

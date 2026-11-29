@@ -375,7 +375,7 @@ class SupplierInvoiceController extends Controller
         $supplier->sub_total = $subTotal;
         $supplier->tax_total = $taxTotal;
         $supplier->grand_total = $grandTotal;
-        $supplier->base_grand_total = round($supplier->currency_rate * $grandTotal, 2);
+        $supplier->base_grand_total = round($supplier->base_sub_total + $supplier->base_tax_total, 2);   // the SAR parts add up to the SAR total, as on the customer invoice
         $supplier->status = 1;
 
         DB::beginTransaction();

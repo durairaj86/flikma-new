@@ -151,7 +151,7 @@ class DebitNoteController extends Controller
             'comment.*' => 'nullable|string|max:500',
             'unit_id.*' => 'required|numeric',
             'quantity.*' => 'required|numeric|min:0.01',
-            'unit_price.*' => 'required|min:0|regex:/^\d+(\.\d{1,2})?$/',
+            'unit_price.*' => 'required|min:0|regex:/^\d+(\.\d{1,4})?$/',
             'tax.*' => 'nullable|string',
         ]);
 
@@ -176,10 +176,13 @@ class DebitNoteController extends Controller
         $subTotal = 0;
         $taxTotal = 0;
         foreach ($request->quantity as $i => $qty) {
-            $lineTotal = $qty * ($request->unit_price[$i] ?? 0);
+            $lineTotal = round($qty * ($request->unit_price[$i] ?? 0), 4);
             $subTotal += $lineTotal;
-            $taxTotal += round($lineTotal * (vatPercent($request->tax[$i] ?? 0) / 100), 2);
+            $taxTotal += round($lineTotal * (vatPercent($request->tax[$i] ?? 0) / 100), 4);
         }
+        // the summary is always 2 decimals
+        $subTotal = round($subTotal, 2);
+        $taxTotal = round($taxTotal, 2);
 
         // All debit notes on one invoice together can't be more than the invoice itself.
         $already = (float) DebitNote::where('invoice_id', $invoice->id)->where('status', '!=', DebitNoteEnum::CANCELLED->value)
@@ -212,9 +215,9 @@ class DebitNoteController extends Controller
             : ($enteredRate > 0 ? $enteredRate : (float) ($invoice->currency_rate ?: 1));
         $debitNote->sub_total = $subTotal;
         $debitNote->tax_total = $taxTotal;
-        $debitNote->grand_total = $subTotal + $taxTotal;
-        $debitNote->base_sub_total = $subTotal * $debitNote->currency_rate;
-        $debitNote->base_tax_total = $taxTotal * $debitNote->currency_rate;
+        $debitNote->grand_total = round($subTotal + $taxTotal, 2);
+        $debitNote->base_sub_total = round($subTotal * $debitNote->currency_rate, 2);
+        $debitNote->base_tax_total = round($taxTotal * $debitNote->currency_rate, 2);
         $debitNote->base_grand_total = $debitNote->base_sub_total + $debitNote->base_tax_total;
         $debitNote->status = DebitNoteEnum::DRAFT->value;
 
@@ -239,8 +242,8 @@ class DebitNoteController extends Controller
                 $qty = $request->quantity[$i] ?? 0;
                 $price = $request->unit_price[$i] ?? 0;
                 $taxRate = vatPercent($request->tax[$i] ?? 0);
-                $lineTotal = $qty * $price;
-                $lineTax = round($lineTotal * ($taxRate / 100), 2);   // VAT is rounded per line, as on the ZATCA invoice
+                $lineTotal = round($qty * $price, 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
+                $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
                 $lines[] = [
                     'debit_note_id' => $debitNote->id,
                     'account_id' => $request->account[$i],
@@ -354,6 +357,10 @@ class DebitNoteController extends Controller
 
         $rate = $dn->currency_rate ?: 1;
         $grand = (float) $dn->grand_total;
+        // the note's own SAR totals (saved rounded), so the entry matches the document to the cent
+        $baseSub = (float) ($dn->base_sub_total ?: round((float) $dn->sub_total * $rate, 2));
+        $baseTax = (float) ($dn->base_tax_total ?: round((float) $dn->tax_total * $rate, 2));
+        $baseGrand = round($baseSub + $baseTax, 2);
 
         $finance = new Finance();
         $finance->voucher_no = $dn->row_no;
@@ -367,8 +374,8 @@ class DebitNoteController extends Controller
         $finance->total_debit = $grand;
         $finance->total_credit = $grand;
         $finance->base_currency = 'SAR';
-        $finance->base_total_debit = $grand * $rate;
-        $finance->base_total_credit = $grand * $rate;
+        $finance->base_total_debit = $baseGrand;
+        $finance->base_total_credit = $baseGrand;
         $finance->job_id = $dn->job_id;
         $finance->job_no = $dn->job_no ?? '';
         $finance->is_approved = 1;
@@ -393,15 +400,17 @@ class DebitNoteController extends Controller
         $subs[] = array_merge($common, [
             'account_id' => 18, // 2110 Accounts Payable
             'description' => 'Payable reduction - Debit Note ' . $dn->row_no,
-            'debit' => $grand, 'credit' => 0, 'base_debit' => $grand * $rate, 'base_credit' => 0,
+            'debit' => $grand, 'credit' => 0, 'base_debit' => $baseGrand, 'base_credit' => 0,
         ]);
-        // CR the cost accounts
-        foreach ($dn->debitNoteSubs as $line) {
-            $amount = (float) ($line->total ?? $line->line_total ?? 0);
+        // CR the cost accounts; lines keep 4 decimals: round them so they add up exactly to the subtotal (and to it in SAR)
+        $lines = $dn->debitNoteSubs->values();
+        $amounts = \App\Services\Finance\Rounding::fit($lines->map(fn ($l) => (float) ($l->total ?? $l->line_total ?? 0))->all(), (float) $dn->sub_total);
+        $bases = \App\Services\Finance\Rounding::fit($lines->map(fn ($l) => (float) ($l->total ?? $l->line_total ?? 0) * $rate)->all(), $baseSub);
+        foreach ($lines as $i => $line) {
             $subs[] = array_merge($common, [
                 'account_id' => $line->account_id ?: 42, // 5110 cost of sales
                 'description' => 'Debit Note - ' . ($line->description ?? $dn->row_no),
-                'debit' => 0, 'credit' => $amount, 'base_debit' => 0, 'base_credit' => $amount * $rate,
+                'debit' => 0, 'credit' => $amounts[$i], 'base_debit' => 0, 'base_credit' => $bases[$i],
             ]);
         }
         // CR Input VAT reversal
@@ -409,7 +418,7 @@ class DebitNoteController extends Controller
             $subs[] = array_merge($common, [
                 'account_id' => 7, // 1150 Input VAT
                 'description' => 'Input VAT reversal - Debit Note ' . $dn->row_no,
-                'debit' => 0, 'credit' => $dn->tax_total, 'base_debit' => 0, 'base_credit' => $dn->tax_total * $rate,
+                'debit' => 0, 'credit' => $dn->tax_total, 'base_debit' => 0, 'base_credit' => $baseTax,
                 'is_tax_line' => 1,
             ]);
         }
@@ -418,7 +427,7 @@ class DebitNoteController extends Controller
         // Settle the note against the supplier invoice so payments no longer offer the debited balance.
         if ($dn->invoice_id && ($inv = SupplierInvoice::find($dn->invoice_id))) {
             $inv->paid_amount = ($inv->paid_amount ?? 0) + $grand;
-            $inv->base_paid_amount = ($inv->base_paid_amount ?? 0) + $grand * $rate;
+            $inv->base_paid_amount = ($inv->base_paid_amount ?? 0) + $baseGrand;
             $inv->save();
         }
     }
@@ -432,7 +441,9 @@ class DebitNoteController extends Controller
         if ($dn->invoice_id && ($inv = SupplierInvoice::find($dn->invoice_id))) {
             $rate = $dn->currency_rate ?: 1;
             $inv->paid_amount = max(0, ($inv->paid_amount ?? 0) - $dn->grand_total);
-            $inv->base_paid_amount = max(0, ($inv->base_paid_amount ?? 0) - $dn->grand_total * $rate);
+            // the same SAR amount approving added (see postToLedger)
+            $baseGrand = round((float) ($dn->base_sub_total ?: round((float) $dn->sub_total * $rate, 2)) + (float) ($dn->base_tax_total ?: round((float) $dn->tax_total * $rate, 2)), 2);
+            $inv->base_paid_amount = max(0, ($inv->base_paid_amount ?? 0) - $baseGrand);
             $inv->save();
         }
         foreach ($entries as $finance) {

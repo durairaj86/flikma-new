@@ -123,7 +123,7 @@
                         {{ $collection->customer->address1_en ?? '' }}@if($collection->customer?->city_en), {{ $collection->customer->city_en }}@endif
                         @if($collection->customer?->phone)<br>{{ __('Phone') }}: {{ $collection->customer->phone }}@endif
                         @if($collection->customer?->vat_number)<br>{{ __('VAT No') }}: {{ $collection->customer->vat_number }}@endif
-                        @if($cur !== $base)<br>{{ __('Exchange rate') }}: 1 {{ $cur }} = {{ number_format($collection->currency_rate, 4) }} {{ $base }}@endif
+                        @if($cur !== $base)<br>{{ __('Exchange rate') }}: 1 {{ $cur }} = {{ rateFormat($collection->currency_rate) }} {{ $base }}@endif
                     </div>
                 </td>
                 <td>

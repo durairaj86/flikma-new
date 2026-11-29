@@ -601,25 +601,25 @@
                                     <td>
                                         <input type="text" name="chg_ex_rate[]"
                                                class="decimal form-control form-control-sm chg-ex-rate"
-                                               value="{{ $charge->ex_rate ?? 1 }}" step="0.000001" min="0">
+                                               value="{{ $charge->ex_rate ?? 1 }}" data-decimals="6" min="0">
                                     </td>
                                     <td>
                                         <input type="text" name="chg_amt_qty[]"
                                                class="decimal form-control form-control-sm chg-amt-qty"
                                                value="{{ $charge->amount_per_qty ?? '' }}"
-                                               step="0.01" min="0" placeholder="0.00">
+                                               data-decimals="4" min="0" placeholder="0.0000">
                                     </td>
                                     <td>
                                         <input type="text" name="chg_fcy_amount[]"
                                                class="decimal form-control form-control-sm chg-fcy-amount bg-light"
                                                value="{{ $charge->fcy_amount ?? '' }}"
-                                               step="0.01" readonly placeholder="0.00">
+                                               data-decimals="4" readonly placeholder="0.0000">
                                     </td>
                                     <td>
                                         <input type="text" name="chg_local_amount[]"
                                                class="decimal form-control form-control-sm chg-local-amount bg-light"
                                                value="{{ $charge->local_amount ?? '' }}"
-                                               step="0.01" readonly placeholder="0.00">
+                                               data-decimals="4" readonly placeholder="0.0000">
                                     </td>
                                     <td>
                                         <select name="chg_tax_group[]" class="form-select form-select-sm">

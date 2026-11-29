@@ -1034,7 +1034,7 @@ QUOTATION = {
                 if (unitRe) pick($row.find('.chg-unit'), unitRe);
                 if ($row.find('.chg-currency option[value="' + r.currency + '"]').length) $row.find('.chg-currency').val(r.currency);
                 $row.find('.chg-qty').val(1);
-                $row.find('.chg-amt-qty').val(Number(r.sell_rate).toFixed(2)).trigger('input');
+                $row.find('.chg-amt-qty').val(Number(r.sell_rate).toFixed(4)).trigger('input');
                 $row.find('input[name="chg_remarks[]"]').val('Rate sheet ' + r.row_no + (r.carrier ? ' - ' + r.carrier : '') + (r.container_type ? ' - ' + r.container_type : ''));
                 if (window.toastr) toastr.success(trans('Rate :no added to charges').replace(':no', r.row_no));
             };
@@ -1126,8 +1126,8 @@ QUOTATION = {
                 const fcy   = amtQty ? (qty * amtQty) : 0;
                 const local = fcy    ? (fcy * exRate) : 0;
 
-                $row.find('.chg-fcy-amount').val(fcy   ? fcy.toFixed(2)   : '');
-                $row.find('.chg-local-amount').val(local ? local.toFixed(2) : '');
+                $row.find('.chg-fcy-amount').val(fcy   ? fcy.toFixed(4)   : '');   // a line keeps 4 decimals, the grand totals 2
+                $row.find('.chg-local-amount').val(local ? local.toFixed(4) : '');
                 calcFooterTotals();
             }
 

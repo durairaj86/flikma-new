@@ -67,7 +67,7 @@
                 <div><div class="lbl">{{ __('Voucher Date') }}</div><div class="val">{{ \Carbon\Carbon::parse($v->voucher_date)->translatedFormat('d M Y') }}</div></div>
                 <div><div class="lbl">{{ __('Reference No') }}</div><div class="val">{{ $v->reference_no ?: '—' }}</div></div>
                 <div><div class="lbl">{{ __('Job') }}</div><div class="val">{{ $v->job_no ?: ($v->job->row_no ?? '—') }}</div></div>
-                <div><div class="lbl">{{ __('Currency') }}</div><div class="val">{{ $currency }}@if((float) $v->currency_rate && (float) $v->currency_rate != 1) <span style="font-weight:400;color:#6b7280">(1 = {{ rtrim(rtrim(number_format((float) $v->currency_rate, 4), '0'), '.') }})</span>@endif</div></div>
+                <div><div class="lbl">{{ __('Currency') }}</div><div class="val">{{ $currency }}@if((float) $v->currency_rate && (float) $v->currency_rate != 1) <span style="font-weight:400;color:#6b7280">(1 = {{ rateFormat($v->currency_rate) }})</span>@endif</div></div>
                 <div><div class="lbl">{{ __('Created by') }}</div><div class="val">{{ $v->createdBy->name ?? '—' }}</div></div>
                 <div><div class="lbl">{{ __('Approved by') }}</div><div class="val">{{ $v->approvedBy->name ?? '—' }}</div></div>
                 <div><div class="lbl">{{ __('Notes') }}</div><div class="val">{{ $v->notes ?: '—' }}</div></div>
@@ -169,7 +169,7 @@
                 <div><div class="lbl">{{ __('Voucher Date') }}</div><div class="val">{{ \Carbon\Carbon::parse($v->voucher_date)->translatedFormat('d M Y') }}</div></div>
                 <div><div class="lbl">{{ __('Reference No') }}</div><div class="val">{{ $v->reference_no ?: '—' }}</div></div>
                 <div><div class="lbl">{{ __('Job') }}</div><div class="val">{{ $v->job_no ?: ($v->job->row_no ?? '—') }}</div></div>
-                <div><div class="lbl">{{ __('Currency') }}</div><div class="val">{{ $currency }}@if((float) $v->currency_rate && (float) $v->currency_rate != 1) <span style="font-weight:400;color:#6b7280">(1 = {{ rtrim(rtrim(number_format((float) $v->currency_rate, 4), '0'), '.') }})</span>@endif</div></div>
+                <div><div class="lbl">{{ __('Currency') }}</div><div class="val">{{ $currency }}@if((float) $v->currency_rate && (float) $v->currency_rate != 1) <span style="font-weight:400;color:#6b7280">(1 = {{ rateFormat($v->currency_rate) }})</span>@endif</div></div>
                 <div><div class="lbl">{{ __('Created by') }}</div><div class="val">{{ $v->createdBy->name ?? '—' }}</div></div>
                 <div><div class="lbl">{{ __('Approved by') }}</div><div class="val">{{ $v->approvedBy->name ?? '—' }}</div></div>
                 <div><div class="lbl">{{ __('Notes') }}</div><div class="val">{{ $v->notes ?: '—' }}</div></div>

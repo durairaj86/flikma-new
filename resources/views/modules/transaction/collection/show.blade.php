@@ -94,7 +94,7 @@
                                 <tr><th class="text-muted fw-medium">{{ __('Collected Into') }}</th><td>{{ $paidIntoAccount->name ?? __('N/A') }}</td></tr>
                                 <tr><th class="text-muted fw-medium">{{ __('Reference Number') }}</th><td>{{ $collection->reference_no ?? __('N/A') }}</td></tr>
                                 <tr><th class="text-muted fw-medium">{{ __('Currency') }}</th><td>{{ strtoupper($collection->currency) }}</td></tr>
-                                <tr><th class="text-muted fw-medium">{{ __('Currency Rate') }}</th><td>{{ number_format($collection->currency_rate, 4) }}</td></tr>
+                                <tr><th class="text-muted fw-medium">{{ __('Currency Rate') }}</th><td>{{ rateFormat($collection->currency_rate) }}</td></tr>
                             </table>
                         </div>
                     </div>

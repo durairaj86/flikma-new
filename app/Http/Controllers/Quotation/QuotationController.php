@@ -276,8 +276,9 @@ class QuotationController extends Controller
                 $qty = (int)($request->chg_qty[$index] ?? 1);
                 $exRate = (float)($request->chg_ex_rate[$index] ?? 1);
                 $amtQty = (float)($request->chg_amt_qty[$index] ?? 0);
-                $fcy = $amtQty ? round($qty * $amtQty, 2) : null;
-                $local = $fcy ? round($fcy * $exRate, 2) : null;
+                // a charge line keeps up to 4 decimals; only the quotation totals are rounded to 2
+                $fcy = $amtQty ? round($qty * $amtQty, 4) : null;
+                $local = $fcy ? round($fcy * $exRate, 4) : null;
                 $charges[] = [
                     'quotation_id' => $quotation->id,
                     'line_no' => $index + 1,
@@ -833,10 +834,10 @@ class QuotationController extends Controller
                 'remarks' => $remarks,
                 'unit' => $c->unit,
                 'qty' => $qty,
-                'unit_price' => round($beforeVat / $qty, 2),
+                'unit_price' => round($beforeVat / $qty, 4),
                 'before_vat' => $beforeVat,
                 'vat_pct' => $pct,
-                'vat' => round($beforeVat * $pct / 100, 2),
+                'vat' => round($beforeVat * $pct / 100, 4),
             ];
         });
 

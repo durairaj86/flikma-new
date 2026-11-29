@@ -73,9 +73,9 @@
             <td>{{ $loop->iteration }}</td>
             <td>{{ $line->description }}@if($line->comment)<br><span class="muted">{{ $line->comment }}</span>@endif</td>
             <td class="r">{{ $line->quantity }}</td>
-            <td class="r">{{ number_format($line->unit_price, decimals()) }}</td>
+            <td class="r">{{ number_format($line->unit_price, lineDecimals()) }}</td>
             <td class="r">{{ $line->tax_percent }}%</td>
-            <td class="r">{{ number_format($line->total_with_tax ?? $line->total, decimals()) }}</td>
+            <td class="r">{{ number_format($line->total_with_tax ?? $line->total, lineDecimals()) }}</td>
         </tr>
     @endforeach
     </tbody>

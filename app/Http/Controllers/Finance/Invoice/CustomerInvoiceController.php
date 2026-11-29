@@ -1611,14 +1611,17 @@ class CustomerInvoiceController extends Controller
             if (!$revenueByAccount) {
                 $revenueByAccount[38] = ['total' => (float) $customerInvoice->sub_total, 'base' => (float) $customerInvoice->base_sub_total];
             }
+            // lines keep 4 decimals: round per account so the income adds up exactly to the subtotal (and to it in SAR)
+            $revenue = \App\Services\Finance\Rounding::fit(array_map(fn ($a) => $a['total'], $revenueByAccount), (float) $customerInvoice->sub_total);
+            $revenueBase = \App\Services\Finance\Rounding::fit(array_map(fn ($a) => $a['base'], $revenueByAccount), (float) $customerInvoice->base_sub_total);
             foreach ($revenueByAccount as $accId => $amt) {
                 $financeSubs[] = array_merge($commonData, [
                     'account_id' => $accId,
                     'description' => 'Sales Revenue - Invoice ' . $customerInvoice->row_no,
                     'debit' => 0,
-                    'credit' => round($amt['total'], 2),
+                    'credit' => $revenue[$accId],
                     'base_debit' => 0,
-                    'base_credit' => round($amt['base'], 2),
+                    'base_credit' => $revenueBase[$accId],
                 ]);
             }
 

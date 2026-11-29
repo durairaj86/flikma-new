@@ -40,7 +40,7 @@ class VatReturn
             ->whereNull('s.deleted_at')->whereNull('h.deleted_at')
             ->where('h.company_id', $companyId)->where('h.status', CustomerInvoiceEnum::APPROVED->value)
             ->whereBetween('h.invoice_date', [$from, $to])
-            ->get(['s.tax_code', DB::raw('0 as adj'), DB::raw('s.base_total as net'), DB::raw('s.base_tax_amount as tax'),
+            ->get([DB::raw('h.base_sub_total as head_net'), DB::raw('h.base_tax_total as head_tax'), 's.tax_code', DB::raw('0 as adj'), DB::raw('s.base_total as net'), DB::raw('s.base_tax_amount as tax'),
                 DB::raw("'sales' as side"), DB::raw("'invoice' as doc_type"), 'h.id as doc_id', 'h.invoice_date as date',
                 DB::raw('COALESCE(h.invoice_number, h.row_no) as doc_no'), 'h.customer_id as party_id']);
 
@@ -49,7 +49,7 @@ class VatReturn
             ->whereNull('s.deleted_at')->whereNull('h.deleted_at')
             ->where('h.company_id', $companyId)->where('h.status', CreditNoteEnum::APPROVED->value)
             ->whereBetween('h.posted_at', [$from, $to])
-            ->get(['s.tax_code', DB::raw('1 as adj'), DB::raw('s.total * ' . $rate('h.currency_rate') . ' as net'), DB::raw('s.tax_amount * ' . $rate('h.currency_rate') . ' as tax'),
+            ->get([DB::raw('h.base_sub_total as head_net'), DB::raw('h.base_tax_total as head_tax'), 's.tax_code', DB::raw('1 as adj'), DB::raw('s.total * ' . $rate('h.currency_rate') . ' as net'), DB::raw('s.tax_amount * ' . $rate('h.currency_rate') . ' as tax'),
                 DB::raw("'sales' as side"), DB::raw("'credit_note' as doc_type"), 'h.id as doc_id', 'h.posted_at as date',
                 'h.row_no as doc_no', 'h.customer_id as party_id']);
 
@@ -58,7 +58,7 @@ class VatReturn
             ->where('h.company_id', $companyId)->whereNull('h.deleted_at')
             ->where('h.status', SupplierInvoiceEnum::APPROVED->value)
             ->whereBetween('h.invoice_date', [$from, $to])
-            ->get(['s.tax_code', DB::raw('0 as adj'), DB::raw('s.base_total as net'), DB::raw('s.base_tax_amount as tax'),
+            ->get([DB::raw('h.base_sub_total as head_net'), DB::raw('h.base_tax_total as head_tax'), 's.tax_code', DB::raw('0 as adj'), DB::raw('s.base_total as net'), DB::raw('s.base_tax_amount as tax'),
                 DB::raw("'purchases' as side"), DB::raw("'supplier_invoice' as doc_type"), 'h.id as doc_id', 'h.invoice_date as date',
                 DB::raw('COALESCE(h.invoice_number, h.row_no) as doc_no'), 'h.supplier_id as party_id']);
 
@@ -67,7 +67,7 @@ class VatReturn
             ->whereNull('s.deleted_at')->whereNull('h.deleted_at')
             ->where('h.company_id', $companyId)->where('h.status', DebitNoteEnum::APPROVED->value)
             ->whereBetween('h.posted_at', [$from, $to])
-            ->get(['s.tax_code', DB::raw('1 as adj'), DB::raw('s.total * ' . $rate('h.currency_rate') . ' as net'), DB::raw('s.tax_amount * ' . $rate('h.currency_rate') . ' as tax'),
+            ->get([DB::raw('h.base_sub_total as head_net'), DB::raw('h.base_tax_total as head_tax'), 's.tax_code', DB::raw('1 as adj'), DB::raw('s.total * ' . $rate('h.currency_rate') . ' as net'), DB::raw('s.tax_amount * ' . $rate('h.currency_rate') . ' as tax'),
                 DB::raw("'purchases' as side"), DB::raw("'debit_note' as doc_type"), 'h.id as doc_id', 'h.posted_at as date',
                 'h.row_no as doc_no', 'h.supplier_id as party_id']);
 
@@ -78,12 +78,39 @@ class VatReturn
             ->where('h.company_id', $companyId)->where('h.status', ExpenseEnum::APPROVED->value)
             ->whereBetween('h.posted_at', [$from, $to])
             ->whereNotNull('s.tax_code')
-            ->get(['s.tax_code', DB::raw('0 as adj'), DB::raw('s.total * ' . $rate('h.currency_rate') . ' as net'),
+            ->get([DB::raw('h.base_sub_total as head_net'), DB::raw('h.base_tax_total as head_tax'), 's.tax_code', DB::raw('0 as adj'), DB::raw('s.total * ' . $rate('h.currency_rate') . ' as net'),
                 DB::raw('(s.total_with_tax - s.total) * ' . $rate('h.currency_rate') . ' as tax'),
                 DB::raw("'purchases' as side"), DB::raw("'expense' as doc_type"), 'h.id as doc_id', 'h.posted_at as date',
                 'h.row_no as doc_no', 'h.vendor_id as party_id']);
 
-        return $sales->concat($credits)->concat($bills)->concat($debits)->concat($expenses);
+        return self::fitToDocuments($sales->concat($credits)->concat($bills)->concat($debits)->concat($expenses));
+    }
+
+    /**
+     * Lines keep 4 decimals; a document's SAR subtotal and VAT are rounded once on the document (and posted so to the ledger).
+     * Fit each document's line amounts to those totals (the remainder goes on its largest line), so the return matches the
+     * books to the cent. Only a rounding gap is closed (under 0.05); anything bigger is a real difference and is left visible.
+     */
+    private static function fitToDocuments(\Illuminate\Support\Collection $lines): \Illuminate\Support\Collection
+    {
+        foreach ($lines->groupBy(fn ($l) => $l->doc_type . ':' . $l->doc_id) as $doc) {
+            $first = $doc->first();
+            foreach (['net' => 'head_net', 'tax' => 'head_tax'] as $col => $head) {
+                if ($first->$head === null) {
+                    continue;
+                }
+                $sum = $doc->sum(fn ($l) => (float) $l->$col);
+                if (abs($sum - (float) $first->$head) >= 0.05) {
+                    continue;
+                }
+                $fitted = Rounding::fit($doc->mapWithKeys(fn ($l, $i) => [$i => (float) $l->$col])->all(), (float) $first->$head);
+                foreach ($doc as $i => $l) {
+                    $l->$col = $fitted[$i];
+                }
+            }
+        }
+
+        return $lines;
     }
 
     public static function compute(string $from, string $to): array

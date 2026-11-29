@@ -211,7 +211,7 @@
                             <!-- Amount -->
                             <td class="col-md-1 d-none">
                                 <input type="text" class="form-control text-end row-total"
-                                       value="{{ number_format($subItem->unit_price * $subItem->quantity, decimals()) }}"
+                                       value="{{ number_format($subItem->unit_price * $subItem->quantity, lineDecimals()) }}"
                                        readonly>
                             </td>
 

@@ -228,7 +228,7 @@
                                 <option value="{{ $code }}" @selected($code == ($cs->currency ?? $invoice->currency ?? 'SAR'))>{{ $code }}</option>
                             @endforeach
                         </select>
-                        <input type="text" name="currency_rate" id="cinRate" class="form-control text-end" value="{{ $cs ? (float) $cs->currency_rate : (isset($invoice) ? (float) $invoice->currency_rate : 1) }}" @if($linesLocked) readonly @endif>
+                        <input type="text" name="currency_rate" id="cinRate" class="form-control text-end decimal" data-decimals="{{ rateDecimals() }}" value="{{ $cs ? (float) $cs->currency_rate : (isset($invoice) ? (float) $invoice->currency_rate : 1) }}" @if($linesLocked) readonly @endif>
                     </div>
                 </div>
                 @if(!$cs)

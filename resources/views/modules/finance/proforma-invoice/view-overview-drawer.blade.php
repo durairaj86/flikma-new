@@ -82,7 +82,7 @@
     <dl class="pfv-dl">
         <dt>{{ __('Job') }}</dt><dd>@if($proforma->job_id)<a href="#" class="open-linked" data-type="job" data-id="{{ $proforma->job_id }}" data-title="{{ $proforma->job_no }}">{{ $proforma->job_no }}</a>@else — @endif</dd>
         <dt>{{ __('Reference No') }}</dt><dd>{{ $proforma->reference_no ?: '—' }}</dd>
-        <dt>{{ __('Currency') }}</dt><dd>{{ $pfCur }}@if((float) $proforma->currency_rate != 1) · {{ __('rate') }} {{ number_format($proforma->currency_rate, $pfDec) }}@endif</dd>
+        <dt>{{ __('Currency') }}</dt><dd>{{ $pfCur }}@if((float) $proforma->currency_rate != 1) · {{ __('rate') }} {{ rateFormat($proforma->currency_rate) }}@endif</dd>
         <dt>{{ __('Status') }}</dt><dd>{{ $pfStatus?->label() ?? '-' }}</dd>
     </dl>
 </div>
@@ -115,10 +115,10 @@
                             @if($item->comment)<div class="sub">{{ $item->comment }}</div>@endif
                         </td>
                         <td class="text-end">{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') }}@if($pfU)<div class="sub">{{ $pfU }}</div>@endif</td>
-                        <td class="text-end">{{ number_format($item->unit_price, $pfDec) }}</td>
-                        <td class="text-end">{{ number_format((float) ($item->line_total ?? $item->total ?? (float) $item->quantity * (float) $item->unit_price), $pfDec) }}</td>
-                        <td class="text-end">{{ number_format($item->tax_amount, $pfDec) }}<div class="sub">{{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ vatLabel($item->tax_code ?? null) }}</div></td>
-                        <td class="text-end fw-semibold">{{ number_format($item->total_with_tax ?? $item->total, $pfDec) }}</td>
+                        <td class="text-end">{{ number_format($item->unit_price, lineDecimals()) }}</td>
+                        <td class="text-end">{{ number_format((float) ($item->line_total ?? $item->total ?? (float) $item->quantity * (float) $item->unit_price), lineDecimals()) }}</td>
+                        <td class="text-end">{{ number_format($item->tax_amount, lineDecimals()) }}<div class="sub">{{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ vatLabel($item->tax_code ?? null) }}</div></td>
+                        <td class="text-end fw-semibold">{{ number_format($item->total_with_tax ?? $item->total, lineDecimals()) }}</td>
                     </tr>
                 @endforeach
                 </tbody>

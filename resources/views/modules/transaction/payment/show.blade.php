@@ -72,7 +72,7 @@
                                         </tr>
                                         <tr>
                                             <th>{{ __('Currency Rate') }}:</th>
-                                            <td>{{ number_format($payment->currency_rate, 4) }}</td>
+                                            <td>{{ rateFormat($payment->currency_rate) }}</td>
                                         </tr>
                                         <tr>
                                             <th>{{ __('Status') }}:</th>

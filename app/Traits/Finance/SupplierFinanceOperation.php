@@ -55,9 +55,15 @@ trait SupplierFinanceOperation
             $financeSubs = [];
             $userId = Auth::id();
 
-            foreach ($supplierSub as $line) {
-                $amount = $line['total'] ?? 0;
-                $baseAmount = $amount * ($supplier->currency_rate ?? 1);
+            // lines keep 4 decimals: round them so the cost adds up exactly to the subtotal (and to it in SAR)
+            $rate = (float) ($supplier->currency_rate ?: 1);
+            $amounts = \App\Services\Finance\Rounding::fit(array_map(fn ($l) => (float) ($l['total'] ?? 0), $supplierSub), (float) $supplier->sub_total);
+            $baseAmounts = \App\Services\Finance\Rounding::fit(array_map(fn ($l) => (float) ($l['total'] ?? 0) * $rate, $supplierSub),
+                (float) ($supplier->base_sub_total ?: round((float) $supplier->sub_total * $rate, 2)));
+
+            foreach ($supplierSub as $i => $line) {
+                $amount = $amounts[$i];
+                $baseAmount = $baseAmounts[$i];
 
                 $financeSubs[] = [
                     'finance_id' => $financeId,
@@ -127,7 +133,7 @@ trait SupplierFinanceOperation
                 'debit' => 0,
                 'credit' => $supplier->grand_total ?? 0,
                 'base_debit' => 0,
-                'base_credit' => ($supplier->grand_total ?? 0) * ($supplier->currency_rate ?? 1),
+                'base_credit' => (float) ($supplier->base_grand_total ?: round(($supplier->grand_total ?? 0) * ($supplier->currency_rate ?? 1), 2)),
                 'currency' => $supplier->currency ?? 'SAR',
                 'exchange_rate' => $supplier->currency_rate ?? 1,
                 'supplier_id' => $supplier->supplier_id,

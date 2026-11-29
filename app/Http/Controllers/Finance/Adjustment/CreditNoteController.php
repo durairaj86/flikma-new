@@ -283,7 +283,7 @@ class CreditNoteController extends Controller
             'comment.*' => 'nullable|string|max:500',
             'unit_id.*' => 'required|numeric',
             'quantity.*' => 'required|numeric|min:1',
-            'unit_price.*' => 'required|min:0|regex:/^\d+(\.\d{1,2})?$/',
+            'unit_price.*' => 'required|min:0|regex:/^\d+(\.\d{1,4})?$/',
             'tax.*' => 'nullable|string',
         ]);
 
@@ -322,14 +322,17 @@ class CreditNoteController extends Controller
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
 
-            $lineTotal = $qty * $price;
-            $lineTax = round($lineTotal * ($taxRate / 100), 2);   // VAT is rounded per line, as on the ZATCA invoice
+            $lineTotal = round($qty * $price, 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
+            $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
 
             $subTotal += $lineTotal;
             $taxTotal += $lineTax;
         }
 
-        $grandTotal = $subTotal + $taxTotal;
+        // the summary is always 2 decimals
+        $subTotal = round($subTotal, 2);
+        $taxTotal = round($taxTotal, 2);
+        $grandTotal = round($subTotal + $taxTotal, 2);
 
         // 🔹 Assign totals
         $creditNote->invoice_id = $validated['invoice_id'] ?? null;
@@ -353,8 +356,8 @@ class CreditNoteController extends Controller
             : ($enteredRate > 0 ? $enteredRate : (float) ($linkedInvoice->currency_rate ?: 1));
 
         $creditNote->terms = $validated['terms'] ?? null;
-        $creditNote->base_sub_total = $creditNote->currency_rate * $subTotal;
-        $creditNote->base_tax_total = $creditNote->currency_rate * $taxTotal;
+        $creditNote->base_sub_total = round($creditNote->currency_rate * $subTotal, 2);
+        $creditNote->base_tax_total = round($creditNote->currency_rate * $taxTotal, 2);
         $creditNote->sub_total = $subTotal;
         $creditNote->tax_total = $taxTotal;
         $creditNote->grand_total = $grandTotal;
@@ -428,8 +431,8 @@ class CreditNoteController extends Controller
             $qty = $request->quantity[$i] ?? 0;
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
-            $lineTotal = $qty * $price;
-            $lineTax = round($lineTotal * ($taxRate / 100), 2);   // VAT is rounded per line, as on the ZATCA invoice
+            $lineTotal = round($qty * $price, 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
+            $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
             $netAmount = $lineTotal + $lineTax;
 
             $creditNoteSub[] = [
@@ -731,7 +734,10 @@ class CreditNoteController extends Controller
 
         $currencyRate = $creditNote->currency_rate ?? 1;
         $grandTotal = $creditNote->grand_total ?? 0;
-        $baseGrandTotal = $grandTotal * $currencyRate;
+        // the note's own SAR totals (saved rounded), so the entry matches the document to the cent
+        $baseSubTotal = (float) ($creditNote->base_sub_total ?: round((float) $creditNote->sub_total * $currencyRate, 2));
+        $baseTaxTotal = (float) ($creditNote->base_tax_total ?: round((float) $creditNote->tax_total * $currencyRate, 2));
+        $baseGrandTotal = round($baseSubTotal + $baseTaxTotal, 2);
 
         $finance = new Finance();
         $finance->voucher_no = $creditNote->row_no;
@@ -783,14 +789,17 @@ class CreditNoteController extends Controller
         $financeSubs = [];
 
         // DR revenue reversal per line (uses each line's account)
-        foreach ($creditNote->creditNoteSubs as $sub) {
-            $lineTotal = $sub->total ?? $sub->line_total ?? 0;
+        // lines keep 4 decimals: round them so they add up exactly to the subtotal (and to it in SAR)
+        $subs = $creditNote->creditNoteSubs->values();
+        $lineAmounts = \App\Services\Finance\Rounding::fit($subs->map(fn ($l) => (float) ($l->total ?? $l->line_total ?? 0))->all(), (float) $creditNote->sub_total);
+        $lineBase = \App\Services\Finance\Rounding::fit($subs->map(fn ($l) => (float) ($l->total ?? $l->line_total ?? 0) * $currencyRate)->all(), $baseSubTotal);
+        foreach ($subs as $i => $sub) {
             $financeSubs[] = array_merge($commonData, [
                 'account_id' => $sub->account_id ?? 38, // fall back to 4160 Sales Revenue
                 'description' => 'Credit Note - ' . ($sub->description ?? $creditNote->row_no),
-                'debit' => $lineTotal,
+                'debit' => $lineAmounts[$i],
                 'credit' => 0,
-                'base_debit' => $lineTotal * $currencyRate,
+                'base_debit' => $lineBase[$i],
                 'base_credit' => 0,
             ]);
         }
@@ -802,7 +811,7 @@ class CreditNoteController extends Controller
                 'description' => 'Output VAT reversal - Credit Note ' . $creditNote->row_no,
                 'debit' => $creditNote->tax_total,
                 'credit' => 0,
-                'base_debit' => $creditNote->tax_total * $currencyRate,
+                'base_debit' => $baseTaxTotal,
                 'base_credit' => 0,
                 'is_tax_line' => 1,
             ]);

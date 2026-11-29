@@ -1,6 +1,7 @@
 {{-- The charge lines of a document print: $lines = [[description, unit, qty, unit_price, before_vat, vat_pct, vat], ...], $emptyText. --}}
 @php
     $money = fn($v) => number_format((float) $v, 2);
+    $line = fn($v) => lineAmount($v);   // line money columns keep 4 decimals
     $pct = fn($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.') . '%';
 @endphp
 <table class="items" style="margin-top: 26px;">
@@ -23,10 +24,10 @@
             <td>{{ $l['description'] }}@if(!empty($l['remarks']))<div class="muted" style="font-size: 8pt; margin-top: 2px;">{{ $l['remarks'] }}</div>@endif</td>
             <td>{{ $l['unit'] ?: '-' }}</td>
             <td class="num">{{ $money($l['qty']) }}</td>
-            <td class="num">{{ $money($l['unit_price']) }}</td>
-            <td class="num">{{ $money($l['before_vat']) }}</td>
+            <td class="num">{{ $line($l['unit_price']) }}</td>
+            <td class="num">{{ $line($l['before_vat']) }}</td>
             <td class="num">{{ $pct($l['vat_pct']) }}</td>
-            <td class="num">{{ $money($l['vat']) }}</td>
+            <td class="num">{{ $line($l['vat']) }}</td>
         </tr>
     @empty
         <tr><td colspan="8" class="muted" style="text-align: center; padding: 18px;">{{ $emptyText }}</td></tr>

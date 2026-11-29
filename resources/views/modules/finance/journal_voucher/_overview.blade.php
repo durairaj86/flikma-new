@@ -29,7 +29,7 @@
             <div class="col-md-3"><div class="text-muted small">{{ __('Voucher Date') }}</div><div class="fw-semibold">{{ \Carbon\Carbon::parse($v->voucher_date)->translatedFormat('d M Y') }}</div></div>
             <div class="col-md-3"><div class="text-muted small">{{ __('Reference No') }}</div><div class="fw-semibold">{{ $v->reference_no ?: '—' }}</div></div>
             <div class="col-md-3"><div class="text-muted small">{{ __('Job') }}</div><div class="fw-semibold">{{ $v->job_no ?: ($v->job->row_no ?? '—') }}</div></div>
-            <div class="col-md-3"><div class="text-muted small">{{ __('Currency') }}</div><div class="fw-semibold">{{ $currency }}@if((float) $v->currency_rate && (float) $v->currency_rate != 1) <span class="text-muted fw-normal">(1 = {{ rtrim(rtrim(number_format((float) $v->currency_rate, 4), '0'), '.') }})</span>@endif</div></div>
+            <div class="col-md-3"><div class="text-muted small">{{ __('Currency') }}</div><div class="fw-semibold">{{ $currency }}@if((float) $v->currency_rate && (float) $v->currency_rate != 1) <span class="text-muted fw-normal">(1 = {{ rateFormat($v->currency_rate) }})</span>@endif</div></div>
             <div class="col-md-3"><div class="text-muted small">{{ __('Created by') }}</div><div class="fw-semibold">{{ $v->createdBy->name ?? '—' }}</div></div>
             <div class="col-md-3"><div class="text-muted small">{{ __('Approved by') }}</div><div class="fw-semibold">{{ $v->approvedBy->name ?? '—' }}</div></div>
             <div class="col-md-3"><div class="text-muted small">{{ __('Notes') }}</div><div class="fw-semibold">{{ $v->notes ?: '—' }}</div></div>

@@ -133,9 +133,9 @@
                 <td>{{ $item->comment }}</td>
                 <td>{{ $item->unit->name ?? __('N/A') }}</td>
                 <td class="text-end">{{ $item->quantity }}</td>
-                <td class="text-end">{{ number_format($item->unit_price, 2) }}</td>
+                <td class="text-end">{{ number_format($item->unit_price, lineDecimals()) }}</td>
                 <td class="text-end">{{ $item->tax_code }}%</td>
-                <td class="text-end">{{ number_format($item->total_amount, 2) }}</td>
+                <td class="text-end">{{ number_format($item->total_amount, lineDecimals()) }}</td>
             </tr>
             @endforeach
         </tbody>

@@ -111,7 +111,7 @@
         <div><strong>{{ __('Expense Date') }}:</strong><span>{{ showDate($expense->posted_at) }}</span></div>
         <div><strong>{{ __('Job') }}:</strong><span>@if($expense->job_id)<a href="#" class="open-linked text-primary text-decoration-none" data-type="job" data-id="{{ $expense->job_id }}" data-title="{{ $expense->job->row_no ?? $expense->job->job_no ?? '' }}">{{ $expense->job->row_no ?? $expense->job->job_no ?? '-' }}</a>@else - @endif</span></div>
         <div><strong>{{ __('Payment Mode') }}:</strong><span>{{ paymentModes()[$expense->payment_mode] ?? '-' }}</span></div>
-        <div><strong>{{ __('Currency') }}:</strong><span>{{ strtoupper($expense->currency) }} ({{ __('rate') }} {{ number_format($expense->currency_rate, decimals()) }})</span></div>
+        <div><strong>{{ __('Currency') }}:</strong><span>{{ strtoupper($expense->currency) }} ({{ __('rate') }} {{ rateFormat($expense->currency_rate) }})</span></div>
         <div><strong>{{ __('Billable') }}:</strong><span>{{ $expense->is_billable ? __('Yes') : __('No') }}</span></div>
         <div><strong>{{ __('Status') }}:</strong><span>{{ \App\Enums\ExpenseEnum::tryFrom($expense->status)?->label() ?? '-' }}</span></div>
     </div>
@@ -144,11 +144,11 @@
                         <td>{{ $employees[$item->employee_id] ?? '-' }}</td>
                         <td>{{ $item->comment ?? '-' }}</td>
                         <td class="text-end">{{ $item->quantity }}</td>
-                        <td class="text-end">{{ number_format($item->unit_price, decimals()) }}</td>
-                        <td class="text-end">{{ number_format($item->line_total, decimals()) }}</td>
+                        <td class="text-end">{{ number_format($item->unit_price, lineDecimals()) }}</td>
+                        <td class="text-end">{{ number_format($item->line_total, lineDecimals()) }}</td>
                         <td>{{ vatLabel($item->tax_code ?? null) }}</td>
                         <td class="text-end">{{ $item->tax_percent }}%</td>
-                        <td class="text-end">{{ number_format($item->total_with_tax ?? $item->total, decimals()) }}</td>
+                        <td class="text-end">{{ number_format($item->total_with_tax ?? $item->total, lineDecimals()) }}</td>
                     </tr>
                 @endforeach
                 </tbody>

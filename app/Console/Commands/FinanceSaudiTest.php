@@ -57,6 +57,8 @@ class FinanceSaudiTest extends Command
 
         DB::beginTransaction();
         try {
+            // invoices are made the usual way here: a company using the cost sheet is tested with it off (rolled back below)
+            \App\Services\Finance\FinanceSettings::save(['cost_sheet' => 'off']);
             $before = $this->accountTotals();
             $stmtBefore = $this->partyBalances(1, 1);
             $this->post();

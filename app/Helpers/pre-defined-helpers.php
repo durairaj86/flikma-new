@@ -991,6 +991,30 @@ function decimals(): int
     return 2;
 }
 
+/** Decimals of a document line's money columns (unit price, amount, VAT amount, line total); totals use decimals(). */
+function lineDecimals(): int
+{
+    return 4;
+}
+
+/** Decimals of an exchange rate. */
+function rateDecimals(): int
+{
+    return 6;
+}
+
+/** A line money value at lineDecimals(), e.g. 1,250.5000. */
+function lineAmount($value): string
+{
+    return number_format((float) $value, lineDecimals(), '.', ',');
+}
+
+/** An exchange rate at rateDecimals(), e.g. 3.750000. */
+function rateFormat($value): string
+{
+    return number_format((float) ($value ?: 1), rateDecimals(), '.', '');
+}
+
 function paymentModes(): array
 {
     return [

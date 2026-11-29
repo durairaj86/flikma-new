@@ -78,7 +78,7 @@
 
                     <div class="d-flex w-100 justify-content-end">
                         <div class="text-end fw-semibold me-2" style="min-width: 120px;">{{ __('Exchange Rate') }}:</div>
-                        <div class="text-end" style="min-width: 120px;">{{ number_format($supplierInvoice->currency_rate, decimals()) }}</div>
+                        <div class="text-end" style="min-width: 120px;">{{ rateFormat($supplierInvoice->currency_rate) }}</div>
                     </div>
 
                     <div class="d-flex w-100 justify-content-end">
@@ -107,7 +107,7 @@
 
             <div class="col-6 text-end d-none">
                 <div><strong>{{ __('Currency') }}:</strong> {{ $supplierInvoice->currency }}</div>
-                <div><strong>{{ __('Exchange Rate') }}:</strong> {{ number_format($supplierInvoice->currency_rate, decimals()) }}</div>
+                <div><strong>{{ __('Exchange Rate') }}:</strong> {{ rateFormat($supplierInvoice->currency_rate) }}</div>
                 <div><strong>{{ __('Job') }}:</strong> {{ $supplierInvoice->job_no }}</div>
                 <div><strong>{{ __('Status') }}:</strong>
                     <span class="badge
@@ -143,7 +143,7 @@
                             <td>{{ $descriptions[$item->description_id] }}</td>
                             <td class="text-end">{{ $item->quantity }}</td>
                             <td class="text-end">{{ $item->unit }}</td>
-                            <td class="text-end">{{ number_format($item->unit_price, decimals()) }}</td>
+                            <td class="text-end">{{ number_format($item->unit_price, lineDecimals()) }}</td>
                             <td class="text-end">{{ $item->tax_percent }}%</td>
                         </tr>
                     @endforeach
@@ -181,7 +181,7 @@
                 <tr>
                     <td><strong>{{ __('Grand Total') }}</strong>
                         @if(strtoupper($supplierInvoice->currency) !== 'SAR')
-                            <div class="currency-note">{{ amountFormat($supplierInvoice->currency_rate) }} SAR</div>
+                            <div class="currency-note">{{ rateFormat($supplierInvoice->currency_rate) }} SAR</div>
                         @endif
                     </td>
                     <td class="text-end">

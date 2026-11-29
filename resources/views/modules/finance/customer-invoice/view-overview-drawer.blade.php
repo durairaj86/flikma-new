@@ -258,7 +258,7 @@
             <dt>{{ __('Cost Sheet') }}</dt>
             <dd><a href="#" class="open-linked" data-type="cost_sheet" data-id="{{ $customerInvoice->costSheet->id }}" data-title="{{ $customerInvoice->costSheet->row_no }}">{{ $customerInvoice->costSheet->row_no ?: '#' . $customerInvoice->costSheet->id }}</a></dd>
         @endif
-        <dt>{{ __('Currency') }}</dt><dd>{{ $ciCur }}@if((float) $customerInvoice->currency_rate != 1) · {{ __('rate') }} {{ number_format($customerInvoice->currency_rate, $ciDec) }}@endif</dd>
+        <dt>{{ __('Currency') }}</dt><dd>{{ $ciCur }}@if((float) $customerInvoice->currency_rate != 1) · {{ __('rate') }} {{ rateFormat($customerInvoice->currency_rate) }}@endif</dd>
         <dt>{{ __('Status') }}</dt><dd>{{ \App\Enums\CustomerInvoiceEnum::tryFrom($customerInvoice->status)?->label() ?? '-' }}</dd>
     </dl>
 </div>
@@ -314,13 +314,13 @@
                             @endif
                         </td>
                         <td class="text-end text-nowrap">{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') }}@if($ciUnit)<div class="civ-sub">{{ $ciUnit }}</div>@endif</td>
-                        <td class="text-end">{{ number_format($item->unit_price, $ciDec) }}</td>
+                        <td class="text-end">{{ number_format($item->unit_price, lineDecimals()) }}</td>
                         @if($ciCostLines->count())
                             <td class="text-end">
                                 @if($hasCost)
-                                    {{ number_format($item->cost_base_amount, $ciDec) }}
+                                    {{ number_format($item->cost_base_amount, lineDecimals()) }}
                                     @if(isset($ciSrcSubs[$item->source_sub_id]))   {{-- the cost tax is only known for a cost taken from a supplier invoice line --}}
-                                        <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format($costTaxPct, 2), '0'), '.') }}% · {{ number_format($costTax, $ciDec) }}</div>
+                                        <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format($costTaxPct, 2), '0'), '.') }}% · {{ number_format($costTax, lineDecimals()) }}</div>
                                     @endif
                                 @else
                                     <span class="text-muted">—</span>
@@ -328,14 +328,14 @@
                             </td>
                         @endif
                         <td class="text-end">
-                            {{ number_format($item->base_total, $ciDec) }}
-                            <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ number_format($item->base_tax_amount, $ciDec) }}</div>
+                            {{ number_format($item->base_total, lineDecimals()) }}
+                            <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ number_format($item->base_tax_amount, lineDecimals()) }}</div>
                             @if($ciEx)<div class="civ-sub" title="{{ $ciEx['text'] }}">{{ $ciEx['category'] }}@if($ciEx['code']) · {{ $ciEx['code'] }}@endif</div>@endif
                         </td>
                         @if($ciCostLines->count())
-                            <td class="text-end {{ $lineGp !== null && $lineGp < 0 ? 'civ-neg' : '' }}">{{ $lineGp === null ? '—' : number_format($lineGp, $ciDec) }}</td>
+                            <td class="text-end {{ $lineGp !== null && $lineGp < 0 ? 'civ-neg' : '' }}">{{ $lineGp === null ? '—' : number_format($lineGp, lineDecimals()) }}</td>
                         @endif
-                        <td class="text-end fw-semibold">{{ number_format($item->base_total_with_tax, $ciDec) }}</td>
+                        <td class="text-end fw-semibold">{{ number_format($item->base_total_with_tax, lineDecimals()) }}</td>
                     </tr>
                 @endforeach
                 </tbody>

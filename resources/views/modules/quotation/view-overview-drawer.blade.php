@@ -301,10 +301,10 @@
                         <td>{{ $charge->charge_description }}</td>
                         <td>{{ $charge->unit ?? '-' }}</td>
                         <td class="text-end">{{ $charge->qty }}</td>
-                        <td class="text-end">{{ number_format($charge->amount_per_qty ?? 0, 2) }}</td>
+                        <td class="text-end">{{ number_format($charge->amount_per_qty ?? 0, lineDecimals()) }}</td>
                         <td>{{ $charge->currency ?? '-' }}</td>
-                        <td class="text-end">{{ number_format($charge->fcy_amount ?? 0, 2) }}</td>
-                        <td class="text-end">{{ number_format($charge->local_amount ?? 0, 2) }}</td>
+                        <td class="text-end">{{ number_format($charge->fcy_amount ?? 0, lineDecimals()) }}</td>
+                        <td class="text-end">{{ number_format($charge->local_amount ?? 0, lineDecimals()) }}</td>
                     </tr>
                 @endforeach
                 </tbody>

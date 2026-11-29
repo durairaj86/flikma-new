@@ -192,7 +192,7 @@ class ProformaInvoiceController extends Controller
             'description_id.*' => 'required|string|max:255',
             'comment.*' => 'nullable|string|max:500',
             'quantity.*' => 'required|numeric|min:1',
-            'unit_price.*' => 'required|min:0|regex:/^\d+(\.\d{1,2})?$/',
+            'unit_price.*' => 'required|min:0|regex:/^\d+(\.\d{1,4})?$/',
             'tax.*' => 'nullable|string',
             'unit_id.*' => 'required|numeric',
         ]);
@@ -226,14 +226,17 @@ class ProformaInvoiceController extends Controller
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
 
-            $lineTotal = $qty * $price;
-            $lineTax = round($lineTotal * ($taxRate / 100), 2);   // VAT is rounded per line, as on the ZATCA invoice
+            $lineTotal = round($qty * $price, 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
+            $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
 
             $subTotal += $lineTotal;
             $taxTotal += $lineTax;
         }
 
-        $grandTotal = $subTotal + $taxTotal;
+        // the summary is always 2 decimals
+        $subTotal = round($subTotal, 2);
+        $taxTotal = round($taxTotal, 2);
+        $grandTotal = round($subTotal + $taxTotal, 2);
 
         // 🔹 Assign totals
         $proforma->job_id = $validated['job_id'] ?? null;
@@ -242,8 +245,8 @@ class ProformaInvoiceController extends Controller
         $proforma->currency_rate = $validated['currency_rate'];
         $proforma->reference_no = $validated['reference_no'] ?? null;
         $proforma->terms = $validated['terms'] ?? null;
-        $proforma->base_sub_total = $proforma->currency_rate * $subTotal;
-        $proforma->base_tax_total = $proforma->currency_rate * $taxTotal;
+        $proforma->base_sub_total = round($proforma->currency_rate * $subTotal, 2);
+        $proforma->base_tax_total = round($proforma->currency_rate * $taxTotal, 2);
         $proforma->sub_total = $subTotal;
         $proforma->tax_total = $taxTotal;
         $proforma->grand_total = $grandTotal;
@@ -259,8 +262,8 @@ class ProformaInvoiceController extends Controller
                 $qty = $request->quantity[$i] ?? 0;
                 $price = $request->unit_price[$i] ?? 0;
                 $taxRate = vatPercent($request->tax[$i] ?? 0);
-                $lineTotal = $qty * $price;
-                $lineTax = round($lineTotal * ($taxRate / 100), 2);   // VAT is rounded per line, as on the ZATCA invoice
+                $lineTotal = round($qty * $price, 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
+                $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
                 $netAmount = $lineTotal + $lineTax;
 
                 $proformaSub[] = [
@@ -483,7 +486,7 @@ class ProformaInvoiceController extends Controller
             'comment' => $subs->map(fn ($l) => $l->comment ?: $l->description)->all(),
             'unit_id' => $subs->map(fn ($l) => (string) ($l->unit_id ?: 1))->all(),
             'quantity' => $subs->pluck('quantity')->all(),
-            'unit_price' => $subs->map(fn ($l) => number_format((float) $l->unit_price, 2, '.', ''))->all(),
+            'unit_price' => $subs->map(fn ($l) => rtrim(rtrim(number_format((float) $l->unit_price, 4, '.', ''), '0'), '.'))->all(),
             'tax' => $subs->map(fn ($l) => $l->tax_code ?: 'STANDARD')->all(),
             'account' => $subs->map(fn ($l) => (int) ($saleAccounts[$l->description_id] ?? 0) ?: 32)->all(),
         ]);

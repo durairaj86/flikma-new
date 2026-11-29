@@ -69,8 +69,8 @@
                             <td>{{ $c->charge_description }}@if($c->remarks)<div class="small text-muted">{{ $c->remarks }}</div>@endif</td>
                             <td class="text-end">{{ (float) $c->qty }}</td>
                             <td>{{ $c->unit }}</td>
-                            <td class="text-end">{{ $c->amount_per_qty !== null ? number_format((float) $c->amount_per_qty, 2) . ' ' . $c->currency : '' }}</td>
-                            <td class="text-end">{{ number_format((float) $c->local_amount, 2) }}</td>
+                            <td class="text-end">{{ $c->amount_per_qty !== null ? number_format((float) $c->amount_per_qty, lineDecimals()) . ' ' . $c->currency : '' }}</td>
+                            <td class="text-end">{{ number_format((float) $c->local_amount, lineDecimals()) }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="5" class="text-muted text-center">{{ __('No charges listed.') }}</td></tr>

@@ -136,7 +136,7 @@
         <div><strong>{{ __('Reference No') }}:</strong><span>{{ $payment->reference_no ?? '-' }}</span></div>
         <div><strong>{{ __('Paid Through') }}:</strong><span>{{ $paidThroughAccount->name ?? '-' }}</span></div>
         <div><strong>{{ __('Payment Method') }}:</strong><span>{{ $payment->payment_method ?? '-' }}</span></div>
-        <div><strong>{{ __('Currency') }}:</strong><span>{{ strtoupper($payment->currency) }} ({{ __('rate') }} {{ number_format($payment->currency_rate, decimals()) }})</span></div>
+        <div><strong>{{ __('Currency') }}:</strong><span>{{ strtoupper($payment->currency) }} ({{ __('rate') }} {{ rateFormat($payment->currency_rate) }})</span></div>
         <div><strong>{{ __('Status') }}:</strong><span>{{ \App\Enums\PaymentEnum::tryFrom($payment->status)?->label() ?? '-' }}</span></div>
         @if($payment->status == \App\Enums\PaymentEnum::CANCELLED->value && $payment->disapproval_reason)
             <div><strong>{{ __('Disapproval Reason') }}:</strong><span>{{ $payment->disapproval_reason }}</span></div>

@@ -123,7 +123,7 @@
                         {{ $payment->supplier->address1_en ?? $payment->supplier->address ?? '' }}@if($payment->supplier?->city_en), {{ $payment->supplier->city_en }}@endif
                         @if($payment->supplier?->phone)<br>{{ __('Phone') }}: {{ $payment->supplier->phone }}@endif
                         @if($payment->supplier?->vat_number)<br>{{ __('VAT No') }}: {{ $payment->supplier->vat_number }}@endif
-                        @if($cur !== $base)<br>{{ __('Exchange rate') }}: 1 {{ $cur }} = {{ number_format($payment->currency_rate, 4) }} {{ $base }}@endif
+                        @if($cur !== $base)<br>{{ __('Exchange rate') }}: 1 {{ $cur }} = {{ rateFormat($payment->currency_rate) }} {{ $base }}@endif
                     </div>
                 </td>
                 <td>

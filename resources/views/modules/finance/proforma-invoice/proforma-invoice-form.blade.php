@@ -84,15 +84,15 @@
                                        value="{{ $subItem->quantity }}" min="0" step="0.01" required>
                             </td>
                             <td class="col-md-2">
-                                <input type="text" name="unit_price[]" class="form-control text-end unit_price float"  autocomplete="off"
-                                       value="{{ $subItem->unit_price }}" min="0" step="0.01" required>
+                                <input type="text" name="unit_price[]" class="form-control text-end unit_price float" data-decimal="4" autocomplete="off"
+                                       value="{{ $subItem->unit_price !== null && $subItem->unit_price !== '' ? rtrim(rtrim(number_format((float) $subItem->unit_price, 4, '.', ''), '0'), '.') : '' }}" min="0" required>
                             </td>
                             <td class="col-md-2">
                                 <x-common.tax :value="$subItem->tax_code" width="220" dropdownWidth="250"></x-common.tax>
                             </td>
                             <td class="col-md-1 d-none">
                                 <input type="text" class="form-control row-total"
-                                       value="{{ number_format($subItem->unit_price * $subItem->quantity,decimals()) }}"
+                                       value="{{ number_format($subItem->unit_price * $subItem->quantity, lineDecimals()) }}"
                                        readonly>
                             </td>
                             <td class="col-md-1 align-content-center">

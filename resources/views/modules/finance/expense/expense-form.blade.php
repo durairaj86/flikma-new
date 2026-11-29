@@ -202,8 +202,8 @@
                             <!-- Rate -->
                             <td class="col-md-1">
                                 <input type="text" name="unit_price[]"
-                                       class="form-control text-end float unit_price" autocomplete="off"
-                                       value="{{ $subItem->unit_price }}" min="0" required>
+                                       class="form-control text-end float unit_price" data-decimal="4" autocomplete="off"
+                                       value="{{ $subItem->unit_price !== null && $subItem->unit_price !== '' ? rtrim(rtrim(number_format((float) $subItem->unit_price, 4, '.', ''), '0'), '.') : '' }}" min="0" required>
                             </td>
 
                             <!-- VAT Rate -->

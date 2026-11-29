@@ -191,14 +191,17 @@ class ExpenseController extends Controller
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
 
-            $lineTotal = amountToFloat($qty) * amountToFloat($price);
-            $lineTax = round($lineTotal * ($taxRate / 100), 2);   // VAT is rounded per line, as on the ZATCA invoice
+            $lineTotal = round(amountToFloat($qty) * amountToFloat($price), 4);   // a line keeps up to 4 decimals; only the summary is rounded to 2
+            $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
 
             $subTotal += $lineTotal;
             $taxTotal += $lineTax;
         }
 
-        $grandTotal = $subTotal + $taxTotal;
+        // the summary is always 2 decimals
+        $subTotal = round($subTotal, 2);
+        $taxTotal = round($taxTotal, 2);
+        $grandTotal = round($subTotal + $taxTotal, 2);
 
         // Expenses no longer expose a Currency field — they're always posted
         // in the company's base currency (SAR), at a 1:1 rate.
@@ -271,8 +274,8 @@ class ExpenseController extends Controller
                 $quantity = $request->quantity[$index] ?? 0;
                 $rate = $request->unit_price[$index] ?? 0;
                 $taxRate = vatPercent($request->tax[$index] ?? 0);
-                $lineTotal = amountToFloat($quantity) * amountToFloat($rate);
-                $lineTax = round($lineTotal * ($taxRate / 100), 2);   // VAT is rounded per line, as on the ZATCA invoice
+                $lineTotal = round(amountToFloat($quantity) * amountToFloat($rate), 4);
+                $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
                 $netAmount = $lineTotal + $lineTax;
                 ExpenseSub::create([
                     'expense_id' => $expense->id,
@@ -645,11 +648,16 @@ class ExpenseController extends Controller
             // Note: ExpenseSub has no `tax_amount` column (it's silently
             // dropped on create() since it isn't in $fillable), so tax must
             // be derived from total_with_tax - total instead.
-            $lineDebitTotal = $expenseSubs->sum('total');
-            $taxTotal = $expenseSubs->sum('total_with_tax') - $lineDebitTotal;
-            $creditTotal = $lineDebitTotal + $taxTotal;
+            // lines keep 4 decimals, the entry 2: the totals are rounded once (as on the expense) and the lines fitted to them
             $exchangeRate = $expense->currency_rate ?? 1;
-            $baseCreditTotal = $creditTotal * $exchangeRate;
+            $lineDebitTotal = round($expenseSubs->sum('total'), 2);
+            $taxTotal = round($expenseSubs->sum('total_with_tax') - $expenseSubs->sum('total'), 2);
+            $creditTotal = round($lineDebitTotal + $taxTotal, 2);
+            $baseLineTotal = round($lineDebitTotal * $exchangeRate, 2);
+            $baseTaxTotal = round($taxTotal * $exchangeRate, 2);
+            $baseCreditTotal = round($baseLineTotal + $baseTaxTotal, 2);
+            $lineAmounts = \App\Services\Finance\Rounding::fit($expenseSubs->mapWithKeys(fn ($l) => [$l->id => (float) $l->total])->all(), $lineDebitTotal);
+            $lineBase = \App\Services\Finance\Rounding::fit($expenseSubs->mapWithKeys(fn ($l) => [$l->id => (float) $l->total * $exchangeRate])->all(), $baseLineTotal);
 
             // Create a new finance entry
             $finance = new Finance();
@@ -728,10 +736,10 @@ class ExpenseController extends Controller
                     'account_id' => $expenseSub->account_id,
                     'reference_date' => formDate($expense->posted_at),
                     'description' => $expenseSub->description ?? 'Expense Item',
-                    'debit' => $expenseSub->total,
+                    'debit' => $lineAmounts[$expenseSub->id],
                     'credit' => 0,
                     'currency' => $expense->currency ?? 'SAR',
-                    'base_debit' => $expenseSub->total * $exchangeRate,
+                    'base_debit' => $lineBase[$expenseSub->id],
                     'base_credit' => 0,
                     'base_currency' => 'SAR',
                     'exchange_rate' => $exchangeRate,
@@ -765,7 +773,7 @@ class ExpenseController extends Controller
                     'debit' => $taxTotal,
                     'credit' => 0,
                     'currency' => $expense->currency ?? 'SAR',
-                    'base_debit' => $taxTotal * $exchangeRate,
+                    'base_debit' => $baseTaxTotal,
                     'base_credit' => 0,
                     'base_currency' => 'SAR',
                     'exchange_rate' => $exchangeRate,

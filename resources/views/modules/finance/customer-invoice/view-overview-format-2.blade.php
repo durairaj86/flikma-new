@@ -76,7 +76,7 @@
 
                     <div class="d-flex w-100 justify-content-end">
                         <div class="text-end fw-semibold me-2" style="min-width: 120px;">{{ __('Exchange Rate') }}:</div>
-                        <div class="text-end" style="min-width: 120px;">{{ number_format($customerInvoice->currency_rate, decimals()) }}</div>
+                        <div class="text-end" style="min-width: 120px;">{{ rateFormat($customerInvoice->currency_rate) }}</div>
                     </div>
 
                     <div class="d-flex w-100 justify-content-end">
@@ -118,7 +118,7 @@
                             <td>{{ $descriptions[$item->description_id] }}</td>
                             <td class="text-end">{{ $item->quantity }}</td>
                             <td class="text-end">{{ $item->unit }}</td>
-                            <td class="text-end">{{ number_format($item->unit_price, decimals()) }}</td>
+                            <td class="text-end">{{ number_format($item->unit_price, lineDecimals()) }}</td>
                             <td class="text-end">{{ $item->tax_percent }}%</td>
                         </tr>
                     @endforeach
@@ -156,7 +156,7 @@
                 <tr>
                     <td><strong>{{ __('Grand Total') }}</strong>
                         @if(strtoupper($customerInvoice->currency) !== 'SAR')
-                            <div class="currency-note">{{ amountFormat($customerInvoice->currency_rate) }} SAR</div>
+                            <div class="currency-note">{{ rateFormat($customerInvoice->currency_rate) }} SAR</div>
                         @endif
                     </td>
                     <td class="text-end">
