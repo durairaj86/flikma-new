@@ -1,110 +1,78 @@
 <style>
-    .tab-pane[id^="job"] .section {
-        margin-bottom: 1.25rem;
-        background: #fff;
-        border: 1px solid #e8eaf3;
-        border-radius: 12px;
-        box-shadow: 0 1px 3px rgba(45, 58, 79, .06);
-        overflow: hidden;
+    /* Job drawer: quiet document-like sections (small uppercase labels on a hairline, label / value rows); the violet job card is kept as it was */
+    .tab-pane[id^="job"] { --jv-ink: #1f2933; --jv-muted: #6b7280; --jv-line: #e5e7eb; color: var(--jv-ink); }
+    .tab-pane[id^="job"] .section { margin-bottom: 1.5rem; }
+    .tab-pane[id^="job"] .section h6 { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--jv-muted); margin: 0 0 .25rem; padding-bottom: .4rem; border-bottom: 1px solid var(--jv-line); }
+    .tab-pane[id^="job"] .section h6 .sec-ico { display: none; }
+    .tab-pane[id^="job"] .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 2rem; font-size: 13.5px; }
+    .tab-pane[id^="job"] .info-grid div { display: flex; justify-content: space-between; gap: 1rem; padding: .42rem 0; border-bottom: 1px solid #f1f2f4; }
+    .tab-pane[id^="job"] .info-grid strong { color: var(--jv-muted); font-weight: 500; white-space: nowrap; }
+    .tab-pane[id^="job"] .info-grid span { color: var(--jv-ink); font-weight: 500; text-align: end; overflow-wrap: anywhere; }
+    .tab-pane[id^="job"] .info-grid span.is-empty { color: #c3c7d0; font-weight: 400; }
+    .tab-pane[id^="job"] .info-grid span a { color: #1d4ed8; text-decoration: none; }
+    .tab-pane[id^="job"] .info-grid .col-span-2 { grid-column: span 2; }
+    .tab-pane[id^="job"] .info-grid .col-span-2 span { text-align: start; white-space: pre-line; }
+
+    /* figures strip (General and Financials) */
+    .tab-pane[id^="job"] .jv-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--jv-line); border-radius: 6px; margin-bottom: 1.5rem; }
+    .tab-pane[id^="job"] .jv-strip > div { padding: .65rem .85rem; border-inline-start: 1px solid var(--jv-line); }
+    .tab-pane[id^="job"] .jv-strip > div:nth-child(4n+1) { border-inline-start: 0; }
+    .tab-pane[id^="job"] .jv-strip > div:nth-child(n+5) { border-top: 1px solid var(--jv-line); }
+    .tab-pane[id^="job"] .jv-strip small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--jv-muted); }
+    .tab-pane[id^="job"] .jv-strip b { font-size: 1.02rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tab-pane[id^="job"] .jv-neg { color: #b42318; }
+    .tab-pane[id^="job"] .jv-due { color: #b54708; }
+
+    /* tables: light headers, hairlines */
+    .tab-pane[id^="job"] table.table { font-size: 13px; }
+    .tab-pane[id^="job"] table.table th { background: none; color: var(--jv-muted); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; border: 0; border-bottom: 1px solid #d1d5db; white-space: nowrap; }
+    .tab-pane[id^="job"] table.table td { border-color: var(--jv-line); font-variant-numeric: tabular-nums; }
+    .tab-pane[id^="job"] table.table-bordered, .tab-pane[id^="job"] table.table-bordered td, .tab-pane[id^="job"] table.table-bordered th { border-left: 0; border-right: 0; }
+    .tab-pane#jobContainerTab table.table th, .tab-pane#jobContainerTab table.table td,
+    .tab-pane#jobPackageTab table.table th, .tab-pane#jobPackageTab table.table td { white-space: nowrap; padding: .45rem .6rem; }
+    /* columns size to their content: number, date and amounts stay on one line, only the party name wraps */
+    .tab-pane[id^="job"] .fin-tbl table { table-layout: auto; }
+    .tab-pane[id^="job"] .fin-tbl td:not(:nth-child(3)) { white-space: nowrap; }
+    .tab-pane[id^="job"] .fin-tbl th:nth-child(3) { width: 100%; }
+    /* group heading (Customer Invoices, Collections ...): stands out from the table, its count in a small label */
+    .tab-pane[id^="job"] .fin-group { font-size: 13px; font-weight: 600; color: var(--jv-ink); display: flex; align-items: center; gap: .5rem; margin: 1.25rem 0 .4rem; padding-inline-start: .6rem; border-inline-start: 3px solid #4f46e5; line-height: 1.3; }
+    .tab-pane[id^="job"] .fin-group .cnt { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.25rem; padding: 0 .4rem; border-radius: 999px; background: #eef2ff; color: #4338ca; font-size: 11px; font-weight: 600; }
+    .tab-pane[id^="job"] .fin-group .cnt.zero { background: #f3f4f6; color: #9ca3af; }
+    .tab-pane[id^="job"] .jv-tag { display: inline-block; font-size: 11.5px; padding: .05rem .45rem; border-radius: 4px; background: #f3f4f6; color: #374151; }
+    .tab-pane[id^="job"] .jv-tag.ok { background: #ecfdf3; color: #067647; }
+    .tab-pane[id^="job"] .jv-tag.no { background: #fef3f2; color: #b42318; }
+    .tab-pane[id^="job"] .jv-box { border: 1px solid var(--jv-line); border-radius: 6px; padding: .85rem 1rem; margin-bottom: 1.5rem; }
+    .tab-pane[id^="job"] .list-group-item { font-size: 13.5px; padding: .6rem 0; border-color: var(--jv-line); }
+
+    /* activity + history */
+    .tab-pane[id^="job"] .jv-act { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin-top: .6rem; }
+    .tab-pane[id^="job"] .jv-act > div { border: 1px solid var(--jv-line); border-radius: 6px; padding: .5rem .7rem; }
+    .tab-pane[id^="job"] .jv-act label { display: block; font-size: 12px; color: var(--jv-muted); }
+    .tab-pane[id^="job"] .jv-act b { display: block; font-weight: 600; }
+    .tab-pane[id^="job"] .jv-act small { color: var(--jv-muted); }
+    .tab-pane[id^="job"] .jv-log { list-style: none; margin: .4rem 0 0; padding: 0; }
+    .tab-pane[id^="job"] .jv-log > li { padding: .55rem 0; border-bottom: 1px solid var(--jv-line); font-size: 13px; }
+    .tab-pane[id^="job"] .jv-log > li:last-child { border-bottom: 0; }
+    .tab-pane[id^="job"] .jv-log .meta { font-size: 12px; color: var(--jv-muted); }
+    .tab-pane[id^="job"] .jv-log .what { font-weight: 500; }
+    .tab-pane[id^="job"] .jv-log table { margin-top: .3rem; font-size: 12px; }
+    .tab-pane[id^="job"] .jv-log td { padding: .1rem .75rem .1rem 0; vertical-align: top; }
+    .tab-pane[id^="job"] .jv-log td:first-child { color: var(--jv-muted); white-space: nowrap; }
+    .tab-pane[id^="job"] .jv-was { color: #9ca3af; text-decoration: line-through; }
+
+    @media (max-width: 700px) {
+        .tab-pane[id^="job"] .info-grid { grid-template-columns: 1fr; }
+        .tab-pane[id^="job"] .info-grid .col-span-2 { grid-column: span 1; }
+        .tab-pane[id^="job"] .jv-strip { grid-template-columns: repeat(2, 1fr); }
+        .tab-pane[id^="job"] .jv-strip > div:nth-child(odd) { border-inline-start: 0; }
+        .tab-pane[id^="job"] .jv-strip > div:nth-child(n+3) { border-top: 1px solid var(--jv-line); }
+        .tab-pane[id^="job"] .jv-act { grid-template-columns: 1fr; }
     }
-    .tab-pane[id^="job"] .section h6 {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-size: 14px;
-        font-weight: 700;
-        color: #2d3a4f;
-        background: linear-gradient(90deg, #eef0ff, #f8f9ff 70%);
-        padding: 10px 14px;
-        margin: 0;
-        border-bottom: 1px solid #e8eaf3;
-        border-inline-start: 4px solid #6366f1;
-    }
-    .tab-pane[id^="job"] .section h6 .sec-ico {
-        width: 26px; height: 26px; border-radius: 8px;
-        display: inline-flex; align-items: center; justify-content: center;
-        background: #6366f1; color: #fff; font-size: 13px;
-        box-shadow: 0 3px 8px rgba(99, 102, 241, .35);
-    }
-    .tab-pane[id^="job"] table.table th {
-        background: #2d3a4f;
-        border-color: #2d3a4f;
-        color: #fff;
-        font-weight: 600;
-    }
-    .tab-pane#jobContainerTab table.table th,
-    .tab-pane#jobContainerTab table.table td,
-    .tab-pane#jobPackageTab table.table th,
-    .tab-pane#jobPackageTab table.table td {
-        white-space: nowrap;
-        padding: .45rem .75rem;
-    }
-    .tab-pane#jobContainerTab table.table th,
-    .tab-pane#jobPackageTab table.table th { font-size: .75rem; letter-spacing: .03em; }
-    .tab-pane[id^="job"] .fin-tbl {
-        border: 1px solid color-mix(in srgb, var(--gc) 25%, #fff);
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 1px 3px rgba(45, 58, 79, .06);
-    }
-    .tab-pane[id^="job"] .fin-tbl table { table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-    .tab-pane[id^="job"] .fin-tbl table.table th {
-        background: color-mix(in srgb, var(--gc) 10%, #fff);
-        color: color-mix(in srgb, var(--gc) 80%, #000);
-        border: 0;
-        border-bottom: 2px solid var(--gc);
-        font-size: .72rem;
-        text-transform: uppercase;
-        letter-spacing: .05em;
-    }
-    .tab-pane[id^="job"] .fin-tbl td { border-color: #f0f1f7; }
-    .tab-pane[id^="job"] .fin-tbl th:nth-child(1) { width: 17%; }
-    .tab-pane[id^="job"] .fin-tbl th:nth-child(2) { width: 14%; }
-    .tab-pane[id^="job"] .fin-tbl th:nth-child(4) { width: 12%; }
-    .tab-pane[id^="job"] .fin-tbl th:nth-child(5),
-    .tab-pane[id^="job"] .fin-tbl th:nth-child(6) { width: 13%; }
-    .tab-pane[id^="job"] .fin-tbl th:nth-child(7) { width: 8%; }
-    .tab-pane[id^="job"] table.table {
-        font-size: 13.5px;
-    }
-    .tab-pane[id^="job"] .list-group-item {
-        font-size: 14px;
-        padding: 10px 0;
-    }
-    .tab-pane[id^="job"] .info-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0 1.5rem;
-        font-size: 13.5px;
-        line-height: 1.6;
-        padding: 6px 14px 10px;
-    }
-    .tab-pane[id^="job"] .info-grid div {
-        display: flex;
-        justify-content: space-between;
-        border-bottom: 1px solid #f0f1f7;
-        padding: 7px 4px;
-        border-radius: 6px;
-        transition: background .15s;
-    }
-    .tab-pane[id^="job"] .info-grid div:hover { background: #f7f8ff; }
-    .tab-pane[id^="job"] .info-grid strong {
-        color: #7a8196;
-        min-width: 140px;
-        font-weight: 600;
-        font-size: 12.5px;
-    }
-    .tab-pane[id^="job"] .info-grid span {
-        color: #1f2937;
-        font-weight: 600;
-        flex: 1;
-        text-align: left;
-        margin-left: 8px;
-    }
-    .tab-pane[id^="job"] .info-grid span.is-empty { color: #c3c7d4; font-weight: 400; }
-    .tab-pane[id^="job"] .info-grid .col-span-2 {
-        grid-column: span 2;
-    }
+    #linkedDrawerBody .tab-pane[id^="job"] .info-grid { grid-template-columns: 1fr; }
+    #linkedDrawerBody .tab-pane[id^="job"] .info-grid .col-span-2 { grid-column: span 1; }
+    #linkedDrawerBody .tab-pane[id^="job"] .jv-act { grid-template-columns: 1fr; }
+
+    /* the violet job card (unchanged) */
     .tab-pane[id^="job"] .job-hero {
         position: relative; overflow: hidden; margin-bottom: 1.25rem; padding: 18px 20px 16px;
         border-radius: 14px; color: #fff;
@@ -140,16 +108,6 @@
     .tab-pane[id^="job"] .job-hero .jh-stat { background: rgba(255, 255, 255, .13); border-radius: 10px; padding: 8px 12px; backdrop-filter: blur(2px); }
     .tab-pane[id^="job"] .job-hero .jh-stat small { display: block; font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; opacity: .75; font-weight: 600; }
     .tab-pane[id^="job"] .job-hero .jh-stat b { font-size: .98rem; font-weight: 700; }
-    .tab-pane[id^="job"] .jf-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
-    .tab-pane[id^="job"] .jf-tile { border-radius: 12px; padding: 10px 14px; border: 1px solid transparent; border-inline-start-width: 4px; }
-    .tab-pane[id^="job"] .jf-tile small { display: block; font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
-    .tab-pane[id^="job"] .jf-tile b { font-size: 1.05rem; font-weight: 800; }
-    .tab-pane[id^="job"] .jf-tile.t-blue { background: #eef2ff; border-color: #6366f1; color: #4338ca; }
-    .tab-pane[id^="job"] .jf-tile.t-green { background: #ecfdf5; border-color: #10b981; color: #047857; }
-    .tab-pane[id^="job"] .jf-tile.t-amber { background: #fffbeb; border-color: #f59e0b; color: #b45309; }
-    .tab-pane[id^="job"] .jf-tile.t-red { background: #fef2f2; border-color: #ef4444; color: #b91c1c; }
-    @media (max-width: 700px) {.tab-pane[id^="job"] .info-grid { grid-template-columns: 1fr; }
-    .tab-pane[id^="job"] .info-grid .col-span-2 { grid-column: span 1; } }
 </style>
 
 <!-- General Tab -->
@@ -169,6 +127,17 @@
         $kg = filled($job->weight) && (float) $job->weight ? number_format((float) $job->weight, 2).' kg' : '-';
         $cbm = filled($job->volume) && (float) $job->volume ? number_format((float) $job->volume, 3).' CBM' : '-';
     ?>
+    {{-- number + status + Print: the drawer moves this row into its header (the same as the invoice preview) --}}
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+        <div class="invoice-no-heading" data-no="{{ $job->row_no }}" style="font-size:1rem;margin:0;">{{ $job->row_no }}<span class="badge rounded-pill ms-2 fw-semibold {{ $jobStatus === 'Completed' ? 'bg-success-subtle text-success' : ($jobStatus === 'Pending' ? 'bg-warning-subtle text-warning' : 'bg-danger-subtle text-danger') }}">{{ __($jobStatus) }}</span></div>
+        <div class="d-flex gap-2">
+            {{-- on the Jobs page JOB.printPreview prints it; anywhere else (a linked drawer) the drawer prints the page from data-print-url --}}
+            <button type="button" class="btn btn-sm btn-outline-secondary linked-print" data-print-url="{{ url('operation/job/' . $job->id . '/print') }}"
+                    onclick="if (window.JOB && JOB.printPreview && !this.closest('#linkedDrawer')) { JOB.printPreview('{{ $job->id }}'); }">
+                <i class="bi bi-printer me-1"></i>{{ __('Print') }}
+            </button>
+        </div>
+    </div>
     <div class="job-hero">
         <div class="jh-top">
             <div>
@@ -191,11 +160,11 @@
         </div>
     </div>
     @if($sm0)
-        <div class="jf-strip">
-            <div class="jf-tile t-blue"><small>{{ __('Invoiced') }}</small><b>{{ number_format($sm0['invoiced'] ?? 0, 2) }}</b></div>
-            <div class="jf-tile t-green"><small>{{ __('Collected') }}</small><b>{{ number_format($sm0['collected'] ?? 0, 2) }}</b></div>
-            <div class="jf-tile {{ ($sm0['outstanding'] ?? 0) > 0 ? 't-amber' : 't-green' }}"><small>{{ __('Outstanding') }}</small><b>{{ number_format($sm0['outstanding'] ?? 0, 2) }}</b></div>
-            <div class="jf-tile {{ ($sm0['profit'] ?? 0) >= 0 ? 't-green' : 't-red' }}"><small>{{ __('Profit') }}</small><b>{{ number_format($sm0['profit'] ?? 0, 2) }}</b></div>
+        <div class="jv-strip">
+            <div><small>{{ __('Invoiced') }}</small><b>{{ number_format($sm0['invoiced'] ?? 0, 2) }}</b></div>
+            <div><small>{{ __('Collected') }}</small><b>{{ number_format($sm0['collected'] ?? 0, 2) }}</b></div>
+            <div><small>{{ __('Outstanding') }}</small><b class="{{ ($sm0['outstanding'] ?? 0) > 0 ? 'jv-due' : '' }}">{{ number_format($sm0['outstanding'] ?? 0, 2) }}</b></div>
+            <div><small>{{ __('Profit') }}</small><b class="{{ ($sm0['profit'] ?? 0) < 0 ? 'jv-neg' : '' }}">{{ number_format($sm0['profit'] ?? 0, 2) }}</b></div>
         </div>
     @endif
 
@@ -206,7 +175,10 @@
             <div><strong>{{ __('Job No:') }}</strong><span>{!! e($job->row_no ? '#'.$job->row_no : '-') !!}</span></div>
             <div><strong>{{ __('Email:') }}</strong><span>{!! e($v($job->customer->email ?? null)) !!}</span></div>
             <div><strong>{{ __('Phone:') }}</strong><span>{!! e($v($job->customer->phone ?? null)) !!}</span></div>
+            <div><strong>{{ __('Job Date:') }}</strong><span>{!! e($d($job->job_date ?: $job->posted_at)) !!}</span></div>
             <div><strong>{{ __('Posting Date:') }}</strong><span>{!! e($d($job->posted_at)) !!}</span></div>
+            <div><strong>{{ __('Other Job No:') }}</strong><span>{!! e($v($job->other_job_no)) !!}</span></div>
+            <div><strong>{{ __('Shipment Type:') }}</strong><span>{!! e($v(ucfirst((string) $job->shipment_type))) !!}</span></div>
             <div><strong>{{ __('Status:') }}</strong><span>{!! e(__($jobStatus)) !!}</span></div>
             <div><strong>{{ __('Department:') }}</strong><span>{!! e($v($job->activity->name ?? null)) !!}</span></div>
             <div><strong>{{ __('Shipment Mode:') }}</strong><span>{!! e($v(ucfirst((string) $job->shipment_mode))) !!}</span></div>
@@ -218,6 +190,9 @@
             <div><strong>{{ __('Customer Reference:') }}</strong><span>{!! e($v($job->client_ref ?: $job->client_reference_no)) !!}</span></div>
             <div><strong>{{ __('Quotation:') }}</strong><span>@if($job->quotation)<a href="#" class="open-linked text-primary text-decoration-none" data-type="quotation" data-id="{{ $job->quotation->id }}" data-title="{{ $job->quotation->row_no }}">{{ $job->quotation->row_no }}</a>@else-@endif</span></div>
             <div><strong>{{ __('Tracking No:') }}</strong><span>{!! e($v($job->tracking_number)) !!}</span></div>
+            <div><strong>{{ __('Currency:') }}</strong><span>{!! e($job->currency ? strtoupper($job->currency) . ((float) $job->currency_rate && (float) $job->currency_rate != 1 ? ' · ' . __('rate') . ' ' . (float) $job->currency_rate : '') : '-') !!}</span></div>
+            <div><strong>{{ __('Containers:') }}</strong><span>{!! e($job->containers->count() ? $job->containers->count() . ' · ' . $job->containers->pluck('container_number')->filter()->take(4)->implode(', ') : ($job->container_no ?: '-')) !!}</span></div>
+            <div class="col-span-2"><strong>{{ __('Description:') }}</strong><span>{!! e($v($job->description)) !!}</span></div>
         </div>
     </div>
 
@@ -253,6 +228,8 @@
     <div class="section">
         <h6><span class="sec-ico"><i class="bi bi-signpost-split"></i></span>{{ __('Routing & Schedule') }}</h6>
         <div class="info-grid">
+            <div><strong>{{ __('Origin:') }}</strong><span>{!! e($v($job->origin)) !!}</span></div>
+            <div><strong>{{ __('Destination:') }}</strong><span>{!! e($v($job->destination)) !!}</span></div>
             <div><strong>{{ __('Place of Receipt:') }}</strong><span>{!! e($v($job->place_of_receipt)) !!}</span></div>
             <div><strong>{{ __('POL:') }}</strong><span>{!! e($v($job->pol_name ?: $job->pol)) !!}</span></div>
             <div><strong>{{ __('POD:') }}</strong><span>{!! e($v($job->pod_name ?: $job->pod)) !!}</span></div>
@@ -276,6 +253,38 @@
         </div>
     </div>
 
+    {{-- who created / last changed the job, then every change --}}
+    <div class="section">
+        <h6>{{ __('Activity') }}</h6>
+        <div class="jv-act">
+            <div><label>{{ __('Created') }}</label><b>{{ $activity['created'][1] ?? '—' }}</b><small>{{ $activity['created'][0] ? \Illuminate\Support\Carbon::parse($activity['created'][0])->format('d-m-Y H:i') : '' }}</small></div>
+            <div><label>{{ __('Last updated') }}</label><b>{{ $activity['updated'][1] ?? '—' }}</b><small>{{ $activity['updated'][0] ? \Illuminate\Support\Carbon::parse($activity['updated'][0])->format('d-m-Y H:i') : '' }}</small></div>
+            <div><label>{{ __('Status') }}</label><b>{{ $activity['status'] }}</b><small>{{ __('Salesperson') }}: {{ $people[$job->salesperson_id] ?? '—' }}</small></div>
+        </div>
+    </div>
+    <div class="section">
+        <h6>{{ __('History') }}</h6>
+        @if(count($history))
+            <ul class="jv-log">
+                @foreach($history as $h)
+                    <li>
+                        <div class="meta">{{ \Illuminate\Support\Carbon::parse($h['at'])->format('d-m-Y H:i') }} · {{ $h['by'] }}</div>
+                        <div class="what">{{ $h['title'] }}</div>
+                        @if($h['items'])
+                            <table>
+                                @foreach($h['items'] as $it)
+                                    <tr><td>{{ $it['field'] }}</td><td><span class="jv-was">{{ $it['old'] }}</span> → {{ $it['new'] }}</td></tr>
+                                @endforeach
+                            </table>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <div class="text-muted small mt-2">{{ __('No changes recorded.') }}</div>
+        @endif
+    </div>
+
 </div>
 
 <!-- Clearance Tab -->
@@ -283,7 +292,7 @@
     <?php $cst = strtolower((string) ($job->clearance->clearance_status ?? '')); ?>
     <div class="d-flex align-items-center gap-2 mb-3">
         <span class="fw-semibold">{{ __('Clearance Status') }}</span>
-        <span class="badge bg-{{ $cst === 'cleared' ? 'success' : ($cst === 'on-hold' ? 'danger' : ($cst ? 'info' : 'secondary')) }}-subtle text-{{ $cst === 'cleared' ? 'success' : ($cst === 'on-hold' ? 'danger' : ($cst ? 'info' : 'secondary')) }}-emphasis">{{ $cst ? \Illuminate\Support\Str::headline($cst) : __('Not started') }}</span>
+        <span class="jv-tag {{ $cst === 'cleared' ? 'ok' : ($cst === 'on-hold' ? 'no' : '') }}">{{ $cst ? \Illuminate\Support\Str::headline($cst) : __('Not started') }}</span>
         <a href="/operation/customs" class="ms-auto small">{{ __('Open Customs Clearance') }}</a>
     </div>
     <div class="section">
@@ -412,9 +421,9 @@
         @php($sheet = \App\Models\Job\CostSheet::where('job_id', $job->id)->first())
         @php([$eSale, $eCost] = [(float) ($sheet->sale_total ?? 0), (float) ($sheet->cost_total ?? 0)])
         @php($eMargin = $eSale - $eCost)
-        <div class="border rounded-3 p-3 mb-3">
+        <div class="jv-box">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <h6 class="fw-bold mb-0"><i class="bi bi-calculator me-1"></i>{{ __('Cost Sheet') }}
+                <h6 class="fin-group mb-0">{{ __('Cost Sheet') }}
                     @if($sheet?->locked())
                         <span class="badge bg-success-subtle text-success-emphasis ms-1"><i class="bi bi-lock-fill me-1"></i>{{ __('Invoiced') }} · {{ $sheet->invoice?->row_no }}</span>
                     @elseif($sheet)
@@ -424,35 +433,30 @@
                     @endif
                 </h6>
                 <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3"
-                        onclick="webModal.openGlobalModal({title: trans('Cost Sheet') + ' - {{ $job->row_no }}', url: GLOBAL_FN.buildUrl('invoice/cost-sheets/job/{{ $job->id }}'), content: null, size: '3xl', scroll: true, heightPct: 90})">
+                        onclick="openModalFromDrawer(this, {title: trans('Cost Sheet') + ' - {{ $job->row_no }}', url: GLOBAL_FN.buildUrl('invoice/cost-sheets/job/{{ $job->id }}'), content: null, size: '3xl', scroll: true, heightPct: 90}, () => window.JOB?.list?.openDrawer ? JOB.list.openDrawer({{ $job->id }}, @js($job->row_no)) : null)">
                     <i class="bi bi-pencil-square me-1"></i>{{ $sheet ? __('Open Cost Sheet') : __('Start Cost Sheet') }}
                 </button>
             </div>
-            <div class="row g-2">
-                @foreach([['Expected Sale', $eSale, 'primary'], ['Expected Cost', $eCost, 'secondary'], ['Expected Margin', $eMargin, $eMargin >= 0 ? 'success' : 'danger']] as [$l, $v, $c])
-                    <div class="col-4"><div class="rounded-3 bg-{{ $c }}-subtle px-3 py-2 h-100">
-                        <div class="small text-uppercase text-{{ $c }}-emphasis fw-semibold" style="font-size:.68rem">{{ __($l) }}</div>
-                        <div class="fw-bold">{{ number_format($v, 2) }}@if($l === 'Expected Margin' && $eSale > 0) <small class="fw-semibold">({{ number_format($eMargin / $eSale * 100, 1) }}%)</small>@endif</div></div></div>
-                @endforeach
+            <div class="jv-strip mb-0" style="grid-template-columns: repeat(3, 1fr);">
+                <div><small>{{ __('Expected Sale') }}</small><b>{{ number_format($eSale, 2) }}</b></div>
+                <div><small>{{ __('Expected Cost') }}</small><b>{{ number_format($eCost, 2) }}</b></div>
+                <div><small>{{ __('Expected Margin') }}</small><b class="{{ $eMargin < 0 ? 'jv-neg' : '' }}">{{ number_format($eMargin, 2) }}@if($eSale > 0) <span class="small fw-normal text-muted">({{ number_format($eMargin / $eSale * 100, 1) }}%)</span>@endif</b></div>
             </div>
             <div class="text-muted small mt-2">{{ __('Expected figures from the cost sheet, excl. VAT. Actual cost comes from supplier invoices and expenses below.') }}</div>
         </div>
     @endif
-    <div class="row g-2 mb-3">
-        @foreach([['Invoiced', $sm['invoiced'], 'primary'], ['Credit Notes', $sm['credits'], 'secondary'], ['Collected', $sm['collected'], 'success'], ['Outstanding', $sm['outstanding'], $sm['outstanding'] > 0 ? 'warning' : 'success'],
-                  ['Cost', $sm['cost'], 'secondary'], ['Paid Out', $sm['paid_out'], 'info'], ['Still to Pay', $sm['payable'], $sm['payable'] > 0 ? 'warning' : 'success'], ['Profit', $sm['profit'], $sm['profit'] >= 0 ? 'success' : 'danger']] as [$l, $v, $c])
-            <div class="col-6 col-md-3"><div class="rounded-3 bg-{{ $c }}-subtle px-3 py-2 h-100">
-                <div class="small text-uppercase text-{{ $c }}-emphasis fw-semibold" style="font-size:.68rem">{{ __($l) }}</div>
-                <div class="fw-bold">{{ number_format($v, 2) }}</div></div></div>
+    <div class="jv-strip mb-2">
+        @foreach([['Invoiced', $sm['invoiced'], ''], ['Credit Notes', $sm['credits'], ''], ['Collected', $sm['collected'], ''], ['Outstanding', $sm['outstanding'], $sm['outstanding'] > 0 ? 'jv-due' : ''],
+                  ['Cost', $sm['cost'], ''], ['Paid Out', $sm['paid_out'], ''], ['Still to Pay', $sm['payable'], $sm['payable'] > 0 ? 'jv-due' : ''], ['Profit', $sm['profit'], $sm['profit'] < 0 ? 'jv-neg' : '']] as [$l, $val, $cls])
+            <div><small>{{ __($l) }}</small><b class="{{ $cls }}">{{ number_format($val, 2) }}</b></div>
         @endforeach
     </div>
     <div class="text-muted small mb-3">{{ __('Amounts are in the company currency. Cancelled documents and drafts are not counted.') }}</div>
-    @php($gColors = ['customer_invoice' => '#16a34a', 'proforma' => '#65a30d', 'credit_note' => '#dc2626', 'collection' => '#059669', 'supplier_invoice' => '#d97706', 'payment' => '#ea580c', 'expense' => '#b45309', 'job' => '#2563eb', 'document' => '#6b7280'])
     @foreach($fin['groups'] as $gk => $g)
         <div class="mb-3">
-            <h6 class="fw-bold d-flex align-items-center gap-2">{{ __($g['label']) }} <span class="badge bg-light text-dark border">{{ count($g['rows']) }}</span></h6>
+            <h6 class="fin-group">{{ __($g['label']) }} <span class="cnt {{ count($g['rows']) ? '' : 'zero' }}">{{ count($g['rows']) }}</span></h6>
             @if(count($g['rows']))
-                <div class="table-responsive fin-tbl" style="--gc: {{ $gColors[$gk] ?? '#4f46e5' }}">
+                <div class="table-responsive fin-tbl">
                     <table class="table table-sm align-middle mb-0">
                         <thead><tr><th>#</th><th>{{ __('Date') }}</th><th>{{ __('Party') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Amount') }}</th><th class="text-end">{{ __('Paid') }}</th><th></th></tr></thead>
                         <tbody>
@@ -461,7 +465,7 @@
                                 <td>@if($r['type'])<a href="#" class="open-linked fw-semibold" data-type="{{ $r['type'] }}" data-id="{{ $r['id'] }}" data-title="{{ $r['no'] }}">{{ $r['no'] }}</a>@else<span class="fw-semibold">{{ $r['no'] }}</span>@endif</td>
                                 <td>{{ $r['date']?->translatedFormat('d-M-Y') }}</td>
                                 <td>{{ $r['party'] }}</td>
-                                <td><span class="badge bg-{{ $r['approved'] ? 'success' : ($r['cancelled'] ? 'danger' : 'secondary') }}-subtle text-{{ $r['approved'] ? 'success' : ($r['cancelled'] ? 'danger' : 'secondary') }}-emphasis">{{ __($r['status']) }}</span></td>
+                                <td><span class="jv-tag {{ $r['approved'] ? 'ok' : ($r['cancelled'] ? 'no' : '') }}">{{ __($r['status']) }}</span></td>
                                 <td class="text-end">{{ number_format($r['amount'], 2) }}</td>
                                 <td class="text-end">{{ $r['paid'] !== null ? number_format($r['paid'], 2) : '' }}</td>
                                 <td class="text-end">@if($r['files'])<i class="bi bi-paperclip" title="{{ $r['files'] }} {{ __('attachments') }}"></i> {{ $r['files'] }}@endif</td>
@@ -480,13 +484,14 @@
 <div class="tab-pane fade" id="jobTimelineTab" role="tabpanel">
     <style>
         .tl { position: relative; padding: .5rem 0; }
-        .tl::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #e5e7eb; transform: translateX(-1px); }
+        .tl::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #e5e7eb; }
         .tl-item { position: relative; width: 50%; padding: 0 1.6rem .9rem 0; text-align: right; }
         .tl-item.right { margin-left: 50%; padding: 0 0 .9rem 1.6rem; text-align: left; }
-        .tl-dot { position: absolute; top: 0; right: -13px; width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid var(--c); color: var(--c); display: flex; align-items: center; justify-content: center; font-size: .75rem; z-index: 1; }
-        .tl-item.right .tl-dot { right: auto; left: -13px; }
-        .tl-card { display: inline-block; max-width: 100%; border: 1px solid #e5e7eb; border-top: 3px solid var(--c); border-radius: 10px; padding: .45rem .75rem; background: #fff; text-align: left; }
-        .tl-legend { display: flex; justify-content: space-between; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; margin-bottom: .5rem; }
+        .tl-dot { position: absolute; top: .55rem; right: -6px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--c); z-index: 1; }
+        .tl-dot i { display: none; }
+        .tl-item.right .tl-dot { right: auto; left: -6px; }
+        .tl-card { display: inline-block; max-width: 100%; border: 1px solid #e5e7eb; border-radius: 6px; padding: .45rem .75rem; background: #fff; text-align: start; }
+        .tl-legend { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #6b7280; margin-bottom: .5rem; padding-bottom: .4rem; border-bottom: 1px solid #e5e7eb; }
         @media (max-width: 700px) { .tl::before { left: 12px; } .tl-item, .tl-item.right { width: 100%; margin-left: 0; padding: 0 0 .9rem 2.4rem; text-align: left; } .tl-dot, .tl-item.right .tl-dot { left: 0; right: auto; } }
     </style>
     <?php

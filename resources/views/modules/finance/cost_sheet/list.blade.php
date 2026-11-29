@@ -72,7 +72,7 @@
                                     <div class="small mt-1"><i class="bi bi-receipt me-1 text-success"></i><span class="text-success fw-semibold">{{ $s->invoice->row_no }}</span></div>
                                 @endif
                             </td>
-                            <td class="fw-semibold">{{ $s->job->row_no ?? '—' }}</td>
+                            <td class="text-nowrap"><div class="fw-semibold">{{ $s->job->row_no ?? '—' }}</div>@if($s->job && ($s->job->job_date ?: $s->job->posted_at))<div class="small text-muted">{{ \Illuminate\Support\Carbon::parse($s->job->job_date ?: $s->job->posted_at)->translatedFormat('d-M-Y') }}</div>@endif</td>
                             <td><div>{{ $s->job->customer->name_en ?? '—' }}</div><div class="small text-muted">{{ $s->job->customer->row_no ?? '' }}</div></td>
                             <td class="text-end">{{ $money($s->sale_total) }}</td>
                             <td class="text-end">{{ $money($s->cost_total) }}</td>

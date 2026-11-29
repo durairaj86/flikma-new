@@ -13,5 +13,6 @@ Route::middleware(['auth', 'verified'])->prefix('invoice/cost-sheets')->group(fu
     Route::post('/job/{id}', [CostSheetController::class, 'save'])->whereNumber('id');
     Route::post('/job/{id}/invoice', [CostSheetController::class, 'invoice'])->whereNumber('id');
     Route::get('/{id}/overview', [CostSheetController::class, 'overview'])->whereNumber('id');   // read-only preview (side drawer)
+    Route::get('/{id}/print', [CostSheetController::class, 'print'])->whereNumber('id');
     Route::delete('/{id}', [CostSheetController::class, 'destroy'])->whereNumber('id');
 });

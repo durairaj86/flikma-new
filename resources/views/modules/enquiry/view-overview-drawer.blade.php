@@ -1,54 +1,51 @@
 <style>
-    .section {
-        margin-bottom: 1.5rem;
+    /* Enquiry drawer: quiet sections, scoped to this drawer's tabs (the old rules were global and reached other previews) */
+    .tab-pane[id^="enquiry"] { color: #1f2933; }
+    .tab-pane[id^="enquiry"] .section { margin-bottom: 1.5rem; }
+    .tab-pane[id^="enquiry"] .section > p { font-size: 13.5px; margin: .5rem 0 0; white-space: pre-line; }
+    .tab-pane[id^="enquiry"] .section h6 { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; margin: 0 0 .25rem; padding-bottom: .4rem; border-bottom: 1px solid #e5e7eb; }
+    .tab-pane[id^="enquiry"] .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 2rem; font-size: 13.5px; }
+    .tab-pane[id^="enquiry"] .info-grid div { display: flex; justify-content: space-between; gap: 1rem; padding: .42rem 0; border-bottom: 1px solid #f1f2f4; }
+    .tab-pane[id^="enquiry"] .info-grid strong { color: #6b7280; font-weight: 500; white-space: nowrap; }
+    .tab-pane[id^="enquiry"] .info-grid span { color: #1f2933; font-weight: 500; text-align: end; overflow-wrap: anywhere; }
+    .tab-pane[id^="enquiry"] .info-grid span.is-empty { color: #c3c7d0; font-weight: 400; }
+    .tab-pane[id^="enquiry"] .info-grid .col-span-2 { grid-column: span 2; }
+    .tab-pane[id^="enquiry"] .info-grid .col-span-2 span { text-align: start; white-space: pre-line; }
+    /* summary strip: number, status, linked quotation / job */
+    .tab-pane[id^="enquiry"] .enq-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 1.5rem; }
+    .tab-pane[id^="enquiry"] .enq-strip > div { padding: .65rem .85rem; border-inline-start: 1px solid #e5e7eb; min-width: 0; }
+    .tab-pane[id^="enquiry"] .enq-strip > div:first-child { border-inline-start: 0; }
+    .tab-pane[id^="enquiry"] .enq-strip small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; }
+    .tab-pane[id^="enquiry"] .enq-strip b { font-weight: 600; font-size: .98rem; }
+    .tab-pane[id^="enquiry"] .enq-strip a { color: #1d4ed8; text-decoration: none; font-weight: 600; }
+    .tab-pane[id^="enquiry"] .qtn-timeline { list-style: none; margin: .4rem 0 0; padding: 0; }
+    .tab-pane[id^="enquiry"] .qtn-timeline li { position: relative; padding: 0 0 .85rem 1.6rem; font-size: 13.5px; }
+    .tab-pane[id^="enquiry"] .qtn-timeline li:last-child { padding-bottom: 0; }
+    .tab-pane[id^="enquiry"] .qtn-timeline li::before { content: ''; position: absolute; left: .36rem; top: 1rem; bottom: 0; width: 1px; background: #e5e7eb; }
+    .tab-pane[id^="enquiry"] .qtn-timeline li:last-child::before { display: none; }
+    .tab-pane[id^="enquiry"] .qtn-timeline .dot { position: absolute; left: 0; top: .3rem; width: .8rem; height: .8rem; border-radius: 50%; background: #fff; border: 2px solid #9ca3af; }
+    .tab-pane[id^="enquiry"] .qtn-timeline .dot i { display: none; }
+    .tab-pane[id^="enquiry"] .qtn-timeline .t-label { font-weight: 500; }
+    .tab-pane[id^="enquiry"] .qtn-timeline .t-meta { color: #6b7280; font-size: 12.5px; }
+    @media (max-width: 700px) {
+        .tab-pane[id^="enquiry"] .info-grid { grid-template-columns: 1fr; }
+        .tab-pane[id^="enquiry"] .info-grid .col-span-2 { grid-column: span 1; }
+        .tab-pane[id^="enquiry"] .enq-strip { grid-template-columns: repeat(2, 1fr); }
+        .tab-pane[id^="enquiry"] .enq-strip > div:nth-child(3) { border-inline-start: 0; }
+        .tab-pane[id^="enquiry"] .enq-strip > div:nth-child(n+3) { border-top: 1px solid #e5e7eb; }
     }
-    .section h6 {
-        font-size: 14px;
-        font-weight: 600;
-        background: #f7f7f9;
-        padding: 8px 10px;
-        border-radius: 4px;
-        /*border-left: 4px solid #0d6efd;*/
-        margin-bottom: 1rem;
+    /* the enquiry drawer is narrower than the others: follow its own width, not the screen's */
+    .tab-pane[id^="enquiry"] { container-type: inline-size; }
+    @container (max-width: 560px) {
+        .info-grid { grid-template-columns: 1fr !important; }
+        .info-grid .col-span-2 { grid-column: span 1 !important; }
+        .enq-strip { grid-template-columns: repeat(2, 1fr) !important; }
+        .enq-strip > div:nth-child(3) { border-inline-start: 0 !important; }
+        .enq-strip > div:nth-child(n+3) { border-top: 1px solid #e5e7eb; }
     }
-    .info-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.6rem 1.5rem;
-        font-size: 13.5px;
-        line-height: 1.6;
-    }
-    .info-grid div {
-        display: flex;
-        justify-content: space-between;
-        border-bottom: 1px dotted #eee;
-        padding-bottom: 3px;
-    }
-    .info-grid strong {
-        color: #333;
-        min-width: 140px;
-        font-weight: 600;
-    }
-    .info-grid span {
-        color: #555;
-        flex: 1;
-        text-align: left;
-        margin-left: 8px;
-    }
-    .info-grid .col-span-2 {
-        grid-column: span 2;
-    }
-    .qtn-refs { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; padding: .75rem 1rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 1rem; font-size: 13.5px; }
-    .qtn-refs .ref-label { color: #64748b; margin-right: .35rem; }
-    .qtn-refs .ref-value { font-weight: 700; color: #0f172a; }
-    .qtn-timeline { list-style: none; margin: 0; padding: 0 0 0 .25rem; }
-    .qtn-timeline li { position: relative; padding: 0 0 .85rem 2rem; font-size: 13.5px; }
-    .qtn-timeline li:last-child { padding-bottom: 0; }
-    .qtn-timeline li::before { content: ''; position: absolute; left: .7rem; top: 1.5rem; bottom: 0; width: 2px; background: #e2e8f0; }
-    .qtn-timeline li:last-child::before { display: none; }
-    .qtn-timeline .dot { position: absolute; left: 0; top: 0; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #e7f0fe; color: #0d6efd; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; }
-    .qtn-timeline .t-label { font-weight: 600; color: #0f172a; }
-    .qtn-timeline .t-meta { color: #64748b; font-size: 12.5px; }
+    .tab-pane[id^="enquiry"] .enq-strip a, .tab-pane[id^="enquiry"] .enq-strip b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #linkedDrawerBody .tab-pane[id^="enquiry"] .info-grid { grid-template-columns: 1fr; }
+    #linkedDrawerBody .tab-pane[id^="enquiry"] .info-grid .col-span-2 { grid-column: span 1; }
 </style>
 
 @php
@@ -58,14 +55,12 @@
 <!-- General Tab -->
 <div class="tab-pane fade show active" id="enquiryGeneralTab" role="tabpanel">
 
-<div class="qtn-refs">
-    <span><span class="ref-label">{{ __('Enquiry No') }}:</span><span class="ref-value">{{ $enquiry->row_no }}</span></span>
-    @if($quotationNo)
-        <span><span class="ref-label">{{ __('Quotation') }}:</span><a href="#" class="ref-value open-linked text-primary text-decoration-none" data-type="quotation" data-id="{{ $quotationId }}" data-title="{{ $quotationNo }}" title="{{ __('Open quotation') }}">{{ $quotationNo }} <i class="bi bi-box-arrow-up-right small"></i></a></span>
-    @endif
-    @if($jobNo)
-        <span><span class="ref-label">{{ __('Job') }}:</span><a href="#" class="ref-value open-linked text-primary text-decoration-none" data-type="job" data-id="{{ $jobId }}" data-title="{{ $jobNo }}" title="{{ __('Open job') }}">{{ $jobNo }} <i class="bi bi-box-arrow-up-right small"></i></a></span>
-    @endif
+@php($enqStatus = \App\Enums\EnquiryEnum::tryFrom($enquiry->status)?->label() ?? '-')
+<div class="enq-strip">
+    <div><small>{{ __('Enquiry No') }}</small><b>{{ $enquiry->row_no }}</b></div>
+    <div><small>{{ __('Status') }}</small><b>{{ $enqStatus }}</b></div>
+    <div><small>{{ __('Quotation') }}</small>@if($quotationNo)<a href="#" class="open-linked" data-type="quotation" data-id="{{ $quotationId }}" data-title="{{ $quotationNo }}" title="{{ __('Open quotation') }}">{{ $quotationNo }}</a>@else<b class="text-muted fw-normal">—</b>@endif</div>
+    <div><small>{{ __('Job') }}</small>@if($jobNo)<a href="#" class="open-linked" data-type="job" data-id="{{ $jobId }}" data-title="{{ $jobNo }}" title="{{ __('Open job') }}">{{ $jobNo }}</a>@else<b class="text-muted fw-normal">—</b>@endif</div>
 </div>
 
 <div class="section">
@@ -78,6 +73,9 @@
         <div><strong>{{ __('Phone:') }}</strong><span>{{ $party->phone ?? '-' }}</span></div>
         <div><strong>{{ __('Expiry Date:') }}</strong><span>{{ showDate($enquiry->expiry_date) }}</span></div>
         <div><strong>{{ __('Department:') }}</strong><span>{{ $enquiry->activity->name ?? '-' }}</span></div>
+        <div><strong>{{ __('Services:') }}</strong><span>{{ $enquiry->services ? (function ($v) { $l = is_array($v) ? $v : (json_decode((string) $v, true) ?: []); return $l ? services($l) : '-'; })($enquiry->services) : '-' }}</span></div>
+        <div><strong>{{ __('Salesperson:') }}</strong><span>{{ $people[$enquiry->salesperson_id] ?? '-' }}</span></div>
+        <div><strong>{{ __('Handled By:') }}</strong><span>{{ $people[$enquiry->handled_by] ?? '-' }}</span></div>
         <div><strong>{{ __('Status:') }}</strong><span>{{ \App\Enums\EnquiryEnum::tryFrom($enquiry->status)?->label() ?? '-' }}</span></div>
     </div>
 </div>
@@ -102,8 +100,27 @@
         <div><strong>{{ __('Origin City:') }}</strong><span>{{ $enquiry->origin_city ?? '-' }}</span></div>
         <div><strong>{{ __('POL:') }}</strong><span>{{ $enquiry->pol ?? '-' }}</span></div>
         <div><strong>{{ __('POD:') }}</strong><span>{{ $enquiry->pod ?? '-' }}</span></div>
+        <div><strong>{{ __('Destination City:') }}</strong><span>{{ $enquiry->destination_city ?: '-' }}</span></div>
     </div>
 </div>
+
+@if((float) $enquiry->approx_cost || (float) $enquiry->approx_selling)
+<div class="section">
+    <h6>{{ __('Estimate') }}</h6>
+    <div class="info-grid">
+        <div><strong>{{ __('Approx. Cost:') }}</strong><span>{{ number_format((float) $enquiry->approx_cost, decimals()) }}</span></div>
+        <div><strong>{{ __('Approx. Selling:') }}</strong><span>{{ number_format((float) $enquiry->approx_selling, decimals()) }}</span></div>
+        <div><strong>{{ __('Approx. Margin:') }}</strong><span>{{ number_format((float) $enquiry->approx_selling - (float) $enquiry->approx_cost, decimals()) }}</span></div>
+    </div>
+</div>
+@endif
+
+@if($enquiry->lost_note)
+<div class="section">
+    <h6>{{ __('Lost Reason') }}</h6>
+    <p>{{ $enquiry->lost_note }}</p>
+</div>
+@endif
 
 @if($enquiry->remark)
     <div class="section">
@@ -130,5 +147,14 @@
                 </li>
             @endforeach
         </ul>
+        @include('modules.common._activity-history')
     </div>
 </div>
+
+<script>
+    (function () {
+        document.querySelectorAll('.tab-pane[id^="enquiry"] .info-grid span').forEach(function (el) {
+            if (el.textContent.trim() === '-' || el.textContent.trim() === '- kg' || el.textContent.trim() === '- m³') el.classList.add('is-empty');
+        });
+    })();
+</script>

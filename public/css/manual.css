@@ -1904,32 +1904,32 @@ label.required.label-error {
 }
 
 
-/* One-line help text under a form field. Long text is cut with "..."; hovering shows the full text in a bubble ABOVE the line, only when the text is actually cut. */
+/* One-line help text under a form field. Long text is cut with "..."; hovering the "..." (or keyboard focus) shows the full text in a bubble ABOVE the line, pointing at the "...". */
 .field-hint-wrap { position: relative; height: 1.25rem; margin-top: .2rem; }
 .field-hint {
     font-size: .75rem; line-height: 1.25rem; color: #667085;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; outline: 0;
 }
-.field-hint-wrap.is-truncated .field-hint { cursor: help; }
+/* Hover target over the "..." only (added by startup.js when the line is cut); hovering the text itself shows nothing. */
+.field-hint-more { position: absolute; top: 0; inset-inline-end: 0; width: 1.4em; height: 1.25rem; cursor: help; }
+.field-hint-wrap:not(.is-truncated) .field-hint-more { display: none; }
 /* Radio-option hints are short sentences in a narrow column: show them in full, wrapping onto a second line. */
 .field-hint-wrap--full { height: auto; }
 .field-hint-wrap--full .field-hint { white-space: normal; overflow: visible; text-overflow: clip; }
-.field-hint-wrap.is-truncated:hover::after, .field-hint-wrap.is-truncated:focus-within::after {
+.field-hint-wrap.is-truncated:has(.field-hint-more:hover)::after, .field-hint-wrap.is-truncated:has(.field-hint:focus-visible)::after {
     content: attr(data-full);
-    position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 30;
-    width: max-content; max-width: min(340px, 85vw);
+    position: absolute; inset-inline-end: 0; bottom: calc(100% + 4px); z-index: 30;
+    width: max-content; max-width: min(340px, 85vw, var(--hint-max, 340px));
     white-space: normal; font-size: .75rem; line-height: 1.35; font-weight: 400;
     background: #101828; color: #fff; padding: .4rem .6rem; border-radius: .5rem;
     box-shadow: 0 8px 20px rgba(15, 23, 42, .25); pointer-events: none;
 }
-.field-hint-wrap.is-truncated:hover::before, .field-hint-wrap.is-truncated:focus-within::before {
-    content: ''; position: absolute; left: 14px; bottom: calc(100% - 1px); z-index: 31;
+.field-hint-wrap.is-truncated:has(.field-hint-more:hover)::before, .field-hint-wrap.is-truncated:has(.field-hint:focus-visible)::before {
+    content: ''; position: absolute; inset-inline-end: .45em; bottom: calc(100% - 1px); z-index: 31;
     border: 5px solid transparent; border-top-color: #101828; border-bottom: 0;
 }
-
-/* Near the right edge of a modal the bubble opens leftwards so it is never cut off. */
-.field-hint-wrap.is-truncated.hint-right:hover::after, .field-hint-wrap.is-truncated.hint-right:focus-within::after { left: auto; right: 0; }
-.field-hint-wrap.is-truncated.hint-right:hover::before, .field-hint-wrap.is-truncated.hint-right:focus-within::before { left: auto; right: 14px; }
+/* Little room before the modal edge (startup.js): the bubble starts at the line's start and is at least as wide as the line. */
+.field-hint-wrap.hint-start::after { inset-inline-start: 0; inset-inline-end: auto; min-width: 100%; }
 
 /* Mid modal: between small/compact (460px) and the screen-dependent medium (up to 992px). Fixed 600px. */
 @media (min-width: 576px) {

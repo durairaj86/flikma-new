@@ -778,7 +778,21 @@ class QuotationController extends Controller
             $revisions = collect();
         }
 
-        return view('modules.quotation.view-overview-drawer', compact('quotation', 'enquiryNo', 'jobNo', 'timeline', 'revisions'));
+        $users = fn ($id) => \Illuminate\Support\Facades\DB::table('users')->where('company_id', companyId())->where('id', $id)->value('name');
+        [$activity, $history] = \App\Services\Log\RecordHistory::build($quotation,
+            ['posted_at' => __('Quotation Date'), 'valid_until' => __('Valid Until'), 'pol' => __('POL'), 'pod' => __('POD'), 'row_no' => __('Quote No'),
+             'customer_id' => __('Customer'), 'prospect_id' => __('Prospect'), 'activity_id' => __('Department'), 'salesperson_id' => __('Salesperson')],
+            ['status' => fn ($v) => QuotationEnum::tryFrom((int) $v)?->label(),
+             'customer_id' => fn ($v) => \App\Models\Customer\Customer::whereKey($v)->value('name_en'),
+             'prospect_id' => fn ($v) => \Illuminate\Support\Facades\DB::table('prospects')->where('company_id', companyId())->where('id', $v)->value('name'),
+             'activity_id' => fn ($v) => \Illuminate\Support\Facades\DB::table('logistic_activities')->where('id', $v)->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->value('name'),
+             'salesperson_id' => $users, 'customer_status' => fn ($v) => match ((int) $v) { Quotation::CUSTOMER_ACCEPTED => __('Accepted by customer'), Quotation::CUSTOMER_NO_ANSWER => __('No answer'), default => __('Rejected by customer') }],
+            ['posted_at', 'valid_until', 'pickup_date', 'quotation_date', 'submitted_at', 'customer_response_at'],
+            ['sub_total', 'tax_total', 'discount_total', 'grand_total', 'currency_rate'],
+            fn ($v) => QuotationEnum::tryFrom((int) $v)?->label(),
+            ['base_sub_total', 'base_tax_total', 'base_discount_total', 'base_grand_total', 'customer_action_at', 'revision_count', 'parent_quotation_id']);
+
+        return view('modules.quotation.view-overview-drawer', compact('quotation', 'enquiryNo', 'jobNo', 'timeline', 'revisions', 'activity', 'history'));
     }
 
     /** The quotation as a printable page (FastFatoora quotation layout); the list prints it in a hidden frame, PDF and email use it too. */

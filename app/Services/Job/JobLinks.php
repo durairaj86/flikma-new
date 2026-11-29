@@ -21,12 +21,12 @@ class JobLinks
 {
     /** model => [doc_type, number, date, party relation, party type, amount column, paid column, approved, draft, cancelled] */
     public const TYPES = [
-        CustomerInvoice::class => ['customer_invoice', 'row_no', 'posted_at', 'customer', 'customer', 'base_grand_total', 'base_paid_amount', [3], [1, 2], [4, 5]],
-        SupplierInvoice::class => ['supplier_invoice', 'row_no', 'posted_at', 'supplier', 'supplier', 'base_grand_total', 'base_paid_amount', [3], [1, 2], [4, 5]],
+        CustomerInvoice::class => ['customer_invoice', 'row_no', 'invoice_date', 'customer', 'customer', 'base_grand_total', 'base_paid_amount', [3], [1, 2], [4, 5]],
+        SupplierInvoice::class => ['supplier_invoice', 'row_no', 'invoice_date', 'supplier', 'supplier', 'base_grand_total', 'base_paid_amount', [3], [1, 2], [4, 5]],
         CreditNote::class => ['credit_note', 'row_no', 'posted_at', 'customer', 'customer', 'base_grand_total', null, [2], [1], [3]],
         Expense::class => ['expense', 'row_no', 'posted_at', 'customer', 'customer', 'amount_including_vat', null, [2], [1], [3]],
-        Collection::class => ['collection', 'row_no', 'posted_at', 'customer', 'customer', 'base_grand_total', null, [2], [1], [3]],
-        Payment::class => ['payment', 'row_no', 'posted_at', 'supplier', 'supplier', 'base_grand_total', null, [2], [1], [3]],
+        Collection::class => ['collection', 'row_no', 'collection_date', 'customer', 'customer', 'base_grand_total', null, [2], [1], [3]],
+        Payment::class => ['payment', 'row_no', 'payment_date', 'supplier', 'supplier', 'base_grand_total', null, [2], [1], [3]],
         ProformaInvoice::class => ['proforma', 'row_no', 'posted_at', 'customer', 'customer', 'grand_total', null, [], [1], []],
     ];
 
@@ -62,7 +62,8 @@ class JobLinks
                 ['job_id' => $jobId, 'linkable_type' => $type, 'linkable_id' => $m->id],
                 [
                     'company_id' => $m->company_id, 'doc_type' => $docType, 'doc_no' => $m->$noCol,
-                    'doc_date' => $m->$dateCol ? \Illuminate\Support\Carbon::parse($m->$dateCol)->toDateString() : null,
+                    // the stored date (invoice_date has a display accessor); invoices / collections / payments never fill posted_at
+                    'doc_date' => ($raw = $m->getRawOriginal($dateCol) ?? $m->$dateCol) ? \Illuminate\Support\Carbon::parse($raw)->toDateString() : null,
                     'party_type' => $party ? $partyType : null, 'party_id' => $party?->id, 'party_name' => $party?->name_en,
                     'status' => $status, 'state' => $state, 'currency' => $m->currency ?? null,
                     'amount' => (float) ($m->$amountCol ?? 0), 'paid' => $paidCol ? (float) ($m->$paidCol ?? 0) : null,

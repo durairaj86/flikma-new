@@ -30,7 +30,7 @@ class CostSheetController extends Controller
         $base = fn () => CostSheet::query()->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('row_no', 'like', "%$q%")
             ->orWhereHas('job', fn ($j) => $j->where('row_no', 'like', "%$q%")->orWhereHas('customer', fn ($c) => $c->where('name_en', 'like', "%$q%")))
             ->orWhereHas('invoice', fn ($i) => $i->where('row_no', 'like', "%$q%"))));
-        $sheets = $base()->with(['job:id,row_no,customer_id,status', 'job.customer:id,name_en,row_no', 'invoice:id,row_no,status'])
+        $sheets = $base()->with(['job:id,row_no,customer_id,status,job_date,posted_at', 'job.customer:id,name_en,row_no', 'invoice:id,row_no,status'])
             ->when($tab === 'open', fn ($w) => $w->where('status', CostSheet::OPEN))
             ->when($tab === 'invoiced', fn ($w) => $w->where('status', CostSheet::INVOICED))
             ->orderByDesc('id')->limit(500)->get();
@@ -77,6 +77,20 @@ class CostSheetController extends Controller
         [$activity, $history] = $this->history($sheet);
 
         return view('modules.finance.cost_sheet.overview', compact('sheet', 'descriptions', 'updatedBy', 'units', 'activity', 'history'));
+    }
+
+    /** Printable cost sheet (A4): the drawer's Print button prints it through a hidden frame. */
+    public function print($id)
+    {
+        $sheet = CostSheet::with(['subs', 'job:id,row_no,customer_id', 'job.customer:id,name_en,row_no', 'invoice:id,row_no'])->findOrFail($id);
+        $descriptions = DB::table('descriptions')->whereIn('id', $sheet->subs->pluck('description_id'))
+            ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->pluck('description', 'id');
+        $units = DB::table('units')->whereIn('id', $sheet->subs->pluck('unit_id')->filter())
+            ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))
+            ->get(['id', 'unit_symbol', 'unit_name'])->mapWithKeys(fn ($u) => [$u->id => $u->unit_symbol ?: $u->unit_name]);
+        [$activity] = $this->history($sheet);
+
+        return view('modules.finance.cost_sheet.print', compact('sheet', 'descriptions', 'units', 'activity'));
     }
 
     /** Delete an open cost sheet (an invoiced one is locked: its invoice must be deleted or credited first). */

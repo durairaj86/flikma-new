@@ -505,7 +505,21 @@ class EnquiryController extends Controller
             $timeline[] = ['label' => __('Posted'), 'at' => $enquiry->created_at, 'by' => null, 'icon' => 'bi-send'];
         }
 
-        return view('modules.enquiry.view-overview-drawer', compact('enquiry', 'quotationNo', 'jobNo', 'quotationId', 'jobId', 'timeline'));
+        $users = fn ($id) => \Illuminate\Support\Facades\DB::table('users')->where('company_id', companyId())->where('id', $id)->value('name');
+        [$activity, $history] = \App\Services\Log\RecordHistory::build($enquiry,
+            ['pol' => __('POL'), 'pod' => __('POD'), 'row_no' => __('Enquiry No'), 'customer_id' => __('Customer'), 'prospect_id' => __('Prospect'),
+             'activity_id' => __('Department'), 'salesperson_id' => __('Salesperson'), 'handled_by' => __('Handled By'), 'remark' => __('Notes')],
+            ['status' => fn ($v) => \App\Enums\EnquiryEnum::tryFrom((int) $v)?->label(),
+             'customer_id' => fn ($v) => \App\Models\Customer\Customer::whereKey($v)->value('name_en'),
+             'prospect_id' => fn ($v) => \Illuminate\Support\Facades\DB::table('prospects')->where('company_id', companyId())->where('id', $v)->value('name'),
+             'activity_id' => fn ($v) => \Illuminate\Support\Facades\DB::table('logistic_activities')->where('id', $v)->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->value('name'),
+             'salesperson_id' => $users, 'handled_by' => $users],
+            ['expiry_date', 'pickup_date'], ['approx_cost', 'approx_selling'],
+            fn ($v) => \App\Enums\EnquiryEnum::tryFrom((int) $v)?->label(), ['module_link_no']);
+        $people = \Illuminate\Support\Facades\DB::table('users')->where('company_id', companyId())
+            ->whereIn('id', array_filter([$enquiry->salesperson_id, $enquiry->handled_by]))->pluck('name', 'id');
+
+        return view('modules.enquiry.view-overview-drawer', compact('enquiry', 'quotationNo', 'jobNo', 'quotationId', 'jobId', 'timeline', 'activity', 'history', 'people'));
     }
 
     public function print($id)

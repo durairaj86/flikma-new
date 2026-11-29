@@ -526,7 +526,18 @@ class ProformaInvoiceController extends Controller
     {
         $proforma = ProformaInvoice::with('proformaInvoiceSubs', 'customer')->findOrFail($id);
         $descriptions = Description::descriptions()->pluck('description', 'id')->toArray();
-        return view('modules.finance.proforma-invoice.view-overview-drawer', compact('proforma', 'descriptions'));
+        [$activity, $history] = \App\Services\Log\RecordHistory::build($proforma,
+            ['row_no' => __('Proforma No'), 'posted_at' => __('Date'), 'expiry_at' => __('Expiry Date'), 'customer_id' => __('Customer'), 'job_id' => __('Job'),
+             'reference_no' => __('Reference No'), 'currency_rate' => __('Ex. Rate'), 'sub_total' => __('Subtotal'), 'tax_total' => __('VAT'), 'grand_total' => __('Total')],
+            ['status' => fn ($v) => \App\Enums\ProformaInvoiceEnum::tryFrom((int) $v)?->label(),
+             'customer_id' => fn ($v) => \App\Models\Customer\Customer::whereKey($v)->value('name_en'),
+             'job_id' => fn ($v) => \App\Models\Job\Job::whereKey($v)->value('row_no')],
+            ['posted_at', 'expiry_at'], ['sub_total', 'tax_total', 'grand_total', 'discount', 'shipping_charge', 'currency_rate'],
+            fn ($v) => \App\Enums\ProformaInvoiceEnum::tryFrom((int) $v)?->label(),
+            ['base_sub_total', 'base_tax_total', 'job_no', 'approved_by', 'approved_at']);
+        $approvedBy = $proforma->approved_by ? \Illuminate\Support\Facades\DB::table('users')->where('company_id', companyId())->where('id', $proforma->approved_by)->value('name') : null;
+
+        return view('modules.finance.proforma-invoice.view-overview-drawer', compact('proforma', 'descriptions', 'activity', 'history', 'approvedBy'));
     }
 
     public function print($id)

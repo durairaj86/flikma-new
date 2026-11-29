@@ -28,7 +28,7 @@
                 <ul class="list-unstyled mb-0">
                     <li><i class="bi bi-envelope me-1"></i> {{ $customer->email }}</li>
                     <li><i class="bi bi-telephone me-1"></i> {{ $customer->phone }}</li>
-                    <li><i class="bi bi-globe me-1"></i> {{ $customer->website ?? 'N/A' }}</li>
+                    <li><i class="bi bi-globe me-1"></i> {{ $customer->website ?: __('N/A') }}</li>
                     <li><i class="bi bi-geo-alt me-1"></i> {{ $customer->city_en }}, {{ $customer->country }}</li>
                 </ul>
             </div>
@@ -38,7 +38,7 @@
                 <h6 class="text-muted">{{ __('Business Information') }}</h6>
                 <ul class="list-unstyled mb-0">
                     <li><i class="bi bi-building me-1"></i> {{ ucfirst($customer->business_type) }}</li>
-                    <li><i class="bi bi-card-text me-1"></i> {{ __('VAT No') }}: {{ $customer->vat_number ?? 'N/A' }}</li>
+                    <li><i class="bi bi-card-text me-1"></i> {{ __('VAT No') }}: {{ $customer->vat_number ?: __('N/A') }}</li>
                     <li><i class="bi bi-currency-exchange me-1"></i> {{ $customer->currency }}</li>
                 </ul>
             </div>
@@ -68,7 +68,7 @@
             <div class="col-md-6">
                 <h6 class="text-muted">{{ __('Communication') }}</h6>
                 <ul class="list-unstyled mb-0">
-                    <li><span class="text-muted">{{ __('Address') }} : </span> {{ nl2br($customer->address1_en) }}</li>
+                    <li><span class="text-muted">{{ __('Address') }} : </span> {!! nl2br(e($customer->address1_en)) !!}</li>
                     <li><span class="text-muted">{{ __('Building Number') }} : </span> {{ $customer->building_number }}</li>
                     <li><span class="text-muted">{{ __('Plot Number') }} : </span> {{ $customer->plot_no }}</li>
                     <li><span class="text-muted">{{ __('Postal Code') }} : </span> {{ $customer->postal_code }}</li>
@@ -102,11 +102,19 @@
         font-size: 1rem;
     }
 
+    /* Long values (email, address) wrap inside their own column instead of running into the next one. */
     .customer-overview ul li {
         font-size: 0.9rem;
         margin-bottom: 0.4rem;
-        display: flex;
-        align-items: center;
+        overflow-wrap: anywhere;
+    }
+
+    .customer-overview p { overflow-wrap: anywhere; }
+
+    /* In the narrow side drawer the two columns follow the drawer's width, not the screen's: one column each. */
+    .customer-overview { container-type: inline-size; }
+    @container (max-width: 520px) {
+        .customer-overview .col-md-6 { flex: 0 0 100%; max-width: 100%; }
     }
 
     .customer-overview ul li i {

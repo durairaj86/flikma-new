@@ -18,76 +18,72 @@
     }
 @endphp
 <style>
-    .invoice-no-heading { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; margin-bottom: 1rem; }
-    .section {
-        margin-bottom: 1.5rem;
+    /* Supplier invoice preview: the same quiet, document-like layout as the customer invoice preview */
+    .siv { --siv-ink: #1f2933; --siv-muted: #6b7280; --siv-line: #e5e7eb; color: var(--siv-ink); font-size: 13.5px; }
+    .siv .num { font-variant-numeric: tabular-nums; }
+    .siv-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--siv-muted); }
+    .siv-section { margin-top: 1.5rem; }
+    .siv-section > .siv-label { display: block; padding-bottom: .4rem; margin-bottom: .75rem; border-bottom: 1px solid var(--siv-line); }
+    .siv-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--siv-line); border-radius: 6px; }
+    .siv-strip > div { padding: .7rem .9rem; border-inline-start: 1px solid var(--siv-line); }
+    .siv-strip > div:first-child { border-inline-start: 0; }
+    .siv-strip .v { font-size: 1.05rem; font-weight: 600; margin-top: .15rem; }
+    .siv-strip .v small { font-size: .72rem; font-weight: 500; color: var(--siv-muted); }
+    .siv-due { color: #b42318; }
+    .siv-head { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.5rem; }
+    .siv-from .name { font-size: 15px; font-weight: 600; margin: .2rem 0 .15rem; }
+    .siv-from div { color: var(--siv-muted); line-height: 1.6; }
+    .siv-from .name { color: var(--siv-ink); }
+    .siv-dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; margin: 0; }
+    .siv-dl dt { font-weight: 500; color: var(--siv-muted); }
+    .siv-dl dd { margin: 0; text-align: end; }
+    .siv-dl a { color: #1d4ed8; text-decoration: none; }
+    .siv-lines { width: 100%; border-collapse: collapse; }
+    .siv-lines th { font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--siv-muted); padding: .45rem .4rem; border-bottom: 1px solid #d1d5db; vertical-align: bottom; line-height: 1.3; }
+    .siv-lines td { padding: .6rem .4rem; border-bottom: 1px solid var(--siv-line); vertical-align: top; }
+    .siv-lines td.text-end { white-space: nowrap; }
+    .siv-lines tbody tr:last-child td { border-bottom: 0; }
+    .siv-lines .sub { font-size: 12px; color: var(--siv-muted); margin-top: .1rem; }
+    .siv-totals { width: 100%; max-width: 340px; margin-inline-start: auto; border-collapse: collapse; margin-top: .5rem; }
+    .siv-totals td { padding: .3rem 0; }
+    .siv-totals td:last-child { text-align: end; }
+    .siv-totals .sep td { border-top: 1px solid #d1d5db; padding-top: .55rem; font-weight: 600; }
+    .siv-totals .bal td { border-top: 2px solid var(--siv-ink); padding-top: .55rem; font-size: 15px; font-weight: 700; }
+    .siv-totals .muted td { color: var(--siv-muted); font-size: 12.5px; }
+    .siv-tx { width: 100%; border-collapse: collapse; }
+    .siv-tx th { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--siv-muted); padding: .45rem .5rem; border-bottom: 1px solid #d1d5db; white-space: nowrap; }
+    .siv-tx td { padding: .55rem .5rem; border-bottom: 1px solid var(--siv-line); vertical-align: top; }
+    .siv-tx .sub { font-size: 12px; color: var(--siv-muted); }
+    .siv-tag { display: inline-block; font-size: 11.5px; padding: .05rem .45rem; border-radius: 4px; background: #f3f4f6; color: #374151; }
+    @media (max-width: 640px) {
+        .siv-strip { grid-template-columns: repeat(2, 1fr); }
+        .siv-strip > div:nth-child(3) { border-inline-start: 0; }
+        .siv-strip > div:nth-child(n+3) { border-top: 1px solid var(--siv-line); }
+        .siv-head { grid-template-columns: 1fr; gap: 1rem; }
     }
-    .section h6 {
-        font-size: 14px;
-        font-weight: 600;
-        background: #f7f7f9;
-        padding: 8px 10px;
-        border-radius: 4px;
-        /*border-left: 4px solid #0d6efd;*/
-        margin-bottom: 1rem;
-    }
-    :where(#moduleOverview, #linkedDrawerBody) table.table {
-        font-size: 13px;
-    }
-    :where(#moduleOverview, #linkedDrawerBody) table.table th {
-        background: #f8f9fa;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-    .info-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.6rem 1.5rem;
-        font-size: 13.5px;
-        line-height: 1.6;
-    }
-    .info-grid div {
-        display: flex;
-        justify-content: space-between;
-        border-bottom: 1px dotted #eee;
-        padding-bottom: 3px;
-    }
-    .info-grid strong {
-        color: #333;
-        min-width: 140px;
-        font-weight: 600;
-    }
-    .info-grid span {
-        color: #555;
-        flex: 1;
-        text-align: left;
-        margin-left: 8px;
-    }
-    .total-table td {
-        padding: 4px 10px;
-        font-size: 13.5px;
-    }
-    /* two-sided time frame: Enquiry / Job / Customer Invoice on the right, Quotation / Supplier Invoice / Payment on the left */
-    .si-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
-    .si-timeline::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #e2e8f0; }
-    .si-timeline li { position: relative; width: 50%; padding: 0 2rem .9rem 0; font-size: 13.5px; text-align: right; }
-    .si-timeline li.side-r { margin-left: 50%; padding: 0 0 .9rem 2rem; text-align: left; }
-    .si-timeline .dot { position: absolute; top: 0; right: -.75rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #e7f0fe; color: #0d6efd; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; z-index: 1; }
-    .si-timeline li.side-r .dot { right: auto; left: -.75rem; }
-    .si-timeline .t-mod { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #0d6efd; background: #e7f0fe; border-radius: 10px; padding: 0 .5rem; margin-bottom: .15rem; }
-    .si-timeline .t-label { font-weight: 600; color: #0f172a; }
-    .si-timeline .t-meta { color: #64748b; font-size: 12.5px; }
-</style>
+    #linkedDrawerBody .siv-head { grid-template-columns: 1fr; gap: 1rem; }
 
-<style>
-    /* Drawer tabs: flat, with an accent underline on the active one (no boxed tab borders). */
-    .ci-tabs { border-bottom: 1px solid #e5e7eb; gap: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    /* time frame (two-sided), quiet */
+    .si-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+    .si-timeline::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #e5e7eb; }
+    .si-timeline li { position: relative; width: 50%; padding: 0 1.75rem 1rem 0; text-align: right; }
+    .si-timeline li.side-r { margin-left: 50%; padding: 0 0 1rem 1.75rem; text-align: left; }
+    .si-timeline .dot { position: absolute; top: .2rem; right: -.4rem; width: .8rem; height: .8rem; border-radius: 50%; background: #fff; border: 2px solid #9ca3af; z-index: 1; }
+    .si-timeline .dot i { display: none; }
+    .si-timeline li.side-r .dot { right: auto; left: -.4rem; }
+    .si-timeline .t-mod { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; }
+    .si-timeline .t-label { font-weight: 500; color: #1f2933; }
+    .si-timeline .t-meta { color: #6b7280; font-size: 12.5px; }
+
+    /* drawer tabs: plain text, a thin underline on the active one */
+    .ci-tabs { border-bottom: 1px solid #e5e7eb; gap: .25rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .ci-tabs::-webkit-scrollbar { display: none; }
-    .ci-tabs .nav-link { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: #64748b; padding: .65rem .8rem; margin-bottom: -1px; white-space: nowrap; font-size: .9rem; }
-    .ci-tabs .nav-link:hover { color: #0d6efd; background: rgba(13, 110, 253, .05); }
-    .ci-tabs .nav-link.active { color: #0d6efd; background: transparent; border-bottom-color: #0d6efd; }
-    .ci-tabs .nav-link .badge { background: #eef2f7 !important; color: #475467 !important; font-weight: 600; }
-    .ci-tabs .nav-link.active .badge { background: rgba(13, 110, 253, .12) !important; color: #0d6efd !important; }
+    .ci-tabs .nav-link { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #6b7280; padding: .6rem .7rem; margin-bottom: -1px; white-space: nowrap; font-size: .875rem; font-weight: 500 !important; }
+    .ci-tabs .nav-link i { display: none; }
+    .ci-tabs .nav-item.ms-auto .nav-link i { display: inline-block; }
+    .ci-tabs .nav-link:hover { color: #1f2933; }
+    .ci-tabs .nav-link.active { color: #1f2933; border-bottom-color: #1f2933; }
+    .ci-tabs .nav-link .badge { background: #f3f4f6 !important; color: #4b5563 !important; font-weight: 500; }
 </style>
 <ul class="nav nav-tabs ci-tabs mb-3" role="tablist">
     <li class="nav-item">
@@ -113,7 +109,7 @@
         </button>
     </li>
 </ul>
-<div class="tab-content">
+<div class="tab-content siv">
 <div class="tab-pane fade show active" id="siDetailsTab" role="tabpanel">
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div class="invoice-no-heading mb-0">#{{ $supplierInvoice->row_no }}
@@ -130,64 +126,72 @@
     $siPaid = (float) ($supplierInvoice->paid_amount ?? 0);
     $siDraftPaid = (float) collect($transactions ?? [])->where('kind', 'payment')->where('status_label', 'Draft')->sum('amount');
     $siRemaining = $siTotal - $siPaid;
+    $siCur = strtoupper((string) $supplierInvoice->currency);
+    $siBase = strtoupper((string) (authUserCompany()?->base_currency ?: 'SAR'));
+    $siDec = decimals();
+    $siApproved = (int) ($supplierInvoice->status instanceof \BackedEnum ? $supplierInvoice->status->value : $supplierInvoice->status) === 3;
+    $siDueRaw = $supplierInvoice->getRawOriginal('due_at');
+    $siOverdue = $siApproved && $siRemaining > 0.004 && $siDueRaw && \Illuminate\Support\Carbon::parse($siDueRaw)->lt(now()->startOfDay());
+    $siUnitRows = \Illuminate\Support\Facades\DB::table('units')->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->get(['id', 'unit_symbol', 'unit_name'])->keyBy('id');
 @endphp
-<div class="doc-tiles">
-    <div class="doc-tile t-blue"><small>{{ __('Total') }}</small><b>{{ amountFormat($siTotal) }}</b><em>{{ $supplierInvoice->currency }}</em></div>
-    <div class="doc-tile t-green"><small>{{ __('Total Paid') }}</small><b>{{ amountFormat($siPaid) }}</b><em>{{ $supplierInvoice->currency }}</em></div>
-    @if($siDraftPaid > 0)
-        <div class="doc-tile t-amber"><small>{{ __('Draft Payments') }}</small><b>{{ amountFormat($siDraftPaid) }}</b><em>{{ __('not approved yet') }}</em></div>
-    @endif
-    <div class="doc-tile {{ $siRemaining > 0 ? 't-red' : 't-green' }}"><small>{{ __('Remaining Balance') }}</small><b>{{ amountFormat($siRemaining) }}</b><em>{{ $supplierInvoice->currency }}</em></div>
-</div>
-<div class="section">
-    <h6>{{ __('Supplier & Invoice Information') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Supplier') }}:</strong><span>{{ $supplierInvoice->supplier->name ?? '-' }}</span></div>
-        <div><strong>{{ __('Invoice No') }}:</strong><span>#{{ $supplierInvoice->row_no }}</span></div>
-        <div><strong>{{ __('Email') }}:</strong><span>{{ $supplierInvoice->supplier->email ?? '-' }}</span></div>
-        <div><strong>{{ __('Invoice Date') }}:</strong><span>{{ $supplierInvoice->invoice_date }}</span></div>
-        <div><strong>{{ __('Phone') }}:</strong><span>{{ $supplierInvoice->supplier->phone ?? '-' }}</span></div>
-        <div><strong>{{ __('Due Date') }}:</strong><span>{{ $supplierInvoice->due_at }}</span></div>
-        <div><strong>{{ __('Job') }}:</strong><span>{{ $supplierInvoice->job_no }}</span></div>
-        <div><strong>{{ __('Currency') }}:</strong><span>{{ $supplierInvoice->currency }} ({{ __('rate') }} {{ number_format($supplierInvoice->currency_rate, decimals()) }})</span></div>
-        <div><strong>{{ __('Status') }}:</strong><span>{{ \App\Enums\SupplierInvoiceEnum::tryFrom($supplierInvoice->status)?->label() ?? '-' }}</span></div>
-    </div>
+
+<div class="siv-strip num">
+    <div><div class="siv-label">{{ __('Balance Due') }}</div><div class="v {{ $siOverdue ? 'siv-due' : '' }}">{{ amountFormat($siRemaining) }} <small>{{ $siCur }}</small></div></div>
+    <div><div class="siv-label">{{ __('Invoice Total') }}</div><div class="v">{{ amountFormat($siTotal) }} <small>{{ $siCur }}</small></div></div>
+    <div><div class="siv-label">{{ __('Paid') }}</div><div class="v">{{ amountFormat($siPaid) }} <small>{{ $siCur }}</small></div></div>
+    <div><div class="siv-label">{{ __('Due Date') }}</div><div class="v {{ $siOverdue ? 'siv-due' : '' }}">{{ $supplierInvoice->due_at ?: '—' }}@if($siOverdue) <small class="siv-due">{{ __('overdue') }}</small>@endif</div></div>
 </div>
 
-<div class="section">
-    <h6>{{ __('Line Items') }}</h6>
+<div class="siv-section siv-head">
+    <div class="siv-from">
+        <div class="siv-label">{{ __('From') }}</div>
+        <div class="name">@if($supplierInvoice->supplier_id)<a href="#" class="open-linked text-decoration-none" style="color:inherit;border-bottom:1px dotted #9ca3af" data-type="supplier" data-id="{{ $supplierInvoice->supplier_id }}" data-title="{{ $supplierInvoice->supplier->name ?? '' }}">{{ $supplierInvoice->supplier->name ?? '-' }}</a>@else - @endif</div>
+        @if($supplierInvoice->supplier?->email)<div>{{ $supplierInvoice->supplier->email }}</div>@endif
+        @if($supplierInvoice->supplier?->phone)<div>{{ $supplierInvoice->supplier->phone }}</div>@endif
+        @if($supplierInvoice->supplier?->vat_number)<div>{{ __('VAT No') }}: {{ $supplierInvoice->supplier->vat_number }}</div>@endif
+    </div>
+    <dl class="siv-dl">
+        <dt>{{ __('Supplier Invoice No.') }}</dt><dd>{{ $supplierInvoice->invoice_number ?: '—' }}</dd>
+        <dt>{{ __('Invoice Date') }}</dt><dd>{{ $supplierInvoice->invoice_date }}</dd>
+        <dt>{{ __('Due Date') }}</dt><dd>{{ $supplierInvoice->due_at ?: '—' }}</dd>
+        <dt>{{ __('Job') }}</dt><dd>@if($supplierInvoice->job_id)<a href="#" class="open-linked" data-type="job" data-id="{{ $supplierInvoice->job_id }}" data-title="{{ $supplierInvoice->job_no }}">{{ $supplierInvoice->job_no }}</a>@else{{ __('General (without job)') }}@endif</dd>
+        <dt>{{ __('Currency') }}</dt><dd>{{ $siCur }}@if((float) $supplierInvoice->currency_rate != 1) · {{ __('rate') }} {{ number_format($supplierInvoice->currency_rate, $siDec) }}@endif</dd>
+        <dt>{{ __('Status') }}</dt><dd>{{ \App\Enums\SupplierInvoiceEnum::tryFrom($supplierInvoice->status)?->label() ?? '-' }}</dd>
+    </dl>
+</div>
+
+<div class="siv-section">
+    <span class="siv-label">{{ __('Line Items') }}</span>
     @if($supplierInvoice->supplierInvoiceSubs && $supplierInvoice->supplierInvoiceSubs->count())
         <div class="table-responsive">
-            <table class="table table-bordered table-sm align-middle">
+            <table class="siv-lines num">
                 <thead>
                 <tr>
                     <th>#</th>
                     <th>{{ __('Description') }}</th>
-                    <th>{{ __('Comment') }}</th>
                     <th class="text-end">{{ __('Qty') }}</th>
-                    <th>{{ __('Unit') }}</th>
-                    <th class="text-end">{{ __('Unit Price') }}</th>
-                    <th class="text-end">{{ __('Line Total') }}</th>
-                    <th>{{ __('Tax Code') }}</th>
-                    <th class="text-end">{{ __('Tax %') }}</th>
-                    <th class="text-end">{{ __('Tax Amount') }}</th>
+                    <th class="text-end">{{ __('Unit Price') }}<br><span class="fw-normal">{{ $siCur }}</span></th>
+                    <th class="text-end">{{ __('Amount') }}</th>
+                    <th class="text-end">{{ __('VAT') }}</th>
                     <th class="text-end">{{ __('Total (Incl. Tax)') }}</th>
                 </tr>
                 </thead>
                 <tbody>
                 @foreach($supplierInvoice->supplierInvoiceSubs as $item)
+                    @php
+                        $siU = $item->unit ?: (optional($siUnitRows[$item->unit_id] ?? null)->unit_symbol ?: optional($siUnitRows[$item->unit_id] ?? null)->unit_name);
+                    @endphp
                     <tr>
-                        <td>{{ $loop->iteration }}</td>
-                        <td>{{ $descriptions[$item->description_id] ?? $item->description }}</td>
-                        <td>{{ $item->comment ?? '-' }}</td>
-                        <td class="text-end">{{ $item->quantity }}</td>
-                        <td>{{ $item->unit ?? '-' }}</td>
-                        <td class="text-end">{{ number_format($item->unit_price, decimals()) }}</td>
-                        <td class="text-end">{{ number_format($item->line_total, decimals()) }}</td>
-                        <td>{{ vatLabel($item->tax_code ?? null) }}</td>
-                        <td class="text-end">{{ $item->tax_percent }}%</td>
-                        <td class="text-end">{{ number_format($item->tax_amount, decimals()) }}</td>
-                        <td class="text-end">{{ number_format($item->total_with_tax ?? $item->total, decimals()) }}</td>
+                        <td class="text-muted">{{ $loop->iteration }}</td>
+                        <td>
+                            <div class="fw-medium">{{ $descriptions[$item->description_id] ?? $item->description }}</div>
+                            @if($item->comment)<div class="sub">{{ $item->comment }}</div>@endif
+                        </td>
+                        <td class="text-end">{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') }}@if($siU)<div class="sub">{{ $siU }}</div>@endif</td>
+                        <td class="text-end">{{ number_format((float) $item->unit_price, $siDec) }}</td>
+                        <td class="text-end">{{ number_format((float) ($item->total ?? (float) $item->quantity * (float) $item->unit_price), $siDec) }}</td>
+                        <td class="text-end">{{ number_format((float) $item->tax_amount, $siDec) }}<div class="sub">{{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ vatLabel($item->tax_code ?? null) }}</div></td>
+                        <td class="text-end fw-semibold">{{ number_format((float) ($item->total_with_tax ?? $item->total), $siDec) }}</td>
                     </tr>
                 @endforeach
                 </tbody>
@@ -196,77 +200,37 @@
     @else
         <div class="text-center py-4 text-muted">{{ __('No line items on this invoice.') }}</div>
     @endif
-</div>
 
-<div class="section section-totals">
-    <h6>{{ __('Totals') }}</h6>
-    <table class="total-table ms-auto" style="min-width:320px;">
-        <tr>
-            <td><strong>{{ __('Subtotal') }}</strong></td>
-            <td class="text-end">{{ amountFormat($supplierInvoice->sub_total) }}</td>
-        </tr>
-        <tr>
-            <td><strong>{{ __('Tax') }}</strong></td>
-            <td class="text-end">{{ amountFormat($supplierInvoice->tax_total) }}</td>
-        </tr>
-        <tr>
-            <td>
-                <strong>{{ __('Grand Total') }}</strong>
-                @if(strtoupper($supplierInvoice->currency) !== 'SAR')
-                    <div style="font-size:12px;color:#666;margin-top:2px;">{{ amountFormat($supplierInvoice->currency_rate) }} SAR</div>
-                @endif
-            </td>
-            <td class="text-end">
-                {{ amountFormat($supplierInvoice->grand_total) }} {{ $supplierInvoice->currency }}
-                @if(strtoupper($supplierInvoice->currency) !== 'SAR')
-                    @php $converted = $supplierInvoice->grand_total * $supplierInvoice->currency_rate; @endphp
-                    <div style="font-size:12px;color:#666;margin-top:2px;">{{ amountFormat($converted) }} SAR</div>
-                @endif
-            </td>
-        </tr>
-        <tr>
-            <td><strong>{{ __('Paid Amount') }}</strong></td>
-            <td class="text-end">{{ amountFormat($supplierInvoice->paid_amount ?? 0) }} {{ $supplierInvoice->currency }}</td>
-        </tr>
-        @if($siDraftPaid > 0)
-        <tr>
-            <td><strong>{{ __('Draft Payments') }}</strong><div style="font-size:12px;color:#666;">{{ __('not approved yet') }}</div></td>
-            <td class="text-end">{{ amountFormat($siDraftPaid) }} {{ $supplierInvoice->currency }}</td>
-        </tr>
+    <table class="siv-totals num">
+        <tr><td>{{ __('Subtotal') }}</td><td>{{ amountFormat($supplierInvoice->sub_total) }}</td></tr>
+        <tr><td>{{ __('VAT') }}</td><td>{{ amountFormat($supplierInvoice->tax_total) }}</td></tr>
+        <tr class="sep"><td>{{ __('Total') }}</td><td>{{ amountFormat($siTotal) }} {{ $siCur }}</td></tr>
+        @if($siCur !== $siBase)
+            <tr class="muted"><td>{{ __('In :cur', ['cur' => $siBase]) }}</td><td>{{ amountFormat($siTotal * (float) $supplierInvoice->currency_rate) }} {{ $siBase }}</td></tr>
         @endif
-        <tr class="table-secondary">
-            <td><strong>{{ __('Balance') }}</strong></td>
-            <td class="text-end fw-bold">
-                {{ amountFormat(($supplierInvoice->grand_total ?? 0) - ($supplierInvoice->paid_amount ?? 0)) }} {{ $supplierInvoice->currency }}
-            </td>
-        </tr>
+        <tr><td>{{ __('Paid') }}</td><td>{{ $siPaid > 0 ? '−' : '' }}{{ amountFormat($siPaid) }}</td></tr>
+        @if($siDraftPaid > 0)
+            <tr class="muted"><td>{{ __('Draft Payments') }} ({{ __('not approved yet') }})</td><td>{{ amountFormat($siDraftPaid) }}</td></tr>
+        @endif
+        <tr class="bal"><td>{{ __('Balance Due') }}</td><td class="{{ $siOverdue ? 'siv-due' : '' }}">{{ amountFormat($siRemaining) }} {{ $siCur }}</td></tr>
     </table>
 </div>
 
 @if($supplierInvoice->terms)
-    <div class="section">
-        <h6>{{ __('Terms & Conditions') }}</h6>
-        <p class="mb-0">{{ $supplierInvoice->terms }}</p>
+    <div class="siv-section">
+        <span class="siv-label">{{ __('Terms & Conditions') }}</span>
+        <p class="mb-0" style="white-space: pre-line;">{{ $supplierInvoice->terms }}</p>
     </div>
 @endif
-<div class="section">
-    <h6>{{ __('Audit Information') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Created By') }}:</strong><span>{{ $audit['created_by'] ?? '-' }}</span></div>
-        <div><strong>{{ __('Created At') }}:</strong><span>{{ $audit['created_at'] ?? '-' }}</span></div>
-        <div><strong>{{ __('Approved By') }}:</strong><span>{{ $audit['approved_by'] ?? '-' }}</span></div>
-        <div><strong>{{ __('Approved At') }}:</strong><span>{{ $audit['approved_at'] ?? '-' }}</span></div>
-    </div>
-</div>
 
 </div>
 
 <div class="tab-pane fade" id="siTransactionsTab" role="tabpanel">
-<div class="section">
-    <h6>{{ __('Transactions') }}</h6>
+<div class="siv-section mt-0">
+    <span class="siv-label">{{ __('Payments & Debit Notes') }}</span>
     <div class="table-responsive">
-        <table class="table table-sm table-bordered align-middle">
-            <thead class="table-light">
+        <table class="siv-tx num">
+            <thead>
             <tr>
                 <th>{{ __('Type') }}</th>
                 <th>{{ __('Reference') }}</th>
@@ -279,7 +243,7 @@
             <tbody>
             @forelse($transactions as $tx)
                 <tr>
-                    <td><span class="badge bg-{{ $tx['type_color'] }}-subtle text-{{ $tx['type_color'] }}-emphasis">{{ $tx['type'] }}</span></td>
+                    <td><span class="siv-tag">{{ $tx['type'] }}</span></td>
                     <td>
                         @if(!empty($tx['id']))
                             <a href="#" class="open-linked text-primary text-decoration-none" data-type="{{ $tx['kind'] }}" data-id="{{ $tx['id'] }}" data-title="{{ $tx['reference'] }}">{{ $tx['reference'] }}</a>
@@ -297,11 +261,11 @@
                     </td>
                     <td>
                         <div>{{ $tx['by'] ?? '—' }}</div>
-                        <div class="small text-muted">{{ $tx['created_on'] ?? $tx['date'] }}</div>
+                        <div class="sub">{{ $tx['created_on'] ?? $tx['date'] }}</div>
                     </td>
                     <td>
                         <div>{{ $tx['approved_by'] ?? '—' }}</div>
-                        <div class="small {{ !empty($tx['approved_on']) ? 'text-success' : 'text-muted' }}">{{ $tx['approved_on'] ?? '—' }}</div>
+                        <div class="sub">{{ $tx['approved_on'] ?? '—' }}</div>
                     </td>
                     <td><span class="badge bg-{{ $tx['status_color'] }}-subtle text-{{ $tx['status_color'] }}-emphasis">{{ $tx['status_label'] }}</span></td>
                 </tr>
@@ -319,8 +283,8 @@
 @include('modules.common.doc-entries', ['entrySource' => 'supplier_invoice', 'entrySourceId' => $supplierInvoice->id, 'entryPrefix' => 'si'])
 
 <div class="tab-pane fade" id="siTimeFrameTab" role="tabpanel">
-    <div class="section">
-        <h6>{{ __('Time Frame') }}</h6>
+    <div class="siv-section mt-0">
+        <span class="siv-label">{{ __('Time Frame') }}</span>
         <div class="text-muted small mb-3"><i class="bi bi-diagram-3 me-1"></i>{{ $origin }}</div>
         <ul class="si-timeline">
             @php
@@ -339,6 +303,7 @@
                 </li>
             @endforeach
         </ul>
+        @include('modules.common._activity-history', ['extra' => [[__('Approved'), $audit['approved_by'] ?? null, $audit['approved_at'] ?? null]]])
     </div>
 </div>
 </div>

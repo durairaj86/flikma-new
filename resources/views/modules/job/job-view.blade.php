@@ -44,15 +44,16 @@
                 </button>
             </li>
             <li class="nav-item">
-                <button class="nav-link fw-semibold" id="job-timeline-tab"
-                        data-bs-toggle="tab" data-bs-target="#jobTimelineTab" type="button" role="tab">
-                    <i class="bi bi-clock-history me-1"></i> {{ __('Timeline') }}
-                </button>
-            </li>
-            <li class="nav-item">
                 <button class="nav-link fw-semibold" id="job-documents-tab"
                         data-bs-toggle="tab" data-bs-target="#jobDocumentsTab" type="button" role="tab">
                     <i class="bi bi-paperclip me-1"></i> {{ __('Documents') }}
+                </button>
+            </li>
+            {{-- Timeline: the clock on the right, the same as the invoice preview's Time Frame --}}
+            <li class="nav-item ms-auto">
+                <button class="nav-link fw-semibold" id="job-timeline-tab" title="{{ __('Timeline') }}" aria-label="{{ __('Timeline') }}"
+                        data-bs-toggle="tab" data-bs-target="#jobTimelineTab" type="button" role="tab">
+                    <i class="bi bi-clock-history fs-5"></i>
                 </button>
             </li>
         </ul>
@@ -68,6 +69,10 @@
 </div>
 
 <style>
+    /* header actions moved in from the drawer body (Print): the same round icon button as the invoice and quotation drawers */
+    .customer-drawer .drawer-head-actions .da-icon { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #4b5563; box-shadow: 0 1px 3px rgba(45, 58, 79, .18); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
+    .customer-drawer .drawer-head-actions .da-icon:hover, .customer-drawer .drawer-head-actions .da-icon:focus-visible { background: #6366f1; color: #fff; outline: 0; }
+    .customer-drawer .dh-status { margin-inline-start: .4rem; vertical-align: middle; }
     .customer-drawer .offcanvas-header {
         border-bottom: 1px solid #e3e6f0;
         background: linear-gradient(90deg, #eef0ff, #f8f9ff 60%, #fff);

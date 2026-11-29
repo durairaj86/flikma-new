@@ -851,8 +851,77 @@ class JobController extends Controller
             ->findOrFail($id);
 
         $fin = \App\Services\Job\JobFinancials::collect($job);
+        [$activity, $history] = $this->jobHistory($job);
 
-        return view('modules.job.view-overview-drawer', compact('job', 'fin'));
+        return view('modules.job.view-overview-drawer', compact('job', 'fin', 'activity', 'history'));
+    }
+
+    /** Who created / last changed the job, and every change to it in plain words (newest first), from its log entries. */
+    private function jobHistory(Job $job): array
+    {
+        $logs = \App\Models\Log\LogHistory::where('company_id', $job->company_id)->where('loggable_type', Job::class)
+            ->where('loggable_id', $job->id)->orderByDesc('id')->limit(300)->get();
+        $skip = ['updated_at', 'created_at', 'updated_by', 'user_id', 'company_id', 'unique_row_no', 'invoice_json', 'tracking_token', 'base_grand_total',
+            'base_paid_amount', 'paid_amount', 'grand_total', 'is_currency_locked', 'currency_locked_at', 'currency_locked_by', 'deleted_at', 'id'];
+        $ids = fn ($field) => $logs->flatMap(fn ($l) => [$l->changes['old'][$field] ?? null, $l->changes['new'][$field] ?? null])->filter()->unique();
+        $names = [
+            'customer_id' => \App\Models\Customer\Customer::whereIn('id', $ids('customer_id'))->pluck('name_en', 'id'),
+            'activity_id' => \Illuminate\Support\Facades\DB::table('logistic_activities')->whereIn('id', $ids('activity_id'))
+                ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))->pluck('name', 'id'),
+            'salesperson_id' => \Illuminate\Support\Facades\DB::table('users')->where('company_id', companyId())->whereIn('id', $ids('salesperson_id'))->pluck('name', 'id'),
+            'prepared_by' => \Illuminate\Support\Facades\DB::table('users')->where('company_id', companyId())->whereIn('id', $ids('prepared_by'))->pluck('name', 'id'),
+        ];
+        $dates = ['eta', 'etd', 'ata', 'atd', 'pickup_date', 'delivery_date', 'job_date', 'posted_at', 'bayan_date', 'do_date', 'bl_receive_date', 'doc_received',
+            'original_doc_received', 'saber_certificate_date', 'demurrage_date'];
+        $statuses = ['1' => __('Pending'), '2' => __('Completed'), '3' => __('Cancelled'), '4' => __('Trashed')];
+        $labels = ['pol' => __('POL'), 'pod' => __('POD'), 'eta' => __('ETA'), 'etd' => __('ETD'), 'ata' => __('ATA (Actual)'), 'atd' => __('ATD (Actual)'),
+            'hbl_number' => __('B/L No'), 'awb_number' => __('AWB No'), 'customer_id' => __('Customer'), 'activity_id' => __('Department'), 'row_no' => __('Job No'),
+            'salesperson_id' => __('Salesperson'), 'prepared_by' => __('Prepared By'), 'client_ref' => __('Customer Reference'), 'voyage_flight_no' => __('Vessel / Flight No'),
+            'other_job_no' => __('Other Job No.'), 'no_of_pieces' => __('No. of Pieces')];
+        $value = function ($field, $v) use ($names, $dates, $statuses) {
+            if ($v === null || $v === '' || $v === '[]') return '—';
+            if (isset($names[$field])) return $names[$field][$v] ?? '#' . $v;
+            if ($field === 'status') return $statuses[(string) (int) $v] ?? (string) $v;
+            if ($field === 'services') {   // stored as JSON text in the log, e.g. ["1","2"]
+                $list = is_array($v) ? $v : (json_decode((string) $v, true) ?: []);
+                try { return $list ? services($list) : '—'; } catch (\Throwable) { return (string) $v; }
+            }
+            if (in_array($field, $dates, true)) { try { return Carbon::parse($v)->format('d-m-Y'); } catch (\Throwable) { return (string) $v; } }
+            if (is_array($v)) return implode(', ', $v);
+            return \Illuminate\Support\Str::limit((string) $v, 120);
+        };
+
+        $history = [];
+        $created = null;
+        foreach ($logs as $log) {
+            $new = $log->changes['new'] ?? [];
+            $old = $log->changes['old'] ?? [];
+            $items = [];
+            if ($log->action === 'created') {
+                $created ??= $log;
+                $title = __('Job created');
+            } elseif ($log->action === 'deleted') {
+                $title = __('Deleted');
+            } else {
+                $title = isset($new['status']) ? __('Status') . ': ' . $value('status', $new['status']) : __('Job updated');
+                foreach ($new as $field => $nv) {
+                    if (in_array($field, $skip, true) || $field === 'status') continue;
+                    $was = $value($field, $old[$field] ?? null);
+                    $now = $value($field, $nv);
+                    if ($was !== $now) $items[] = ['field' => $labels[$field] ?? __(\Illuminate\Support\Str::headline($field)), 'old' => $was, 'new' => $now];
+                }
+                if (!$items && !isset($new['status'])) continue;
+            }
+            $history[] = ['at' => $log->created_at, 'by' => $log->user_id['name'] ?? '—', 'title' => $title, 'items' => $items];
+        }
+        $userName = fn ($id) => $id ? \Illuminate\Support\Facades\DB::table('users')->where('company_id', companyId())->where('id', $id)->value('name') : null;
+        $activity = [
+            'created' => [$created?->created_at ?? $job->created_at, $created?->user_id['name'] ?? $userName($job->created_by ?? null)],
+            'updated' => [$logs->first()?->created_at ?? $job->updated_at, $logs->first()?->user_id['name'] ?? $userName($job->updated_by ?? null)],
+            'status' => $statuses[(string) (int) $job->status] ?? '—',
+        ];
+
+        return [$activity, $history];
     }
 
     public function delete($id)

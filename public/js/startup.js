@@ -3426,11 +3426,21 @@ $(document).on('draw.dt', function (e, settings) {
 $(document).on('mouseenter focusin', '.field-hint-wrap', function () {
     const line = this.querySelector('.field-hint');
     if (!line) return;
-    $(this).toggleClass('is-truncated', line.scrollWidth > line.clientWidth + 1);
-    // The bubble is up to 340px wide: open it leftwards when it would run past the edge of the modal/page.
+    const cut = line.scrollWidth > line.clientWidth + 1;
+    $(this).toggleClass('is-truncated', cut);
+    // Only the "..." opens the bubble: an invisible target sits over it (the text itself shows nothing).
+    if (cut && !this.querySelector('.field-hint-more')) $(this).append('<span class="field-hint-more" aria-hidden="true"></span>');
+    if (!cut) return;
+    // The bubble opens from the "..." towards the start of the line. When there is not enough room before the modal/page
+    // edge, it starts at the line's own start instead (still reaching the "...") and never runs past the edge.
     const box = (this.closest('.modal-content') || document.documentElement).getBoundingClientRect();
     const r = this.getBoundingClientRect();
-    $(this).toggleClass('hint-right', r.left + Math.min(340, window.innerWidth * 0.85) > box.right - 8);
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const towardsStart = rtl ? box.right - r.left : r.right - box.left;
+    const towardsEnd = rtl ? r.right - box.left : box.right - r.left;
+    const fromStart = towardsStart - 8 < 240;
+    $(this).toggleClass('hint-start', fromStart);
+    this.style.setProperty('--hint-max', Math.max(160, (fromStart ? towardsEnd : towardsStart) - 8) + 'px');
 });
 
 
@@ -3737,6 +3747,23 @@ $(document).on('draw.dt.emptystate', '#dataTable, #basicQuotationTable', functio
 $(document).on('click.ciEmptyGeneric', '.ci-empty-new', function () { $('#new').first().trigger('click'); })
     .on('click.ciEmptyGeneric', '.ci-empty-filter', function () { $('#filter-box').first().trigger('click'); });
 
+
+/* A modal opened from a button inside a side drawer (offcanvas) would open underneath it: close the drawer first, open the modal,
+   and when the modal closes bring the drawer back (reopen(), e.g. reload it with fresh figures, or just show it again). */
+window.openModalFromDrawer = function (btn, opts, reopen) {
+    const drawer = btn && btn.closest('.offcanvas');
+    const inst = drawer && window.bootstrap ? bootstrap.Offcanvas.getInstance(drawer) : null;
+    if (!inst || !drawer.classList.contains('show')) return webModal.openGlobalModal(opts);
+    drawer.addEventListener('hidden.bs.offcanvas', function () {
+        webModal.openGlobalModal(opts);
+        const gm = document.getElementById('globalModal');
+        if (gm) gm.addEventListener('hidden.bs.modal', function () {
+            if (typeof reopen === 'function' && reopen() !== null) return;
+            inst.show();
+        }, {once: true});
+    }, {once: true});
+    inst.hide();
+};
 
 /* View drawers (#moduleOverview inside an offcanvas): the document number, its status badge and the action buttons
    (Print ...) that open the overview are shown once, in the drawer header, instead of again as the first line of the body.

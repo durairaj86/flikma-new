@@ -213,7 +213,7 @@ class SupplierInvoiceController extends Controller
             })
             ->setRowAttr([
                 'data-id' => fn($model) => $model->id,
-                'data-name' => fn($model) => 'Supplier #' . htmlspecialchars($model->invoice_no, ENT_QUOTES, 'UTF-8'),
+                'data-name' => fn($model) => 'Supplier #' . htmlspecialchars($model->invoice_no ?? '', ENT_QUOTES, 'UTF-8'),
                 'class' => 'row-item',
                 'id' => fn($model) => 'supplier-' . strtolower($model->invoice_no ?? $model->id),
             ])
@@ -707,7 +707,17 @@ class SupplierInvoiceController extends Controller
         [$origin, $timeline] = $this->invoiceTimeline($supplierInvoice);
         $transactions = $this->invoiceTransactions($id);
         $audit = $this->invoiceAudit($supplierInvoice);
-        return view('modules.finance.supplier-invoice.view-overview-drawer', compact('supplierInvoice', 'descriptions', 'origin', 'timeline', 'transactions', 'audit'));
+        [$activity, $history] = \App\Services\Log\RecordHistory::build($supplierInvoice,
+            ['row_no' => __('Invoice No.'), 'invoice_number' => __('Supplier Invoice No.'), 'invoice_date' => __('Invoice Date'), 'due_at' => __('Due Date'),
+             'supplier_id' => __('Supplier'), 'job_id' => __('Job'), 'currency_rate' => __('Ex. Rate'), 'sub_total' => __('Subtotal'), 'tax_total' => __('VAT'), 'grand_total' => __('Total')],
+            ['status' => fn ($v) => \App\Enums\SupplierInvoiceEnum::tryFrom((int) $v)?->label(),
+             'supplier_id' => fn ($v) => \App\Models\Supplier\Supplier::whereKey($v)->value('name_en'),
+             'job_id' => fn ($v) => Job::whereKey($v)->value('row_no')],
+            ['invoice_date', 'due_at'], ['sub_total', 'tax_total', 'grand_total', 'currency_rate', 'discount_total'],
+            fn ($v) => \App\Enums\SupplierInvoiceEnum::tryFrom((int) $v)?->label(),
+            ['base_sub_total', 'base_tax_total', 'base_grand_total', 'base_discount_total', 'job_no', 'draft_no']);
+
+        return view('modules.finance.supplier-invoice.view-overview-drawer', compact('supplierInvoice', 'descriptions', 'origin', 'timeline', 'transactions', 'audit', 'activity', 'history'));
     }
 
     /**

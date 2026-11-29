@@ -286,6 +286,7 @@
     </script>
     @include('modules.email.send-email')
     @include('modules.finance.proforma-invoice.proforma-invoice-view')
+    @include('modules.common.linked-drawer', ['mainWidth' => 60, 'subWidth' => 35])
     <style>
         /* Proforma Invoice is a preliminary quote, not a final invoice —
            indigo/violet tones keep it visually distinct from Customer

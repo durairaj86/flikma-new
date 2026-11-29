@@ -1,27 +1,36 @@
 <style>
-    .tab-pane[id^="quotation"] .section { margin-bottom: 1.25rem; background: #fff; border: 1px solid #e8eaf3; border-radius: 12px; box-shadow: 0 1px 3px rgba(45, 58, 79, .06); overflow: hidden; }
-    .tab-pane[id^="quotation"] .section > p { padding: 8px 14px; font-size: 13.5px; }
-    .tab-pane[id^="quotation"] .section h6 {
-        display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: #2d3a4f; margin: 0;
-        background: linear-gradient(90deg, #eef0ff, #f8f9ff 70%); padding: 10px 14px; border-bottom: 1px solid #e8eaf3; border-inline-start: 4px solid #6366f1;
-    }
-    .tab-pane[id^="quotation"] .section h6 .sec-ico {
-        width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
-        background: #6366f1; color: #fff; font-size: 13px; box-shadow: 0 3px 8px rgba(99, 102, 241, .35);
-    }
-    .tab-pane[id^="quotation"] .q-tbl { border: 1px solid #e8eaf3; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(45, 58, 79, .06); }
-    .tab-pane[id^="quotation"] table.table { font-size: 13.5px; margin: 0; }
-    .tab-pane[id^="quotation"] .q-tbl table.table { border-collapse: separate; border-spacing: 0; }
-    .tab-pane[id^="quotation"] table.table th { background: #2d3a4f; border-color: #2d3a4f; color: #fff; font-weight: 600; white-space: nowrap; font-size: .75rem; letter-spacing: .03em; }
-    .tab-pane[id^="quotation"] table.table td { border-color: #f0f1f7; }
-    .tab-pane[id^="quotation"] table.table tfoot td { background: #eef0ff; color: #4338ca; font-size: 1rem; border-top: 2px solid #6366f1; }
-    .tab-pane[id^="quotation"] .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 1.5rem; font-size: 13.5px; line-height: 1.6; padding: 6px 14px 10px; }
-    .tab-pane[id^="quotation"] .info-grid div { display: flex; justify-content: space-between; border-bottom: 1px solid #f0f1f7; padding: 7px 4px; border-radius: 6px; transition: background .15s; }
-    .tab-pane[id^="quotation"] .info-grid div:hover { background: #f7f8ff; }
-    .tab-pane[id^="quotation"] .info-grid strong { color: #7a8196; min-width: 140px; font-weight: 600; font-size: 12.5px; }
-    .tab-pane[id^="quotation"] .info-grid span { color: #1f2937; font-weight: 600; flex: 1; text-align: left; margin-left: 8px; }
-    .tab-pane[id^="quotation"] .info-grid span.is-empty { color: #c3c7d4; font-weight: 400; }
+    /* Quotation drawer: quiet sections (small uppercase labels on a hairline, label / value rows); the violet header card is kept as it was */
+    .tab-pane[id^="quotation"] { color: #1f2933; }
+    .tab-pane[id^="quotation"] .section { margin-bottom: 1.5rem; }
+    .tab-pane[id^="quotation"] .section > p { font-size: 13.5px; margin: .5rem 0 0; }
+    .tab-pane[id^="quotation"] .section h6 { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; margin: 0 0 .25rem; padding-bottom: .4rem; border-bottom: 1px solid #e5e7eb; }
+    .tab-pane[id^="quotation"] .section h6 .sec-ico { display: none; }
+    .tab-pane[id^="quotation"] .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 2rem; font-size: 13.5px; }
+    .tab-pane[id^="quotation"] .info-grid div { display: flex; justify-content: space-between; gap: 1rem; padding: .42rem 0; border-bottom: 1px solid #f1f2f4; }
+    .tab-pane[id^="quotation"] .info-grid strong { color: #6b7280; font-weight: 500; white-space: nowrap; }
+    .tab-pane[id^="quotation"] .info-grid span { color: #1f2933; font-weight: 500; text-align: end; overflow-wrap: anywhere; }
+    .tab-pane[id^="quotation"] .info-grid span.is-empty { color: #c3c7d0; font-weight: 400; }
+    .tab-pane[id^="quotation"] .info-grid span a { color: #1d4ed8; text-decoration: none; }
     .tab-pane[id^="quotation"] .info-grid .col-span-2 { grid-column: span 2; }
+    .tab-pane[id^="quotation"] .info-grid .col-span-2 span { text-align: start; white-space: pre-line; }
+    .tab-pane[id^="quotation"] table.table { font-size: 13px; margin: 0; }
+    .tab-pane[id^="quotation"] table.table th { background: none; color: #6b7280; font-weight: 600; white-space: nowrap; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; border: 0; border-bottom: 1px solid #d1d5db; }
+    .tab-pane[id^="quotation"] table.table td { border-color: #e5e7eb; font-variant-numeric: tabular-nums; }
+    .tab-pane[id^="quotation"] table.table tfoot td { background: none; color: #1f2933; font-size: 14px; border-top: 2px solid #1f2933; }
+    .tab-pane[id^="quotation"] .qtn-timeline { list-style: none; margin: .4rem 0 0; padding: 0; position: relative; }
+    .tab-pane[id^="quotation"] .qtn-timeline li { position: relative; padding: 0 0 .85rem 1.6rem; font-size: 13.5px; }
+    .tab-pane[id^="quotation"] .qtn-timeline li:last-child { padding-bottom: 0; }
+    .tab-pane[id^="quotation"] .qtn-timeline li::before { content: ''; position: absolute; left: .36rem; top: 1rem; bottom: 0; width: 1px; background: #e5e7eb; }
+    .tab-pane[id^="quotation"] .qtn-timeline li:last-child::before { display: none; }
+    .tab-pane[id^="quotation"] .qtn-timeline .dot { position: absolute; left: 0; top: .3rem; width: .8rem; height: .8rem; border-radius: 50%; background: #fff; border: 2px solid #9ca3af; }
+    .tab-pane[id^="quotation"] .qtn-timeline .dot i { display: none; }
+    .tab-pane[id^="quotation"] .qtn-timeline .t-label { font-weight: 500; color: #1f2933; }
+    .tab-pane[id^="quotation"] .qtn-timeline .t-meta { color: #6b7280; font-size: 12.5px; }
+    @media (max-width: 700px) { .tab-pane[id^="quotation"] .info-grid { grid-template-columns: 1fr; } .tab-pane[id^="quotation"] .info-grid .col-span-2 { grid-column: span 1; } }
+    #linkedDrawerBody .tab-pane[id^="quotation"] .info-grid { grid-template-columns: 1fr; }
+    #linkedDrawerBody .tab-pane[id^="quotation"] .info-grid .col-span-2 { grid-column: span 1; }
+
+    /* the violet header card (unchanged) */
     .tab-pane[id^="quotation"] .qh {
         position: relative; overflow: hidden; margin-bottom: 1.25rem; padding: 18px 20px 16px; border-radius: 14px; color: #fff;
         background: linear-gradient(135deg, #2d3a4f 0%, #4f46e5 70%, #8b5cf6 100%); box-shadow: 0 8px 22px rgba(79, 70, 229, .28);
@@ -45,15 +54,6 @@
     .tab-pane[id^="quotation"] .qh-stat small { display: block; font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; opacity: .75; font-weight: 600; }
     .tab-pane[id^="quotation"] .qh-stat b { font-size: .98rem; font-weight: 700; }
     .tab-pane[id^="quotation"] .qh-stat.total { background: #fff; color: #4338ca; }
-    .tab-pane[id^="quotation"] .qtn-timeline { list-style: none; margin: 0; padding: 12px 14px 12px .75rem; }
-    .tab-pane[id^="quotation"] .qtn-timeline li { position: relative; padding: 0 0 .85rem 2rem; font-size: 13.5px; }
-    .tab-pane[id^="quotation"] .qtn-timeline li:last-child { padding-bottom: 0; }
-    .tab-pane[id^="quotation"] .qtn-timeline li::before { content: ''; position: absolute; left: .7rem; top: 1.5rem; bottom: 0; width: 2px; background: #e2e8f0; }
-    .tab-pane[id^="quotation"] .qtn-timeline li:last-child::before { display: none; }
-    .tab-pane[id^="quotation"] .qtn-timeline .dot { position: absolute; left: 0; top: 0; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #eef0ff; color: #4f46e5; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; }
-    .tab-pane[id^="quotation"] .qtn-timeline .t-label { font-weight: 600; color: #0f172a; }
-    .tab-pane[id^="quotation"] .qtn-timeline .t-meta { color: #64748b; font-size: 12.5px; }
-    @media (max-width: 700px) { .tab-pane[id^="quotation"] .info-grid { grid-template-columns: 1fr; } .tab-pane[id^="quotation"] .info-grid .col-span-2 { grid-column: span 1; } }
 </style>
 
 <!-- General Tab -->
@@ -121,7 +121,7 @@
                     <div class="d-flex justify-content-between align-items-start gap-2 py-1 border-bottom small">
                         <div>
                             @if($rev->id === $quotation->id)
-                                <b>{{ $rev->row_no }}</b> <span class="badge bg-primary-subtle text-primary">{{ __('This one') }}</span>
+                                <b>{{ $rev->row_no }}</b> <span class="text-muted small">· {{ __('This one') }}</span>
                             @else
                                 <a href="#" class="open-revision text-primary text-decoration-none fw-semibold" data-id="{{ $rev->id }}" data-no="{{ $rev->row_no }}">{{ $rev->row_no }}</a>
                             @endif
@@ -147,8 +147,12 @@
             <div><strong>{{ __('Phone') }}:</strong><span>{{ $partyPhone }}</span></div>
             <div><strong>{{ __('Valid Until') }}:</strong><span>{{ showDate($quotation->valid_until) }}</span></div>
             <div><strong>{{ __('Prepared By') }}:</strong><span>{{ $quotation->prepared_by ?? '-' }}</span></div>
+            <div><strong>{{ __('Salesperson') }}:</strong><span>{{ $quotation->salesperson_id ? (\Illuminate\Support\Facades\DB::table('users')->where('company_id', companyId())->where('id', $quotation->salesperson_id)->value('name') ?: '-') : '-' }}</span></div>
+            <div><strong>{{ __('Currency') }}:</strong><span>{{ $quotation->currency ? strtoupper($quotation->currency) . ((float) $quotation->currency_rate && (float) $quotation->currency_rate != 1 ? ' · ' . __('rate') . ' ' . (float) $quotation->currency_rate : '') : '-' }}</span></div>
+            <div><strong>{{ __('Services') }}:</strong><span>{{ $quotation->services ? (function ($v) { $l = is_array($v) ? $v : (json_decode((string) $v, true) ?: []); return $l ? services($l) : '-'; })($quotation->services) : '-' }}</span></div>
             <div><strong>{{ __('Shipment Mode') }}:</strong><span>{{ shipmentMode()[$quotation->shipment_mode] ?? '-' }}</span></div>
             <div><strong>{{ __('Department') }}:</strong><span>{{ $quotation->activity->name ?? '-' }}</span></div>
+            <div><strong>{{ __('Shipment Category') }}:</strong><span>{{ $quotation->shipment_category ? ucfirst($quotation->shipment_category) : '-' }}</span></div>
             <div><strong>{{ __('Status') }}:</strong><span>{{ \App\Enums\QuotationEnum::tryFrom($quotation->status)?->label() ?? '-' }}</span></div>
         </div>
     </div>
@@ -163,8 +167,37 @@
             <div><strong>{{ __('Final Destination') }}:</strong><span>{{ $quotation->final_destination ?? '-' }}</span></div>
             <div><strong>{{ __('Incoterm') }}:</strong><span>{{ $quotation->incoterm ?? '-' }}</span></div>
             <div><strong>{{ __('Carrier') }}:</strong><span>{{ $quotation->carrier ?? '-' }}</span></div>
+            <div><strong>{{ __('Vessel / Voyage') }}:</strong><span>{{ trim(($quotation->vessel_name ?? '') . ' ' . ($quotation->voyage_no ?? '')) ?: '-' }}</span></div>
+            <div><strong>{{ __('Pickup Date') }}:</strong><span>{{ $quotation->pickup_date ? showDate($quotation->pickup_date) : '-' }}</span></div>
+            <div><strong>{{ __('Shipper') }}:</strong><span>{{ $quotation->shipper ?: '-' }}</span></div>
+            <div class="col-span-2"><strong>{{ __('Pickup Address') }}:</strong><span>{{ $quotation->pickup_address ?: '-' }}</span></div>
         </div>
     </div>
+
+    <div class="section">
+        <h6>{{ __('Cargo') }}</h6>
+        <div class="info-grid">
+            <div><strong>{{ __('Commodity') }}:</strong><span>{{ $quotation->commodity ?: '-' }}</span></div>
+            <div><strong>{{ __('HS Code') }}:</strong><span>{{ $quotation->hs_code ?: '-' }}</span></div>
+            <div><strong>{{ __('Gross Weight') }}:</strong><span>{{ (float) $quotation->gross_weight ? rtrim(rtrim(number_format((float) $quotation->gross_weight, 3), '0'), '.') . ' ' . ($quotation->weight_unit ?: 'kg') : '-' }}</span></div>
+            <div><strong>{{ __('Volume') }}:</strong><span>{{ (float) $quotation->volume ? rtrim(rtrim(number_format((float) $quotation->volume, 3), '0'), '.') . ' ' . ($quotation->volume_unit ?: 'CBM') : '-' }}</span></div>
+            <div><strong>{{ __('No. of Pieces') }}:</strong><span>{{ $quotation->no_of_pcs ?: '-' }}</span></div>
+            <div><strong>{{ __('Containers') }}:</strong><span>{{ $quotation->no_of_containers ? $quotation->no_of_containers . ($quotation->container_type ? ' × ' . $quotation->container_type : '') : '-' }}</span></div>
+            <div class="col-span-2"><strong>{{ __('Cargo Description') }}:</strong><span>{{ $quotation->cargo_description ?: '-' }}</span></div>
+            @if($quotation->consignment_remarks)<div class="col-span-2"><strong>{{ __('Consignment Remarks') }}:</strong><span>{{ $quotation->consignment_remarks }}</span></div>@endif
+        </div>
+    </div>
+
+    @if($quotation->lost_note || $quotation->rejection_reason || $quotation->revision_notes)
+        <div class="section">
+            <h6>{{ __('Outcome') }}</h6>
+            <div class="info-grid">
+                @if($quotation->revision_notes)<div class="col-span-2"><strong>{{ __('Revision Notes') }}:</strong><span>{{ $quotation->revision_notes }}</span></div>@endif
+                @if($quotation->rejection_reason)<div class="col-span-2"><strong>{{ __('Rejection Reason') }}:</strong><span>{{ $quotation->rejection_reason }}</span></div>@endif
+                @if($quotation->lost_note)<div class="col-span-2"><strong>{{ __('Lost Reason') }}:</strong><span>{{ $quotation->lost_note }}</span></div>@endif
+            </div>
+        </div>
+    @endif
 
     @if($quotation->terms || $quotation->notes)
         <div class="section">
@@ -307,6 +340,7 @@
                 </li>
             @endforeach
         </ul>
+        @include('modules.common._activity-history')
     </div>
 </div>
 
