@@ -954,12 +954,51 @@ class CreditNoteController extends Controller
         return [$origin, $events];
     }
 
+    /**
+     * Printed in the invoice layout chosen in Invoice Settings (same theme, colour, header and footer as the customer invoice):
+     * the credit note is handed to that layout as an unsaved invoice, with its own title, number / date labels and the invoice it credits.
+     */
     public function print($id)
     {
         $creditNote = $this->allPrint($id);
-        $descriptions = Description::descriptions()->pluck('description', 'id')->toArray();
-        $company = authUserCompany();
-        return view('modules.finance.credit-note.print', compact('creditNote', 'descriptions', 'company'));
+        $original = $creditNote->invoice_id ? CustomerInvoice::select('id', 'row_no', 'invoice_date')->find($creditNote->invoice_id) : null;
+        $raw = $creditNote->status instanceof \BackedEnum ? $creditNote->status->value : $creditNote->status;
+        $status = [CreditNoteEnum::DRAFT->value => 1, CreditNoteEnum::APPROVED->value => 3, CreditNoteEnum::CANCELLED->value => 4][(int) $raw] ?? 1;
+
+        $doc = new CustomerInvoice();
+        $doc->forceFill([
+            'row_no' => $creditNote->row_no, 'draft_no' => $creditNote->draft_no, 'status' => $status,
+            'customer_id' => $creditNote->customer_id, 'job_id' => $creditNote->job_id, 'job_no' => $creditNote->job_no,
+            'currency' => $creditNote->currency ?: 'SAR', 'currency_rate' => $creditNote->currency_rate ?: 1,
+            'sub_total' => $creditNote->sub_total, 'tax_total' => $creditNote->tax_total, 'grand_total' => $creditNote->grand_total, 'discount_total' => 0,
+            'base_sub_total' => $creditNote->base_sub_total, 'base_tax_total' => $creditNote->base_tax_total, 'base_grand_total' => $creditNote->base_grand_total,
+            'total_amount' => $creditNote->sub_total, 'total_tax_amount' => $creditNote->tax_total,
+            'invoice_date' => $creditNote->getRawOriginal('posted_at'), 'due_date' => null,
+            'notes' => $creditNote->notes, 'terms' => $creditNote->terms, 'qr' => $creditNote->qr, 'created_at' => $creditNote->created_at,
+        ]);
+        $doc->setRelation('customer', $creditNote->customer);
+        $doc->setRelation('job', $creditNote->job);
+        $doc->setRelation('customerInvoiceSubs', $creditNote->creditNoteSubs->map(fn ($l) => (new \App\Models\Finance\CustomerInvoice\CustomerInvoiceSub())->forceFill([
+            'description_id' => $l->description_id, 'description' => $l->description, 'comment' => $l->comment, 'unit_id' => $l->unit_id,
+            'quantity' => $l->quantity, 'unit_price' => $l->unit_price, 'total' => $l->total ?? $l->line_total, 'line_total' => $l->line_total,
+            'tax_code' => $l->tax_code, 'tax_percent' => $l->tax_percent, 'tax_amount' => $l->tax_amount, 'total_with_tax' => $l->total_with_tax,
+            'discount' => 0, 'account_id' => $l->account_id,
+        ])));
+        $doc->setRelation('jobContainers', $creditNote->job_id ? \App\Models\Job\JobContainer::where('job_id', $creditNote->job_id)->get() : collect());
+        $doc->setRelation('jobPackages', $creditNote->job_id ? \App\Models\Job\JobPackage::where('job_id', $creditNote->job_id)->get() : collect());
+
+        [$template, $data] = app(\App\Http\Controllers\Finance\Invoice\CustomerInvoiceController::class)
+            ->buildPrintViewData($doc, \App\Models\Settings\InvoiceSettings::invoiceSettings());
+        $data['printDoc'] = [
+            'title' => [1 => 'DRAFT CREDIT NOTE', 3 => 'CREDIT NOTE', 4 => 'CANCELLED CREDIT NOTE'],
+            'title_ar' => [1 => 'إشعار دائن (مسودة)', 3 => 'إشعار دائن', 4 => 'إشعار دائن ملغى'],
+            'no' => ['Credit Note No.', 'رقم الإشعار الدائن'],
+            'date' => ['Credit Note Date', 'تاريخ الإشعار'],
+            'ref' => ['Original Invoice', 'الفاتورة الأصلية', $original?->row_no ?: ($creditNote->invoice_no ?: '-')],
+            'doc' => 'credit note',
+        ];
+
+        return view($template, $data);
     }
 
     public function allPrint($id)

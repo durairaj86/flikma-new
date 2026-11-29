@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TAX INVOICE</title>
+    <title>{{ printDocLabels($customerInvoice, $printDoc ?? null)['title'] }}</title>
     <style>
         * { box-sizing: border-box; }
 
@@ -101,7 +101,11 @@
         <div class="draft-watermark">DRAFT</div>
     @endif
 
-    <div class="tg-title">TAX INVOICE <span class="ar">فاتورة ضريبية</span></div>
+    @php
+        // the words come from printDocLabels(): an invoice, or another document printed in this layout ($printDoc, e.g. a credit note)
+        $pl = printDocLabels($customerInvoice, $printDoc ?? null);
+    @endphp
+    <div class="tg-title">{{ $pl['ref'] ? $pl['title'] : 'TAX INVOICE' }} <span class="ar">{{ $pl['ref'] ? $pl['title_ar'] : 'فاتورة ضريبية' }}</span></div>
 
     <div class="tg-company">
         <div>
@@ -119,9 +123,9 @@
 
     <table class="grid tg-meta-table">
         <tr>
-            <td><b>Invoice No.</b>{{ invoiceNumberLabel($customerInvoice) }}</td>
-            <td><b>Invoice Date</b>{{ \Carbon\Carbon::parse($customerInvoice->invoice_date)->format('d-M-Y') }}<span data-toggle="show_time" style="{{ ($settings->show_time ?? false) ? '' : 'display:none' }}"> {{ \Carbon\Carbon::parse($customerInvoice->created_at)->setTimezone($company->timezone ?: config('app.timezone'))->format('H:i') }}</span></td>
-            <td><b>Due Date</b>{{ \Carbon\Carbon::parse($customerInvoice->due_date)->format('d-M-Y') }}</td>
+            <td><b>{{ $pl['no'][0] }}</b>{{ invoiceNumberLabel($customerInvoice) }}</td>
+            <td><b>{{ $pl['date'][0] }}</b>{{ \Carbon\Carbon::parse($customerInvoice->invoice_date)->format('d-M-Y') }}<span data-toggle="show_time" style="{{ ($settings->show_time ?? false) ? '' : 'display:none' }}"> {{ \Carbon\Carbon::parse($customerInvoice->created_at)->setTimezone($company->timezone ?: config('app.timezone'))->format('H:i') }}</span></td>
+            @if($pl['ref'])<td><b>{{ $pl['ref'][0] }}</b>{{ $pl['ref'][2] }}</td>@else<td><b>Due Date</b>{{ \Carbon\Carbon::parse($customerInvoice->due_date)->format('d-M-Y') }}</td>@endif
             <td><b>Job No.</b>{{ $customerInvoice->job?->row_no }} / {{ \Carbon\Carbon::parse($customerInvoice->job?->posted_at)->format('d-M-Y') }}</td>
         </tr>
     </table>

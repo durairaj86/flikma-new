@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
-    <title>Tax Invoice — {{ invoiceNumberLabel($customerInvoice) }}</title>
+    <title>{{ ucwords(strtolower(printDocLabels($customerInvoice, $printDoc ?? null)['title'])) }} — {{ invoiceNumberLabel($customerInvoice) }}</title>
     <style>
 
         .repeat-wrap { border-collapse: collapse; height: calc(100vh - 24px); }
@@ -77,16 +77,10 @@
 </head>
 <body>
         @php
-            $docTitle = match (true) {
-                $customerInvoice->status == 1 => 'DRAFT INVOICE',
-                $customerInvoice->status == 4 => 'CANCELLED INVOICE',
-                default => 'TAX INVOICE',
-            };
-            $docTitleAr = match (true) {
-                $customerInvoice->status == 1 => 'فاتورة مسودة',
-                $customerInvoice->status == 4 => 'فاتورة ملغاة',
-                default => 'فاتورة ضريبية',
-            };
+            // the words come from printDocLabels(): an invoice, or another document printed in this layout ($printDoc, e.g. a credit note)
+            $pl = printDocLabels($customerInvoice, $printDoc ?? null);
+            $docTitle = $pl['title'];
+            $docTitleAr = $pl['title_ar'];
         @endphp
 <div class="paper">
     <table class="repeat-wrap" cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -113,7 +107,7 @@
                 <td width="34%" valign="middle" align="right">
                     <div style="display: inline-block; text-align: center;">
                         <div style="background: #f4b400; color: var(--accent); border-radius: 6px; padding: 8px 14px; text-align: center; min-width: 190px;">
-                            <div style="font-size: 7pt; font-weight: bold;"><span class="ar">رقم الفاتورة</span> | INVOICE NO.</div>
+                            <div style="font-size: 7pt; font-weight: bold;"><span class="ar">{{ $pl['no'][1] }}</span> | {{ strtoupper($pl['no'][0]) }}</div>
                             <div style="font-size: 12pt; font-weight: bold; margin-top: 3px;">{{ invoiceNumberLabel($customerInvoice) }}</div>
                         </div>
                     </div>
@@ -169,14 +163,14 @@
                     </div>
                     <table class="cell-pad" cellpadding="4" cellspacing="0" border="0" style="font-size: 8pt; width: auto; margin-left: auto;">
                         <tr>
-                            <td class="muted" style="white-space: nowrap;">INVOICE DATE <span>|</span> <span class="ar" style="font-size: 7pt;">تاريخ الفاتورة</span></td>
+                            <td class="muted" style="white-space: nowrap;">{{ strtoupper($pl['date'][0]) }} <span>|</span> <span class="ar" style="font-size: 7pt;">{{ $pl['date'][1] }}</span></td>
                             <td style="width: 10px; padding: 5px 4px; text-align: center;">:</td>
                             <td style="font-weight: bold; text-align: right; white-space: nowrap;">{{ $customerInvoice->invoice_date ? \Carbon\Carbon::parse($customerInvoice->invoice_date)->format('d/m/Y') : '-' }}<span data-toggle="show_time" style="{{ ($settings->show_time ?? false) ? '' : 'display:none' }}"> {{ \Carbon\Carbon::parse($customerInvoice->created_at)->setTimezone($company->timezone ?: config('app.timezone'))->format('H:i') }}</span></td>
                         </tr>
                         <tr>
-                            <td class="muted" style="white-space: nowrap;">DUE DATE <span>|</span> <span class="ar" style="font-size: 7pt;">تاريخ الاستحقاق</span></td>
+                            <td class="muted" style="white-space: nowrap;">@if($pl['ref']){{ strtoupper($pl['ref'][0]) }} <span>|</span> <span class="ar" style="font-size: 7pt;">{{ $pl['ref'][1] }}</span>@else DUE DATE <span>|</span> <span class="ar" style="font-size: 7pt;">تاريخ الاستحقاق</span>@endif</td>
                             <td style="width: 10px; padding: 5px 4px; text-align: center;">:</td>
-                            <td style="font-weight: bold; text-align: right; white-space: nowrap;">{{ $customerInvoice->due_date ? \Carbon\Carbon::parse($customerInvoice->due_date)->format('d/m/Y') : '-' }}</td>
+                            <td style="font-weight: bold; text-align: right; white-space: nowrap;">@if($pl['ref']){{ $pl['ref'][2] }}@else{{ $customerInvoice->due_date ? \Carbon\Carbon::parse($customerInvoice->due_date)->format('d/m/Y') : '-' }}@endif</td>
                         </tr>
                         <tr>
                             <td class="muted" style="white-space: nowrap;">PLACE OF SUPPLY <span>|</span> <span class="ar" style="font-size: 7pt;">مكان التوريد</span></td>
@@ -306,6 +300,12 @@
                 <td style="border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 14px;">
                     <div style="font-weight: bold; font-size: 8.5pt; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px;">TERMS &amp; CONDITIONS <span>|</span> <span class="ar" style="font-size: 8pt;">الشروط والأحكام</span></div>
                     <table cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top: 6px; font-size: 8pt;">
+                        @if($pl['ref'])
+                        <tr>
+                            <td width="50%" valign="top" style="padding: 2px 8px 2px 0;">&bull; This {{ $pl['doc'] }} reduces the amount due on invoice {{ $pl['ref'][2] }}.</td>
+                            <td width="50%" valign="top" style="padding: 2px 0 2px 8px;">&bull; Please retain a copy of this {{ $pl['doc'] }} for your tax and accounting records.</td>
+                        </tr>
+                        @else
                         <tr>
                             <td width="50%" valign="top" style="padding: 2px 8px 2px 0;">&bull; Payment is due within 14 days from the invoice date.</td>
                             <td width="50%" valign="top" style="padding: 2px 0 2px 8px;">&bull; A late fee of 1% per month will be applied on overdue amounts.</td>
@@ -314,6 +314,7 @@
                             <td width="50%" valign="top" style="padding: 2px 8px 2px 0;">&bull; Please ensure the details before making the payment.</td>
                             <td width="50%" valign="top" style="padding: 2px 0 2px 8px;">&bull; Please retain a copy of this invoice for your tax and accounting records.</td>
                         </tr>
+                        @endif
                     </table>
                     @if($customerInvoice->terms)
                         <div style="font-size: 8pt; margin-top: 6px; line-height: 1.4;">{{ $customerInvoice->terms }}</div>

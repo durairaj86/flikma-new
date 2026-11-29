@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TAX INVOICE</title>
+    <title>{{ printDocLabels($customerInvoice, $printDoc ?? null)['title'] }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
           crossorigin="anonymous">
     <style>
@@ -669,8 +669,12 @@
                     <div class="draft-watermark">DRAFT</div>
                 @endif
                 <div class="invoice-title-row border-bottom border-dark dyn-color">
-                    <h2 class="english-title text-center">TAX INVOICE</h2>
-                    <h2 class="arabic-title text-center">فاتورة ضريبية</h2>
+                    @php
+                        // the words come from printDocLabels(): an invoice, or another document printed in this layout ($printDoc, e.g. a credit note)
+                        $pl = printDocLabels($customerInvoice, $printDoc ?? null);
+                    @endphp
+                    <h2 class="english-title text-center">{{ $pl['ref'] ? $pl['title'] : 'TAX INVOICE' }}</h2>
+                    <h2 class="arabic-title text-center">{{ $pl['ref'] ? $pl['title_ar'] : 'فاتورة ضريبية' }}</h2>
                 </div>
 
                 <div class="details-section">
@@ -726,12 +730,12 @@
                             <div class="label-arabic">رقم ضريبة القيمة المضافة للعميل:</div>
                         </div>
                         <div class="metadata-grid-row">
-                            <div class="label-english">Invoice No.:</div>
+                            <div class="label-english">{{ $pl['no'][0] }}:</div>
                             <div class="data-value">{{ invoiceNumberLabel($customerInvoice) }}</div>
-                            <div class="label-arabic">رقم الفاتورة:</div>
+                            <div class="label-arabic">{{ $pl['no'][1] }}:</div>
                         </div>
                         <div class="metadata-grid-row">
-                            <div class="label-english">Invoice Date:</div>
+                            <div class="label-english">{{ $pl['date'][0] }}:</div>
                             <div
                                 class="data-value text-uppercase">{{ \Carbon\Carbon::parse($customerInvoice->invoice_date)->format('d-M-y') }}
                                 <span data-toggle="show_time" style="{{ ($settings->show_time ?? false) ? '' : 'display:none' }}">{{ \Carbon\Carbon::parse($customerInvoice->created_at)->setTimezone($company->timezone ?: config('app.timezone'))->format('h:i A') }}</span>
@@ -739,10 +743,16 @@
                             <div class="label-arabic">تاريخ:</div>
                         </div>
                         <div class="metadata-grid-row">
+                            @if($pl['ref'])
+                                <div class="label-english">{{ $pl['ref'][0] }}:</div>
+                                <div class="data-value">{{ $pl['ref'][2] }}</div>
+                                <div class="label-arabic">{{ $pl['ref'][1] }}:</div>
+                            @else
                             <div class="label-english">Payment Due Date:</div>
                             <div
                                 class="data-value text-uppercase">{{ \Carbon\Carbon::parse($customerInvoice->due_date)->format('d-M-y') }}</div>
                             <div class="label-arabic">تاريخ الاستحقاق للدفع:</div>
+                            @endif
                         </div>
                     </div>
                 </div>

@@ -254,7 +254,7 @@ function convert($amount, $currency = 'ريال سعودي')
 
 function appVersion(): string
 {
-    return "1.0.735";
+    return "1.0.736";
 }
 
 function toArabicNumber($number)
@@ -538,6 +538,35 @@ function docNumber($doc, string $prefix = ''): string
 
 
 /** The number to show for a customer invoice: a draft has no real number yet, so it always reads DRAFT. */
+/**
+ * Words of an invoice print layout (modules/print/format-*): title, number and date labels, and the third header cell (due date).
+ * $printDoc (optional) prints another document through the same layout, e.g. a credit note:
+ * ['title' => [status => en], 'title_ar' => [status => ar], 'no' => [en, ar], 'date' => [en, ar], 'ref' => [en, ar, value], 'doc' => 'credit note'].
+ * 'ref' replaces the due date cell (a credit note has no due date: it shows the invoice it credits).
+ */
+function printDocLabels($invoice, ?array $printDoc = null): array
+{
+    $status = (int) ($invoice->status instanceof \BackedEnum ? $invoice->status->value : $invoice->status);
+    if (!$printDoc) {
+        return [
+            'title' => match ($status) { 1 => 'DRAFT INVOICE', 4 => 'CANCELLED INVOICE', default => 'TAX INVOICE' },
+            'title_ar' => match ($status) { 1 => 'فاتورة مسودة', 4 => 'فاتورة ملغاة', default => 'فاتورة ضريبية' },
+            'no' => ['Invoice No.', 'رقم الفاتورة'],
+            'date' => ['Invoice Date', 'تاريخ الفاتورة'],
+            'ref' => null,
+            'doc' => 'invoice',
+        ];
+    }
+    return [
+        'title' => $printDoc['title'][$status] ?? reset($printDoc['title']),
+        'title_ar' => $printDoc['title_ar'][$status] ?? reset($printDoc['title_ar']),
+        'no' => $printDoc['no'],
+        'date' => $printDoc['date'],
+        'ref' => $printDoc['ref'] ?? null,
+        'doc' => $printDoc['doc'] ?? 'document',   // the document's name in running text ("this credit note")
+    ];
+}
+
 function invoiceNumberLabel($invoice): string
 {
     $status = $invoice->status instanceof \BackedEnum ? $invoice->status->value : $invoice->status;

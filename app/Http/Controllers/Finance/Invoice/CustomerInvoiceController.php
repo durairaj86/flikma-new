@@ -1391,7 +1391,8 @@ class CustomerInvoiceController extends Controller
      * can flip checkboxes purely client-side (toggle that inline style on the
      * already-rendered preview iframe) with zero extra server requests.
      */
-    private function buildPrintViewData(CustomerInvoice $customerInvoice, \App\Models\Settings\InvoiceSettings $settings): array
+    /** The chosen invoice layout (Invoice Settings) and its data; also used to print a credit note in that layout. */
+    public function buildPrintViewData(CustomerInvoice $customerInvoice, \App\Models\Settings\InvoiceSettings $settings): array
     {
         // the line's unit is kept as unit_id; the old "unit" text is empty, so every layout's Unit column printed blank
         $unitNames = \Illuminate\Support\Facades\DB::table('units')

@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
-    <title>Tax Invoice — {{ invoiceNumberLabel($customerInvoice) }}</title>
+    <title>{{ ucwords(strtolower(printDocLabels($customerInvoice, $printDoc ?? null)['title'])) }} — {{ invoiceNumberLabel($customerInvoice) }}</title>
     <style>
         .repeat-wrap { border-collapse: collapse; height: 1040px; }
         .repeat-wrap > thead { display: table-header-group; }
@@ -78,16 +78,10 @@
 </head>
 <body>
         @php
-            $docTitle = match (true) {
-                $customerInvoice->status == 1 => 'DRAFT INVOICE',
-                $customerInvoice->status == 4 => 'CANCELLED INVOICE',
-                default => 'TAX INVOICE',
-            };
-            $docTitleAr = match (true) {
-                $customerInvoice->status == 1 => 'فاتورة مسودة',
-                $customerInvoice->status == 4 => 'فاتورة ملغاة',
-                default => 'فاتورة ضريبية',
-            };
+            // the words come from printDocLabels(): an invoice, or another document printed in this layout ($printDoc, e.g. a credit note)
+            $pl = printDocLabels($customerInvoice, $printDoc ?? null);
+            $docTitle = $pl['title'];
+            $docTitleAr = $pl['title_ar'];
         @endphp
 <div class="paper">
     <table class="repeat-wrap" cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -116,7 +110,7 @@
                 </td>
                 <td width="33%" valign="top" align="right">
                     <div style="background: var(--accent); color: #fff; border-radius: 6px; padding: 6px 12px; display: inline-block; text-align: center; min-width: 170px;">
-                        <div style="font-size: 6.5pt;"><span class="ar">رقم الفاتورة</span> | INVOICE NO.</div>
+                        <div style="font-size: 6.5pt;"><span class="ar">{{ $pl['no'][1] }}</span> | {{ strtoupper($pl['no'][0]) }}</div>
                         <div style="font-size: 11pt; font-weight: bold; margin-top: 2px;">{{ invoiceNumberLabel($customerInvoice) }}</div>
                     </div>
                 </td>
@@ -140,19 +134,24 @@
             <tr>
                 <td width="50%" valign="top">
                     <div class="muted" style="font-size: 8pt; line-height: 1.5;">
-                        <span style="font-weight: bold; color: #1f2937;">E-Invoicing Compliant Invoice</span><br>
+                        <span style="font-weight: bold; color: #1f2937;">E-Invoicing Compliant {{ $pl['ref'] ? ucwords($pl['doc']) : 'Invoice' }}</span><br>
                         Generated in accordance with ZATCA requirements.
                     </div>
                 </td>
                 <td width="50%" valign="top" align="right">
                     <table cellpadding="3" cellspacing="0" border="0" style="font-size: 8pt;" align="right">
                         <tr>
-                            <td class="muted" style="text-align: right;">INVOICE DATE | <span class="ar"> تاريخ الفاتورة</span>&nbsp;:</td>
+                            <td class="muted" style="text-align: right;">{{ strtoupper($pl['date'][0]) }} | <span class="ar"> {{ $pl['date'][1] }}</span>&nbsp;:</td>
                             <td style="font-weight: bold; padding-left: 6px;">{{ $customerInvoice->invoice_date ? \Carbon\Carbon::parse($customerInvoice->invoice_date)->format('d/m/Y') : '-' }}<span data-toggle="show_time" style="{{ ($settings->show_time ?? false) ? '' : 'display:none' }}"> {{ \Carbon\Carbon::parse($customerInvoice->created_at)->setTimezone($company->timezone ?: config('app.timezone'))->format('H:i') }}</span></td>
                         </tr>
                         <tr>
+                            @if($pl['ref'])
+                                <td class="muted" style="text-align: right;padding-top:5px">{{ strtoupper($pl['ref'][0]) }} | <span class="ar"> {{ $pl['ref'][1] }}</span>&nbsp;:</td>
+                                <td style="font-weight: bold; padding-left: 6px;">{{ $pl['ref'][2] }}</td>
+                            @else
                             <td class="muted" style="text-align: right;padding-top:5px">DUE DATE | <span class="ar"> تاريخ الاستحقاق</span>&nbsp;:</td>
                             <td style="font-weight: bold; padding-left: 6px;">{{ $customerInvoice->due_date ? \Carbon\Carbon::parse($customerInvoice->due_date)->format('d/m/Y') : '-' }}</td>
+                            @endif
                         </tr>
                     </table>
                 </td>
@@ -305,7 +304,11 @@
                 @if($customerInvoice->notes)
                     {!! nl2br(e($customerInvoice->notes)) !!}
                 @else
+                    @if($pl['ref'])
+                        This {{ $pl['doc'] }} reduces the amount due on invoice {{ $pl['ref'][2] }}. This is an electronically generated {{ $pl['doc'] }}.
+                    @else
                     Please make payment within 30 days. Late payment may incur additional charges. This is an electronically generated invoice.
+                    @endif
                 @endif
                 @if($customerInvoice->terms)<div style="margin-top: 4px;">{{ $customerInvoice->terms }}</div>@endif
             </div>

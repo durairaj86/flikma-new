@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
-    <title>Invoice — {{ invoiceNumberLabel($customerInvoice) }}</title>
+    <title>{{ ucwords(strtolower(printDocLabels($customerInvoice, $printDoc ?? null)['title'])) }} — {{ invoiceNumberLabel($customerInvoice) }}</title>
     <style>
         /* print: the footer is fixed to the bottom of every page (the tfoot cell only keeps the content clear of it) */
         @media print {
@@ -152,16 +152,10 @@
 </head>
 <body>
         @php
-            $docTitle = match (true) {
-                $customerInvoice->status == 1 => 'DRAFT INVOICE',
-                $customerInvoice->status == 4 => 'CANCELLED INVOICE',
-                default => 'TAX INVOICE',
-            };
-            $docTitleAr = match (true) {
-                $customerInvoice->status == 1 => 'فاتورة مسودة',
-                $customerInvoice->status == 4 => 'فاتورة ملغاة',
-                default => 'فاتورة ضريبية',
-            };
+            // the words come from printDocLabels(): an invoice, or another document printed in this layout ($printDoc, e.g. a credit note)
+            $pl = printDocLabels($customerInvoice, $printDoc ?? null);
+            $docTitle = $pl['title'];
+            $docTitleAr = $pl['title_ar'];
         @endphp
 <div class="paper">
     <table class="repeat-wrap" cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -193,7 +187,7 @@
                         style="display: inline-block; text-align: right; border: 1px solid var(--accent); padding: 6px 12px; border-radius: 4px; background: transparent;">
                         <div
                             style="font-size: 6.5pt; text-transform: uppercase; color: #6b7280; font-weight: bold;">
-                            Invoice No. / رقم الفاتورة
+                            {{ $pl['no'][0] }} / {{ $pl['no'][1] }}
                         </div>
                         <div
                             style="font-size: 11pt; font-weight: bold; color: #222; margin-top: 1px;">{{ invoiceNumberLabel($customerInvoice) }}</div>
@@ -228,16 +222,19 @@
                     </div>
                 </td>
                 <td width="25%" valign="top" align="right" style="padding: 8px 0;">
-                    <div class="muted" style="font-size: 7pt;">Invoice Date / <span
+                    <div class="muted" style="font-size: 7pt;">{{ $pl['date'][0] }} / <span
                             class="ar muted"
-                            style="font-size: 7pt;">تاريخ الفاتورة</span></div>
+                            style="font-size: 7pt;">{{ $pl['date'][1] }}</span></div>
 
                     <div style="font-size: 8pt; font-weight: bold; margin-top: 2px;">
                         {{ $customerInvoice->invoice_date ? \Carbon\Carbon::parse($customerInvoice->invoice_date)->format('d F Y') : '-' }}<span data-toggle="show_time" style="{{ ($settings->show_time ?? false) ? '' : 'display:none' }}"> {{ \Carbon\Carbon::parse($customerInvoice->created_at)->setTimezone($company->timezone ?: config('app.timezone'))->format('H:i') }}</span>
                     </div>
                 </td>
                 <td width="25%" valign="top" align="right" style="padding: 8px 0 8px 10px;">
-                    @if($customerInvoice->due_date)
+                    @if($pl['ref'])
+                        <div class="muted" style="font-size: 7pt;">{{ $pl['ref'][0] }} / <span class="ar muted" style="font-size: 7pt;">{{ $pl['ref'][1] }}</span></div>
+                        <div style="font-size: 8pt; font-weight: bold; margin-top: 2px;">{{ $pl['ref'][2] }}</div>
+                    @elseif($customerInvoice->due_date)
                         <div class="muted" style="font-size: 7pt;">Due Date / <span
                                 class="ar muted"
                                 style="font-size: 7pt;">تاريخ الاستحقاق</span></div>
