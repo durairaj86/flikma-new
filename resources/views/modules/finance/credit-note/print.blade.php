@@ -709,26 +709,25 @@
                         <div class="words-group">
                             <div
                                 class="english-text">{{ amountInWords(round($creditNote->grand_total, 2)) }}</div>
-                            <div class="arabic-text">فقط اثنان وعشرون ألفا وتسع مائة وستة وثلاثون ريال لا غير
-                            </div>
+                            <div class="arabic-text">{{ convert(round($creditNote->grand_total, 2)) }}</div>
                         </div>
                         <div class="label-group">
-                            <div class="english-text">Total in: SAR</div>
-                            <div class="arabic-text">الإجمالي بـ: ر.س</div>
+                            <div class="english-text">Total in: {{ $creditNote->currency ?: 'SAR' }}</div>
+                            <div class="arabic-text">الإجمالي بـ: {{ $creditNote->currency ?: 'SAR' }}</div>
                         </div>
                     </div>
                     <div class="label-group col-total-excl-vat">
-                        <div class="english-text">{{ amountFormat($creditNote->sub_total) }}</div>
+                        <div class="english-text">{!! printMoney($creditNote->sub_total, $creditNote->currency ?: 'SAR') !!}</div>
                         <div class="arabic-text">{{ toArabicNumber($creditNote->sub_total) }}</div>
                     </div>
                     <div class="col-vat-percent"></div>
                     <div class="label-group col-vat-amount">
-                        <div class="english-text">{{ amountFormat($creditNote->tax_amount) }}</div>
+                        <div class="english-text">{!! printMoney($creditNote->tax_amount, $creditNote->currency ?: 'SAR') !!}</div>
                         <div
                             class="arabic-text">{{ toArabicNumber($creditNote->tax_amount ?? '0.00') }}</div>
                     </div>
                     <div class="label-group col-final-total">
-                        <div class="english-text">{{ amountFormat($creditNote->grand_total) }}</div>
+                        <div class="english-text">{!! printMoney($creditNote->grand_total, $creditNote->currency ?: 'SAR') !!}</div>
                         <div class="arabic-text">{{ toArabicNumber($creditNote->grand_total) }}</div>
                     </div>
                 </div>

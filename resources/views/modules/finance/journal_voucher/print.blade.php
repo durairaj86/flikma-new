@@ -5,6 +5,7 @@
     $dec = decimals();
     $fmt = fn ($n) => number_format((float) $n, $dec);
     $currency = strtoupper($v->currency ?: (optional(authUserCompany())->base_currency ?: 'SAR'));
+    $sum = fn ($n) => printMoney($n, $currency, $dec);   // Total / Balance rows: with the currency sign
     // names of the customers / suppliers / jobs the lines point at, loaded once
     $ids = fn ($type) => $v->journalVoucherItems->where('entity_type', $type)->pluck('entity_id')->filter()->unique()->all();
     $names = [
@@ -96,8 +97,8 @@
         @endforeach
             </tbody>
             <tfoot>
-            <tr><td colspan="3" class="text-end">{{ __('Total') }}</td><td class="text-end">{{ $fmt($debit) }}</td><td class="text-end">{{ $fmt($credit) }}</td><td class="text-end">{{ $fmt($tax) }}</td></tr>
-            <tr class="{{ abs($debit - $credit) > 0.005 ? 'bad' : 'ok' }}"><td colspan="3" class="text-end">{{ __('Balance') }}</td><td colspan="3">{{ $fmt(abs($debit - $credit)) }}</td></tr>
+            <tr><td colspan="3" class="text-end">{{ __('Total') }}</td><td class="text-end">{!! $sum($debit) !!}</td><td class="text-end">{!! $sum($credit) !!}</td><td class="text-end">{!! $sum($tax) !!}</td></tr>
+            <tr class="{{ abs($debit - $credit) > 0.005 ? 'bad' : 'ok' }}"><td colspan="3" class="text-end">{{ __('Balance') }}</td><td colspan="3">{!! $sum(abs($debit - $credit)) !!}</td></tr>
             </tfoot>
         </table>
     </div>
@@ -198,8 +199,8 @@
         @endforeach
             </tbody>
             <tfoot>
-            <tr><td colspan="3" class="text-end">{{ __('Total') }}</td><td class="text-end">{{ $fmt($debit) }}</td><td class="text-end">{{ $fmt($credit) }}</td><td class="text-end">{{ $fmt($tax) }}</td></tr>
-            <tr class="{{ abs($debit - $credit) > 0.005 ? 'bad' : 'ok' }}"><td colspan="3" class="text-end">{{ __('Balance') }}</td><td colspan="3">{{ $fmt(abs($debit - $credit)) }}</td></tr>
+            <tr><td colspan="3" class="text-end">{{ __('Total') }}</td><td class="text-end">{!! $sum($debit) !!}</td><td class="text-end">{!! $sum($credit) !!}</td><td class="text-end">{!! $sum($tax) !!}</td></tr>
+            <tr class="{{ abs($debit - $credit) > 0.005 ? 'bad' : 'ok' }}"><td colspan="3" class="text-end">{{ __('Balance') }}</td><td colspan="3">{!! $sum(abs($debit - $credit)) !!}</td></tr>
             </tfoot>
         </table>
     </div>

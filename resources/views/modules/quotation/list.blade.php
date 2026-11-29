@@ -283,7 +283,7 @@
                  overflow-x with unclipped overflow-y on the same box, so a min-height
                  floor is the fix, not an overflow-y tweak). -->
             <div class="flex-grow-1 overflow-auto" style="min-height:320px;" id="tableWrapper">
-                <table class="table align-middle dataTable" id="dataTable" data-model-size="md">
+                <table class="table align-middle dataTable" id="dataTable" data-model-size="xl">
                     <thead class="table-light sticky-top">
                     <tr>
                         {{-- Built dynamically by quotation.js from column settings --}}

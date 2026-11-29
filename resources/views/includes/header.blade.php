@@ -21,7 +21,7 @@
             @php
                 $headerCreateLinks = [
                     ['label' => __('New Enquiry'), 'icon' => 'bi-envelope-plus', 'title' => __('Add Enquiry'), 'url' => url('sales/enquiry/create'), 'size' => 'xxl', 'minHeight' => '650px', 'scroll' => false],
-                    ['label' => __('New Quotation'), 'icon' => 'bi-chat-left-quote', 'title' => __('New Quotation'), 'url' => url('sales/quotation/create'), 'size' => 'xxl', 'minHeight' => '700px', 'scroll' => false],
+                    ['label' => __('New Quotation'), 'icon' => 'bi-chat-left-quote', 'title' => __('New Quotation'), 'url' => url('sales/quotation/create'), 'size' => 'xl', 'minHeight' => '700px', 'scroll' => false],
                     ['label' => __('Customer Invoice'), 'icon' => 'bi-receipt', 'title' => __('New Customer Invoice'), 'url' => url('invoice/customer/create?jobId=list'), 'size' => '4xl', 'scroll' => false],
                     ['label' => __('Supplier Invoice'), 'icon' => 'bi-receipt-cutoff', 'title' => __('New Supplier Invoice'), 'url' => url('invoice/supplier/create?jobId=list'), 'size' => 'xl'],
                     ['label' => __('Waybill'), 'icon' => 'bi-box-seam', 'title' => __('New Waybill'), 'url' => url('bl/waybill/create'), 'size' => 'lg', 'scroll' => false],

@@ -82,9 +82,9 @@
 </table>
 
 <div class="totals">
-    <div><span>{{ __('Subtotal') }}</span><span>{{ number_format($debitNote->sub_total, decimals()) }}</span></div>
-    <div><span>{{ __('Tax') }}</span><span>{{ number_format($debitNote->tax_total, decimals()) }}</span></div>
-    <div class="grand"><span>{{ __('Total') }} ({{ strtoupper($debitNote->currency ?? 'SAR') }})</span><span>{{ number_format($debitNote->grand_total, decimals()) }}</span></div>
+    <div><span>{{ __('Subtotal') }}</span><span>{!! printMoney($debitNote->sub_total, $debitNote->currency ?? 'SAR', decimals()) !!}</span></div>
+    <div><span>{{ __('Tax') }}</span><span>{!! printMoney($debitNote->tax_total, $debitNote->currency ?? 'SAR', decimals()) !!}</span></div>
+    <div class="grand"><span>{{ __('Total') }}</span><span>{!! printMoney($debitNote->grand_total, $debitNote->currency ?? 'SAR', decimals()) !!}</span></div>
 </div>
 
 @if($debitNote->terms)

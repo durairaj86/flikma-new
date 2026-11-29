@@ -145,20 +145,20 @@
         <table>
             <tr>
                 <th>{{ __('Subtotal') }}:</th>
-                <td class="text-end">{{ number_format($expense->sub_total, 2) }} {{ $expense->currency }}</td>
+                <td class="text-end">{!! printMoney($expense->sub_total, $expense->currency) !!}</td>
             </tr>
             <tr>
                 <th>{{ __('Tax Total') }}:</th>
-                <td class="text-end">{{ number_format($expense->tax_total, 2) }} {{ $expense->currency }}</td>
+                <td class="text-end">{!! printMoney($expense->tax_total, $expense->currency) !!}</td>
             </tr>
             <tr>
                 <th>{{ __('Grand Total') }}:</th>
-                <td class="text-end"><strong>{{ number_format($expense->grand_total, 2) }} {{ $expense->currency }}</strong></td>
+                <td class="text-end"><strong>{!! printMoney($expense->grand_total, $expense->currency) !!}</strong></td>
             </tr>
             @if($expense->currency != 'SAR')
             <tr>
                 <th>{{ __('Base Total (SAR)') }}:</th>
-                <td class="text-end">{{ number_format($expense->base_total, 2) }} SAR</td>
+                <td class="text-end">{!! printMoney($expense->base_total, 'SAR') !!}</td>
             </tr>
             @endif
         </table>

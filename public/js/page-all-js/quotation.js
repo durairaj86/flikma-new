@@ -859,7 +859,7 @@ QUOTATION = {
                 webModal.openGlobalModal({
                     title: trans('New Quotation'),
                     url: GLOBAL_FN.buildUrl('sales/quotation/create'),
-                    size: 'xxl',
+                    size: 'xl',
                     scroll: false,
                     minHeight: '700px',
                     content: {enquiryId}
@@ -876,7 +876,7 @@ QUOTATION = {
                     title: trans('New Quotation'),
                     url: GLOBAL_FN.buildUrl('sales/quotation/create'),
                     content: null,
-                    size: modelSize || 'lg',
+                    size: modelSize || 'xl',
                     scroll: false,
                     minHeight: minHeight,
                 });

@@ -101,8 +101,19 @@ RATE_SHEET = {
             },
             modeIcon: {sea: 'bi-water', air: 'bi-airplane', road: 'bi-truck'},
             number: (row) => `<div class="cell-primary text-primary rt-no-link" style="cursor:pointer;">${row.row_no ?? ''}</div><div class="mt-1">${RATE_SHEET.list.templates.badge[row.validity] ?? ''}</div>`,
-            lane: (row) => `<div class="cell-primary rt-route"><i class="bi ${RATE_SHEET.list.templates.modeIcon[row.shipment_mode] ?? 'bi-box'} me-1 text-muted"></i>${row.origin} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${row.destination}</div>`
-                + `<div class="cell-secondary">${row.carrier?.name ?? trans('Any carrier')}${row.transit_days ? ' · ' + row.transit_days + ' ' + trans('days') : ''}</div>`,
+            // "MAA - Chennai International Airport": the codes on the first line (never wrapped), the full names under them (wrap if long)
+            place: (v) => {
+                const t = String(v ?? '').trim(), i = t.indexOf(' - ');
+                return i > 0 ? {code: t.slice(0, i), name: t.slice(i + 3)} : {code: t, name: ''};
+            },
+            lane: (row) => {
+                const T = RATE_SHEET.list.templates, esc = (x) => $('<div>').text(x ?? '').html();
+                const o = T.place(row.origin), d = T.place(row.destination);
+                const names = (o.name || d.name) ? `<div class="cell-secondary rt-names">${esc(o.name || o.code)} <i class="bi bi-arrow-right mx-1"></i> ${esc(d.name || d.code)}</div>` : '';
+                return `<div class="cell-primary rt-route"><i class="bi ${T.modeIcon[row.shipment_mode] ?? 'bi-box'} me-1 text-muted"></i>${esc(o.code)} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${esc(d.code)}</div>`
+                    + names
+                    + `<div class="cell-secondary">${row.carrier?.name ?? trans('Any carrier')}${row.transit_days ? ' · ' + row.transit_days + ' ' + trans('days') : ''}</div>`;
+            },
             equipment: (row) => `<div class="cell-primary">${row.container_type || '—'}</div><div class="cell-secondary">${row.basis_label ?? ''}</div>`,
             money: (row, v) => `<div class="cell-primary">${v}</div><div class="cell-secondary">${row.currency}</div>`,
             margin: (row) => `<div class="cell-primary ${row.margin_pct < 0 ? 'text-danger' : 'text-success'}">${row.margin_f}</div><div class="cell-secondary">${row.margin_pct}%</div>`,

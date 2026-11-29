@@ -194,10 +194,10 @@
     </table>
 
     <table class="grid tg-totals-table">
-        <tr><td class="label">Subtotal</td><td>{{ amountFormat($customerInvoice->sub_total) }} {{ $customerInvoice->currency }}</td></tr>
-        <tr><td class="label">VAT Total</td><td>{{ amountFormat($customerInvoice->tax_total) }} {{ $customerInvoice->currency }}</td></tr>
-        <tr class="grand"><td class="label">GRAND TOTAL</td><td>{{ amountFormat($customerInvoice->grand_total) }} {{ $customerInvoice->currency }}</td></tr>
-        <tr class="bal" data-toggle="party_balance" style="{{ ($settings->party_balance ?? false) ? '' : 'display:none' }}"><td class="label">Outstanding Balance</td><td>{{ amountFormat($customerBalance) }} {{ $company->currency ?? 'SAR' }}</td></tr>
+        <tr><td class="label">Subtotal</td><td>{!! printMoney($customerInvoice->sub_total, $customerInvoice->currency) !!}</td></tr>
+        <tr><td class="label">VAT Total</td><td>{!! printMoney($customerInvoice->tax_total, $customerInvoice->currency) !!}</td></tr>
+        <tr class="grand"><td class="label">GRAND TOTAL</td><td>{!! printMoney($customerInvoice->grand_total, $customerInvoice->currency) !!}</td></tr>
+        <tr class="bal" data-toggle="party_balance" style="{{ ($settings->party_balance ?? false) ? '' : 'display:none' }}"><td class="label">Outstanding Balance</td><td>{!! printMoney($customerBalance, $company->currency ?? 'SAR') !!}</td></tr>
     </table>
 
     <div class="tg-words">

@@ -9,9 +9,9 @@
             <h5 class="mb-0 fw-bold" id="linkedDrawerTitle"></h5>
             <small class="text-muted" id="linkedDrawerSubtitle"></small>
         </div>
-        <div id="linkedDrawerActions" class="d-flex gap-2 me-3"></div>
-        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 me-3" data-bs-dismiss="offcanvas">
-            <i class="bi bi-arrow-left me-1"></i>{{ __('Back') }}
+        <div id="linkedDrawerActions" class="d-flex align-items-center gap-2 me-2"></div>
+        <button type="button" class="ld-back me-3" data-bs-dismiss="offcanvas" title="{{ __('Back') }}">
+            <i class="bi bi-arrow-left"></i><span>{{ __('Back') }}</span>
         </button>
         <button type="button" class="btn-close m-0" data-bs-dismiss="offcanvas" aria-label="{{ __('Close') }}"></button>
     </div>
@@ -22,13 +22,28 @@
 </div>
 
 <style>
-    #linkedDrawer.offcanvas.offcanvas-end { right: {{ $mainWidth }}%; width: {{ $subWidth }}%; z-index: 1099 !important; box-shadow: -6px 0 18px rgba(0, 0, 0, .12); }
+    /* inset-inline-end (not right): in Arabic the drawers open from the left, so the offset mirrors with them */
+    #linkedDrawer.offcanvas.offcanvas-end { inset-inline-end: {{ $mainWidth }}%; width: {{ $subWidth }}%; z-index: 1099 !important; box-shadow: -6px 0 18px rgba(0, 0, 0, .12); }
+    [dir="rtl"] #linkedDrawer.offcanvas.offcanvas-end { box-shadow: 6px 0 18px rgba(0, 0, 0, .12); }
     @media (max-width: 991.98px) {
-        #linkedDrawer.offcanvas.offcanvas-end { right: 0; width: 90%; z-index: 1110 !important; }
+        #linkedDrawer.offcanvas.offcanvas-end { inset-inline-end: 0; width: 90%; z-index: 1110 !important; }
     }
     /* Switching between records (e.g. customer -> job) grows / shrinks the drawer smoothly instead of jumping. */
     #linkedDrawer.offcanvas.offcanvas-end { transition: transform .3s ease-in-out, width .35s ease; }
     .open-linked { cursor: pointer; }
+    /* the tabs of a record shown here (job, quotation, ...): the same look as on the record's own page
+       (job-view's drawer tabs), which this page does not load: no box, no grey, an underline on the active one */
+    #linkedDrawerTabs { border-bottom: 1px solid #dee2e6; }
+    #linkedDrawerTabs .nav-link { border: none; background: transparent; color: #495057; padding: .5rem 1rem; font-size: .875rem; border-radius: 0; transition: all .2s ease; }
+    #linkedDrawerTabs .nav-link.active { color: #4f46e5; border: none; border-bottom: 2px solid #4f46e5; font-weight: 600; background: transparent; }
+    #linkedDrawerTabs .nav-link:hover:not(.active) { color: #4f46e5; background: rgba(99, 102, 241, .06); }
+    /* Header buttons: the same soft pill / round icon look as the main drawer's (Back, Print, ...). */
+    #linkedDrawer .ld-back { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 14px 6px 11px; font-size: .8rem; font-weight: 600; background: #eef0ff; color: #4338ca; transition: background .15s, color .15s; white-space: nowrap; }
+    #linkedDrawer .ld-back:hover, #linkedDrawer .ld-back:focus-visible { background: #6366f1; color: #fff; outline: 0; }
+    #linkedDrawer .ld-back i { font-size: .95rem; line-height: 1; }
+    [dir="rtl"] #linkedDrawer .ld-back i { transform: scaleX(-1); }
+    #linkedDrawer .ld-icon { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #4b5563; box-shadow: 0 1px 3px rgba(45, 58, 79, .18); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
+    #linkedDrawer .ld-icon:hover, #linkedDrawer .ld-icon:focus-visible { background: #6366f1; color: #fff; outline: 0; }
     #moduleDrawer.offcanvas.offcanvas-end { transition: transform .3s ease-in-out, width .35s ease; }
     /* a form in this drawer never scrolls sideways: an open dropdown that is wider than the room is pulled back inside instead */
     #linkedDrawer .offcanvas-body, #linkedDrawerBody { overflow-x: hidden; }
@@ -113,10 +128,10 @@
             const sideBySide = window.matchMedia('(min-width: 992px)').matches;
             if (sideBySide && hostEl !== mainEl) {
                 const hw = hostEl.offsetWidth;
-                subEl.style.right = hw + 'px';
+                subEl.style.insetInlineEnd = hw + 'px';
                 subEl.style.width = def.narrow ? '' : Math.max(360, window.innerWidth - hw) + 'px';
             } else {
-                subEl.style.right = '';
+                subEl.style.insetInlineEnd = '';
                 subEl.style.width = sideBySide ? (def.narrow ? '' : (100 - {{ $mainWidth }}) + '%') : '';
             }
             document.getElementById('linkedDrawerActions').innerHTML = '';
@@ -160,6 +175,13 @@
             document.getElementById('linkedDrawerSubtitle').textContent = '';
             if (row && row !== body && row.classList.contains('d-flex')) {
                 Array.prototype.slice.call(row.children).forEach(function (c) { actions.appendChild(c); });
+                // a Print button becomes a round printer icon, like in the main drawer
+                actions.querySelectorAll('.linked-print:not(.ld-icon)').forEach(function (b) {
+                    b.title = b.textContent.trim() || @json(__('Print'));
+                    b.setAttribute('aria-label', b.title);
+                    b.className = 'ld-icon linked-print';
+                    b.innerHTML = '<i class="bi bi-printer"></i>';
+                });
                 row.remove();
             }
         }
@@ -232,17 +254,17 @@
                     // (its width is an inline style set elsewhere: remember it and give it back exactly when the form closes)
                     if (mainEl.dataset.lfWidth === undefined) mainEl.dataset.lfWidth = mainEl.style.width;
                     mainEl.style.width = '20%';
-                    subEl.style.right = '20%';
+                    subEl.style.insetInlineEnd = '20%';
                     subEl.style.width = '80%';
                 } else {
-                    subEl.style.right = shownHost.offsetWidth + 'px';
+                    subEl.style.insetInlineEnd = shownHost.offsetWidth + 'px';
                     subEl.style.width = Math.max(360, window.innerWidth - shownHost.offsetWidth) + 'px';
                 }
             } else if (sideBySide) {
-                subEl.style.right = '0';
+                subEl.style.insetInlineEnd = '0';
                 subEl.style.width = 'min(900px, 60%)';
             } else {
-                subEl.style.right = '';
+                subEl.style.insetInlineEnd = '';
                 subEl.style.width = '';
             }
             document.getElementById('linkedDrawerActions').innerHTML = '';

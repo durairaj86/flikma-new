@@ -156,16 +156,16 @@
             <table class="total-table">
                 <tr>
                     <td><strong>{{ __('Subtotal') }}</strong></td>
-                    <td class="text-end">{{ amountFormat($proforma->sub_total) }}</td>
+                    <td class="text-end">{!! printMoney($proforma->sub_total, $proforma->currency) !!}</td>
                 </tr>
                 <tr>
                     <td><strong>{{ __('Tax') }}</strong></td>
-                    <td class="text-end">{{ amountFormat($proforma->tax_total) }}</td>
+                    <td class="text-end">{!! printMoney($proforma->tax_total, $proforma->currency) !!}</td>
                 </tr>
                 @if($proforma->discount_total > 0)
                     <tr>
                         <td><strong>{{ __('Discount') }}</strong></td>
-                        <td class="text-end">-{{ amountFormat($proforma->discount_total) }}</td>
+                        <td class="text-end">-{!! printMoney($proforma->discount_total, $proforma->currency) !!}</td>
                     </tr>
                 @endif
                 <tr>
@@ -175,10 +175,10 @@
                         @endif
                     </td>
                     <td class="text-end">
-                        {{ amountFormat($proforma->grand_total) }} {{ $proforma->currency }}
+                        {!! printMoney($proforma->grand_total, $proforma->currency) !!}
                         @if(strtoupper($proforma->currency) !== 'SAR')
                             @php $converted = $proforma->grand_total * $proforma->currency_rate; @endphp
-                            <div class="currency-note">{{ amountFormat($converted) }} SAR</div>
+                            <div class="currency-note">{!! printMoney($converted, 'SAR') !!}</div>
                         @endif
                     </td>
                 </tr>

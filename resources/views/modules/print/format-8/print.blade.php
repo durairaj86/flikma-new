@@ -266,22 +266,22 @@
                     <table class="cell-pad" width="100%" cellpadding="8" cellspacing="0" border="0" style="border: 1px solid #e5e7eb; border-radius: 6px;">
                         <tr style="border-bottom: 1px solid #e5e7eb;">
                             <td style="font-size: 8pt;">TOTAL BEFORE TAX ({{ $customerInvoice->currency }})<br><span class="ar muted" style="font-size: 7.5pt;">الإجمالي قبل الضريبة</span></td>
-                            <td align="right" style="font-weight: bold; font-size: 10pt;">{{ amountFormat($customerInvoice->sub_total) }}</td>
+                            <td align="right" style="font-weight: bold; font-size: 10pt;">{!! printMoney($customerInvoice->sub_total, $customerInvoice->currency) !!}</td>
                         </tr>
                         <tr>
                             <td style="font-size: 8pt;">VAT ({{ rtrim(rtrim(number_format((float) ($customerInvoice->sub_total > 0 ? $customerInvoice->tax_total / $customerInvoice->sub_total * 100 : 0), 2), '0'), '.') }}%)<br><span class="ar muted" style="font-size: 7.5pt;">ضريبة القيمة المضافة</span></td>
-                            <td align="right" style="font-weight: bold; font-size: 10pt;">{{ amountFormat($customerInvoice->tax_total) }}</td>
+                            <td align="right" style="font-weight: bold; font-size: 10pt;">{!! printMoney($customerInvoice->tax_total, $customerInvoice->currency) !!}</td>
                         </tr>
                         <tr data-toggle="party_balance" style="{{ ($settings->party_balance ?? false) ? 'border-top: 1px solid #e5e7eb;' : 'display:none' }}">
                             <td style="font-size: 8pt;">OUTSTANDING<br><span class="ar muted" style="font-size: 7.5pt;">الرصيد المستحق</span></td>
-                            <td align="right" style="font-weight: bold; font-size: 10pt;">{{ amountFormat($customerBalance) }}</td>
+                            <td align="right" style="font-weight: bold; font-size: 10pt;">{!! printMoney($customerBalance, $company->currency ?? 'SAR') !!}</td>
                         </tr>
                     </table>
                 </td>
                 <td width="38%" valign="top" style="padding-left: 10px;">
                     <div style="background: var(--accent); color: #fff; border-radius: 6px; padding: 14px;">
-                        <div style="font-size: 8pt;">GRAND TOTAL ({{ $customerInvoice->currency }})<br><span class="ar" style="font-size: 7.5pt;">المجموع الكلي</span></div>
-                        <div style="font-size: 18pt; font-weight: bold; margin-top: 6px;">{{ amountFormat($customerInvoice->grand_total) }}</div>
+                        <div style="font-size: 8pt;">GRAND TOTAL<br><span class="ar" style="font-size: 7.5pt;">المجموع الكلي</span></div>
+                        <div style="font-size: 18pt; font-weight: bold; margin-top: 6px;">{!! printMoney($customerInvoice->grand_total, $customerInvoice->currency) !!}</div>
                     </div>
                 </td>
             </tr>

@@ -26,7 +26,7 @@
 
     @include('modules.common.print-doc.totals', [
         'notesText' => $notes !== '' ? $notes : 'No specific notes for this invoice.',
-        'subTotal' => $subTotal, 'vatTotal' => $vatTotal, 'grandTotal' => $grandTotal, 'afterGrand' => $afterGrand,
+        'subTotal' => $subTotal, 'vatTotal' => $vatTotal, 'grandTotal' => $grandTotal, 'afterGrand' => $afterGrand, 'currency' => $currency,
     ])
 
     {{-- amount in words | terms --}}

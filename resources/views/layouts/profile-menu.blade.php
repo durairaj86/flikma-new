@@ -9,7 +9,7 @@
            The two invoice forms need jobId=list to show their job picker. */
         $createLinks = [
             ['label' => 'New Enquiry', 'icon' => 'bi-envelope-plus', 'title' => 'Add Enquiry', 'url' => url('sales/enquiry/create'), 'size' => 'xxl', 'minHeight' => '650px', 'scroll' => false],
-            ['label' => 'New Quotation', 'icon' => 'bi-chat-left-quote', 'title' => 'New Quotation', 'url' => url('sales/quotation/create'), 'size' => 'xxl', 'minHeight' => '700px', 'scroll' => false],
+            ['label' => 'New Quotation', 'icon' => 'bi-chat-left-quote', 'title' => 'New Quotation', 'url' => url('sales/quotation/create'), 'size' => 'xl', 'minHeight' => '700px', 'scroll' => false],
             ['label' => 'Customer Invoice', 'icon' => 'bi-receipt', 'title' => 'New Customer Invoice', 'url' => url('invoice/customer/create?jobId=list'), 'size' => '4xl', 'scroll' => false],
             ['label' => 'Supplier Invoice', 'icon' => 'bi-receipt-cutoff', 'title' => 'New Supplier Invoice', 'url' => url('invoice/supplier/create?jobId=list'), 'size' => 'xl'],
             ['label' => 'Waybill', 'icon' => 'bi-box-seam', 'title' => 'New Waybill', 'url' => url('bl/waybill/create'), 'size' => 'lg', 'scroll' => false],

@@ -283,7 +283,7 @@ class RateSheetController extends Controller
     {
         $events = [];
         $seen = false;
-        $logs = \App\Models\Log\LogHistory::where('loggable_type', RateSheet::class)->where('loggable_id', $r->id)
+        $logs = \App\Models\Log\LogHistory::where('company_id', $r->company_id)->where('loggable_type', RateSheet::class)->where('loggable_id', $r->id)
             ->where('created_at', '>=', $r->created_at->copy()->subSeconds(5))->orderBy('id')->get();
         foreach ($logs as $log) {
             $by = $log->user_id['name'] ?? null;

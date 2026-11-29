@@ -130,7 +130,7 @@
                     <div class="hero">
                         @if($isCancelled)<div class="stamp cancelled">{{ __('CANCELLED') }}</div>@elseif(!$isDraft)<div class="stamp">{{ __('RECEIVED') }}</div>@endif
                         <div class="lbl">{{ __('Amount received') }} | المبلغ المستلم</div>
-                        <div class="fig">{{ $cur }} {{ number_format($received, 2) }}</div>
+                        <div class="fig">{!! printMoney($received, $cur) !!}</div>
                         <div class="words">
                             <div>{{ amountInWords(round($received, 2)) }}</div>
                             <div class="ar" style="text-align: right;">{{ convert(round($received, 2), $collection->currency) }}</div>
@@ -172,8 +172,8 @@
                 </tr>
             @endif
             <tr class="total">
-                <td colspan="4" class="n">{{ __('Total received') }} ({{ $cur }})</td>
-                <td class="n"><b>{{ number_format($received, 2) }}</b></td>
+                <td colspan="4" class="n">{{ __('Total received') }}</td>
+                <td class="n"><b>{!! printMoney($received, $cur) !!}</b></td>
             </tr>
             </tbody>
         </table>

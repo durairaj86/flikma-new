@@ -163,6 +163,34 @@ function amountFormat($amount, $decimals = 2): string
     return number_format((float) $amount, $decimals, '.', ',');
 }
 
+/**
+ * Currency sign for print summaries (HTML): the official Saudi Riyal symbol (inline SVG, public/images/currency/sar.svg) for SAR;
+ * any other currency prints its code as text (USD, EUR, AED ...).
+ */
+function printCurrency(?string $code): string
+{
+    static $sar = null;
+    $code = strtoupper(trim((string) $code));
+    if ($code === '') return '';
+    if ($code === 'SAR') {
+        if ($sar === null) {
+            $svg = @file_get_contents(public_path('images/currency/sar.svg')) ?: '';
+            $svg = preg_replace(['/<\?xml.*?\?>/s', '/<!--.*?-->/s'], '', $svg);
+            $sar = $svg ? str_replace('<svg ', '<svg class="cur-sar" role="img" aria-label="SAR" style="height:.82em;width:auto;vertical-align:-.06em;display:inline-block" ', trim($svg)) : '';
+        }
+        return $sar !== '' ? $sar : 'SAR';
+    }
+    return e($code);
+}
+
+/** Amount with its currency in front, for print summaries (HTML): the riyal sign for SAR, else the code (USD 1,250.00). */
+function printMoney($amount, ?string $code, int $decimals = 2): string
+{
+    $sign = printCurrency($code);
+    $num = number_format((float) $amount, $decimals, '.', ',');
+    return $sign === '' ? $num : '<span class="cur-amt" style="white-space:nowrap">' . $sign . '&nbsp;' . $num . '</span>';
+}
+
 function amountInWords($number)
 {
     $no = floor($number);
@@ -226,7 +254,7 @@ function convert($amount, $currency = 'ريال سعودي')
 
 function appVersion(): string
 {
-    return "1.0.724";
+    return "1.0.730";
 }
 
 function toArabicNumber($number)

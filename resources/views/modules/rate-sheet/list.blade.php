@@ -18,6 +18,9 @@
             .rt-kpi .kpi-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
             .rt-kpi .kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
             .rt-route { white-space: nowrap; }
+            .rt-names { white-space: normal; min-width: 190px; max-width: 340px; }
+            .rt-no-link { white-space: nowrap; }
+            [dir="rtl"] .rt-route .bi-arrow-right, [dir="rtl"] .rt-names .bi-arrow-right { transform: scaleX(-1); display: inline-block; }
             .cell-primary { font-weight: 600; color: #212529; line-height: 1.3; }
             .cell-secondary { font-size: .75rem; color: #868e96; line-height: 1.3; }
             .expiring-soon { color: #dc2626; font-weight: 600; }
@@ -165,7 +168,7 @@
     </main>
 
     @include('modules.rate-sheet.rate-sheet-view')
-    @include('modules.common.linked-drawer', ['mainWidth' => 60, 'subWidth' => 35])
+    @include('modules.common.linked-drawer', ['mainWidth' => 45, 'subWidth' => 40])
     <script>
         (function () {
             const KEY = 'rate_sheet_hide_summary';

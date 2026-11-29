@@ -978,7 +978,7 @@
                     </tbody>
                 </table>
                 <div data-toggle="party_balance" style="font-size: 8.5pt; padding: 4px 8px; border-bottom: 1px solid #000; {{ ($settings->party_balance ?? false) ? '' : 'display:none' }}">
-                    <strong>Customer Outstanding Balance:</strong> {{ amountFormat($customerBalance) }} {{ $company->currency ?? 'SAR' }}
+                    <strong>Customer Outstanding Balance:</strong> {!! printMoney($customerBalance, $company->currency ?? 'SAR') !!}
                 </div>
 
                 <div class="page">
@@ -1003,38 +1003,38 @@
                             </div>
                             @if(authUserCompany()->currency != $customerInvoice->currency)
                                 <div class="label-group col-total-excl-vat">
-                                    <div class="english-text">{{ amountFormat($customerInvoice->sub_total) }}</div>
-                                    <div class="english-text">{{ amountFormat($customerInvoice->base_sub_total) }}</div>
+                                    <div class="english-text">{!! printMoney($customerInvoice->sub_total, $customerInvoice->currency) !!}</div>
+                                    <div class="english-text">{!! printMoney($customerInvoice->base_sub_total, authUserCompany()->currency) !!}</div>
                                     <div
                                         class="arabic-text">{{ toArabicNumber($customerInvoice->base_sub_total) }}</div>
                                 </div>
                                 <div class="col-vat-percent"></div>
                                 <div class="label-group col-vat-amount">
-                                    <div class="english-text">{{ amountFormat($customerInvoice->tax_total) }}</div>
-                                    <div class="english-text">{{ amountFormat($customerInvoice->base_tax_total) }}</div>
+                                    <div class="english-text">{!! printMoney($customerInvoice->tax_total, $customerInvoice->currency) !!}</div>
+                                    <div class="english-text">{!! printMoney($customerInvoice->base_tax_total, authUserCompany()->currency) !!}</div>
                                     <div
                                         class="arabic-text">{{ toArabicNumber($customerInvoice->base_tax_total ?? '0.00') }}</div>
                                 </div>
                                 <div class="label-group col-final-total">
-                                    <div class="english-text">{{ amountFormat($customerInvoice->grand_total) }}</div>
+                                    <div class="english-text">{!! printMoney($customerInvoice->grand_total, $customerInvoice->currency) !!}</div>
                                     <div
-                                        class="english-text">{{ amountFormat($customerInvoice->base_grand_total) }}</div>
+                                        class="english-text">{!! printMoney($customerInvoice->base_grand_total, authUserCompany()->currency) !!}</div>
                                     <div
                                         class="arabic-text">{{ toArabicNumber($customerInvoice->base_grand_total) }}</div>
                                 </div>
                             @else
                                 <div class="label-group col-total-excl-vat">
-                                    <div class="english-text">{{ amountFormat($customerInvoice->sub_total) }}</div>
+                                    <div class="english-text">{!! printMoney($customerInvoice->sub_total, $customerInvoice->currency) !!}</div>
                                     <div class="arabic-text">{{ toArabicNumber($customerInvoice->sub_total) }}</div>
                                 </div>
                                 <div class="col-vat-percent"></div>
                                 <div class="label-group col-vat-amount">
-                                    <div class="english-text">{{ amountFormat($customerInvoice->tax_total) }}</div>
+                                    <div class="english-text">{!! printMoney($customerInvoice->tax_total, $customerInvoice->currency) !!}</div>
                                     <div
                                         class="arabic-text">{{ toArabicNumber($customerInvoice->tax_total ?? '0.00') }}</div>
                                 </div>
                                 <div class="label-group col-final-total">
-                                    <div class="english-text">{{ amountFormat($customerInvoice->grand_total) }}</div>
+                                    <div class="english-text">{!! printMoney($customerInvoice->grand_total, $customerInvoice->currency) !!}</div>
                                     <div class="arabic-text">{{ toArabicNumber($customerInvoice->grand_total) }}</div>
                                 </div>
                             @endif

@@ -1,135 +1,130 @@
-<div class="customer-overview card border-0 mb-4">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">{{ $customer->name_en }}</h5>
-        <span class="badge
-            @switch($customer->status)
-                @case(1) bg-warning @break
-                @case(2) bg-info @break
-                @case(3) bg-success @break
-                @case(4) bg-danger @break
-                @case(5) bg-secondary @break
-            @endswitch
-        ">
-            @switch($customer->status)
-                @case(1) {{ __('Pending') }} @break
-                @case(2) {{ __('Verified') }} @break
-                @case(3) {{ __('Confirmed') }} @break
-                @case(4) {{ __('Blocked') }} @break
-                @case(5) {{ __('Rejected') }} @break
-            @endswitch
-        </span>
-    </div>
-
-    <div class="card-body">
-        <div class="row g-3 mb-3">
-            {{-- Basic Info --}}
-            <div class="col-md-6">
-                <h6 class="text-muted">{{ __('Basic Information') }}</h6>
-                <ul class="list-unstyled mb-0">
-                    <li><i class="bi bi-envelope me-1"></i> {{ $customer->email }}</li>
-                    <li><i class="bi bi-telephone me-1"></i> {{ $customer->phone }}</li>
-                    <li><i class="bi bi-globe me-1"></i> {{ $customer->website ?: __('N/A') }}</li>
-                    <li><i class="bi bi-geo-alt me-1"></i> {{ $customer->city_en }}, {{ $customer->country }}</li>
-                </ul>
-            </div>
-
-            {{-- Business Info --}}
-            <div class="col-md-6">
-                <h6 class="text-muted">{{ __('Business Information') }}</h6>
-                <ul class="list-unstyled mb-0">
-                    <li><i class="bi bi-building me-1"></i> {{ ucfirst($customer->business_type) }}</li>
-                    <li><i class="bi bi-card-text me-1"></i> {{ __('VAT No') }}: {{ $customer->vat_number ?: __('N/A') }}</li>
-                    <li><i class="bi bi-currency-exchange me-1"></i> {{ $customer->currency }}</li>
-                </ul>
-            </div>
-        </div>
-
-        {{-- Credit Info --}}
-        <div class="row g-3 mb-3">
-            <div class="col-md-6">
-                <h6 class="text-muted">{{ __('Credit Information') }}</h6>
-                <ul class="list-unstyled mb-0">
-                    <li>
-                        <i class="bi bi-wallet2 me-1"></i> {{ number_format($customer->credit_limit, 2) }} {{ $customer->currency }}
-                    </li>
-                    <li><i class="bi bi-clock me-1"></i> {{ $customer->credit_days }} {{ __('days') }}</li>
-                </ul>
-            </div>
-
-            {{-- Joined Date --}}
-            <div class="col-md-6">
-                <h6 class="text-muted">{{ __('Joined') }}</h6>
-                <p class="mb-0"><i class="bi bi-calendar-check me-1"></i>{{ $customer->created_at->translatedFormat('d M, Y') }}
-                </p>
-            </div>
-        </div>
-
-        <div class="row g-3 mb-3">
-            <div class="col-md-6">
-                <h6 class="text-muted">{{ __('Communication') }}</h6>
-                <ul class="list-unstyled mb-0">
-                    <li><span class="text-muted">{{ __('Address') }} : </span> {!! nl2br(e($customer->address1_en)) !!}</li>
-                    <li><span class="text-muted">{{ __('Building Number') }} : </span> {{ $customer->building_number }}</li>
-                    <li><span class="text-muted">{{ __('Plot Number') }} : </span> {{ $customer->plot_no }}</li>
-                    <li><span class="text-muted">{{ __('Postal Code') }} : </span> {{ $customer->postal_code }}</li>
-                </ul>
-            </div>
-
-            {{-- Joined Date --}}
-            <div class="col-md-6">
-                <h6 class="text-muted">{{ __('Logistics') }}</h6>
-                <p class="mb-0"><span class="text-muted">{{ __('Preferred Shipping') }} :</span> {{ $customer->preferred_shipping }}
-                </p>
-                <p class="mb-0"><span class="text-muted">{{ __('Default Port') }} :</span> {{ $customer->default_port }}</p>
-            </div>
-        </div>
-
-        {{-- Tags / Badges --}}
-        <div class="mb-3">
-            <h6 class="text-muted">{{ __('Tags / Badges') }}</h6>
-            @forelse($customer->tags ?? [] as $tag)
-                <span class="badge bg-primary me-1">{{ $tag->name }}</span>
-            @empty
-                <span class="text-muted">{{ __('No tags') }}</span>
-            @endforelse
-        </div>
-    </div>
-</div>
-
+{{-- Customer details in the side drawer (opened from any document's customer link). Needs $customer and $due (CustomerController::dueDetail). --}}
+@php
+    $cuStatus = [
+        1 => ['label' => __('Pending'), 'class' => 'bg-warning-subtle text-warning'],
+        2 => ['label' => __('Verified'), 'class' => 'bg-info-subtle text-info'],
+        3 => ['label' => __('Confirmed'), 'class' => 'bg-success-subtle text-success'],
+        4 => ['label' => __('Blocked'), 'class' => 'bg-danger-subtle text-danger'],
+        5 => ['label' => __('Rejected'), 'class' => 'bg-secondary-subtle text-secondary'],
+    ];
+    $cuInfo = $cuStatus[(int) ($customer->status instanceof \BackedEnum ? $customer->status->value : $customer->status)] ?? null;
+    $cuCur = $customer->currency ?: '';
+    $cuDash = fn ($v) => ($v === null || trim((string) $v) === '') ? '—' : $v;
+    // country code -> name: the English name through ar.json first, then the server's own country names, else the code
+    $cuCountry = null;
+    if ($customer->country) {
+        $cuCountryEn = class_exists(\Locale::class) ? (\Locale::getDisplayRegion('-' . $customer->country, 'en') ?: $customer->country) : $customer->country;
+        $cuCountry = __($cuCountryEn);
+        if ($cuCountry === $cuCountryEn && app()->getLocale() !== 'en' && class_exists(\Locale::class)) $cuCountry = \Locale::getDisplayRegion('-' . $customer->country, app()->getLocale()) ?: $cuCountryEn;
+    }
+    $cuCity = app()->getLocale() === 'ar' ? ($customer->city_ar ?: $customer->city_en) : ($customer->city_en ?: $customer->city_ar);
+    $cuName = $customer->name ?: $customer->name_en;
+    $cuName2 = app()->getLocale() === 'ar' ? $customer->name_en : $customer->name_ar;
+    $cuAddress = trim(implode("\n", array_filter([$customer->address1_en, $customer->address2_en])));
+    $cuDue = (float) ($due['total_due'] ?? 0);
+    $cuOverdue = (int) ($due['overdue'] ?? 0);
+    $cuDays = (int) $customer->credit_days;
+@endphp
 <style>
-    .customer-overview .card-header {
-        font-weight: 600;
-        font-size: 1rem;
-    }
-
-    /* Long values (email, address) wrap inside their own column instead of running into the next one. */
-    .customer-overview ul li {
-        font-size: 0.9rem;
-        margin-bottom: 0.4rem;
-        overflow-wrap: anywhere;
-    }
-
-    .customer-overview p { overflow-wrap: anywhere; }
-
-    /* In the narrow side drawer the two columns follow the drawer's width, not the screen's: one column each. */
-    .customer-overview { container-type: inline-size; }
+    .cuv { --cuv-ink: #1f2933; --cuv-muted: #6b7280; --cuv-line: #e5e7eb; color: var(--cuv-ink); font-size: 13.5px; container-type: inline-size; }
+    .cuv .num { font-variant-numeric: tabular-nums; }
+    .cuv-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--cuv-muted); }
+    .cuv-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .cuv-top .name { font-size: 16px; font-weight: 600; line-height: 1.3; }
+    .cuv-top .sub { color: var(--cuv-muted); font-size: 12.5px; margin-top: .15rem; }
+    .cuv-top .badge { font-weight: 500; flex-shrink: 0; }
+    .cuv-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--cuv-line); border-radius: 6px; margin-top: 1rem; }
+    .cuv-strip > div { padding: .6rem .8rem; border-inline-start: 1px solid var(--cuv-line); min-width: 0; }
+    .cuv-strip > div:first-child { border-inline-start: 0; }
+    .cuv-strip .v { font-size: 1rem; font-weight: 600; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cuv-strip .v small { font-size: .72rem; font-weight: 500; color: var(--cuv-muted); }
+    .cuv-strip .note { font-size: 11.5px; color: var(--cuv-muted); }
+    .cuv-due { color: #b42318; }
+    .cuv-section { margin-top: 1.4rem; }
+    .cuv-section > .cuv-label { display: block; padding-bottom: .4rem; margin-bottom: .6rem; border-bottom: 1px solid var(--cuv-line); }
+    .cuv-dl { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; margin: 0; }
+    .cuv-dl dt { font-weight: 500; color: var(--cuv-muted); white-space: nowrap; }
+    .cuv-dl dd { margin: 0; text-align: end; overflow-wrap: break-word; min-width: 0; }
+    .cuv-dl dd.empty { color: #9ca3af; }
+    .cuv-dl a { color: #1d4ed8; text-decoration: none; }
     @container (max-width: 520px) {
-        .customer-overview .col-md-6 { flex: 0 0 100%; max-width: 100%; }
-    }
-
-    .customer-overview ul li i {
-        color: #6366F1;
-        font-size: 1rem;
-    }
-
-    .customer-overview h6 {
-        font-size: 0.85rem;
-        font-weight: 600;
-        margin-bottom: 0.5rem;
-    }
-
-    .customer-overview .badge {
-        font-size: 0.85rem;
-        padding: 0.4em 0.7em;
+        .cuv-strip { grid-template-columns: repeat(2, 1fr); }
+        .cuv-strip > div:nth-child(3) { border-inline-start: 0; }
+        .cuv-strip > div:nth-child(n+3) { border-top: 1px solid var(--cuv-line); }
     }
 </style>
+
+<div class="cuv p-1">
+    <div class="cuv-top">
+        <div>
+            <div class="name">{{ $cuName }}</div>
+            <div class="sub">{{ $customer->row_no }}@if($cuName2 && $cuName2 !== $cuName) · {{ $cuName2 }}@endif</div>
+        </div>
+        @if($cuInfo)<span class="badge rounded-pill {{ $cuInfo['class'] }}">{{ $cuInfo['label'] }}</span>@endif
+    </div>
+
+    <div class="cuv-strip">
+        <div>
+            <div class="cuv-label">{{ __('Outstanding') }}</div>
+            <div class="v num {{ $cuOverdue ? 'cuv-due' : '' }}">{{ amountFormat($cuDue) }} <small>{{ $cuCur }}</small></div>
+            @if($cuOverdue)<div class="note">{{ __(':n overdue', ['n' => $cuOverdue]) }}</div>@endif
+        </div>
+        <div>
+            <div class="cuv-label">{{ __('Credit Limit') }}</div>
+            <div class="v num">{{ (float) $customer->credit_limit > 0 ? amountFormat($customer->credit_limit) : '—' }} @if((float) $customer->credit_limit > 0)<small>{{ $cuCur }}</small>@endif</div>
+        </div>
+        <div>
+            <div class="cuv-label">{{ __('Credit Days') }}</div>
+            <div class="v num">{{ $cuDays > 0 ? $cuDays . ' ' . __('days') : '—' }}</div>
+        </div>
+        <div>
+            <div class="cuv-label">{{ __('Currency') }}</div>
+            <div class="v">{{ $cuCur ?: '—' }}</div>
+        </div>
+    </div>
+
+    <div class="cuv-section">
+        <span class="cuv-label">{{ __('Contact') }}</span>
+        <dl class="cuv-dl">
+            <dt>{{ __('Contact Person') }}</dt><dd class="{{ $customer->contact_person ? '' : 'empty' }}">{{ $cuDash($customer->contact_person) }}</dd>
+            <dt>{{ __('Email') }}</dt><dd class="{{ $customer->email ? '' : 'empty' }}">@if($customer->email)<a href="mailto:{{ $customer->email }}">{!! str_replace('@', '@<wbr>', e($customer->email)) !!}</a>@else — @endif</dd>
+            <dt>{{ __('Phone') }}</dt><dd class="{{ $customer->phone ? '' : 'empty' }}">@if($customer->phone)<a href="tel:{{ $customer->phone }}" dir="ltr">{{ $customer->phone }}</a>@else — @endif</dd>
+            @if($customer->alt_phone)<dt>{{ __('Alternate Phone') }}</dt><dd><a href="tel:{{ $customer->alt_phone }}" dir="ltr">{{ $customer->alt_phone }}</a></dd>@endif
+            <dt>{{ __('Salesperson') }}</dt><dd class="{{ $customer->salesperson ? '' : 'empty' }}">{{ $cuDash($customer->salesperson?->name) }}</dd>
+        </dl>
+    </div>
+
+    <div class="cuv-section">
+        <span class="cuv-label">{{ __('Business') }}</span>
+        <dl class="cuv-dl">
+            <dt>{{ __('Business Type') }}</dt><dd class="{{ $customer->business_type ? '' : 'empty' }}">{{ $customer->business_type ? __(ucfirst($customer->business_type)) : '—' }}</dd>
+            <dt>{{ __('VAT No') }}</dt><dd class="{{ $customer->vat_number ? '' : 'empty' }}" dir="ltr">{{ $cuDash($customer->vat_number) }}</dd>
+            <dt>{{ __('CR Number') }}</dt><dd class="{{ $customer->cr_number ? '' : 'empty' }}" dir="ltr">{{ $cuDash($customer->cr_number) }}</dd>
+            <dt>{{ __('Payment Terms') }}</dt><dd class="{{ $customer->payment_terms ? '' : 'empty' }}">{{ $cuDash($customer->payment_terms) }}</dd>
+            <dt>{{ __('Customer Since') }}</dt><dd>{{ $customer->created_at?->translatedFormat('d M Y') ?? '—' }}</dd>
+        </dl>
+    </div>
+
+    <div class="cuv-section">
+        <span class="cuv-label">{{ __('Address') }}</span>
+        <dl class="cuv-dl">
+            <dt>{{ __('Street') }}</dt><dd class="{{ $cuAddress ? '' : 'empty' }}">@if($cuAddress){!! nl2br(e($cuAddress)) !!}@else — @endif</dd>
+            <dt>{{ __('Building Number') }}</dt><dd class="{{ $customer->building_number ? '' : 'empty' }}">{{ $cuDash($customer->building_number) }}</dd>
+            <dt>{{ __('Plot Number') }}</dt><dd class="{{ $customer->plot_no ? '' : 'empty' }}">{{ $cuDash($customer->plot_no) }}</dd>
+            <dt>{{ __('City') }}</dt><dd class="{{ $cuCity ? '' : 'empty' }}">{{ $cuDash($cuCity) }}</dd>
+            <dt>{{ __('Postal Code') }}</dt><dd class="{{ $customer->postal_code ? '' : 'empty' }}">{{ $cuDash($customer->postal_code) }}</dd>
+            <dt>{{ __('Country') }}</dt><dd class="{{ $cuCountry ? '' : 'empty' }}">{{ $cuDash($cuCountry) }}</dd>
+        </dl>
+    </div>
+
+    @if($customer->preferred_shipping || $customer->preferred_carrier || $customer->default_port)
+        <div class="cuv-section">
+            <span class="cuv-label">{{ __('Logistics') }}</span>
+            <dl class="cuv-dl">
+                @if($customer->preferred_shipping)<dt>{{ __('Preferred Shipping') }}</dt><dd>{{ __(ucfirst($customer->preferred_shipping)) }}</dd>@endif
+                @if($customer->preferred_carrier)<dt>{{ __('Preferred Carrier') }}</dt><dd>{{ $customer->preferred_carrier }}</dd>@endif
+                @if($customer->default_port)<dt>{{ __('Default Port') }}</dt><dd>{{ $customer->default_port }}</dd>@endif
+            </dl>
+        </div>
+    @endif
+</div>

@@ -434,7 +434,7 @@
                 webModal.openGlobalModal({
                     title: {{ Illuminate\Support\Js::from(__('New Quotation')) }},
                     url: '/sales/quotation/create',
-                    size: 'lg',
+                    size: 'xl',
                     scroll: false,
                     content: content,
                     callBack: function () {

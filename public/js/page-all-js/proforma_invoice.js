@@ -359,7 +359,7 @@ PROFORMA_INVOICE = {
                     content: {
                         jobId: $(this).attr('data-loader-id')
                     },
-                    size: 'xl',
+                    size: 'lg',
                 });
             })
         },

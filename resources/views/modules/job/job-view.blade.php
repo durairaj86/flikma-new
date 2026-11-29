@@ -83,6 +83,7 @@
 
     .customer-drawer .nav-tabs .nav-link {
         border: none;
+        background: transparent;   /* no grey behind the tabs (manual.css gives every .nav-tabs link one) */
         color: #495057;
         padding: 0.5rem 1rem;
         font-size: 0.875rem;

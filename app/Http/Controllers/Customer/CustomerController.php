@@ -588,8 +588,10 @@ class CustomerController extends Controller
 
     public function overview($id)
     {
-        $customer = Customer::findOrFail($id);
-        return view('modules.customer.view-overview', compact('customer'));
+        $customer = Customer::with('salesperson:id,name')->findOrFail($id);
+        // the same Due figure as the customer list (approved unpaid invoices + opening balance still owed)
+        $due = $this->dueDetail($id)->getData(true);
+        return view('modules.customer.view-overview', compact('customer', 'due'));
     }
 
     /** The approved invoices of this customer that are still unpaid (what the "Due" figure on the list adds up), for the side drawer. */

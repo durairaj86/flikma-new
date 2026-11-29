@@ -909,16 +909,15 @@ class SupplierInvoiceController extends Controller
         $currency = $supplierInvoice->currency ?: $base;
         $grand = (float) $supplierInvoice->grand_total;
         $paid = (float) $supplierInvoice->paid_amount;
-        $money = fn($v) => number_format((float) $v, 2);
 
         // under the grand total: the base-currency value of a foreign invoice, then what was paid and what is still owed
         $afterGrand = [];
         if (strtoupper($currency) !== strtoupper($base)) {
-            $afterGrand[] = ["Total in $base", "الإجمالي بـ $base", $money($supplierInvoice->base_grand_total ?: $grand * (float) $supplierInvoice->currency_rate)];
+            $afterGrand[] = ["Total in $base", "الإجمالي بـ $base", printMoney($supplierInvoice->base_grand_total ?: $grand * (float) $supplierInvoice->currency_rate, $base)];
         }
         if ($paid > 0) {
-            $afterGrand[] = ['Amount Paid', 'المبلغ المدفوع', $money($paid)];
-            $afterGrand[] = ['Balance Due', 'المبلغ المتبقي', $money($grand - $paid)];
+            $afterGrand[] = ['Amount Paid', 'المبلغ المدفوع', round($paid, 2)];
+            $afterGrand[] = ['Balance Due', 'المبلغ المتبقي', round($grand - $paid, 2)];
         }
 
         $terms = collect(preg_split('/\R+/u', trim(html_entity_decode(strip_tags(preg_replace('#<(br|/p|/li|/div)\s*/?>#i', "\n", (string) $supplierInvoice->terms))))))

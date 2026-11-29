@@ -224,8 +224,7 @@
                         Total Amount / إجمالي المبلغ
                     </div>
                     <div style="font-size: 12pt; font-weight: bold; margin-top: 2px;">
-                        {{ amountFormat($customerInvoice->grand_total) }} <span class="muted"
-                                                                             style="font-size: 7.5pt;">{{ $customerInvoice->currency }}</span>
+                        {!! printMoney($customerInvoice->grand_total, $customerInvoice->currency) !!}
                     </div>
                 </td>
                 <td width="25%" valign="top" align="right" style="padding: 8px 0;">
@@ -384,20 +383,20 @@
                                 Total before VAT<br><span class="ar muted"
                                                           style="font-size: 6.5pt;">الإجمالي قبل القيمة المضافة</span>
                             </td>
-                            <td align="right" style="padding: 6px 8px; font-weight: bold;">{{ amountFormat($customerInvoice->sub_total) }}</td>
+                            <td align="right" style="padding: 6px 8px; font-weight: bold;">{!! printMoney($customerInvoice->sub_total, $customerInvoice->currency) !!}</td>
                         </tr>
                         <tr style="border-bottom: 1px solid #e5e7eb;">
                             <td style="padding: 6px 8px; font-size: 7.5pt;">
                                 VAT ({{ rtrim(rtrim(number_format((float) ($customerInvoice->sub_total > 0 ? $customerInvoice->tax_total / $customerInvoice->sub_total * 100 : 0), 2), '0'), '.') }}%)<br><span class="ar muted"
                                                                                                                                                                        style="font-size: 6.5pt;">ضريبة القيمة المضافة</span>
                             </td>
-                            <td align="right" style="padding: 6px 8px; font-weight: bold;">{{ amountFormat($customerInvoice->tax_total) }}</td>
+                            <td align="right" style="padding: 6px 8px; font-weight: bold;">{!! printMoney($customerInvoice->tax_total, $customerInvoice->currency) !!}</td>
                         </tr>
                         <tr data-toggle="party_balance" style="{{ ($settings->party_balance ?? false) ? 'border-bottom: 1px solid #e5e7eb;' : 'display:none' }}">
                             <td style="padding: 6px 8px; font-size: 7.5pt;">
                                 Outstanding<br><span class="ar muted" style="font-size: 6.5pt;">الرصيد المستحق</span>
                             </td>
-                            <td align="right" style="padding: 6px 8px; font-weight: bold;">{{ amountFormat($customerBalance) }}</td>
+                            <td align="right" style="padding: 6px 8px; font-weight: bold;">{!! printMoney($customerBalance, $company->currency ?? 'SAR') !!}</td>
                         </tr>
                         <tr class="bg-green">
                             <td style="padding: 8px; font-size: 8.5pt; font-weight: bold;">
@@ -405,7 +404,7 @@
                                     class="ar" style="font-size: 7.5pt;">المبلغ الإجمالي</span>
                             </td>
                             <td align="right"
-                                style="padding: 8px; font-size: 10pt; font-weight: bold;">{{ amountFormat($customerInvoice->grand_total) }}</td>
+                                style="padding: 8px; font-size: 10pt; font-weight: bold;">{!! printMoney($customerInvoice->grand_total, $customerInvoice->currency) !!}</td>
                         </tr>
                     </table>
                 </td>
