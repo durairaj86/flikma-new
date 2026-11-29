@@ -40,7 +40,7 @@ class InvoiceSettingsController extends Controller
         }
 
         // Update the settings from the request
-        $settings->theme = $request->input('theme', 'stylish');
+        $settings->theme = $request->input('theme', 'standard');
         $settings->primary_color = $request->input('primary_color', '#16a34a');
 
         // Update boolean settings

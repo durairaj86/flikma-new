@@ -1485,7 +1485,7 @@ class CustomerInvoiceController extends Controller
           ->values();
 
         $themeTemplates = [
-            'stylish' => 'modules.print.format-2.print',
+            'standard' => 'modules.print.format-10.print',
             'advance-gst-tally' => 'modules.print.format-4.print',
             'bilingual' => 'modules.print.format-6.print',
             'fastfatoora' => 'modules.print.format-7.print',
@@ -1511,7 +1511,8 @@ class CustomerInvoiceController extends Controller
             ? $chosen
             : ($themeAccents[$settings->theme] ?? $appDefaultColor);
 
-        $template = $themeTemplates[$settings->theme] ?? $themeTemplates['stylish'];
+        // "stylish" was removed (replaced by "standard"): a saved stylish, or any unknown theme, prints in standard
+        $template = $themeTemplates[$settings->theme] ?? $themeTemplates['standard'];
 
         // The due date is stored in due_at; the print templates read due_date.
         if (empty($customerInvoice->due_date) && !empty($customerInvoice->due_at)) {

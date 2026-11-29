@@ -303,7 +303,7 @@ class FinanceExtendedTest extends FinanceChainTest
         $inv = CustomerInvoice::find($this->ids['inv2']);
         $build = new \ReflectionMethod(CustomerInvoiceController::class, 'buildPrintViewData');
         $build->setAccessible(true);
-        foreach (['standard', 'stylish', 'advance-gst-tally', 'bilingual', 'fastfatoora', 'ai-fatoora', 'fastfatoora-classic'] as $theme) {
+        foreach (['standard', 'advance-gst-tally', 'bilingual', 'fastfatoora', 'ai-fatoora', 'fastfatoora-classic'] as $theme) {
             $render('Invoice theme "' . $theme . '"', function () use ($build, $inv, $theme) {
                 $settings = \App\Models\Settings\InvoiceSettings::invoiceSettings()->replicate();
                 $settings->theme = $theme;

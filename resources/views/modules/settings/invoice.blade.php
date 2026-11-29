@@ -67,14 +67,14 @@
 
                                                                         <div class="d-flex flex-wrap theme-show gap-3 pt-2">
                                         <div class="theme-container">
-                                            <div class="theme active border border-primary p-2 rounded-3 text-center shadow-sm" data-theme="stylish" style="cursor:pointer; transform: translateY(-3px);">
+                                            <div class="theme active border border-primary p-2 rounded-3 text-center shadow-sm" data-theme="standard" style="cursor:pointer; transform: translateY(-3px);">
                                                 <div class="image-container position-relative" style="display:block;">
-                                                    <img src="{{ asset('images/invoice-themes/stylish.png') }}" alt="{{ __('Print preview') }}" loading="lazy"
+                                                    <img src="{{ asset('images/invoice-themes/standard.png') }}" alt="{{ __('Print preview') }}" loading="lazy"
                                                          style="display:block; width:100%; height:auto; border:1px solid #e5e7eb; border-radius:4px; background:#fff;">
                                                     <button type="button" class="btn btn-sm btn-light border position-absolute theme-zoom" style="top:4px; right:4px; padding:1px 6px; line-height:1.2;"
-                                                            data-theme-zoom="stylish" title="{{ __('View larger') }}"><i class="bi bi-zoom-in"></i></button>
+                                                            data-theme-zoom="standard" title="{{ __('View larger') }}"><i class="bi bi-zoom-in"></i></button>
                                                 </div>
-                                                <div class="theme-name small fw-medium mt-2 text-primary">{{ __('Stylish') }}</div>
+                                                <div class="theme-name small fw-medium mt-2 text-primary">{{ __('Standard') }}</div>
                                             </div>
                                         </div>
 
@@ -603,7 +603,7 @@
                 // Gathers the full current form state, shared by both the live
                 // preview request and the persisted save request.
                 function gatherFormState() {
-                    let theme = 'stylish';
+                    let theme = 'standard';
                     document.querySelectorAll('.theme.active').forEach(function(t) { theme = t.dataset.theme; });
 
                     let color = '#16a34a';

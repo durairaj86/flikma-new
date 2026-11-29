@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
 class InvoiceSettings extends Component
 {
     // Settings properties
-    public $theme = 'stylish';
+    public $theme = 'standard';
     public $primaryColor = '#16a34a';
     public $partyBalance = false;
     public $freeItemQty = false;

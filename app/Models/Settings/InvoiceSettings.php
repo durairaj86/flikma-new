@@ -67,7 +67,7 @@ class InvoiceSettings extends Model
                 ['company_id' => session('company_id')],
                 [
                     'company_id' => session('company_id'),
-                    'theme' => 'stylish',
+                    'theme' => 'standard',
                     'primary_color' => '#16a34a',
                     'party_balance' => false,
                     'free_item_qty' => false,

@@ -390,7 +390,7 @@
 
                                                             <div class="d-flex flex-wrap theme-show gap-3 pt-2">
                             <div class="theme-container" style="width: 140px;">
-                                <div class="theme active border border-primary p-2 rounded-3 text-center shadow-sm" data-theme="stylish" style="cursor:pointer; transform: translateY(-3px);" wire:click="$set('theme', 'stylish')">
+                                <div class="theme active border border-primary p-2 rounded-3 text-center shadow-sm" data-theme="standard" style="cursor:pointer; transform: translateY(-3px);" wire:click="$set('theme', 'standard')">
                                     <div class="image-container" style="height: 80px; display:flex; align-items:center; justify-content:center;">
                                         <svg viewBox="0 0 100 80" width="100%" height="100%" style="max-height:100%;">
                                                 <rect x="4" y="4" width="92" height="72" fill="#fff" stroke="#333" stroke-width="1.5"/>
@@ -403,7 +403,7 @@
                                                 <line x1="8" y1="64" x2="92" y2="64" stroke="#ccc" stroke-width="0.5"/>
                                                 </svg>
                                     </div>
-                                    <div class="theme-name small fw-medium mt-2 text-primary">{{ __('Stylish') }}</div>
+                                    <div class="theme-name small fw-medium mt-2 text-primary">{{ __('Standard') }}</div>
                                 </div>
                             </div>
 
