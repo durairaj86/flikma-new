@@ -275,8 +275,19 @@ class ArrivalNoticeController extends Controller
     {
         $notice = ArrivalNotice::with(['customer', 'job'])->findOrFail($id);
         [$origin, $timeline] = $this->timeline($notice);
+        $statusLabel = fn ($v) => [1 => __('Draft'), 2 => __('Notified'), 3 => __('D.O Collected'), 4 => __('Cancelled')][(int) $v] ?? null;
+        [$activity, $history] = \App\Services\Log\RecordHistory::build($notice,
+            ['row_no' => __('Notice No'), 'bl_no' => __('B/L No'), 'vessel_name' => __('Vessel'), 'voyage_no' => __('Voyage No'), 'pol' => __('Load Port'),
+             'pod' => __('Discharge Port'), 'eta' => __('ETA'), 'notice_date' => __('Notice Date'), 'customer_id' => __('Customer'), 'job_id' => __('Job'),
+             'containers_20' => __("20' Containers"), 'containers_40' => __("40' Containers"), 'free_days' => __('Empty Return Within'),
+             'carrier_name' => __('Carrier / Line'), 'to_mobile' => __('Mobile'), 'to_fax' => __('Fax')],
+            ['status' => $statusLabel,
+             'customer_id' => fn ($v) => \App\Models\Customer\Customer::whereKey($v)->value('name_en'),
+             'job_id' => fn ($v) => \App\Models\Job\Job::whereKey($v)->value('row_no'),
+             'detention' => fn ($v) => __('changed')],
+            ['notice_date', 'eta'], [], $statusLabel, ['notified_at', 'notified_via']);
 
-        return view('modules.arrival-notice.view-overview', compact('notice', 'origin', 'timeline'));
+        return view('modules.arrival-notice.view-overview', compact('notice', 'origin', 'timeline', 'activity', 'history'));
     }
 
     private function timeline(ArrivalNotice $o): array

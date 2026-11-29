@@ -178,10 +178,10 @@ class CreditNoteController extends Controller
             DB::raw('SUM(CASE WHEN status = 1 THEN sub_total ELSE 0 END) as total_draft_sub'),
             DB::raw('SUM(CASE WHEN status = 1 THEN tax_total ELSE 0 END) as total_draft_tax'),
 
-            // Approved Totals (status = 3)
-            DB::raw('SUM(CASE WHEN status = 3 THEN grand_total ELSE 0 END) as total_approved_grand'),
-            DB::raw('SUM(CASE WHEN status = 3 THEN sub_total ELSE 0 END) as total_approved_sub'),
-            DB::raw('SUM(CASE WHEN status = 3 THEN tax_total ELSE 0 END) as total_approved_tax'),
+            // Approved Totals (status = 2; 3 is Cancelled)
+            DB::raw('SUM(CASE WHEN status = 2 THEN grand_total ELSE 0 END) as total_approved_grand'),
+            DB::raw('SUM(CASE WHEN status = 2 THEN sub_total ELSE 0 END) as total_approved_sub'),
+            DB::raw('SUM(CASE WHEN status = 2 THEN tax_total ELSE 0 END) as total_approved_tax'),
         ])
             ->when($job_id != 'list', function ($query) use ($job_id) {
                 $query->where('job_id', $job_id);
@@ -867,7 +867,17 @@ class CreditNoteController extends Controller
         $creditNote = CreditNote::with(['creditNoteSubs', 'customer', 'job', 'invoice', 'documents'])->findOrFail($id);
         $descriptions = Description::descriptions()->pluck('description', 'id')->toArray();
         [$origin, $timeline] = $this->creditNoteTimeline($creditNote);
-        return view('modules.finance.credit-note.view-overview', compact('creditNote', 'descriptions', 'origin', 'timeline'));
+        [$activity, $history] = \App\Services\Log\RecordHistory::build($creditNote,
+            ['row_no' => __('Credit Note No.'), 'posted_at' => __('Date'), 'customer_id' => __('Customer'), 'invoice_id' => __('Invoice'),
+             'job_id' => __('Job'), 'currency_rate' => __('Ex. Rate'), 'sub_total' => __('Subtotal'), 'tax_total' => __('VAT'), 'grand_total' => __('Total')],
+            ['status' => fn ($v) => CreditNoteEnum::tryFrom((int) $v)?->label(),
+             'customer_id' => fn ($v) => \App\Models\Customer\Customer::whereKey($v)->value('name_en'),
+             'invoice_id' => fn ($v) => \App\Models\Finance\CustomerInvoice\CustomerInvoice::whereKey($v)->value('row_no'),
+             'job_id' => fn ($v) => \App\Models\Job\Job::whereKey($v)->value('row_no')],
+            ['posted_at', 'old_invoice_date'], ['sub_total', 'tax_total', 'grand_total', 'currency_rate'],
+            fn ($v) => CreditNoteEnum::tryFrom((int) $v)?->label(),
+            ['base_sub_total', 'base_tax_total', 'base_grand_total', 'job_no', 'invoice_no', 'draft_no']);
+        return view('modules.finance.credit-note.view-overview', compact('creditNote', 'descriptions', 'origin', 'timeline', 'activity', 'history'));
     }
 
     /**

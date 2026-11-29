@@ -157,7 +157,7 @@
 
     @include('modules.arrival-notice.arrival-notice-view')
     <iframe id="print-frame" style="display:none;"></iframe>
-    @include('modules.common.linked-drawer', ['mainWidth' => 60, 'subWidth' => 35])
+    @include('modules.common.linked-drawer', ['mainWidth' => 50, 'subWidth' => 40])
     <script>
         (function () {
             const KEY = 'arrival_notice_hide_summary';

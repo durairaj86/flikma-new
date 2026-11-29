@@ -157,7 +157,7 @@
 
     @include('modules.delivery-order.delivery-order-view')
     <iframe id="print-frame" style="display:none;"></iframe>
-    @include('modules.common.linked-drawer', ['mainWidth' => 60, 'subWidth' => 35])
+    @include('modules.common.linked-drawer', ['mainWidth' => 45, 'subWidth' => 40])
     <script>
         (function () {
             const KEY = 'delivery_order_hide_summary';

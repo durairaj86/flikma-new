@@ -6481,5 +6481,15 @@
     "Declaration": "البيان الجمركي",
     "{1} Running for :n day|[2,*] Running for :n days": "{1} جارية منذ يوم واحد|[2,*] جارية منذ :n أيام",
     "No end date": "بدون تاريخ انتهاء",
-    "{1} :n day|[2,*] :n days": "{1} يوم واحد|[2,*] :n أيام"
+    "{1} :n day|[2,*] :n days": "{1} يوم واحد|[2,*] :n أيام",
+    ":doc No.": "رقم :doc",
+    ":doc Total": "إجمالي :doc",
+    "Credit Note No.": "رقم إشعار الدائن",
+    "Debit Note No.": "رقم إشعار المدين",
+    "No line items.": "لا توجد بنود.",
+    "Booking No": "رقم الحجز",
+    "Passed": "انتهى",
+    "Notice No": "رقم الإشعار",
+    "changed": "تم التغيير",
+    "{1} Late by :n day|[2,*] Late by :n days": "{1} متأخر يوماً واحداً|[2,*] متأخر :n أيام"
 }

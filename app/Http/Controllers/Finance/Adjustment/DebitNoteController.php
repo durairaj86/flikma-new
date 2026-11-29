@@ -446,8 +446,18 @@ class DebitNoteController extends Controller
         $debitNote = DebitNote::with(['debitNoteSubs', 'supplier', 'job', 'invoice', 'documents'])->findOrFail($id);
         $descriptions = Description::descriptions()->pluck('description', 'id')->toArray();
         [$origin, $timeline] = $this->timeline($debitNote);
+        [$activity, $history] = \App\Services\Log\RecordHistory::build($debitNote,
+            ['row_no' => __('Debit Note No.'), 'posted_at' => __('Date'), 'supplier_id' => __('Supplier'), 'invoice_id' => __('Supplier Invoice'),
+             'job_id' => __('Job'), 'currency_rate' => __('Ex. Rate'), 'sub_total' => __('Subtotal'), 'tax_total' => __('VAT'), 'grand_total' => __('Total')],
+            ['status' => fn ($v) => is_numeric($v) ? \App\Enums\DebitNoteEnum::tryFrom((int) $v)?->label() : __(ucfirst((string) $v)),
+             'supplier_id' => fn ($v) => \App\Models\Supplier\Supplier::whereKey($v)->value('name_en'),
+             'invoice_id' => fn ($v) => \App\Models\Finance\SupplierInvoice\SupplierInvoice::whereKey($v)->value('row_no'),
+             'job_id' => fn ($v) => \App\Models\Job\Job::whereKey($v)->value('row_no')],
+            ['posted_at', 'old_invoice_date'], ['sub_total', 'tax_total', 'grand_total', 'currency_rate'],
+            fn ($v) => is_numeric($v) ? \App\Enums\DebitNoteEnum::tryFrom((int) $v)?->label() : __(ucfirst((string) $v)),
+            ['base_sub_total', 'base_tax_total', 'base_grand_total', 'job_no', 'invoice_no', 'draft_no']);
 
-        return view('modules.finance.debit-note.view-overview', compact('debitNote', 'descriptions', 'origin', 'timeline'));
+        return view('modules.finance.debit-note.view-overview', compact('debitNote', 'descriptions', 'origin', 'timeline', 'activity', 'history'));
     }
 
     /** Time frame: the job's origin (enquiry -> quotation -> job), the supplier invoice being debited, then the debit note's own life. */

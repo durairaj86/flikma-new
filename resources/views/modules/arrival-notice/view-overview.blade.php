@@ -8,78 +8,82 @@
     $anInfo = $anStatus[$notice->status] ?? ['label' => __('Unknown'), 'class' => 'bg-secondary-subtle text-secondary'];
     $urgent = (int) $notice->status === 1 && $notice->eta && $notice->eta->lte(today()->addDays(3));
     $det = $notice->detentionTable();
+    $anDash = fn ($v) => ($v === null || trim((string) $v) === '') ? '—' : $v;
+    $anCustomer = $notice->customer ? ($notice->customer->name ?: $notice->customer->name_en) : null;
+    $anNum = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
 @endphp
 <style>
-    .section {
-        margin-bottom: 1.5rem;
+    .anv { --anv-ink: #1f2933; --anv-muted: #6b7280; --anv-line: #e5e7eb; color: var(--anv-ink); font-size: 13.5px; container-type: inline-size; }
+    .anv .num { font-variant-numeric: tabular-nums; }
+    .anv-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--anv-muted); }
+    .anv-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--anv-line); border-radius: 6px; }
+    .anv-strip > div { padding: .7rem .9rem; border-inline-start: 1px solid var(--anv-line); min-width: 0; }
+    .anv-strip > div:first-child { border-inline-start: 0; }
+    .anv-strip .v { font-size: 1.05rem; font-weight: 600; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .anv-strip .note { font-size: 11.5px; color: var(--anv-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .an-bad { color: #b42318 !important; }
+    .anv-route { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 1rem; }
+    .anv-route .code { font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .anv-route .end { text-align: end; }
+    .anv-route .sub { color: var(--anv-muted); font-size: 12.5px; margin-top: .15rem; }
+    .anv-route .mid { color: var(--anv-muted); text-align: center; padding-top: .2rem; font-size: 12px; max-width: 170px; }
+    .anv-route .mid i.bi-arrow-right { display: block; font-size: 1.1rem; }
+    [dir="rtl"] .anv-route .mid i.bi-arrow-right { transform: scaleX(-1); }
+    .anv-head { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.5rem; margin-top: 1.5rem; }
+    .anv-party .name { font-size: 15px; font-weight: 600; margin: .2rem 0 .15rem; color: var(--anv-ink); }
+    .anv-party .name a { color: inherit; text-decoration: none; border-bottom: 1px dotted #9ca3af; }
+    .anv-party div { color: var(--anv-muted); line-height: 1.6; overflow-wrap: anywhere; }
+    .anv-party .name { color: var(--anv-ink); }
+    .anv-section { margin-top: 1.5rem; }
+    .anv-section > .anv-label { display: block; padding-bottom: .4rem; margin-bottom: .7rem; border-bottom: 1px solid var(--anv-line); }
+    .anv-dl { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; margin: 0; }
+    .anv-dl dt { font-weight: 500; color: var(--anv-muted); white-space: nowrap; }
+    .anv-dl dd { margin: 0; text-align: end; min-width: 0; overflow-wrap: break-word; }
+    .anv-dl dd.empty { color: #9ca3af; }
+    .anv-dl a { color: #1d4ed8; text-decoration: none; }
+    .anv-cols { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 2rem; }
+    .anv-parties { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .anv-parties > div { min-width: 0; }
+    .anv-parties .val { margin-top: .2rem; white-space: pre-line; overflow-wrap: anywhere; }
+    .anv-parties .val.empty { color: #9ca3af; }
+    .anv-note { background: #f9fafb; border: 1px solid var(--anv-line); border-radius: 6px; padding: .6rem .8rem; white-space: pre-line; overflow-wrap: anywhere; }
+    .anv-det { width: 100%; border-collapse: collapse; }
+    .anv-det th { font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--anv-muted); padding: .45rem .4rem; border-bottom: 1px solid #d1d5db; text-align: end; white-space: nowrap; }
+    .anv-det th:first-child, .anv-det td:first-child { text-align: start; }
+    .anv-det td { padding: .55rem .4rem; border-bottom: 1px solid var(--anv-line); text-align: end; vertical-align: top; white-space: nowrap; }
+    .anv-det tbody tr:last-child td { border-bottom: 0; }
+    .anv-det .sub { font-size: 11.5px; color: var(--anv-muted); }
+    @container (max-width: 640px) {
+        .anv-strip { grid-template-columns: repeat(2, 1fr); }
+        .anv-strip > div:nth-child(3) { border-inline-start: 0; }
+        .anv-strip > div:nth-child(n+3) { border-top: 1px solid var(--anv-line); }
+        .anv-head, .anv-cols, .anv-parties { grid-template-columns: 1fr; }
     }
-    .section h6 {
-        font-size: 14px;
-        font-weight: 600;
-        background: #f7f7f9;
-        padding: 8px 10px;
-        border-radius: 4px;
-        /*border-left: 4px solid #0d6efd;*/
-        margin-bottom: 1rem;
-    }
-    :where(#moduleOverview, #linkedDrawerBody) table.table {
-        font-size: 13px;
-    }
-    :where(#moduleOverview, #linkedDrawerBody) table.table th {
-        background: #f8f9fa;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-    .info-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.6rem 1.5rem;
-        font-size: 13.5px;
-        line-height: 1.6;
-    }
-    .info-grid div {
-        display: flex;
-        justify-content: space-between;
-        border-bottom: 1px dotted #eee;
-        padding-bottom: 3px;
-    }
-    .info-grid strong {
-        color: #333;
-        min-width: 140px;
-        font-weight: 600;
-    }
-    .info-grid span {
-        color: #555;
-        flex: 1;
-        text-align: left;
-        margin-left: 8px;
-    }
-    .total-table td {
-        padding: 4px 10px;
-        font-size: 13.5px;
-    }
-    .invoice-no-heading {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: #1a1a1a;
-        margin-bottom: 1rem;
-    }
-    /* two-sided time frame: Enquiry / Job on the right, Quotation / Arrival Notice on the left */
+    /* drawer tabs: plain text, a thin underline on the active one (as in the invoice drawers) */
+    .ci-tabs { border-bottom: 1px solid #e5e7eb; gap: .25rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .ci-tabs::-webkit-scrollbar { display: none; }
+    .ci-tabs .nav-link { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #6b7280; padding: .6rem .7rem; margin-bottom: -1px; white-space: nowrap; font-size: .875rem; font-weight: 500 !important; }
+    .ci-tabs .nav-link i { display: none; }
+    .ci-tabs .nav-item.ms-auto .nav-link i { display: inline-block; }
+    .ci-tabs .nav-link:hover { color: #1f2933; }
+    .ci-tabs .nav-link.active { color: #1f2933; border-bottom-color: #1f2933; }
+    /* time frame (two-sided), quiet */
     .an-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
-    .an-timeline::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #e2e8f0; }
-    .an-timeline li { position: relative; width: 50%; padding: 0 2rem .9rem 0; font-size: 13.5px; text-align: right; }
-    .an-timeline li.side-r { margin-left: 50%; padding: 0 0 .9rem 2rem; text-align: left; }
-    .an-timeline .dot { position: absolute; top: 0; right: -.75rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #e7f0fe; color: #0d6efd; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; z-index: 1; }
-    .an-timeline li.side-r .dot { right: auto; left: -.75rem; }
-    .an-timeline .t-mod { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #0d6efd; background: #e7f0fe; border-radius: 10px; padding: 0 .5rem; margin-bottom: .15rem; }
-    .an-timeline .t-label { font-weight: 600; color: #0f172a; }
-    .an-timeline .t-meta { color: #64748b; font-size: 12.5px; }
-    .x-small { font-size: .75rem; }
+    .an-timeline::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #e5e7eb; }
+    .an-timeline li { position: relative; width: 50%; padding: 0 1.75rem 1rem 0; text-align: right; }
+    .an-timeline li.side-r { margin-left: 50%; padding: 0 0 1rem 1.75rem; text-align: left; }
+    .an-timeline .dot { position: absolute; top: .2rem; right: -.4rem; width: .8rem; height: .8rem; border-radius: 50%; background: #fff; border: 2px solid #9ca3af; z-index: 1; }
+    .an-timeline .dot i { display: none; }
+    .an-timeline li.side-r .dot { right: auto; left: -.4rem; }
+    .an-timeline .t-mod { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; }
+    .an-timeline .t-label { font-weight: 500; color: #1f2933; }
+    .an-timeline .t-label a { color: #1d4ed8; text-decoration: none; }
+    .an-timeline .t-meta { color: #6b7280; font-size: 12.5px; }
 </style>
-<ul class="nav nav-tabs mb-3" role="tablist">
+<ul class="nav nav-tabs ci-tabs mb-3" role="tablist">
     <li class="nav-item">
         <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#anDetailsTab" type="button" role="tab">
-            <i class="bi bi-truck me-1"></i> {{ __('Details') }}
+            <i class="bi bi-megaphone me-1"></i> {{ __('Details') }}
         </button>
     </li>
     <li class="nav-item ms-auto">
@@ -89,12 +93,12 @@
         </button>
     </li>
 </ul>
-<div class="tab-content">
+<div class="tab-content anv">
 <div class="tab-pane fade show active" id="anDetailsTab" role="tabpanel">
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <div class="invoice-no-heading mb-0">#{{ $notice->row_no }}
-        <span class="badge {{ $anInfo['class'] }} rounded-pill px-3 py-1 fw-semibold fs-6 align-middle ms-2">{{ $anInfo['label'] }}</span>
+    <div class="invoice-no-heading mb-0" data-no="{{ $notice->row_no }}">{{ $notice->row_no }}
+        <span class="badge {{ $anInfo['class'] }} rounded-pill ms-2">{{ $anInfo['label'] }}</span>
     </div>
     <div class="d-flex gap-2">
         <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3"
@@ -108,97 +112,128 @@
     </div>
 </div>
 
-<div class="section">
-    <h6>{{ __('Notice Information') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Customer') }}:</strong><span>@if($notice->customer_id)<a href="#" class="open-linked text-primary text-decoration-none" data-type="customer" data-id="{{ $notice->customer_id }}" data-title="{{ $notice->customer->name_en ?? '' }}">{{ $notice->customer->name_en ?? '-' }}</a>@else - @endif</span></div>
-        <div><strong>{{ __('Job') }}:</strong><span>@if($notice->job_id)<a href="#" class="open-linked text-primary text-decoration-none" data-type="job" data-id="{{ $notice->job_id }}" data-title="{{ $notice->job->row_no ?? '' }}">{{ $notice->job->row_no ?? '-' }}</a>@else - @endif</span></div>
-        <div><strong>{{ __('Notice Date') }}:</strong><span>{{ $notice->notice_date?->format('d-m-Y') ?? '-' }}</span></div>
-        <div><strong>{{ __('Notified At') }}:</strong><span>{{ $notice->notified_at?->format('d-m-Y H:i') ?? '-' }}</span></div>
-        <div><strong>{{ __('Mobile') }}:</strong><span>{{ $notice->to_mobile ?: '-' }}</span></div>
-        <div><strong>{{ __('Fax') }}:</strong><span>{{ $notice->to_fax ?: '-' }}</span></div>
-        <div style="grid-column: 1 / -1;"><strong>{{ __('Subject') }}:</strong><span>{{ $notice->subject ?: '-' }}</span></div>
+<div class="anv-strip num">
+    <div>
+        <div class="anv-label">{{ __('ETA') }}</div>
+        <div class="v {{ $urgent ? 'an-bad' : '' }}">{{ $notice->eta?->format('d-m-Y') ?? '—' }}</div>
+        @if($urgent)<div class="note an-bad">{{ __('not notified yet') }}</div>@endif
+    </div>
+    <div>
+        <div class="anv-label">{{ __('B/L No') }}</div>
+        <div class="v" dir="auto">{{ $anDash($notice->bl_no) }}</div>
+    </div>
+    <div>
+        <div class="anv-label">{{ __('Containers') }}</div>
+        <div class="v">{{ (int) $notice->containers_20 }} × 20' · {{ (int) $notice->containers_40 }} × 40'</div>
+        @if($notice->packages)<div class="note">{{ $notice->packages }} {{ __('Packages') }}</div>@endif
+    </div>
+    <div>
+        <div class="anv-label">{{ __('Empty Return Within') }}</div>
+        <div class="v">{{ $notice->free_days !== null ? trans_choice('{1} :n day|[2,*] :n days', (int) $notice->free_days, ['n' => (int) $notice->free_days]) : '—' }}</div>
+        @if($notice->return_depot)<div class="note">{{ $notice->return_depot }}</div>@endif
     </div>
 </div>
 
-<div class="section">
-    <h6>{{ __('Vessel & Route') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('B/L No') }}:</strong><span>{{ $notice->bl_no }}</span></div>
-        <div><strong>{{ __('Vessel') }}:</strong><span>{{ $notice->vessel_name }}</span></div>
-        <div><strong>{{ __('Voyage No') }}:</strong><span>{{ $notice->voyage_no ?: '-' }}</span></div>
-        <div><strong>{{ __('ETA') }}:</strong><span class="{{ $urgent ? 'text-danger fw-semibold' : '' }}">{{ $notice->eta?->format('d-m-Y') ?? '-' }}@if($urgent) <i class="bi bi-exclamation-triangle-fill"></i> {{ __('not notified yet') }}@endif</span></div>
-        <div><strong>{{ __('Load Port') }}:</strong><span>{{ $notice->pol }}</span></div>
-        <div><strong>{{ __('Discharge Port') }}:</strong><span>{{ $notice->pod }}</span></div>
-        <div><strong>{{ __('Final Destination') }}:</strong><span>{{ $notice->final_destination ?: '-' }}</span></div>
-        <div><strong>{{ __('Carrier / Line') }}:</strong><span>{{ $notice->carrier_name ?: '-' }}</span></div>
+<div class="anv-route">
+    <div><div class="anv-label">{{ __('Load Port') }}</div><div class="code">{{ $anDash($notice->pol) }}</div></div>
+    <div class="mid"><i class="bi bi-water"></i><i class="bi bi-arrow-right"></i>{{ $notice->vessel_name ?: '—' }}@if($notice->voyage_no)<div>{{ $notice->voyage_no }}</div>@endif</div>
+    <div class="end">
+        <div class="anv-label">{{ __('Discharge Port') }}</div><div class="code">{{ $anDash($notice->pod) }}</div>
+        @if($notice->final_destination)<div class="sub">{{ __('Final Destination') }}: {{ $notice->final_destination }}</div>@endif
     </div>
 </div>
 
-<div class="section">
-    <h6>{{ __('Parties') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Shipper') }}:</strong><span>{{ $notice->shipper ?: '-' }}</span></div>
-        <div><strong>{{ __('Consignee') }}:</strong><span>{{ $notice->consignee ?: '-' }}</span></div>
-        <div style="grid-column: 1 / -1;"><strong>{{ __('Consignee Address') }}:</strong><span>{{ $notice->consignee_address ?: '-' }}</span></div>
-        <div style="grid-column: 1 / -1;"><strong>{{ __('Notify Party') }}:</strong><span>{{ $notice->notify_party ?: '-' }}</span></div>
+<div class="anv-head">
+    <div class="anv-party">
+        <div class="anv-label">{{ __('Customer') }}</div>
+        <div class="name">@if($notice->customer_id)<a href="#" class="open-linked" data-type="customer" data-id="{{ $notice->customer_id }}" data-title="{{ $anCustomer }}" dir="auto">{{ $anCustomer ?? '—' }}</a>@else — @endif</div>
+        @if($notice->to_mobile)<div><span dir="ltr">{{ $notice->to_mobile }}</span></div>@endif
+        @if($notice->to_fax)<div>{{ __('Fax') }}: <span dir="ltr">{{ $notice->to_fax }}</span></div>@endif
+    </div>
+    <dl class="anv-dl">
+        <dt>{{ __('Job') }}</dt><dd>@if($notice->job_id)<a href="#" class="open-linked" data-type="job" data-id="{{ $notice->job_id }}" data-title="{{ $notice->job->row_no ?? '' }}">{{ $notice->job->row_no ?? '—' }}</a>@else — @endif</dd>
+        <dt>{{ __('Notice Date') }}</dt><dd>{{ $notice->notice_date?->format('d-m-Y') ?? '—' }}</dd>
+        <dt>{{ __('Notified At') }}</dt><dd class="{{ $notice->notified_at ? '' : 'empty' }}">{{ $notice->notified_at?->format('d-m-Y H:i') ?? '—' }}@if($notice->notified_via) · {{ __(ucfirst($notice->notified_via)) }}@endif</dd>
+        <dt>{{ __('Carrier / Line') }}</dt><dd class="{{ $notice->carrier_name ? '' : 'empty' }}">{{ $anDash($notice->carrier_name) }}</dd>
+        <dt>{{ __('Status') }}</dt><dd>{{ $anInfo['label'] }}</dd>
+    </dl>
+</div>
+
+@if($notice->subject)
+    <div class="anv-section">
+        <span class="anv-label">{{ __('Subject') }}</span>
+        <div class="anv-note">{{ $notice->subject }}</div>
+    </div>
+@endif
+
+<div class="anv-section">
+    <span class="anv-label">{{ __('Parties') }}</span>
+    <div class="anv-parties">
+        <div><div class="anv-label">{{ __('Shipper') }}</div><div class="val {{ $notice->shipper ? '' : 'empty' }}">{{ $anDash($notice->shipper) }}</div></div>
+        <div>
+            <div class="anv-label">{{ __('Consignee') }}</div><div class="val {{ $notice->consignee ? '' : 'empty' }}">{{ $anDash($notice->consignee) }}</div>
+            @if($notice->consignee_address)<div class="val text-muted small">{{ $notice->consignee_address }}</div>@endif
+        </div>
+        <div><div class="anv-label">{{ __('Notify Party') }}</div><div class="val {{ $notice->notify_party ? '' : 'empty' }}">{{ $anDash($notice->notify_party) }}</div></div>
     </div>
 </div>
 
-<div class="section">
-    <h6>{{ __('Cargo') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Containers') }}:</strong><span>{{ (int) $notice->containers_20 }} x 20' &middot; {{ (int) $notice->containers_40 }} x 40'</span></div>
-        <div><strong>{{ __('Packages') }}:</strong><span>{{ $notice->packages ?? '-' }}</span></div>
-        <div style="grid-column: 1 / -1;"><strong>{{ __('Container Numbers') }}:</strong><span>{{ $notice->container_nos ?: '-' }}</span></div>
-        <div style="grid-column: 1 / -1;"><strong>{{ __('Commodity') }}:</strong><span>{{ $notice->commodity ?: '-' }}</span></div>
-    </div>
+<div class="anv-section">
+    <span class="anv-label">{{ __('Cargo') }}</span>
+    <dl class="anv-dl">
+        <dt>{{ __('Commodity') }}</dt><dd class="{{ $notice->commodity ? '' : 'empty' }}">{{ $anDash($notice->commodity) }}</dd>
+        <dt>{{ __('Packages') }}</dt><dd class="{{ $notice->packages ? '' : 'empty' }}">{{ $anDash($notice->packages) }}</dd>
+        <dt>{{ __('Container Numbers') }}</dt><dd class="{{ $notice->container_nos ? '' : 'empty' }}"><span dir="ltr">{{ $anDash($notice->container_nos) }}</span></dd>
+    </dl>
 </div>
 
-<div class="section">
-    <h6>{{ __('Free Time & Line Detention') }}</h6>
-    <div class="info-grid mb-2">
-        <div><strong>{{ __('Empty Return Within') }}:</strong><span>{{ $notice->free_days }} {{ __('days') }}</span></div>
-        <div><strong>{{ __('Return Depot') }}:</strong><span>{{ $notice->return_depot ?: '-' }}</span></div>
-    </div>
+<div class="anv-section">
+    <span class="anv-label">{{ __('Free Time & Line Detention') }}</span>
     <div class="table-responsive">
-        <table class="table table-sm align-middle text-center mb-0">
-            <thead><tr><th class="text-start">{{ __('Container') }}</th><th>{{ __('Free Time') }}</th><th>{{ __('Next 1') }}</th><th>{{ __('Next 2') }}</th><th>{{ __('Next 3') }}</th><th>{{ __('Thereafter') }}</th></tr></thead>
+        <table class="anv-det num">
+            <thead><tr><th>{{ __('Container') }}</th><th>{{ __('Free Time') }}</th><th>{{ __('Next 1') }}</th><th>{{ __('Next 2') }}</th><th>{{ __('Next 3') }}</th><th>{{ __('Thereafter') }}</th></tr></thead>
             <tbody>
             @foreach(['standard' => __('Standard'), 'special' => __('Special'), 'reefer' => __('Reefer')] as $k => $label)
                 <tr>
-                    <td class="text-start fw-semibold">{{ $label }}</td>
+                    <td class="fw-medium">{{ $label }}</td>
                     <td>{{ $det[$k]['free'] }} {{ __('days') }}</td>
                     @foreach($det[$k]['tiers'] as $t)
-                        <td class="small">@if($t['days']){{ $t['days'] }} {{ __('days') }}<br>@endif{{ rtrim(rtrim(number_format($t['r20'], 2), '0'), '.') }} / {{ rtrim(rtrim(number_format($t['r40'], 2), '0'), '.') }}</td>
+                        <td>{{ $anNum($t['r20']) }} / {{ $anNum($t['r40']) }}@if($t['days'])<div class="sub">{{ $t['days'] }} {{ __('days') }}</div>@endif</td>
                     @endforeach
                 </tr>
             @endforeach
             </tbody>
         </table>
     </div>
-    <div class="text-muted x-small mt-1">{{ __('Rates per day: 20\' / 40\' container') }}</div>
+    <div class="text-muted small mt-2">{{ __('Rates per day: 20\' / 40\' container') }}</div>
 </div>
 
-<div class="section">
-    <h6>{{ __('Contact') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Contact Person') }}:</strong><span>{{ $notice->contact_person ?: '-' }}</span></div>
-        <div><strong>{{ __('Tel') }}:</strong><span>{{ $notice->contact_tel ?: '-' }}</span></div>
-        <div><strong>{{ __('Fax') }}:</strong><span>{{ $notice->contact_fax ?: '-' }}</span></div>
-        <div><strong>{{ __('Email') }}:</strong><span>{{ $notice->contact_email ?: '-' }}</span></div>
+<div class="anv-section">
+    <span class="anv-label">{{ __('Contact') }}</span>
+    <div class="anv-cols">
+        <dl class="anv-dl">
+            <dt>{{ __('Contact Person') }}</dt><dd class="{{ $notice->contact_person ? '' : 'empty' }}">{{ $anDash($notice->contact_person) }}</dd>
+            <dt>{{ __('Email') }}</dt><dd class="{{ $notice->contact_email ? '' : 'empty' }}">@if($notice->contact_email)<a href="mailto:{{ $notice->contact_email }}">{{ $notice->contact_email }}</a>@else — @endif</dd>
+        </dl>
+        <dl class="anv-dl">
+            <dt>{{ __('Tel') }}</dt><dd class="{{ $notice->contact_tel ? '' : 'empty' }}"><span dir="ltr">{{ $anDash($notice->contact_tel) }}</span></dd>
+            <dt>{{ __('Fax') }}</dt><dd class="{{ $notice->contact_fax ? '' : 'empty' }}"><span dir="ltr">{{ $anDash($notice->contact_fax) }}</span></dd>
+        </dl>
     </div>
 </div>
 
 @if($notice->remarks)
-    <div class="section"><h6>{{ __('Remarks') }}</h6><p class="mb-0">{{ $notice->remarks }}</p></div>
+    <div class="anv-section">
+        <span class="anv-label">{{ __('Remarks') }}</span>
+        <div class="anv-note">{{ $notice->remarks }}</div>
+    </div>
 @endif
 
 </div>
 
 <div class="tab-pane fade" id="anTimeFrameTab" role="tabpanel">
-    <div class="section">
-        <h6>{{ __('Time Frame') }}</h6>
+    <div class="anv-section mt-0">
+        <span class="anv-label">{{ __('Time Frame') }}</span>
         <div class="text-muted small mb-3"><i class="bi bi-diagram-3 me-1"></i>{{ $origin }}</div>
         @php
             $sideRight = ['enquiry', 'job'];
@@ -209,14 +244,15 @@
                 <li class="{{ in_array($step['module'], $sideRight) ? 'side-r' : 'side-l' }}">
                     <span class="dot"><i class="bi {{ $step['icon'] }}"></i></span>
                     <div class="t-mod">{{ $modLabel[$step['module']] ?? '' }}</div>
-                    <div class="t-label">@if(!empty($step['link']))<a href="#" class="open-linked text-primary text-decoration-none" data-type="{{ $step['link'][0] }}" data-id="{{ $step['link'][1] }}" data-title="{{ $step['link'][2] }}">{{ $step['label'] }}</a>@else{{ $step['label'] }}@endif @if($step['meta'])<span class="text-muted fw-normal">· {{ $step['meta'] }}</span>@endif</div>
+                    <div class="t-label">@if(!empty($step['link']))<a href="#" class="open-linked" data-type="{{ $step['link'][0] }}" data-id="{{ $step['link'][1] }}" data-title="{{ $step['link'][2] }}">{{ $step['label'] }}</a>@else{{ $step['label'] }}@endif @if(!empty($step['meta']))<span class="text-muted fw-normal">· {{ $step['meta'] }}</span>@endif</div>
                     <div class="t-meta">
                         {{ \Carbon\Carbon::parse($step['at'])->format('d-m-Y H:i') }}
-                        @if($step['by']) &middot; {{ __('by') }} {{ $step['by'] }} @endif
+                        @if(!empty($step['by'])) &middot; {{ __('by') }} {{ $step['by'] }} @endif
                     </div>
                 </li>
             @endforeach
         </ul>
+        @include('modules.common._activity-history')
     </div>
 </div>
 </div>

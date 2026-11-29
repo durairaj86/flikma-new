@@ -209,8 +209,17 @@ class DeliveryOrderController extends Controller
     {
         $order = DeliveryOrder::with(['customer', 'job'])->findOrFail($id);
         [$origin, $timeline] = $this->timeline($order);
+        $statusLabel = fn ($v) => [1 => __('Pending'), 2 => __('Dispatched'), 3 => __('Delivered'), 4 => __('Cancelled')][(int) $v] ?? null;
+        [$activity, $history] = \App\Services\Log\RecordHistory::build($order,
+            ['row_no' => __('D.O No'), 'do_date' => __('Order Date'), 'delivery_date' => __('Planned Delivery'), 'delivered_at' => __('Delivered At'),
+             'customer_id' => __('Customer'), 'job_id' => __('Job'), 'pickup_location' => __('Pickup Location'), 'delivery_address' => __('Delivery Address'),
+             'container_no' => __('Container No(s)'), 'weight' => __('Weight (kg)'), 'cargo_description' => __('Description'), 'pod_notes' => __('POD Notes')],
+            ['status' => $statusLabel,
+             'customer_id' => fn ($v) => \App\Models\Customer\Customer::whereKey($v)->value('name_en'),
+             'job_id' => fn ($v) => \App\Models\Job\Job::whereKey($v)->value('row_no')],
+            ['do_date', 'delivery_date'], [], $statusLabel);
 
-        return view('modules.delivery-order.view-overview', compact('order', 'origin', 'timeline'));
+        return view('modules.delivery-order.view-overview', compact('order', 'origin', 'timeline', 'activity', 'history'));
     }
 
     private function timeline(DeliveryOrder $o): array

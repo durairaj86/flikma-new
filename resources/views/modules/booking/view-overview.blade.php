@@ -9,75 +9,76 @@
     $modeLabel = ['sea' => __('Sea'), 'air' => __('Air'), 'road' => __('Road')][$booking->shipment_mode] ?? $booking->shipment_mode;
     $cut = fn($d) => $d ? $d->format('d-m-Y H:i') : '-';
     $soon = fn($d) => $d && in_array((int) $booking->status, [1, 2], true) && $d->between(now(), now()->addDays(3));
+    $bkDash = fn ($v) => ($v === null || trim((string) $v) === '') ? '—' : $v;
+    $bkModeIcon = ['sea' => 'bi-water', 'air' => 'bi-airplane', 'road' => 'bi-truck'][$booking->shipment_mode] ?? 'bi-box';
+    $bkCustomer = $booking->customer ? ($booking->customer->name ?: $booking->customer->name_en) : null;
+    // cut-off already passed while the booking is still open
+    $bkLate = fn ($d) => $d && in_array((int) $booking->status, [1, 2], true) && $d->lt(now());
+    $bkCutNote = function ($d) use ($soon, $bkLate) {
+        if ($bkLate($d)) return ['bk-bad', __('Passed')];
+        if ($soon($d)) return ['bk-bad', $d->diffForHumans()];
+        return ['', ''];
+    };
 @endphp
 <style>
-    .section {
-        margin-bottom: 1.5rem;
+    .bkv { --bkv-ink: #1f2933; --bkv-muted: #6b7280; --bkv-line: #e5e7eb; color: var(--bkv-ink); font-size: 13.5px; container-type: inline-size; }
+    .bkv .num { font-variant-numeric: tabular-nums; }
+    .bkv-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bkv-muted); }
+    .bkv-strip { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--bkv-line); border-radius: 6px; }
+    .bkv-strip > div { padding: .7rem .9rem; border-inline-start: 1px solid var(--bkv-line); min-width: 0; }
+    .bkv-strip > div:first-child { border-inline-start: 0; }
+    .bkv-strip .v { font-size: 1.05rem; font-weight: 600; margin-top: .15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bkv-strip .v small { font-size: .78rem; font-weight: 500; color: var(--bkv-muted); }
+    .bkv-strip .note { font-size: 11.5px; color: var(--bkv-muted); }
+    .bk-bad { color: #b42318 !important; }
+    .bkv-route { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 1rem; }
+    .bkv-route .code { font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .bkv-route .end { text-align: end; }
+    .bkv-route .mid { color: var(--bkv-muted); text-align: center; padding-top: .2rem; font-size: 12px; max-width: 160px; }
+    .bkv-route .mid i.bi-arrow-right { display: block; font-size: 1.1rem; }
+    [dir="rtl"] .bkv-route .mid i.bi-arrow-right { transform: scaleX(-1); }
+    .bkv-head { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.5rem; margin-top: 1.5rem; }
+    .bkv-party .name { font-size: 15px; font-weight: 600; margin: .2rem 0 .15rem; }
+    .bkv-party .name a { color: inherit; text-decoration: none; border-bottom: 1px dotted #9ca3af; }
+    .bkv-party div { color: var(--bkv-muted); line-height: 1.6; overflow-wrap: anywhere; }
+    .bkv-party .name { color: var(--bkv-ink); }
+    .bkv-section { margin-top: 1.5rem; }
+    .bkv-section > .bkv-label { display: block; padding-bottom: .4rem; margin-bottom: .7rem; border-bottom: 1px solid var(--bkv-line); }
+    .bkv-dl { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; margin: 0; }
+    .bkv-dl dt { font-weight: 500; color: var(--bkv-muted); white-space: nowrap; }
+    .bkv-dl dd { margin: 0; text-align: end; min-width: 0; overflow-wrap: break-word; }
+    .bkv-dl dd.empty { color: #9ca3af; }
+    .bkv-dl a { color: #1d4ed8; text-decoration: none; }
+    .bkv-cols { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 2rem; }
+    .bkv-note { background: #f9fafb; border: 1px solid var(--bkv-line); border-radius: 6px; padding: .6rem .8rem; white-space: pre-line; }
+    @container (max-width: 620px) {
+        .bkv-strip { grid-template-columns: repeat(2, 1fr); }
+        .bkv-strip > div:nth-child(3) { border-inline-start: 0; }
+        .bkv-strip > div:nth-child(n+3) { border-top: 1px solid var(--bkv-line); }
+        .bkv-head, .bkv-cols { grid-template-columns: 1fr; }
     }
-    .section h6 {
-        font-size: 14px;
-        font-weight: 600;
-        background: #f7f7f9;
-        padding: 8px 10px;
-        border-radius: 4px;
-        /*border-left: 4px solid #0d6efd;*/
-        margin-bottom: 1rem;
-    }
-    :where(#moduleOverview, #linkedDrawerBody) table.table {
-        font-size: 13px;
-    }
-    :where(#moduleOverview, #linkedDrawerBody) table.table th {
-        background: #f8f9fa;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-    .info-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.6rem 1.5rem;
-        font-size: 13.5px;
-        line-height: 1.6;
-    }
-    .info-grid div {
-        display: flex;
-        justify-content: space-between;
-        border-bottom: 1px dotted #eee;
-        padding-bottom: 3px;
-    }
-    .info-grid strong {
-        color: #333;
-        min-width: 140px;
-        font-weight: 600;
-    }
-    .info-grid span {
-        color: #555;
-        flex: 1;
-        text-align: left;
-        margin-left: 8px;
-    }
-    .total-table td {
-        padding: 4px 10px;
-        font-size: 13.5px;
-    }
-    .invoice-no-heading {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: #1a1a1a;
-        margin-bottom: 1rem;
-    }
-    /* two-sided time frame: Enquiry / Job on the right, Quotation / Booking on the left */
+    /* drawer tabs: plain text, a thin underline on the active one (as in the invoice drawers) */
+    .ci-tabs { border-bottom: 1px solid #e5e7eb; gap: .25rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .ci-tabs::-webkit-scrollbar { display: none; }
+    .ci-tabs .nav-link { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #6b7280; padding: .6rem .7rem; margin-bottom: -1px; white-space: nowrap; font-size: .875rem; font-weight: 500 !important; }
+    .ci-tabs .nav-link i { display: none; }
+    .ci-tabs .nav-item.ms-auto .nav-link i { display: inline-block; }
+    .ci-tabs .nav-link:hover { color: #1f2933; }
+    .ci-tabs .nav-link.active { color: #1f2933; border-bottom-color: #1f2933; }
+    /* time frame (two-sided), quiet */
     .bk-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
-    .bk-timeline::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #e2e8f0; }
-    .bk-timeline li { position: relative; width: 50%; padding: 0 2rem .9rem 0; font-size: 13.5px; text-align: right; }
-    .bk-timeline li.side-r { margin-left: 50%; padding: 0 0 .9rem 2rem; text-align: left; }
-    .bk-timeline .dot { position: absolute; top: 0; right: -.75rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #e7f0fe; color: #0d6efd; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; z-index: 1; }
-    .bk-timeline li.side-r .dot { right: auto; left: -.75rem; }
-    .bk-timeline .t-mod { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: #0d6efd; background: #e7f0fe; border-radius: 10px; padding: 0 .5rem; margin-bottom: .15rem; }
-    .bk-timeline .t-label { font-weight: 600; color: #0f172a; }
-    .bk-timeline .t-meta { color: #64748b; font-size: 12.5px; }
-    .x-small { font-size: .75rem; }
+    .bk-timeline::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #e5e7eb; }
+    .bk-timeline li { position: relative; width: 50%; padding: 0 1.75rem 1rem 0; text-align: right; }
+    .bk-timeline li.side-r { margin-left: 50%; padding: 0 0 1rem 1.75rem; text-align: left; }
+    .bk-timeline .dot { position: absolute; top: .2rem; right: -.4rem; width: .8rem; height: .8rem; border-radius: 50%; background: #fff; border: 2px solid #9ca3af; z-index: 1; }
+    .bk-timeline .dot i { display: none; }
+    .bk-timeline li.side-r .dot { right: auto; left: -.4rem; }
+    .bk-timeline .t-mod { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7280; }
+    .bk-timeline .t-label { font-weight: 500; color: #1f2933; }
+    .bk-timeline .t-label a { color: #1d4ed8; text-decoration: none; }
+    .bk-timeline .t-meta { color: #6b7280; font-size: 12.5px; }
 </style>
-<ul class="nav nav-tabs mb-3" role="tablist">
+<ul class="nav nav-tabs ci-tabs mb-3" role="tablist">
     <li class="nav-item">
         <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#bkDetailsTab" type="button" role="tab">
             <i class="bi bi-journal-check me-1"></i> {{ __('Details') }}
@@ -90,64 +91,98 @@
         </button>
     </li>
 </ul>
-<div class="tab-content">
+<div class="tab-content bkv">
 <div class="tab-pane fade show active" id="bkDetailsTab" role="tabpanel">
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <div class="invoice-no-heading mb-0">#{{ $booking->row_no }}
-        <span class="badge {{ $bkInfo['class'] }} rounded-pill px-3 py-1 fw-semibold fs-6 align-middle ms-2">{{ $bkInfo['label'] }}</span>
+    <div class="invoice-no-heading mb-0" data-no="{{ $booking->row_no }}">{{ $booking->row_no }}
+        <span class="badge {{ $bkInfo['class'] }} rounded-pill ms-2">{{ $bkInfo['label'] }}</span>
     </div>
 </div>
 
-<div class="section">
-    <h6>{{ __('Booking Information') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Customer') }}:</strong><span>@if($booking->customer_id)<a href="#" class="open-linked text-primary text-decoration-none" data-type="customer" data-id="{{ $booking->customer_id }}" data-title="{{ $booking->customer->name_en ?? '' }}">{{ $booking->customer->name_en ?? '-' }}</a>@else - @endif</span></div>
-        <div><strong>{{ __('Job') }}:</strong><span>@if($booking->job_id)<a href="#" class="open-linked text-primary text-decoration-none" data-type="job" data-id="{{ $booking->job_id }}" data-title="{{ $booking->job->row_no ?? '' }}">{{ $booking->job->row_no ?? '-' }}</a>@else - @endif</span></div>
-        <div><strong>{{ __('Mode') }}:</strong><span>{{ $modeLabel }}</span></div>
-        <div><strong>{{ __('Booking Date') }}:</strong><span>{{ $booking->booking_date?->format('d-m-Y') ?? '-' }}</span></div>
-        <div><strong>{{ __('Carrier') }}:</strong><span>{{ $booking->carrier->name ?? '-' }}</span></div>
-        <div><strong>{{ __('Carrier Booking No') }}:</strong><span>{{ $booking->booking_ref ?: '-' }}</span></div>
-        <div><strong>{{ __('Vessel / Flight') }}:</strong><span>{{ $booking->vessel_flight ?: '-' }}</span></div>
-        <div><strong>{{ __('Voyage / Flight No') }}:</strong><span>{{ $booking->voyage_no ?: '-' }}</span></div>
+@php
+    [$bkCargoCls, $bkCargoNote] = $bkCutNote($booking->cargo_cutoff);
+    [$bkDocCls, $bkDocNote] = $bkCutNote($booking->doc_cutoff);
+@endphp
+<div class="bkv-strip num">
+    <div><div class="bkv-label">{{ __('ETD') }}</div><div class="v">{{ $booking->etd?->format('d-m-Y') ?? '—' }}</div></div>
+    <div><div class="bkv-label">{{ __('ETA') }}</div><div class="v">{{ $booking->eta?->format('d-m-Y') ?? '—' }}</div></div>
+    <div>
+        <div class="bkv-label">{{ __('Cargo Cut-off') }}</div>
+        <div class="v {{ $bkCargoCls }}">{{ $booking->cargo_cutoff?->format('d-m-Y') ?? '—' }} @if($booking->cargo_cutoff)<small>{{ $booking->cargo_cutoff->format('H:i') }}</small>@endif</div>
+        @if($bkCargoNote)<div class="note {{ $bkCargoCls }}">{{ $bkCargoNote }}</div>@endif
+    </div>
+    <div>
+        <div class="bkv-label">{{ __('Document Cut-off') }}</div>
+        <div class="v {{ $bkDocCls }}">{{ $booking->doc_cutoff?->format('d-m-Y') ?? '—' }} @if($booking->doc_cutoff)<small>{{ $booking->doc_cutoff->format('H:i') }}</small>@endif</div>
+        @if($bkDocNote)<div class="note {{ $bkDocCls }}">{{ $bkDocNote }}</div>@endif
     </div>
 </div>
 
-<div class="section">
-    <h6>{{ __('Route & Schedule') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Loading') }}:</strong><span>{{ $booking->pol }}</span></div>
-        <div><strong>{{ __('Discharge') }}:</strong><span>{{ $booking->pod }}</span></div>
-        <div><strong>{{ __('ETD') }}:</strong><span>{{ $booking->etd?->format('d-m-Y') ?? '-' }}</span></div>
-        <div><strong>{{ __('ETA') }}:</strong><span>{{ $booking->eta?->format('d-m-Y') ?? '-' }}</span></div>
-        <div><strong>{{ __('Cargo Cut-off') }}:</strong><span class="{{ $soon($booking->cargo_cutoff) ? 'text-danger fw-semibold' : '' }}">{{ $cut($booking->cargo_cutoff) }}@if($soon($booking->cargo_cutoff)) <i class="bi bi-exclamation-triangle-fill"></i>@endif</span></div>
-        <div><strong>{{ __('Document Cut-off') }}:</strong><span class="{{ $soon($booking->doc_cutoff) ? 'text-danger fw-semibold' : '' }}">{{ $cut($booking->doc_cutoff) }}@if($soon($booking->doc_cutoff)) <i class="bi bi-exclamation-triangle-fill"></i>@endif</span></div>
+<div class="bkv-route">
+    <div><div class="bkv-label">{{ __('Loading') }}</div><div class="code">{{ $bkDash($booking->pol) }}</div></div>
+    <div class="mid"><i class="bi {{ $bkModeIcon }}"></i><i class="bi bi-arrow-right"></i>{{ $booking->vessel_flight ?: $modeLabel }}@if($booking->voyage_no)<div>{{ $booking->voyage_no }}</div>@endif</div>
+    <div class="end"><div class="bkv-label">{{ __('Discharge') }}</div><div class="code">{{ $bkDash($booking->pod) }}</div></div>
+</div>
+
+<div class="bkv-head">
+    <div class="bkv-party">
+        <div class="bkv-label">{{ __('Customer') }}</div>
+        <div class="name">@if($booking->customer_id)<a href="#" class="open-linked" data-type="customer" data-id="{{ $booking->customer_id }}" data-title="{{ $bkCustomer }}" dir="auto">{{ $bkCustomer ?? '—' }}</a>@else — @endif</div>
+        @if($booking->customer?->row_no)<div>{{ $booking->customer->row_no }}</div>@endif
+        @if($booking->customer?->email)<div>{{ $booking->customer->email }}</div>@endif
+    </div>
+    <dl class="bkv-dl">
+        <dt>{{ __('Job') }}</dt><dd>@if($booking->job_id)<a href="#" class="open-linked" data-type="job" data-id="{{ $booking->job_id }}" data-title="{{ $booking->job->row_no ?? '' }}">{{ $booking->job->row_no ?? '—' }}</a>@else — @endif</dd>
+        <dt>{{ __('Booking Date') }}</dt><dd>{{ $booking->booking_date?->format('d-m-Y') ?? '—' }}</dd>
+        <dt>{{ __('Mode') }}</dt><dd>{{ $modeLabel ?: '—' }}</dd>
+        <dt>{{ __('Status') }}</dt><dd>{{ $bkInfo['label'] }}</dd>
+    </dl>
+</div>
+
+<div class="bkv-section">
+    <span class="bkv-label">{{ __('Carrier') }}</span>
+    <div class="bkv-cols">
+        <dl class="bkv-dl">
+            <dt>{{ __('Carrier') }}</dt><dd class="{{ $booking->carrier ? '' : 'empty' }}">{{ $booking->carrier->name ?? '—' }}</dd>
+            <dt>{{ __('Carrier Booking No') }}</dt><dd class="{{ $booking->booking_ref ? '' : 'empty' }}"><span dir="ltr">{{ $bkDash($booking->booking_ref) }}</span></dd>
+        </dl>
+        <dl class="bkv-dl">
+            <dt>{{ __('Vessel / Flight') }}</dt><dd class="{{ $booking->vessel_flight ? '' : 'empty' }}">{{ $bkDash($booking->vessel_flight) }}</dd>
+            <dt>{{ __('Voyage / Flight No') }}</dt><dd class="{{ $booking->voyage_no ? '' : 'empty' }}"><span dir="ltr">{{ $bkDash($booking->voyage_no) }}</span></dd>
+        </dl>
     </div>
 </div>
 
-<div class="section">
-    <h6>{{ __('Cargo') }}</h6>
-    <div class="info-grid">
-        <div><strong>{{ __('Container Type') }}:</strong><span>{{ $booking->container_type ?: '-' }}</span></div>
-        <div><strong>{{ __('Containers / Pieces') }}:</strong><span>{{ $booking->container_qty ?? '-' }}</span></div>
-        <div><strong>{{ __('Gross Weight (kg)') }}:</strong><span>{{ $booking->gross_weight !== null ? number_format($booking->gross_weight, 2) : '-' }}</span></div>
-        <div><strong>{{ __('Volume (CBM)') }}:</strong><span>{{ $booking->volume !== null ? number_format($booking->volume, 3) : '-' }}</span></div>
-        <div style="grid-column: 1 / -1;"><strong>{{ __('Description') }}:</strong><span>{{ $booking->cargo_description ?: '-' }}</span></div>
+<div class="bkv-section">
+    <span class="bkv-label">{{ __('Cargo') }}</span>
+    <div class="bkv-cols">
+        <dl class="bkv-dl">
+            <dt>{{ __('Container Type') }}</dt><dd class="{{ $booking->container_type ? '' : 'empty' }}">{{ $bkDash($booking->container_type) }}</dd>
+            <dt>{{ __('Containers / Pieces') }}</dt><dd class="{{ $booking->container_qty ? '' : 'empty' }}">{{ $bkDash($booking->container_qty) }}</dd>
+        </dl>
+        <dl class="bkv-dl num">
+            <dt>{{ __('Gross Weight (kg)') }}</dt><dd class="{{ $booking->gross_weight !== null ? '' : 'empty' }}">{{ $booking->gross_weight !== null ? number_format((float) $booking->gross_weight, 2) : '—' }}</dd>
+            <dt>{{ __('Volume (CBM)') }}</dt><dd class="{{ $booking->volume !== null ? '' : 'empty' }}">{{ $booking->volume !== null ? number_format((float) $booking->volume, 3) : '—' }}</dd>
+        </dl>
     </div>
+    @if($booking->cargo_description)
+        <div class="bkv-note mt-3"><div class="bkv-label mb-1">{{ __('Description') }}</div>{{ $booking->cargo_description }}</div>
+    @endif
 </div>
 
 @if($booking->remarks)
-    <div class="section">
-        <h6>{{ __('Remarks') }}</h6>
-        <p class="mb-0">{{ $booking->remarks }}</p>
+    <div class="bkv-section">
+        <span class="bkv-label">{{ __('Remarks') }}</span>
+        <div class="bkv-note">{{ $booking->remarks }}</div>
     </div>
 @endif
 
 </div>
 
 <div class="tab-pane fade" id="bkTimeFrameTab" role="tabpanel">
-    <div class="section">
-        <h6>{{ __('Time Frame') }}</h6>
+    <div class="bkv-section mt-0">
+        <span class="bkv-label">{{ __('Time Frame') }}</span>
         <div class="text-muted small mb-3"><i class="bi bi-diagram-3 me-1"></i>{{ $origin }}</div>
         @php
             $sideRight = ['enquiry', 'job'];
@@ -158,14 +193,15 @@
                 <li class="{{ in_array($step['module'], $sideRight) ? 'side-r' : 'side-l' }}">
                     <span class="dot"><i class="bi {{ $step['icon'] }}"></i></span>
                     <div class="t-mod">{{ $modLabel[$step['module']] ?? '' }}</div>
-                    <div class="t-label">@if(!empty($step['link']))<a href="#" class="open-linked text-primary text-decoration-none" data-type="{{ $step['link'][0] }}" data-id="{{ $step['link'][1] }}" data-title="{{ $step['link'][2] }}">{{ $step['label'] }}</a>@else{{ $step['label'] }}@endif @if($step['meta'])<span class="text-muted fw-normal">· {{ $step['meta'] }}</span>@endif</div>
+                    <div class="t-label">@if(!empty($step['link']))<a href="#" class="open-linked" data-type="{{ $step['link'][0] }}" data-id="{{ $step['link'][1] }}" data-title="{{ $step['link'][2] }}">{{ $step['label'] }}</a>@else{{ $step['label'] }}@endif @if(!empty($step['meta']))<span class="text-muted fw-normal">· {{ $step['meta'] }}</span>@endif</div>
                     <div class="t-meta">
                         {{ \Carbon\Carbon::parse($step['at'])->format('d-m-Y H:i') }}
-                        @if($step['by']) &middot; {{ __('by') }} {{ $step['by'] }} @endif
+                        @if(!empty($step['by'])) &middot; {{ __('by') }} {{ $step['by'] }} @endif
                     </div>
                 </li>
             @endforeach
         </ul>
+        @include('modules.common._activity-history')
     </div>
 </div>
 </div>

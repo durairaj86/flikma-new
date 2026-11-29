@@ -153,12 +153,12 @@
         <span class="ccv-label">{{ __('Declaration') }}</span>
         <div class="ccv-cols">
             <dl class="ccv-dl">
-                <dt>{{ __('Declaration No') }}</dt><dd class="{{ $clearance->declaration_no ? '' : 'empty' }}" dir="ltr">{{ $ccDash($clearance->declaration_no) }}</dd>
-                <dt>{{ __('Bayan No') }}</dt><dd class="{{ $clearance->bayan_no ? '' : 'empty' }}" dir="ltr">{{ $ccDash($clearance->bayan_no) }}</dd>
-                <dt>{{ __('HS Code') }}</dt><dd class="{{ $clearance->hs_code ? '' : 'empty' }}" dir="ltr">{{ $ccDash($clearance->hs_code) }}</dd>
+                <dt>{{ __('Declaration No') }}</dt><dd class="{{ $clearance->declaration_no ? '' : 'empty' }}"><span dir="ltr">{{ $ccDash($clearance->declaration_no) }}</span></dd>
+                <dt>{{ __('Bayan No') }}</dt><dd class="{{ $clearance->bayan_no ? '' : 'empty' }}"><span dir="ltr">{{ $ccDash($clearance->bayan_no) }}</span></dd>
+                <dt>{{ __('HS Code') }}</dt><dd class="{{ $clearance->hs_code ? '' : 'empty' }}"><span dir="ltr">{{ $ccDash($clearance->hs_code) }}</span></dd>
             </dl>
             <dl class="ccv-dl">
-                <dt>{{ __('D.O No') }}</dt><dd class="{{ $clearance->do_no ? '' : 'empty' }}" dir="ltr">{{ $ccDash($clearance->do_no) }}</dd>
+                <dt>{{ __('D.O No') }}</dt><dd class="{{ $clearance->do_no ? '' : 'empty' }}"><span dir="ltr">{{ $ccDash($clearance->do_no) }}</span></dd>
                 <dt>{{ __('Lab Clearance') }}</dt><dd><span class="ccv-flag {{ $clearance->lab_clearance ? 'on' : '' }}"><i class="bi {{ $clearance->lab_clearance ? 'bi-exclamation-circle' : 'bi-dash-circle text-muted' }}"></i>{{ $yn($clearance->lab_clearance) }}</span></dd>
                 <dt>{{ __('Inspection') }}</dt><dd><span class="ccv-flag {{ $clearance->inspection ? 'on' : '' }}"><i class="bi {{ $clearance->inspection ? 'bi-exclamation-circle' : 'bi-dash-circle text-muted' }}"></i>{{ $yn($clearance->inspection) }}</span></dd>
             </dl>

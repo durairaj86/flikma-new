@@ -84,11 +84,10 @@ abstract class Controller
             return;
         }
         $accounts = \App\Models\Finance\Account\Account::whereIn('id', $ids->unique())->get(['id', 'code', 'name', 'is_last'])->keyBy('id');
-        $cashBank = \App\Models\Finance\Account\Account::query()->cashOrBank()->whereIn('accounts.id', $ids->unique())->pluck('accounts.id')->all();
-        $control = \App\Models\Finance\Account\Account::whereIn('code', ['1130', '2110', '1150', '2130'])->pluck('id')->all();
+        $blocked = \App\Models\Finance\Account\Account::blockedOnDocumentLines();
         foreach ($ids as $n => $id) {
             $a = $accounts->get($id);
-            if (!$a || !(int) $a->is_last || in_array($id, $cashBank, true) || in_array($id, $control, true)) {
+            if (!$a || !(int) $a->is_last || in_array($id, $blocked, true)) {
                 throw ValidationException::withMessages([$field => __('Line :n: the account :account cannot be used on a document line (cash / bank, receivable, payable, VAT or a group account).',
                     ['n' => $n + 1, 'account' => $a ? trim($a->code . ' ' . $a->name) : '#' . $id])]);
             }

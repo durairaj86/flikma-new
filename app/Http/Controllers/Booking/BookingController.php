@@ -218,8 +218,21 @@ class BookingController extends Controller
     {
         $booking = Booking::with(['customer', 'job', 'carrier'])->findOrFail($id);
         [$origin, $timeline] = $this->timeline($booking);
+        $statusLabel = fn ($v) => [1 => __('Pending'), 2 => __('Confirmed'), 3 => __('Shipped'), 4 => __('Cancelled')][(int) $v] ?? null;
+        [$activity, $history] = \App\Services\Log\RecordHistory::build($booking,
+            ['row_no' => __('Booking No'), 'booking_ref' => __('Carrier Booking No'), 'shipment_mode' => __('Mode'), 'customer_id' => __('Customer'),
+             'job_id' => __('Job'), 'carrier_id' => __('Carrier'), 'vessel_flight' => __('Vessel / Flight'), 'voyage_no' => __('Voyage / Flight No'),
+             'pol' => __('Loading'), 'pod' => __('Discharge'), 'etd' => __('ETD'), 'eta' => __('ETA'), 'cargo_cutoff' => __('Cargo Cut-off'),
+             'doc_cutoff' => __('Document Cut-off'), 'container_qty' => __('Containers / Pieces'), 'gross_weight' => __('Gross Weight (kg)'),
+             'volume' => __('Volume (CBM)'), 'cargo_description' => __('Description')],
+            ['status' => $statusLabel,
+             'customer_id' => fn ($v) => \App\Models\Customer\Customer::whereKey($v)->value('name_en'),
+             'job_id' => fn ($v) => \App\Models\Job\Job::whereKey($v)->value('row_no'),
+             'carrier_id' => fn ($v) => \App\Models\Master\CarrierLine::whereKey($v)->value('name'),
+             'shipment_mode' => fn ($v) => ['sea' => __('Sea'), 'air' => __('Air'), 'road' => __('Road')][$v] ?? $v],
+            ['booking_date', 'etd', 'eta'], [], $statusLabel);
 
-        return view('modules.booking.view-overview', compact('booking', 'origin', 'timeline'));
+        return view('modules.booking.view-overview', compact('booking', 'origin', 'timeline', 'activity', 'history'));
     }
 
     /** Time frame: where the job came from (enquiry -> quotation -> job), then the booking's own life. */

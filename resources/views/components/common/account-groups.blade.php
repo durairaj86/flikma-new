@@ -1,3 +1,11 @@
+{{-- lineAccounts: a document line's account (invoice, note, expense, a description's default): hides what the save refuses
+     (cash / bank, receivable, payable, VAT and group accounts; Controller::assertLineAccounts) --}}
+@php
+    if (!empty($lineAccounts)) {
+        $blockedIds = \App\Models\Finance\Account\Account::blockedOnDocumentLines();
+        $subAccounts = $subAccounts->reject(fn ($a) => !(int) $a->is_last || in_array((int) $a->id, $blockedIds, true));
+    }
+@endphp
 <select name="{{ $name ?? 'account[]' }}" class="tom-select" data-live-search="true" required
         placeholder="{{ __('Search Account') }}" data-dropdown-width="{{ $dropdownWidth ?? '340' }}">
     <option value="">{{ __('Select Account') }}</option>

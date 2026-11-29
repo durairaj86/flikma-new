@@ -191,7 +191,7 @@
     </main>
 
     @include('modules.booking.booking-view')
-    @include('modules.common.linked-drawer', ['mainWidth' => 60, 'subWidth' => 35])
+    @include('modules.common.linked-drawer', ['mainWidth' => 45, 'subWidth' => 40])
     <script>
         (function () {
             const KEY = 'booking_hide_summary';

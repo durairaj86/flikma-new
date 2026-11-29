@@ -88,8 +88,8 @@
         <dl class="cuv-dl">
             <dt>{{ __('Contact Person') }}</dt><dd class="{{ $customer->contact_person ? '' : 'empty' }}">{{ $cuDash($customer->contact_person) }}</dd>
             <dt>{{ __('Email') }}</dt><dd class="{{ $customer->email ? '' : 'empty' }}">@if($customer->email)<a href="mailto:{{ $customer->email }}">{!! str_replace('@', '@<wbr>', e($customer->email)) !!}</a>@else — @endif</dd>
-            <dt>{{ __('Phone') }}</dt><dd class="{{ $customer->phone ? '' : 'empty' }}">@if($customer->phone)<a href="tel:{{ $customer->phone }}" dir="ltr">{{ $customer->phone }}</a>@else — @endif</dd>
-            @if($customer->alt_phone)<dt>{{ __('Alternate Phone') }}</dt><dd><a href="tel:{{ $customer->alt_phone }}" dir="ltr">{{ $customer->alt_phone }}</a></dd>@endif
+            <dt>{{ __('Phone') }}</dt><dd class="{{ $customer->phone ? '' : 'empty' }}">@if($customer->phone)<a href="tel:{{ $customer->phone }}"><span dir="ltr">{{ $customer->phone }}</a>@else — @endif</span></dd>
+            @if($customer->alt_phone)<dt>{{ __('Alternate Phone') }}</dt><dd><a href="tel:{{ $customer->alt_phone }}"><span dir="ltr">{{ $customer->alt_phone }}</a></span></dd>@endif
             <dt>{{ __('Salesperson') }}</dt><dd class="{{ $customer->salesperson ? '' : 'empty' }}">{{ $cuDash($customer->salesperson?->name) }}</dd>
         </dl>
     </div>
@@ -98,8 +98,8 @@
         <span class="cuv-label">{{ __('Business') }}</span>
         <dl class="cuv-dl">
             <dt>{{ __('Business Type') }}</dt><dd class="{{ $customer->business_type ? '' : 'empty' }}">{{ $customer->business_type ? __(ucfirst($customer->business_type)) : '—' }}</dd>
-            <dt>{{ __('VAT No') }}</dt><dd class="{{ $customer->vat_number ? '' : 'empty' }}" dir="ltr">{{ $cuDash($customer->vat_number) }}</dd>
-            <dt>{{ __('CR Number') }}</dt><dd class="{{ $customer->cr_number ? '' : 'empty' }}" dir="ltr">{{ $cuDash($customer->cr_number) }}</dd>
+            <dt>{{ __('VAT No') }}</dt><dd class="{{ $customer->vat_number ? '' : 'empty' }}"><span dir="ltr">{{ $cuDash($customer->vat_number) }}</span></dd>
+            <dt>{{ __('CR Number') }}</dt><dd class="{{ $customer->cr_number ? '' : 'empty' }}"><span dir="ltr">{{ $cuDash($customer->cr_number) }}</span></dd>
             <dt>{{ __('Payment Terms') }}</dt><dd class="{{ $customer->payment_terms ? '' : 'empty' }}">{{ $cuDash($customer->payment_terms) }}</dd>
             <dt>{{ __('Customer Since') }}</dt><dd>{{ $customer->created_at?->translatedFormat('d M Y') ?? '—' }}</dd>
         </dl>

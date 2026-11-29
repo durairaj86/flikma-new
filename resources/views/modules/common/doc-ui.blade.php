@@ -82,7 +82,7 @@
     .doc-ui .dhero-stat small { display: block; font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; opacity: .75; font-weight: 600; }
     .doc-ui .dhero-stat b { font-size: .98rem; font-weight: 700; }
     .doc-ui .dhero-stat.total { background: #fff; color: #4338ca; }
-    .doc-ui .da-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 16px; font-size: .8rem; font-weight: 700; transition: transform .1s, background .15s; }
+    .doc-ui .da-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 16px; font-size: .8rem; font-weight: 700; transition: transform .1s, background .15s; white-space: nowrap; }
     .doc-ui .da-btn:hover { transform: translateY(-1px); }
     .doc-ui .da-accept { background: #10b981; color: #fff; box-shadow: 0 4px 10px rgba(16, 185, 129, .3); }
     .doc-ui .da-accept:hover { background: #059669; }

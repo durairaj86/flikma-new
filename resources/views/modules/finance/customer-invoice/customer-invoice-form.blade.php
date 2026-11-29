@@ -168,7 +168,7 @@
                             <!-- Account -->
                             <td class="col-md-2">
                                 {{--<x-common.accounts :accounts="$accounts" :value="$subItem->account_id"/>--}}
-                                <x-common.account-groups :parentAccount="$parents"
+                                <x-common.account-groups :lineAccounts="true" :parentAccount="$parents"
                                                          :subAccounts="$subAccounts"
                                                          :value="$subItem->account_id"></x-common.account-groups>
                             </td>

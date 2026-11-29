@@ -32,14 +32,14 @@
 
                 <div class="col-md-6 mb-3">
                     <label class="form-label">{{ __('Sale Account') }}</label>
-                    <x-common.account-groups :parentAccount="$salesParents" name="sale_account"
+                    <x-common.account-groups :lineAccounts="true" :parentAccount="$salesParents" name="sale_account"
                                              :subAccounts="$salesSubAccounts"
                                              :value="$description->sale_account_id"></x-common.account-groups>
                 </div>
 
                 <div class="col-md-6 mb-3">
                     <label class="form-label">{{ __('Purchase Account') }}</label>
-                    <x-common.account-groups :parentAccount="$purchaseParents" name="purchase_account"
+                    <x-common.account-groups :lineAccounts="true" :parentAccount="$purchaseParents" name="purchase_account"
                                              :subAccounts="$purchaseSubAccounts"
                                              :value="$description->purchase_account_id"></x-common.account-groups>
                 </div>

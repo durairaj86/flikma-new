@@ -44,6 +44,20 @@ class Account extends BaseModel
      * Cash and bank accounts: asset accounts whose name says cash / bank, plus everything nested under them
      * (a sub-account such as "SBI" does not repeat the word "bank").
      */
+    /**
+     * Accounts a document line (invoice, note, expense) may never use: cash / bank and the receivable, payable and VAT
+     * control accounts, which the poster adds itself. Shared by the save check and the line account dropdowns.
+     */
+    public static function blockedOnDocumentLines(): array
+    {
+        static $ids = [];
+        $key = companyId();
+        return $ids[$key] ??= array_values(array_unique(array_merge(
+            static::query()->cashOrBank()->pluck('accounts.id')->all(),
+            static::whereIn('code', ['1130', '2110', '1150', '2130'])->pluck('id')->all()
+        )));
+    }
+
     public function scopeCashOrBank($q)
     {
         $matched = static::query()->where('type', 'Asset')

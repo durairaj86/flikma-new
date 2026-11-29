@@ -139,7 +139,7 @@
                         <tr class="align-middle main-row">
 
                             <td class="col-md-3"><x-common.description :value="$subItem->description_id" required="required"/></td>
-                            <td class="col-md-2"><x-common.account-groups :parentAccount="$parents"
+                            <td class="col-md-2"><x-common.account-groups :lineAccounts="true" :parentAccount="$parents"
                                                                           :subAccounts="$subAccounts"
                                                                           :value="$subItem->account_id"></x-common.account-groups></td>
                             <td class="col-md-2"><textarea name="comment[]" class="form-control">{{ $subItem->comment }}</textarea></td>
@@ -176,21 +176,21 @@
                     <tr>
                         <td colspan="6" class="text-end">{{ __('Subtotal') }}</td>
                         <td class="text-end" id="subTotal">
-                            {{ number_format($creditNote->sub_total, decimals()) }}
+                            {{ number_format((float) $creditNote->sub_total, decimals()) }}
                         </td>
                         <td></td>
                     </tr>
                     <tr>
                         <td colspan="6" class="text-end">{{ __('Total Tax') }}</td>
                         <td class="text-end" id="totalTax">
-                            {{ number_format($creditNote->tax_total, decimals()) }}
+                            {{ number_format((float) $creditNote->tax_total, decimals()) }}
                         </td>
                         <td></td>
                     </tr>
                     <tr>
                         <td colspan="6" class="text-end">{{ __('Grand Total') }}</td>
                         <td class="text-end fw-bold" id="grandNet">
-                            {{ number_format($creditNote->grand_total, decimals()) }}
+                            {{ number_format((float) $creditNote->grand_total, decimals()) }}
                         </td>
                         <td></td>
                     </tr>

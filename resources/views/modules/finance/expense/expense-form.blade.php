@@ -173,7 +173,7 @@
                             <!-- Account -->
                             <td class="col-md-2">
                                 <div class="input-group">
-                                    <x-common.account-groups :parentAccount="$parents"
+                                    <x-common.account-groups :lineAccounts="true" :parentAccount="$parents"
                                                              :subAccounts="$subAccounts"
                                                              :value="$subItem->account_id"></x-common.account-groups>
                                     <button type="button" class="btn btn-sm btn-outline-info ai-help-btn" title="{{ __('AI Category Help') }}">
