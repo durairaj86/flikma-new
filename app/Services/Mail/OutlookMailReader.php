@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Services\Mail;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * Reads unread mail from an Outlook / Microsoft 365 mailbox through the Microsoft Graph API.
+ *
+ * The company registers an application in Microsoft Entra ID (Azure AD) and grants it the
+ * application permission Mail.Read with admin consent; the app then reads the configured
+ * mailbox without a person signing in. Basic-auth IMAP is no longer offered by Microsoft 365,
+ * so the Graph API is the supported way to read a mailbox from a server.
+ */
+class OutlookMailReader implements MailReader
+{
+    private const GRAPH = 'https://graph.microsoft.com/v1.0';
+    private const LOGIN = 'https://login.microsoftonline.com';
+
+    /** Access token per tenant / client / mailbox, so one run signs in once. */
+    private array $tokens = [];
+
+    /**
+     * Unread messages, newest first, with file attachments (name, content type, base64 content).
+     *
+     * @return array<int, array{id:string, internet_message_id:?string, subject:string, from_email:?string,
+     *     from_name:?string, received_at:?string, body:?string, preview:?string, attachments:array, web_link:?string}>
+     */
+    public function messages(array $settings, int $limit = 25): array
+    {
+        $token = $this->accessToken($settings);
+        $base = self::GRAPH . '/users/' . rawurlencode((string) $settings['mailbox']);
+        $folder = $this->folderSegment((string) ($settings['folder'] ?? 'inbox'));
+
+        $response = Http::withToken($token)->timeout(45)->acceptJson()->get($base . '/mailFolders/' . $folder . '/messages', [
+            '$select' => 'id,internetMessageId,subject,from,receivedDateTime,body,bodyPreview,isRead,hasAttachments,webLink',
+            '$filter' => 'isRead eq false',
+            '$top' => max(1, min(100, $limit)),
+        ]);
+
+        if (!$response->successful()) {
+            throw new RuntimeException($this->errorMessage('Outlook read failed', $response->status(), $response->json()));
+        }
+
+        $messages = [];
+        foreach ((array) $response->json('value', []) as $row) {
+            $messages[] = [
+                'id' => (string) ($row['id'] ?? ''),
+                'internet_message_id' => $row['internetMessageId'] ?? null,
+                'subject' => (string) ($row['subject'] ?? ''),
+                'from_email' => $row['from']['emailAddress']['address'] ?? null,
+                'from_name' => $row['from']['emailAddress']['name'] ?? null,
+                'received_at' => $row['receivedDateTime'] ?? null,
+                'body' => $row['body']['content'] ?? null,
+                'preview' => $row['bodyPreview'] ?? null,
+                'attachments' => [],
+                'web_link' => $row['webLink'] ?? null,
+                'has_attachments' => (bool) ($row['hasAttachments'] ?? false),
+            ];
+        }
+
+        // The filter endpoint does not guarantee the order when it is combined with other options.
+        usort($messages, fn ($a, $b) => strcmp((string) $b['received_at'], (string) $a['received_at']));
+
+        foreach ($messages as $i => $message) {
+            if ($message['has_attachments'] && $message['id'] !== '') {
+                $messages[$i]['attachments'] = $this->attachments($token, $base, $message['id']);
+            }
+            unset($messages[$i]['has_attachments']);
+        }
+
+        return $messages;
+    }
+
+    /** Mark one email as read after it has been handled. */
+    public function markAsRead(array $settings, string $messageId): bool
+    {
+        if ($messageId === '') {
+            return false;
+        }
+        $token = $this->accessToken($settings);
+        $base = self::GRAPH . '/users/' . rawurlencode((string) $settings['mailbox']);
+
+        $response = Http::withToken($token)->timeout(20)->acceptJson()
+            ->patch($base . '/messages/' . rawurlencode($messageId), ['isRead' => true]);
+
+        return $response->successful();
+    }
+
+    /** Check the credentials without creating anything. */
+    public function test(array $settings): array
+    {
+        if (!MailSettings::isConfigured($settings)) {
+            return ['ok' => false, 'message' => __('Outlook is not configured yet. Fill the mailbox, tenant, client and secret first.')];
+        }
+
+        try {
+            $token = $this->accessToken($settings);
+            $base = self::GRAPH . '/users/' . rawurlencode((string) $settings['mailbox']);
+            $folder = $this->folderSegment((string) ($settings['folder'] ?? 'inbox'));
+            $response = Http::withToken($token)->timeout(30)->acceptJson()
+                ->get($base . '/mailFolders/' . $folder . '/messages', ['$select' => 'id,subject', '$top' => 1]);
+
+            if (!$response->successful()) {
+                return ['ok' => false, 'message' => $this->errorMessage('Outlook connection failed', $response->status(), $response->json())];
+            }
+
+            return ['ok' => true, 'message' => __('Outlook connection works. The mailbox can be read.')];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    private function accessToken(array $settings): string
+    {
+        if (!MailSettings::isConfigured($settings)) {
+            throw new RuntimeException(__('Outlook is not configured yet. Fill the mailbox, tenant, client and secret first.'));
+        }
+
+        $key = implode('|', [$settings['tenant_id'], $settings['client_id'], $settings['mailbox']]);
+        if (!empty($this->tokens[$key])) {
+            return $this->tokens[$key];
+        }
+
+        $response = Http::asForm()->timeout(30)->acceptJson()->post(
+            self::LOGIN . '/' . rawurlencode((string) $settings['tenant_id']) . '/oauth2/v2.0/token',
+            [
+                'client_id' => $settings['client_id'],
+                'client_secret' => $settings['client_secret'],
+                'scope' => self::GRAPH . '/.default',
+                'grant_type' => 'client_credentials',
+            ]
+        );
+
+        if (!$response->successful() || !$response->json('access_token')) {
+            throw new RuntimeException($this->errorMessage('Outlook sign-in failed', $response->status(), $response->json()));
+        }
+
+        return $this->tokens[$key] = (string) $response->json('access_token');
+    }
+
+    private function attachments(string $token, string $base, string $messageId): array
+    {
+        try {
+            $response = Http::withToken($token)->timeout(45)->acceptJson()
+                ->get($base . '/messages/' . rawurlencode($messageId) . '/attachments');
+        } catch (\Throwable $e) {
+            return [];
+        }
+
+        if (!$response->successful()) {
+            return [];
+        }
+
+        $attachments = [];
+        foreach ((array) $response->json('value', []) as $item) {
+            $type = (string) ($item['@odata.type'] ?? '');
+            if ($type !== '#microsoft.graph.fileAttachment' || empty($item['contentBytes']) || !empty($item['isInline'])) {
+                continue;
+            }
+            if ((int) ($item['size'] ?? 0) > 15 * 1024 * 1024) {
+                continue;
+            }
+            $attachments[] = [
+                'name' => (string) ($item['name'] ?? 'attachment'),
+                'content_type' => $item['contentType'] ?? null,
+                'size' => $item['size'] ?? null,
+                'content_bytes' => (string) $item['contentBytes'],
+            ];
+        }
+
+        return $attachments;
+    }
+
+    private function folderSegment(string $folder): string
+    {
+        $folder = trim($folder) ?: 'inbox';
+        $wellKnown = ['inbox', 'drafts', 'sentitems', 'deleteditems', 'junkemail', 'archive'];
+
+        return in_array(strtolower($folder), $wellKnown, true) ? strtolower($folder) : rawurlencode($folder);
+    }
+
+    private function errorMessage(string $prefix, int $status, mixed $body): string
+    {
+        $message = is_array($body) ? ($body['error']['message'] ?? $body['error_description'] ?? null) : null;
+        if (!$message && is_string($body) && $body !== '') {
+            $message = $body;
+        }
+
+        return trim($prefix . ' (HTTP ' . $status . ')' . ($message ? ': ' . Str::limit(strip_tags((string) $message), 300) : ''));
+    }
+}
