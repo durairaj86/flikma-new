@@ -219,6 +219,7 @@ return [
             'tax' => ['label' => 'Tax', 'prefixes' => ['settings/tax']],
             'crm' => ['label' => 'CRM Settings', 'prefixes' => ['settings/crm'], 'actions' => ['edit']],
             'finance' => ['label' => 'Finance Settings', 'prefixes' => ['settings/finance'], 'actions' => ['edit']],
+            'mail' => ['label' => 'Auto Mail Detect', 'prefixes' => ['settings/mail'], 'actions' => ['edit']],
             'zatca' => ['label' => 'ZATCA', 'prefixes' => ['settings/zatca']],
         ],
     ],

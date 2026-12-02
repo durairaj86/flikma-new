@@ -25,3 +25,5 @@ Artisan::command('inspire', function () {
 \Illuminate\Support\Facades\Schedule::command('crm:follow-up-reminders')->hourly()->withoutOverlapping();
 // CRM: pending quotations past their validity become Expired; "expires soon" follow-ups for the salesperson (company local date)
 \Illuminate\Support\Facades\Schedule::command('quotations:expiry')->hourly()->withoutOverlapping();
+// Settings › Auto Mail Detect: read each company's mailbox and create draft enquiries / supplier invoices
+\Illuminate\Support\Facades\Schedule::command('mail:detect')->everyFiveMinutes()->withoutOverlapping();

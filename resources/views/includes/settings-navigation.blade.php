@@ -58,6 +58,14 @@
                 </a>
             </li>
 
+            <!-- Auto Mail Detect -->
+            <li class="nav-item" data-url="/settings/mail">
+                <a href="{{ url('/settings/mail') }}"
+                   class="nav-link d-flex align-items-center py-2 {{ request()->is('settings/mail*') ? 'active' : 'text-dark' }}">
+                    <i class="bi bi-envelope-at text-secondary me-2"></i> {{ __('Auto Mail Detect') }}
+                </a>
+            </li>
+
             {{--<li class="nav-item" data-url="/settings/tax">
                 <a href="{{ url('/settings/tax') }}"
                    class="nav-link d-flex align-items-center py-2 {{ request()->is('settings/tax*') ? 'active' : 'text-dark' }}">

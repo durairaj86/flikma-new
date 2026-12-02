@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Master\Settings\CompanyController;
 use App\Http\Controllers\Master\Settings\InvoiceSettingsController;
+use App\Http\Controllers\Master\Settings\MailSettingsController;
 use App\Http\Controllers\Master\Settings\SettingsController;
 use App\Http\Controllers\Zatca\ZatcaDeviceRegister;
 use App\Http\Controllers\Zatca\ZatcaController;
@@ -20,6 +21,13 @@ Route::prefix('settings')->group(function () {
     Route::post('/crm', [\App\Http\Controllers\Master\Settings\CrmSettingsController::class, 'store'])->name('settings.crm.store');
     Route::get('/finance', [\App\Http\Controllers\Master\Settings\FinanceSettingsController::class, 'edit'])->name('settings.finance');
     Route::post('/finance', [\App\Http\Controllers\Master\Settings\FinanceSettingsController::class, 'store'])->name('settings.finance.store');
+
+    // Auto Mail Detect: choose a provider, then configure its mailbox and what may be read from it
+    Route::get('/mail', [MailSettingsController::class, 'edit'])->name('settings.mail');
+    Route::get('/mail/{provider}', [MailSettingsController::class, 'provider'])->name('settings.mail.provider');
+    Route::post('/mail', [MailSettingsController::class, 'store'])->name('settings.mail.store');
+    Route::post('/mail/test', [MailSettingsController::class, 'test'])->name('settings.mail.test');
+    Route::post('/mail/run', [MailSettingsController::class, 'run'])->name('settings.mail.run');
 
 
     Route::post('/company', [CompanyController::class, 'store'])->name('settings.company.store');
