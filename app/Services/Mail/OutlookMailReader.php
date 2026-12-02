@@ -3,6 +3,7 @@
 namespace App\Services\Mail;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -33,6 +34,20 @@ class OutlookMailReader implements MailReader
         $token = $this->accessToken($settings);
         $base = self::GRAPH . '/users/' . rawurlencode((string) $settings['mailbox']);
         $folder = $this->folderSegment((string) ($settings['folder'] ?? 'inbox'));
+
+        /*$response = Http::withToken($token)
+            ->acceptJson()
+            ->get('https://graph.microsoft.com/v1.0/users/' .
+                rawurlencode($settings['mailbox']) .
+                '/mailFolders/inbox/messages', [
+                '$select' => 'id,subject,from,receivedDateTime',
+                '$top' => 5,
+            ]);
+
+        Log::info('Outlook Graph test', [
+            'status' => $response->status(),
+            'body' => $response->json(),
+        ]);*/
 
         $response = Http::withToken($token)->timeout(45)->acceptJson()->get($base . '/mailFolders/' . $folder . '/messages', [
             '$select' => 'id,internetMessageId,subject,from,receivedDateTime,body,bodyPreview,isRead,hasAttachments,webLink',
@@ -113,33 +128,69 @@ class OutlookMailReader implements MailReader
         }
     }
 
+
     private function accessToken(array $settings): string
     {
         if (!MailSettings::isConfigured($settings)) {
-            throw new RuntimeException(__('Outlook is not configured yet. Fill the mailbox, tenant, client and secret first.'));
+            throw new RuntimeException(
+                __('Outlook is not configured yet.')
+            );
         }
 
-        $key = implode('|', [$settings['tenant_id'], $settings['client_id'], $settings['mailbox']]);
+        $tenantId = (string) $settings['tenant_id'];
+        $clientId = (string) $settings['client_id'];
+        $clientSecret = (string) $settings['client_secret'];
+        $mailbox = (string) $settings['mailbox'];
+
+        $key = implode('|', [$tenantId, $clientId, $mailbox]);
+
         if (!empty($this->tokens[$key])) {
             return $this->tokens[$key];
         }
 
-        $response = Http::asForm()->timeout(30)->acceptJson()->post(
-            self::LOGIN . '/' . rawurlencode((string) $settings['tenant_id']) . '/oauth2/v2.0/authorize',
-            [
-                'client_id' => $settings['client_id'],
-                'client_secret' => $settings['client_secret'],
-                'scope' => 'https://graph.microsoft.com/.default',
-                'grant_type' => 'client_credentials',
-            ]
-        );
+        $response = Http::asForm()
+            ->timeout(30)
+            ->acceptJson()
+            ->post(
+                self::LOGIN . '/' . rawurlencode($tenantId)
+                . '/oauth2/v2.0/token',
+                [
+                    'client_id' => $clientId,
+                    'client_secret' => $clientSecret,
+                    'scope' => 'https://graph.microsoft.com/.default',
+                    'grant_type' => 'client_credentials',
+                ]
+            );
 
-        if (!$response->successful() || !$response->json('access_token')) {
-            throw new RuntimeException($this->errorMessage('Outlook sign-in failed', $response->status(), $response->json()));
+        $data = $response->json();
+
+        /*Log::info('Microsoft OAuth response', [
+            'status' => $response->status(),
+            'content_type' => $response->header('Content-Type'),
+            'body' => $response->json(),
+        ]);*/
+
+        if (
+            !$response->successful() ||
+            !is_array($data) ||
+            empty($data['access_token'])
+        ) {
+            $error = is_array($data)
+                ? ($data['error_description'] ?? $data['error'] ?? null)
+                : null;
+
+            throw new RuntimeException(
+                $this->errorMessage(
+                    'Outlook token request failed',
+                    $response->status(),
+                    $data
+                ) . ($error ? ' - ' . Str::limit($error, 300) : '')
+            );
         }
 
-        return $this->tokens[$key] = (string) $response->json('access_token');
+        return $this->tokens[$key] = (string) $data['access_token'];
     }
+
 
     private function attachments(string $token, string $base, string $messageId): array
     {
