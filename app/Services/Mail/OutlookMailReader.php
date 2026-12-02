@@ -129,7 +129,7 @@ class OutlookMailReader implements MailReader
             [
                 'client_id' => $settings['client_id'],
                 'client_secret' => $settings['client_secret'],
-                'scope' => self::GRAPH . '/.default',
+                'scope' => 'https://graph.microsoft.com/.default',
                 'grant_type' => 'client_credentials',
             ]
         );
