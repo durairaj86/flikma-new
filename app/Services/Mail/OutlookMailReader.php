@@ -125,7 +125,7 @@ class OutlookMailReader implements MailReader
         }
 
         $response = Http::asForm()->timeout(30)->acceptJson()->post(
-            self::LOGIN . '/' . rawurlencode((string) $settings['tenant_id']) . '/oauth2/v2.0/token',
+            self::LOGIN . '/' . rawurlencode((string) $settings['tenant_id']) . '/oauth2/v2.0/authorize',
             [
                 'client_id' => $settings['client_id'],
                 'client_secret' => $settings['client_secret'],
