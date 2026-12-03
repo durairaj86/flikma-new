@@ -48,7 +48,7 @@
     <a href="{{ route('admin.cache.index') }}" class="nav-item nav-link {{ request()->routeIs('admin.cache.*') ? 'active' : '' }}">
         <i class="bi bi-arrow-repeat"></i> <span>Cache</span>
     </a>
-    <a href="{{ url('/log-viewer') }}" class="nav-item nav-link" target="_blank" rel="noopener">
+    <a href="{{ url('/admin/log-viewer') }}" class="nav-item nav-link" target="_blank" rel="noopener">
         <i class="bi bi-file-earmark-code"></i> <span>System Logs</span> <i class="bi bi-box-arrow-up-right ms-auto small"></i>
     </a>
     <a href="{{ route('admin.activity-logs.index') }}" class="nav-item nav-link {{ request()->routeIs('admin.activity-logs.*') ? 'active' : '' }}">

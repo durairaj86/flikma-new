@@ -53,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        // /log-viewer (System Logs in the admin panel) is for platform admins only
+        // /admin/log-viewer (System Logs in the admin panel) is for platform admins only
         \Illuminate\Support\Facades\Gate::define('viewLogViewer', fn ($user = null) => (bool) $user?->is_admin);
 
         // Every document that belongs to a job is mirrored into job_links (one common table), and the job's
