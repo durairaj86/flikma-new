@@ -4,6 +4,7 @@ namespace App\Models\Enquiry;
 
 use App\Models\Customer\Customer;
 use App\Models\Master\LogisticActivity;
+use App\Models\Master\Salesperson\Salesperson;
 use App\Models\Prospect\Prospect;
 use App\Traits\Log\LogHistoryTrait;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -32,6 +33,11 @@ class Enquiry extends Model
     public function prospect(): BelongsTo
     {
         return $this->belongsTo(Prospect::class);
+    }
+
+    public function salesperson(): BelongsTo
+    {
+        return $this->belongsTo(Salesperson::class);
     }
 
     public function enquirySubs(): HasMany
