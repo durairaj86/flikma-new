@@ -215,7 +215,7 @@ class SystemCheck
             } elseif ($errors) {
                 $status = self::FAIL;
                 $detail .= ' - ' . implode(' ', array_slice($errors, 0, 2));
-                $hint = 'The mailbox could not be read: check the credentials in Settings › Auto Mail Detect.';
+                $hint = 'The last run failed (the error is above, and in storage/logs/laravel.log). If it names the mailbox or the login, check Settings › Auto Mail Detect.';
             } elseif (!empty($res['partial'])) {
                 $status = self::WARN;
                 $detail .= ' - stopped at the time limit.';

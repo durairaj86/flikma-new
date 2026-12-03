@@ -135,7 +135,8 @@ class CustomerInvoiceController extends Controller
         $editLines = $invoice->customerInvoiceSubs->map(function ($l) use ($rate, $bills) {
             $line = [
                 'description_id' => $l->description_id, 'unit_id' => $l->unit_id, 'comment' => $l->comment,
-                's_qty' => (float) $l->quantity, 's_price' => (float) $l->unit_price, 'discount' => (float) $l->discount, 'tax' => $l->tax_code,
+                's_qty' => (float) $l->quantity, 's_price' => (float) ($l->currency && $l->fcy_unit_price !== null ? $l->fcy_unit_price : $l->unit_price), 'discount' => (float) ($l->currency && $l->fcy_discount !== null ? $l->fcy_discount : $l->discount), 'tax' => $l->tax_code,
+                's_cur' => $l->currency, 's_rate' => $l->currency_rate ? (float) $l->currency_rate : null,
                 'source_type' => $l->source_type, 'source_id' => $l->source_id, 'source_sub_id' => $l->source_sub_id,
             ];
             $bill = $l->source_type === 'supplier_invoice' ? ($bills[$l->source_sub_id] ?? null) : null;
@@ -544,6 +545,28 @@ class CustomerInvoiceController extends Controller
             $this->setBaseColumns($customer);
         }
 
+        // a customer with "Allow other currencies": the invoice is in the company currency and each line has its own currency and rate
+        $baseCode = strtoupper(authUserCompany()->base_currency ?: 'SAR');
+        $rowMode = strtoupper($validated['currency']) === $baseCode && $request->has('row_currency')
+            && \App\Models\Customer\Customer::whereKey($validated['customer'])->value('allow_multi_currency');
+        $rowFx = [];   // line index => [currency, rate to the company currency]
+        foreach ($request->quantity as $i => $qty) {
+            $code = $rowMode ? strtoupper(trim((string) ($request->row_currency[$i] ?? ''))) : '';
+            $code = $code !== '' ? $code : $baseCode;
+            $lineRate = $code === $baseCode ? 1.0 : (float) str_replace(',', '', (string) ($request->row_rate[$i] ?? 0));
+            if (!isset(currencies()[$code])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['row_currency' => __('Line :n: choose a valid currency.', ['n' => $i + 1])]);
+            }
+            if ($lineRate <= 0) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['row_rate' => __('Line :n: enter the exchange rate.', ['n' => $i + 1])]);
+            }
+            $rowFx[$i] = [$code, $lineRate];
+        }
+        if ($rowMode) {
+            $validated['currency_rate'] = 1;
+            $request->merge(['currency_rate' => 1]);
+        }
+
         // 🔹 Calculate totals
         $subTotal = 0;
         $taxTotal = 0;
@@ -555,12 +578,13 @@ class CustomerInvoiceController extends Controller
             $discount = round((float) ($request->discount[$i] ?? 0), 4);
 
             // a line keeps up to 4 decimals (after its discount); only the invoice summary is rounded to 2
-            $lineTotal = round($qty * $price - $discount, 4);
+            $fcyTotal = round($qty * $price - $discount, 4);   // as billed, in the line's own currency
+            $lineTotal = round($fcyTotal * $rowFx[$i][1], 4);
             $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals, on the amount after discount
 
             $subTotal += $lineTotal;
             $taxTotal += $lineTax;
-            $discountTotal += $discount;
+            $discountTotal += $discount * $rowFx[$i][1];
         }
 
         // the invoice summary is always 2 decimals
@@ -633,7 +657,8 @@ class CustomerInvoiceController extends Controller
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
             $discount = round((float) ($request->discount[$i] ?? 0), 4);
-            $lineTotal = round($qty * $price - $discount, 4);   // after the line's discount; a line keeps up to 4 decimals, only the summary 2
+            $fcyTotal = round($qty * $price - $discount, 4);
+            $lineTotal = round($fcyTotal * ($rowFx[$i][1] ?? 1), 4);   // after the line's discount; a line keeps up to 4 decimals, only the summary 2
             $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals, on the amount after discount
             $netAmount = $lineTotal + $lineTax;
 
@@ -646,9 +671,14 @@ class CustomerInvoiceController extends Controller
                 'comment' => $request->comment[$i] ?? null,
                 'unit_id' => $request->unit_id[$i],
                 'quantity' => $qty,
-                'unit_price' => $price,
-                'discount' => $discount,
-                'base_unit_price' => round($price * $customer->currency_rate, 4),
+                'unit_price' => round($price * ($rowFx[$i][1] ?? 1), 4),   // company currency; the price as billed is kept in fcy_unit_price
+                'discount' => round($discount * ($rowFx[$i][1] ?? 1), 4),
+                'base_unit_price' => round($price * ($rowFx[$i][1] ?? 1) * $customer->currency_rate, 4),
+                'currency' => $rowMode ? $rowFx[$i][0] : null,
+                'currency_rate' => $rowMode ? $rowFx[$i][1] : null,
+                'fcy_unit_price' => $rowMode ? $price : null,
+                'fcy_discount' => $rowMode ? $discount : null,
+                'fcy_total' => $rowMode ? $fcyTotal : null,
                 'tax_code' => $request->tax[$i] ?? null,
                 'exemption_code' => vatExemption($request->tax[$i] ?? null)['code'] ?? null,        // e.g. VATEX-SA-32 (zero rated / exempt / out of scope lines)
                 'exemption_code_text' => vatExemption($request->tax[$i] ?? null)['text_en'] ?? null,    // its reason text, e.g. Export of goods

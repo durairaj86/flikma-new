@@ -179,6 +179,9 @@
             </div>
         </div>
 
+        @php
+            $baseCurrency = optional(authUserCompany())->base_currency ?? 'SAR';
+        @endphp
         <!-- Invoice Items Table -->
         <div class="position-relative">
             <div id="scanning-overlay">
@@ -190,7 +193,7 @@
                 </div>
             </div>
             <div class="border-0 mb-4 ">
-                <div class="card-body p-0">
+                <div class="card-body p-0" style="overflow-x:auto">
                     {{--<pre id="output" class="bg-dark text-white p-3 rounded" style="height: 400px; overflow:auto;"></pre>--}}
                     <table class="table align-middle mb-0" id="supplierItemsTable">
                         <thead class="table-light">
@@ -203,6 +206,7 @@
                             <th class="text-end">{{ __('Unit Price') }}</th>
                             <th class="text-end">{{ __('Tax (%)') }}</th>
                             <th class="text-end d-none">{{ __('Amount') }}</th>
+                            <th class="rc-col d-none text-end">{{ __('Currency / Rate') }}</th>
                             <th></th>
                         </tr>
                         </thead>
@@ -243,7 +247,7 @@
                                 <td class="col-md-1">
                                     <input type="text" name="unit_price[]"
                                            class="form-control text-end float unit_price" data-decimal="4"
-                                           value="{{ rtrim(rtrim(number_format((float) $subItem->unit_price, 4, '.', ''), '0'), '.') }}" min="0" required>
+                                           value="{{ rtrim(rtrim(number_format((float) ($subItem->currency && $subItem->fcy_unit_price !== null ? $subItem->fcy_unit_price : $subItem->unit_price), 4, '.', ''), '0'), '.') }}" min="0" required>
                                 </td>
 
                                 <!-- Tax -->
@@ -256,6 +260,21 @@
                                     <input type="text" class="form-control text-end row-total"
                                            value="{{ $subItem->unit_price * $subItem->quantity }}"
                                            readonly>
+                                </td>
+
+                                <!-- Line currency (suppliers with "Allow other currencies"): its own currency and rate to {{ $baseCurrency ?? 'SAR' }} -->
+                                <td class="rc-col d-none" style="min-width:230px">
+                                    <div class="input-group input-group-sm flex-nowrap">
+                                        <input type="text" name="row_rate[]" class="form-control text-end decimal row-rate"
+                                               data-decimals="{{ rateDecimals() }}" style="max-width:100px"
+                                               value="{{ rateFormat(((float) ($subItem->currency_rate ?? 0)) > 0 ? $subItem->currency_rate : 1) }}">
+                                        <select name="row_currency[]" class="tom-select row-cur" data-live-search="true" data-max-width="110">
+                                            @foreach(currencies() as $code => $name)
+                                                <option value="{{ $code }}" data-subtext="{{ $name }}" @selected($code == ($subItem->currency ?: ($baseCurrency ?? 'SAR')))>{{ $code }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <small class="row-fcy text-muted d-block text-end"></small>
                                 </td>
                                 <td class="col-md-1 align-content-center">
                                     <div class="d-flex justify-content-between gap-3 action-icons">

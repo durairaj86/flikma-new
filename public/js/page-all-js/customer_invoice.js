@@ -822,6 +822,8 @@ CUSTOMER_INVOICE = {
                     // --- 2. HANDLE CURRENCY UPDATE & DISABLE ---
                     // --- 2. HANDLE CURRENCY UPDATE & DISABLE ---
                     let customerCurrency = selectedOption.data('currency');
+                    // a customer that allows other currencies: its currency is only the starting one, the box stays open
+                    const allowsOther = selectedOption.attr('data-multi-currency') === '1';
                     let currencySelect = document.querySelector('#currency-code');
 
                     if (currencySelect && customerCurrency) {
@@ -837,8 +839,8 @@ CUSTOMER_INVOICE = {
                         // This will execute any code bound to $('#currency-code').change(...)
                         $(currencySelect).trigger('change');
 
-                        // 4. Disable the element
-                        currencySelect.disabled = true;
+                        // 4. Disable the element, unless this customer may use other currencies
+                        currencySelect.disabled = !allowsOther;
 
                         // 5. Re-initialize TomSelect (it will inherit the disabled state)
                         if (typeof initTomSelectSearch === "function") {

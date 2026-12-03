@@ -58,7 +58,16 @@ class AutoMailDetector
             try {
                 $summary[$companyId] = $this->runForCompany($companyId, $limit);
             } catch (\Throwable $e) {
+                // A run that fails must still be seen. Without this nothing was saved: the last-run time stayed old, System Check kept
+                // saying "not read for 15 minutes, check the scheduler" and the error only went to the cron output (thrown away).
+                report($e);
                 $summary[$companyId] = ['error' => $e->getMessage()];
+                try {
+                    MailSettings::rememberRun($companyId, ['messages' => 0, 'enquiries' => 0, 'supplier_invoices' => 0, 'ignored' => 0, 'note' => null,
+                        'errors' => [get_class($e) . ': ' . $e->getMessage()]]);
+                } catch (\Throwable) {
+                    // the settings could not be saved either: the log above still has it
+                }
             }
         }
         $this->deadline = null;

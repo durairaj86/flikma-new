@@ -433,6 +433,14 @@ CALCULATION = {
             $row.find('.line-discount-note').toggleClass('d-none', !disc).find('b').text(disc.toFixed(2));
         }
         let baseAmount = CALCULATION.round(Math.max(0, qty * price - disc), lp);
+        // a line in its own currency (supplier with "Allow other currencies"): the row total is its amount in the company currency
+        if ($row.closest('table').attr('data-row-currency') === '1') {
+            const code = $row.find('.row-cur').val() || baseCurrency;
+            const rate = code === baseCurrency ? 1 : (parseNum($row.find('.row-rate').val()) || 0);
+            const fcy = baseAmount;
+            baseAmount = CALCULATION.round(fcy * rate, lp);
+            $row.find('.row-fcy').text(code !== baseCurrency ? code + ' ' + fcy.toFixed(2) + ' = ' + baseCurrency + ' ' + baseAmount.toFixed(2) : '');
+        }
         $row.find('.row-total').val(baseAmount.toFixed(lp));
     },
     finalTotals() {

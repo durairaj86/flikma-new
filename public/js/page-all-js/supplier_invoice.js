@@ -401,7 +401,57 @@ SUPPLIER_INVOICE = {
             SUPPLIER_INVOICE.form.addRow();
             SUPPLIER_INVOICE.form.removeRow();
             CALCULATION.load();
+            SUPPLIER_INVOICE.form.rowCurrency();
+            SUPPLIER_INVOICE.form.recalcRows();
+        },
+        recalcRows() {
+            $('#' + MODULE + '-tbody tr').each(function () { CALCULATION.rowTotal($(this)); });
             CALCULATION.finalTotals();
+        },
+        // A supplier with "Allow other currencies": the invoice is in the company currency and every line carries its own
+        // currency and rate (the amount is converted per line). Other suppliers keep the single currency of the invoice.
+        rowCurrency() {
+            const $table = $('#supplierItemsTable');
+            const $tbody = $('#' + MODULE + '-tbody');
+            const flagged = () => {
+                const o = $('#supplier')[0] && $('#supplier')[0].selectedOptions[0];
+                return !!(o && o.dataset.multiCurrency === '1');
+            };
+            const sync = (partyChanged) => {
+                const hdr = $('#currency-code')[0];
+                const headerBase = !hdr || hdr.value === baseCurrency;
+                const on = flagged() && (partyChanged || headerBase);
+                if (on && hdr && hdr.tomselect) {
+                    if (hdr.value !== baseCurrency) hdr.tomselect.setValue(baseCurrency);
+                    $('#currency-rate').val(1);
+                    hdr.tomselect.lock();
+                }
+                $table.attr('data-row-currency', on ? '1' : '0');
+                $table.find('.rc-col').toggleClass('d-none', !on);
+                SUPPLIER_INVOICE.form.recalcRows();
+            };
+            // after the shared handler that sets / unlocks the header currency
+            $(document).off('change.rowCur', '#supplier').on('change.rowCur', '#supplier', () => setTimeout(() => sync(true), 350));
+            $tbody.off('change.rowCur', '.row-cur').on('change.rowCur', '.row-cur', function () {
+                const $row = $(this).closest('tr');
+                const code = $(this).val() || baseCurrency;
+                const $rate = $row.find('.row-rate');
+                if (code === baseCurrency) {
+                    $rate.val(1).prop('readonly', true);
+                    SUPPLIER_INVOICE.form.recalcRows();
+                    return;
+                }
+                $rate.prop('readonly', false).val('');
+                $.get('/currency/rate/' + code + '/' + baseCurrency)
+                    .done((r) => $rate.val(r.conversion_rate))
+                    .fail(() => alert(trans('Failed to fetch exchange rate')))
+                    .always(() => SUPPLIER_INVOICE.form.recalcRows());
+            });
+            $tbody.off('input.rowCur', '.row-rate').on('input.rowCur', '.row-rate', () => SUPPLIER_INVOICE.form.recalcRows());
+            $tbody.find('.row-cur').each(function () {
+                $(this).closest('tr').find('.row-rate').prop('readonly', ($(this).val() || baseCurrency) === baseCurrency);
+            });
+            sync(false);
         },
         addRow() {
             // Add Package Row
@@ -415,7 +465,10 @@ SUPPLIER_INVOICE = {
                 $newRow.find('div.ts-wrapper').remove();
                 initTomSelectForm($newRow);
 
+                $newRow.find('.row-rate').val(1).prop('readonly', true);
+                $newRow.find('.row-fcy').text('');
                 $tbody.append($newRow);
+                $newRow.find('select.row-cur').each(function () { if (this.tomselect) this.tomselect.setValue(baseCurrency, true); });
                 //PROFORMA_INVOICE.form.removeRow();
             });
         },

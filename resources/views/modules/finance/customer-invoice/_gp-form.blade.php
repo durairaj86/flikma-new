@@ -283,6 +283,7 @@
                         <th class="cost" style="min-width:97px;width:97px">{{ __('Amount') }}<br>(<span class="cur">SAR</span>)</th>
                         <th class="cost" style="min-width:169px;width:169px">{{ __('Tax') }}<br><small class="fw-normal">{{ __('Amount') }} (<span class="cur">SAR</span>) · {{ __('Dr / Cr') }}</small></th>
                         <th class="sale" style="min-width:166px;width:166px">{{ __('Sale') }}</th>
+                        <th class="sale rc-col d-none" style="min-width:200px;width:200px">{{ __('Currency / Rate') }}</th>
                         <th class="sale disc-col d-none" style="min-width:110px;width:110px">{{ __('Discount') }}<br>(<span class="cur">SAR</span>)</th>
                         <th class="sale" style="min-width:97px;width:97px">{{ __('Amount') }}<br>(<span class="cur">SAR</span>)</th>
                         <th class="sale" style="min-width:169px;width:169px">{{ __('Tax') }}<br><small class="fw-normal">{{ __('Amount') }} (<span class="cur">SAR</span>) · {{ __('Dr / Cr') }}</small></th>
@@ -369,6 +370,13 @@
                 <td class="cost c-amt">0.00</td>
                 <td class="cost"><select class="tom-select c-tax" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="280">@foreach($taxes as $taxGroup => $taxRates)<optgroup label="{{ __($taxGroup) }}">@foreach($taxRates as $t)<option value="{{ $t['code'] }}" data-p="{{ $t['percent'] }}" data-subtext="{{ $t['description'] }}" @selected($t['code'] === 'STANDARD')>{{ $t['label'] }}</option>@endforeach</optgroup>@endforeach</select><div class="tax-line"><span class="c-taxamt">0.00</span> <span class="drcr">Dr(+)</span></div></td>
                 <td class="sale"><div class="calc position-relative"><input class="form-control decimal s-qty" data-decimals="4" value="1"> x <input class="form-control decimal price s-price" data-decimals="4" placeholder="0.00"></div></td>
+                <td class="sale rc-col d-none">
+                    <div class="input-group input-group-sm flex-nowrap">
+                        <input type="text" class="form-control text-end decimal s-rate" data-decimals="{{ rateDecimals() }}" value="1" readonly style="max-width:90px" aria-label="{{ __('Ex. Rate') }}">
+                        <select class="tom-select s-cur" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="150" data-max-width="100">@foreach($currencies as $code => $name)<option value="{{ $code }}" @selected($code === 'SAR')>{{ $code }}</option>@endforeach</select>
+                    </div>
+                    <small class="s-fcy text-muted d-block text-end mt-1"></small>
+                </td>
                 <td class="sale disc-col d-none"><input class="form-control decimal s-disc" data-decimals="4" placeholder="0.00" aria-label="{{ __('Discount') }}"></td>
                 <td class="sale s-amt">0.00</td>
                 <td class="sale"><select class="tom-select s-tax" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="280">@foreach($taxes as $taxGroup => $taxRates)<optgroup label="{{ __($taxGroup) }}">@foreach($taxRates as $t)<option value="{{ $t['code'] }}" data-p="{{ $t['percent'] }}" data-subtext="{{ $t['description'] }}" @selected($t['code'] === 'STANDARD')>{{ $t['label'] }}</option>@endforeach</optgroup>@endforeach</select><div class="tax-line"><span class="s-taxamt">0.00</span> <span class="drcr">Cr(+)</span></div></td>
@@ -395,6 +403,9 @@
                 const billed = tr => !COST_SHEET || $('.bill', tr)?.checked;
 
                 const rate = () => num($('#cinRate').value) || 1;
+                // a customer that allows other currencies: the invoice is in the company currency and each sale line has its own currency and rate
+                let ROWCUR = false;
+                const lineRate = tr => { const c = $('.s-cur', tr)?.value || baseCur; return c === baseCur ? 1 : (num($('.s-rate', tr)?.value) || 0); };
                 const discOn = () => !!$('#cinDiscOn')?.checked;
                 const showDisc = () => { $$('.disc-col', $('#cinTable')).forEach(e => e.classList.toggle('d-none', !discOn())); };
                 // selects are tom-select boxes: keep the underlying <select> and the box in step
@@ -413,6 +424,10 @@
                     if (v.comment) $('.comment', tr).value = v.comment;
                     if (v.s_price != null) $('.s-price', tr).value = v.s_price;
                     if (v.s_qty != null) $('.s-qty', tr).value = v.s_qty;
+                    if (v.s_cur) setSel($('.s-cur', tr), v.s_cur);
+                    if (v.s_rate) $('.s-rate', tr).value = v.s_rate;
+                    $('.s-rate', tr).readOnly = ($('.s-cur', tr).value || baseCur) === baseCur;
+                    $$('.rc-col', tr).forEach(e => e.classList.toggle('d-none', !ROWCUR));
                     if (+v.discount) { $('.s-disc', tr).value = v.discount; if (!discOn()) { $('#cinDiscOn').checked = true; showDisc(); } }
                     $$('.disc-col', tr).forEach(e => e.classList.toggle('d-none', !discOn()));
                     if (v.c_price != null) $('.c-price', tr).value = v.c_price;
@@ -449,7 +464,10 @@
                         const discBox = $('.s-disc', tr);
                         const disc = bill && discOn() ? r4(num(discBox.value)) : 0;
                         discBox.setCustomValidity(disc > gross + 0.00005 ? '{{ __('The discount cannot be more than the line amount.') }}' : '');
-                        const sAmt = bill ? r4((gross - Math.min(disc, gross)) * r) : 0;
+                        const lr = ROWCUR ? lineRate(tr) : 1;   // the line's own currency to the company currency
+                        const sAmt = bill ? r4((gross - Math.min(disc, gross)) * r * lr) : 0;
+                        const lc = ROWCUR ? ($('.s-cur', tr).value || baseCur) : baseCur;
+                        $('.s-fcy', tr).textContent = lc !== baseCur ? lc + ' ' + fmtLine(gross - Math.min(disc, gross)) + ' = ' + baseCur + ' ' + fmtLine(sAmt) : '';
                         const cAmt = r4(num($('.c-qty', tr).value) * num($('.c-price', tr).value) * r);
                         const sp = num($('.s-tax option:checked', tr)?.dataset.p), cp = num($('.c-tax option:checked', tr)?.dataset.p);
                         const sTax = r4(sAmt * sp / 100), cTax = r4(cAmt * cp / 100);
@@ -458,7 +476,7 @@
                         const gp = r4(sAmt - cAmt), g = $('.gp', tr);
                         g.textContent = fmtLine(gp); g.className = 'text-end gp ' + (gp < 0 ? 'cin-gp-neg' : 'cin-gp-pos');
                         t.sale += sAmt; t.cost += cAmt; t.sTax += sTax; t.cTax += cTax;
-                        t.disc += bill ? r4(Math.min(disc, gross) * r) : 0;
+                        t.disc += bill ? r4(Math.min(disc, gross) * r * lr) : 0;
                     });
                     // the summary is rounded to 2 decimals, and every figure in it comes from the rounded ones
                     t.sale = r2(t.sale); t.cost = r2(t.cost); t.sTax = r2(t.sTax); t.cTax = r2(t.cTax); t.disc = r2(t.disc);
@@ -483,6 +501,14 @@
                     showDisc(); calc();
                 });
                 body.addEventListener('change', e => {
+                    if (e.target.classList.contains('s-cur')) {
+                        const tr = e.target.closest('.cin-row'), code = e.target.value || baseCur, rb = $('.s-rate', tr);
+                        if (code === baseCur) { rb.value = 1; rb.readOnly = true; } else {
+                            rb.readOnly = false; rb.value = '';
+                            fetch('/currency/rate/' + code + '/' + baseCur, {headers: {'Accept': 'application/json'}})
+                                .then(r => r.json()).then(j => { rb.value = j.conversion_rate || ''; calc(); }).catch(() => calc());
+                        }
+                    }
                     if (e.target.classList.contains('desc')) {
                         // the description decides the default unit-less account; nothing else to prefill
                     }
@@ -507,7 +533,7 @@
                 $('#cinCurrency').addEventListener('change', function () {
                     $('#cinRate').value = '';
                     fetch('/currency/rate/' + this.value + '/' + baseCur, {headers: {'Accept': 'application/json'}})
-                        .then(r => r.json()).then(j => { $('#cinRate').value = j.conversion_rate || 1; calc(); })
+                        .then(r => r.json()).then(j => { $('#cinRate').value = ROWCUR ? 1 : (j.conversion_rate || 1); calc(); })   // a customer with per-line currency: the invoice stays at rate 1
                         .catch(() => { $('#cinRate').value = 1; calc(); });
                 });
 
@@ -516,6 +542,18 @@
                     const general = $('#cinGeneral')?.value === '1';
                     const o = general ? $('#cinGenCustomer')?.selectedOptions?.[0] : $('#cinJob')?.selectedOptions?.[0];
                     return o?.dataset.multiCurrency === '1';
+                };
+                const syncRowCur = fromUser => {
+                    const box = $('#cinCurrency').tomselect;
+                    const on = !COST_SHEET && multiCur() && (fromUser === true || $('#cinCurrency').value === baseCur);
+                    if (on && box) {
+                        if ($('#cinCurrency').value !== baseCur) box.setValue(baseCur, true);
+                        $('#cinRate').value = 1;
+                        box.lock();
+                    }
+                    ROWCUR = on;
+                    $$('.rc-col', $('#cinTable')).forEach(e => e.classList.toggle('d-none', !on));
+                    calc();
                 };
                 const onJob = function () {
                     const fromUser = arguments.length > 0;   // a pick of the job; on load (edit) the saved currency stays
@@ -533,6 +571,7 @@
                             curBox.lock();   // never chosen on the invoice: it is always the customer's currency
                         }
                     }
+                    syncRowCur(fromUser);
                     quoteData = null;
                     @if(!empty($invoice))
                     return;   // editing a saved invoice: lines are not picked up from the job again, the "Pick up from this job" box stays hidden
@@ -591,6 +630,7 @@
                         // allows other currencies: start in its currency, the box stays open
                         if (cur && curBox) { curBox.unlock(); if (curBox.getValue() !== cur) curBox.setValue(cur); }
                     } else if (cur && curBox && curBox.getValue() !== cur) { curBox.unlock(); curBox.setValue(cur); curBox.lock(); }
+                    syncRowCur(true);
                 });
 
                 $('#cinPick').addEventListener('change', function () {
@@ -760,6 +800,8 @@
                         fd.append('quantity[]', num($('.s-qty', tr).value) || 1);
                         fd.append('unit_price[]', String(r4(num($('.s-price', tr).value))));
                         fd.append('discount[]', String(discOn() ? r4(num($('.s-disc', tr).value)) : 0));
+                        fd.append('row_currency[]', ROWCUR ? ($('.s-cur', tr).value || baseCur) : '');
+                        fd.append('row_rate[]', ROWCUR ? String(lineRate(tr)) : '');
                         fd.append('tax[]', $('.s-tax', tr).value);
                         fd.append('account[]', d.dataset.acc || 32);
                         fd.append('source_type[]', $('.src-type', tr).value);
@@ -875,6 +917,8 @@
                         const l = editLines[i]; if (!l) return;
                         setSel($('.desc', tr), l.description_id); setSel($('.unit', tr), l.unit_id);
                         if (l.tax) setSel($('.s-tax', tr), l.tax);
+                        if (l.s_cur) setSel($('.s-cur', tr), l.s_cur);
+                        if (l.s_rate) $('.s-rate', tr).value = l.s_rate;
                         if (l.c_tax) setSel($('.c-tax', tr), l.c_tax);
                         calc();
                         $('#cinJob').tomselect?.lock();   // the job of a saved invoice is not changed
