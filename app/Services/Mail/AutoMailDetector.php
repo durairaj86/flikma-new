@@ -24,6 +24,16 @@ class AutoMailDetector
     {
     }
 
+    /**
+     * Seconds one scheduled run may read for, all companies together (the schedule is every 5 minutes). Up to 25 emails are read per
+     * company and each may go through the AI, so a run could take longer than its slot, and a run the host kills leaves its
+     * scheduler lock behind. Past the budget a run stops reading, records what it did, and the rest stays unread for the next run.
+     */
+    public const TIME_BUDGET = 240;
+
+    /** When the company being read must stop (a microtime), or null for no limit (a manual "Run now" has none). */
+    private ?float $deadline = null;
+
     /** Set when the AI could not be used in this run (balance finished, no key, error): the rules decide instead. */
     private ?string $aiUnavailable = null;
 
@@ -34,19 +44,24 @@ class AutoMailDetector
     public function runAll(int $limit = 25): array
     {
         $summary = [];
-        $companies = DB::table('companies')->whereNotNull('mail_settings')->pluck('id');
-
-        foreach ($companies as $companyId) {
-            $settings = MailSettings::all((int) $companyId);
-            if (!MailSettings::isEnabled($settings)) {
-                continue;
-            }
-            try {
-                $summary[(int) $companyId] = $this->runForCompany((int) $companyId, $limit);
-            } catch (\Throwable $e) {
-                $summary[(int) $companyId] = ['error' => $e->getMessage()];
+        $enabled = [];
+        foreach (DB::table('companies')->whereNotNull('mail_settings')->pluck('id') as $companyId) {
+            if (MailSettings::isEnabled(MailSettings::all((int) $companyId))) {
+                $enabled[] = (int) $companyId;
             }
         }
+        // every company gets its share of the budget, so the first one cannot use it all and starve the others
+        $share = max(60, intdiv(self::TIME_BUDGET, max(1, count($enabled))));
+
+        foreach ($enabled as $companyId) {
+            $this->deadline = microtime(true) + $share;
+            try {
+                $summary[$companyId] = $this->runForCompany($companyId, $limit);
+            } catch (\Throwable $e) {
+                $summary[$companyId] = ['error' => $e->getMessage()];
+            }
+        }
+        $this->deadline = null;
 
         return $summary;
     }
@@ -107,6 +122,10 @@ class AutoMailDetector
                 : [];
 
             foreach ($messages as $message) {
+                if ($this->deadline !== null && microtime(true) > $this->deadline) {
+                    $result['partial'] = true;   // out of time: what is left stays unread and is taken on the next run
+                    break 2;
+                }
                 $key = $this->messageKey($message);
                 // the same email can be in two mailboxes (copied to both): it is handled once
                 if ($key === '' || isset($processed[$key])) {
@@ -149,6 +168,9 @@ class AutoMailDetector
         }
 
         $result['ai'] = $this->aiCount;
+        if (!empty($result['partial'])) {
+            $result['note'] = __('Stopped after the time limit of this run: the emails not read yet are taken on the next run.');
+        }
         if ($this->aiUnavailable) {
             $result['note'] = __('The AI could not be used (:why): :n email(s) wait and are read again on the next run.', ['why' => $this->aiUnavailable, 'n' => (int) ($result['waiting'] ?? 0)]);
         }

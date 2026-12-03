@@ -96,6 +96,8 @@ class SystemCheck
         }
 
         try {
+            // the schedule is defined in routes/console.php, which only artisan loads: on this web page it is empty until the console is booted
+            \Illuminate\Support\Facades\Artisan::all();
             $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events());
             $checks[] = $this->c('Scheduled tasks', self::INFO, $events->count() . ' tasks: ' . $events->map(fn ($e) => trim(preg_replace('/^.*artisan\'?\s*/', '', (string) $e->command)) ?: ($e->description ?: 'closure'))->unique()->take(14)->implode(', '));
         } catch (\Throwable $e) {
@@ -138,7 +140,12 @@ class SystemCheck
         $checks[] = $this->c('Waiting to send', $stuck ? self::FAIL : ($pending ? self::INFO : self::OK),
             $pending . ' waiting' . ($oldest ? ', oldest ' . \Illuminate\Support\Carbon::parse($oldest)->diffForHumans() : ''),
             $stuck ? 'Emails wait more than 10 minutes: the scheduler (emails:process) is not running, or the mail server refuses.' : null);
-        $checks[] = $this->c('Failed (gave up)', $failed ? self::FAIL : self::OK, $failed ? "{$failed} email(s) failed {$max} times and are no longer retried." : 'None.',
+        // which email and why, so the cause is visible here (the newest one that gave up)
+        $latest = $failed ? DB::table('email_queues')->where('status', 'failed')->where('attempts', '>=', $max)->orderByDesc('failed_at')->first(['to', 'subject', 'error_message', 'failed_at']) : null;
+        $why = $latest ? ' Latest: "' . \Illuminate\Support\Str::limit((string) $latest->subject, 60) . '" to ' . \Illuminate\Support\Str::limit(trim((string) $latest->to, '[]"'), 60)
+            . ($latest->failed_at ? ' (' . \Illuminate\Support\Carbon::parse($latest->failed_at)->diffForHumans() . ')' : '')
+            . ($latest->error_message ? ' - ' . \Illuminate\Support\Str::limit(trim((string) preg_replace('/\s+/', ' ', $latest->error_message)), 200) : '') : '';
+        $checks[] = $this->c('Failed (gave up)', $failed ? self::FAIL : self::OK, $failed ? "{$failed} email(s) failed {$max} times and are no longer retried." . $why : 'None.',
             $failed ? 'Admin › Email Queue: open them, fix the cause (address, SMTP), then Retry.' : null);
         if ($retrying) {
             $checks[] = $this->c('Retrying', self::WARN, "{$retrying} email(s) failed and will be tried again.");
@@ -209,6 +216,10 @@ class SystemCheck
                 $status = self::FAIL;
                 $detail .= ' - ' . implode(' ', array_slice($errors, 0, 2));
                 $hint = 'The mailbox could not be read: check the credentials in Settings › Auto Mail Detect.';
+            } elseif (!empty($res['partial'])) {
+                $status = self::WARN;
+                $detail .= ' - stopped at the time limit.';
+                $hint = $res['note'] ?? null;
             } elseif (!empty($res['waiting'])) {
                 $status = self::WARN;
                 $detail .= ' - ' . $res['waiting'] . ' email(s) waiting for the AI.';

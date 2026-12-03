@@ -6656,5 +6656,9 @@
     "Ignored by AI: not sure (:pct%) it is a :kind. :why": "تجاهل الذكاء الاصطناعي: غير متأكد (:pct%) أنها :kind. :why",
     "AI: new enquiry": "الذكاء الاصطناعي: استفسار جديد",
     "Ignored: an invoice, and reading supplier invoices is off.": "تم التجاهل: فاتورة، وقراءة فواتير الموردين متوقفة.",
-    "The AI could not be used (:why): :n email(s) wait and are read again on the next run.": "تعذر استخدام الذكاء الاصطناعي (:why): :n رسالة بانتظار القراءة مرة أخرى في التشغيل القادم."
+    "The AI could not be used (:why): :n email(s) wait and are read again on the next run.": "تعذر استخدام الذكاء الاصطناعي (:why): :n رسالة بانتظار القراءة مرة أخرى في التشغيل القادم.",
+    "Currency / Rate": "العملة / السعر",
+    "Line :n: choose a valid currency.": "السطر :n: اختر عملة صحيحة.",
+    "Line :n: enter the exchange rate.": "السطر :n: أدخل سعر الصرف.",
+    "Stopped after the time limit of this run: the emails not read yet are taken on the next run.": "توقفت القراءة عند انتهاء الوقت المحدد لهذه الدورة: الرسائل التي لم تُقرأ بعد تُقرأ في الدورة التالية."
 }
