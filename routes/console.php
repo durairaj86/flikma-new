@@ -27,3 +27,5 @@ Artisan::command('inspire', function () {
 \Illuminate\Support\Facades\Schedule::command('quotations:expiry')->hourly()->withoutOverlapping();
 // Settings › Auto Mail Detect: read each company's mailbox and create draft enquiries / supplier invoices
 \Illuminate\Support\Facades\Schedule::command('mail:detect')->everyFiveMinutes()->withoutOverlapping();
+// Admin › System Check: a beat every minute proves the Laravel scheduler (the server's cron entry) is running.
+\Illuminate\Support\Facades\Schedule::call(fn () => \App\Services\SystemCheck::beat())->everyMinute()->name('system:heartbeat');

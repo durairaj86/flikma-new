@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\EmailQueueController;
 use App\Http\Controllers\Admin\EnquiryController;
 use App\Http\Controllers\Admin\NewsletterController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\SystemCheckController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -75,6 +76,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('payment', [SettingController::class, 'updatePayment'])->name('payment.update');
             Route::post('social', [SettingController::class, 'updateSocial'])->name('social.update');
         });
+
+        Route::get('system-check', [SystemCheckController::class, 'index'])->name('system-check.index');
+        Route::post('system-check/gemini', [SystemCheckController::class, 'gemini'])->name('system-check.gemini');
 
         Route::get('cache', [CacheController::class, 'index'])->name('cache.index');
         Route::post('cache/clear', [CacheController::class, 'clear'])->name('cache.clear');

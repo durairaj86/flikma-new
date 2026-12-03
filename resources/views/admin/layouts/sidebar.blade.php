@@ -42,6 +42,9 @@
     </a>
 
     <div class="nav-section">System</div>
+    <a href="{{ route('admin.system-check.index') }}" class="nav-item nav-link {{ request()->routeIs('admin.system-check.*') ? 'active' : '' }}">
+        <i class="bi bi-heart-pulse"></i> <span>System Check</span>
+    </a>
     <a href="{{ route('admin.cache.index') }}" class="nav-item nav-link {{ request()->routeIs('admin.cache.*') ? 'active' : '' }}">
         <i class="bi bi-arrow-repeat"></i> <span>Cache</span>
     </a>
