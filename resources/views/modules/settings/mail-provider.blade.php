@@ -60,6 +60,26 @@
                                     <input type="text" id="folder" name="folder" class="form-control" maxlength="100" value="{{ $settings['folder'] ?: 'inbox' }}" placeholder="inbox">
                                     <div class="form-text">{{ __('inbox, or the name of another mail folder.') }}</div>
                                 </div>
+                                @if($isOutlook)
+                                    <div class="col-12">
+                                        <label class="form-label fw-medium">{{ __('More mailboxes') }}</label>
+                                        <div id="extraMailboxes" class="d-flex flex-column gap-2">
+                                            @foreach((array) ($settings['extra_mailboxes'] ?? []) as $extra)
+                                                <div class="input-group extra-mailbox-row">
+                                                    <input type="email" name="extra_mailboxes[]" class="form-control" maxlength="255" value="{{ $extra }}" placeholder="another@company.com" autocomplete="off">
+                                                    <button type="button" class="btn btn-outline-danger extra-mailbox-remove" title="{{ __('Remove') }}" aria-label="{{ __('Remove') }}"><i class="bi bi-x-lg"></i></button>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill mt-2" id="addMailbox"><i class="bi bi-plus-lg me-1"></i>{{ __('Add mailbox') }}</button>
+                                        <div class="form-text">{{ __('Each mailbox is read on its own, with the same Outlook app below. Only the mailboxes listed here are read, never another one.') }}</div>
+                                    </div>
+                                @endif
+                                <div class="col-12">
+                                    <label class="form-label fw-medium" for="sender_filter">{{ __('Read only emails from') }}</label>
+                                    <textarea id="sender_filter" name="sender_filter" class="form-control" rows="2" maxlength="1000" placeholder="name@company.com&#10;@company.com">{{ implode("\n", (array) ($settings['sender_filter'] ?? [])) }}</textarea>
+                                    <div class="form-text">{{ __('One per line: an email address, or @domain.com for everyone of a company. Leave empty to read every sender.') }}</div>
+                                </div>
                             </div>
                         </div>
 
@@ -165,7 +185,14 @@
                                 <input class="form-check-input" type="checkbox" role="switch" id="read_enquiry" name="read_enquiry" value="1" @checked($settings['read_enquiry'] === 'on')>
                                 <label class="form-check-label fw-medium" for="read_enquiry">{{ __('Read enquiries') }}</label>
                             </div>
-                            <div class="form-text mb-3">{{ __('Every new email becomes an enquiry in the Pending (draft) list, marked "Auto generated enquiry". It is not approved.') }}</div>
+                            <div class="form-text mb-3">{{ __('A new enquiry email becomes an enquiry in the Pending (draft) list, marked "Auto generated enquiry". Replies, offers from partners, paperwork and duplicates are not read. It is not approved.') }}</div>
+
+                            <div class="form-check form-switch mb-1">
+                                <input type="hidden" name="ai_analyse" value="0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="ai_analyse" name="ai_analyse" value="1" @checked(($settings['ai_analyse'] ?? 'on') === 'on')>
+                                <label class="form-check-label fw-medium" for="ai_analyse">{{ __('AI analyses each email') }}</label>
+                            </div>
+                            <div class="form-text mb-3">{{ __('The AI reads every email that could be an enquiry or invoice, decides what it is and fills the details (ports, containers, incoterm, commodity ...). It uses AI tokens of your company. When the AI cannot be used, simpler rules decide instead.') }}</div>
 
                             <div class="form-check form-switch mb-1">
                                 <input type="hidden" name="read_supplier_invoice" value="0">
@@ -292,6 +319,16 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             initTomSelectForm($('#mailSettingsForm'));
+
+            // more mailboxes: add / remove a row
+            $('#addMailbox').on('click', function () {
+                const $row = $('<div class="input-group extra-mailbox-row">'
+                    + '<input type="email" name="extra_mailboxes[]" class="form-control" maxlength="255" placeholder="another@company.com" autocomplete="off">'
+                    + '<button type="button" class="btn btn-outline-danger extra-mailbox-remove" title="' + trans('Remove') + '" aria-label="' + trans('Remove') + '"><i class="bi bi-x-lg"></i></button></div>');
+                $('#extraMailboxes').append($row);
+                $row.find('input').trigger('focus');
+            });
+            $('#extraMailboxes').on('click', '.extra-mailbox-remove', function () { $(this).closest('.extra-mailbox-row').remove(); });
 
             const authHints = @json($authHints);
             const $auth = $('#auth_type');

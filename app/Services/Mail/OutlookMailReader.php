@@ -29,7 +29,138 @@ class OutlookMailReader implements MailReader
      * @return array<int, array{id:string, internet_message_id:?string, subject:string, from_email:?string,
      *     from_name:?string, received_at:?string, body:?string, preview:?string, attachments:array, web_link:?string}>
      */
+
+
     public function messages(array $settings, int $limit = 25): array
+    {
+        $token = $this->accessToken($settings);
+
+        $base = self::GRAPH . '/users/' . rawurlencode((string) $settings['mailbox']);
+        $folder = $this->folderSegment((string) ($settings['folder'] ?? 'inbox'));
+
+        // Build filters
+        $filters = [];
+
+        // Read unread emails only (default: true)
+        if (($settings['unread_only'] ?? true) === true) {
+            $filters[] = 'isRead eq false';
+        }
+
+        // Sender email addresses (supports one or multiple emails)
+        $senderEmails = $settings['sender_emails'] ?? [];
+
+        // Backward-friendly support for a single sender_email
+        if (empty($senderEmails) && !empty($settings['sender_email'])) {
+            $senderEmails = [$settings['sender_email']];
+        }
+
+        if (is_string($senderEmails)) {
+            $senderEmails = [$senderEmails];
+        }
+
+        $senderEmails = array_values(array_filter(array_map(
+            fn ($email) => trim((string) $email),
+            (array) $senderEmails
+        )));
+
+        if (!empty($senderEmails)) {
+            $senderFilters = [];
+
+            foreach ($senderEmails as $email) {
+                $email = str_replace("'", "''", $email);
+
+                $senderFilters[] = "from/emailAddress/address eq '{$email}'";
+            }
+
+            // Match any configured sender
+            $filters[] = '(' . implode(' or ', $senderFilters) . ')';
+        }
+
+        // Optional subject filter
+        if (!empty($settings['subject_filter'])) {
+            $subject = str_replace(
+                "'",
+                "''",
+                trim((string) $settings['subject_filter'])
+            );
+
+            $filters[] = "contains(subject,'{$subject}')";
+        }
+
+        $query = [
+            '$select' => 'id,internetMessageId,conversationId,subject,from,receivedDateTime,body,bodyPreview,isRead,hasAttachments,webLink',
+            '$top' => max(1, min(100, $limit)),
+        ];
+        // Graph refuses a sort together with a subject filter ("too complex"); the list is sorted below anyway
+        if (empty($settings['subject_filter'])) {
+            $query['$orderby'] = 'receivedDateTime desc';
+        }
+
+        if (!empty($filters)) {
+            $query['$filter'] = implode(' and ', $filters);
+        }
+
+        $response = Http::withToken($token)
+            ->timeout(45)
+            ->acceptJson()
+            ->get($base . '/mailFolders/' . $folder . '/messages', $query);
+
+        if (!$response->successful()) {
+            throw new RuntimeException(
+                $this->errorMessage(
+                    'Outlook read failed',
+                    $response->status(),
+                    $response->json()
+                )
+            );
+        }
+
+        $messages = [];
+
+        foreach ((array) $response->json('value', []) as $row) {
+            $messages[] = [
+                'id' => (string) ($row['id'] ?? ''),
+                'internet_message_id' => $row['internetMessageId'] ?? null,
+                'conversation_id' => $row['conversationId'] ?? null,
+                'mailbox' => (string) $settings['mailbox'],
+                'subject' => (string) ($row['subject'] ?? ''),
+                'from_email' => $row['from']['emailAddress']['address'] ?? null,
+                'from_name' => $row['from']['emailAddress']['name'] ?? null,
+                'received_at' => $row['receivedDateTime'] ?? null,
+                'body' => $row['body']['content'] ?? null,
+                'preview' => $row['bodyPreview'] ?? null,
+                'attachments' => [],
+                'web_link' => $row['webLink'] ?? null,
+                'has_attachments' => (bool) ($row['hasAttachments'] ?? false),
+            ];
+        }
+
+        // Sort newest first
+        usort(
+            $messages,
+            fn ($a, $b) => strcmp(
+                (string) $b['received_at'],
+                (string) $a['received_at']
+            )
+        );
+
+        // Fetch attachments
+        foreach ($messages as $i => $message) {
+            if ($message['has_attachments'] && $message['id'] !== '') {
+                $messages[$i]['attachments'] = $this->attachments(
+                    $token,
+                    $base,
+                    $message['id']
+                );
+            }
+
+            unset($messages[$i]['has_attachments']);
+        }
+
+        return $messages;
+    }
+
+    public function messagesOld(array $settings, int $limit = 25): array
     {
         $token = $this->accessToken($settings);
         $base = self::GRAPH . '/users/' . rawurlencode((string) $settings['mailbox']);

@@ -589,7 +589,7 @@ PAYMENT = {
                         html += `
                             <tr>
                                 <td>
-                                    <input type="checkbox" class="invoice-checkbox" data-id="${invoice.id}" name="supplier_invoice_ids[]" value="${invoice.id}" data-amount="${invoice.grand_total}" data-paid="${invoice.paid_amount || 0}" ${isChecked ? 'checked' : ''}>
+                                    <input type="checkbox" class="invoice-checkbox" data-id="${invoice.id}" name="supplier_invoice_ids[]" value="${invoice.id}" data-amount="${invoice.grand_total}" data-currency="${String(invoice.currency || '').toUpperCase()}" data-paid="${invoice.paid_amount || 0}" ${isChecked ? 'checked' : ''}>
                                 </td>
                                 <td>${invoice.row_no}</td>
                                 <td>${invoice.job_no}</td>
@@ -685,7 +685,31 @@ PAYMENT = {
             PAYMENT.form.calculateTotal();
         },
 
+        /**
+         * A supplier that allows other currencies: a payment is in the currency of the bills ticked. Ticking one sets the
+         * payment's currency to it and locks it; bills in another currency cannot be ticked (pay those in a separate payment).
+         * A supplier with one currency is untouched (its currency is locked from the supplier).
+         */
+        lockCurrency() {
+            if ($('#supplier option:selected').attr('data-multi-currency') !== '1') return;
+            const cur = $('.invoice-checkbox:checked').filter(function () { return $(this).data('currency'); }).first().data('currency');
+            $('.invoice-checkbox').each(function () {
+                const other = !!cur && $(this).data('currency') && $(this).data('currency') !== cur && !$(this).is(':checked');
+                $(this).prop('disabled', other);
+                $(this).closest('tr').toggleClass('opacity-50', other).attr('title', other ? trans('Other currency: pay it in a separate payment') : null);
+            });
+            const ts = document.getElementById('currency-code')?.tomselect;
+            if (!ts) return;
+            if (cur) {
+                if (ts.getValue() !== cur) ts.setValue(cur);
+                ts.lock();
+            } else {
+                ts.unlock();
+            }
+        },
+
         calculateTotal() {
+            PAYMENT.form.lockCurrency();
             let total = 0;
 
             // Sum invoice amounts

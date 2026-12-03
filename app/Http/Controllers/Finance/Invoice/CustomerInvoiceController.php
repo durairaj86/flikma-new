@@ -59,7 +59,7 @@ class CustomerInvoiceController extends Controller
     /** Everything the Invoice with Cost (GP) form needs, for the full page and for the modal on the list. */
     public function gpFormData(Request $request): array
     {
-        $jobs = Job::select('id', 'row_no', 'customer_id')->with('customer:id,name_en,currency')
+        $jobs = Job::select('id', 'row_no', 'customer_id')->with('customer:id,name_en,currency,allow_multi_currency')
             ->whereIn('status', [JobEnum::COMPLETED, JobEnum::PENDING])->orderByDesc('id')->get();
         $descriptions = DB::table('descriptions')
             ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))
@@ -118,7 +118,7 @@ class CustomerInvoiceController extends Controller
 
         // the invoice's own job stays in the list even when it is no longer pending / completed
         if ($invoice->job_id && !$data['jobs']->contains('id', $invoice->job_id)) {
-            $job = Job::select('id', 'row_no', 'customer_id')->with('customer:id,name_en,currency')->find($invoice->job_id);
+            $job = Job::select('id', 'row_no', 'customer_id')->with('customer:id,name_en,currency,allow_multi_currency')->find($invoice->job_id);
             if ($job) {
                 $data['jobs']->push($job);
             }

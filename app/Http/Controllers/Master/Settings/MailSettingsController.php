@@ -88,6 +88,9 @@ class MailSettingsController extends Controller
             'auth_type' => ['required', Rule::in(array_keys(MailSettings::AUTH_TYPES))],
             'mailbox' => [$needsMail ? 'required' : 'nullable', 'email', 'max:255'],
             'folder' => ['nullable', 'string', 'max:100'],
+            'extra_mailboxes' => ['nullable', 'array', 'max:20'],
+            'extra_mailboxes.*' => ['nullable', 'email', 'max:255'],
+            'sender_filter' => ['nullable', 'string', 'max:1000'],
             'imap_host' => [$needsMail && !$isOutlook && !$hasPresetHost ? 'required' : 'nullable', 'string', 'max:255'],
             'imap_port' => ['nullable', 'integer', 'between:1,65535'],
             'imap_encryption' => ['nullable', Rule::in(array_keys(MailSettings::ENCRYPTIONS))],
@@ -117,6 +120,8 @@ class MailSettingsController extends Controller
             'auth_type' => __('Authentication'),
             'mailbox' => __('Mailbox email'),
             'folder' => __('Folder'),
+            'extra_mailboxes.*' => __('Mailbox email'),
+            'sender_filter' => __('Read only emails from'),
             'imap_host' => __('IMAP host'),
             'imap_port' => __('IMAP port'),
             'imap_encryption' => __('IMAP encryption'),
@@ -150,7 +155,10 @@ class MailSettingsController extends Controller
         $data['read_enquiry'] = $request->boolean('read_enquiry') ? 'on' : 'off';
         $data['read_supplier_invoice'] = $request->boolean('read_supplier_invoice') ? 'on' : 'off';
         $data['mark_as_read'] = $request->boolean('mark_as_read') ? 'on' : 'off';
+        $data['ai_analyse'] = $request->boolean('ai_analyse') ? 'on' : 'off';
         $data['folder'] = trim((string) ($data['folder'] ?? '')) ?: 'inbox';
+        $data['extra_mailboxes'] = $this->extraMailboxes($request, (string) ($data['mailbox'] ?? ''));
+        $data['sender_filter'] = $this->senderList($request->input('sender_filter'));
         $data['default_activity_id'] = $request->filled('default_activity_id') ? (int) $request->input('default_activity_id') : null;
         $data['default_supplier_id'] = $request->filled('default_supplier_id') ? (int) $request->input('default_supplier_id') : null;
 
@@ -194,6 +202,25 @@ class MailSettingsController extends Controller
             'message' => $message,
             'summary' => $result,
         ]);
+    }
+
+    /** The extra mailboxes of the form: valid, lower case, no repeats, never the main mailbox again. */
+    private function extraMailboxes(Request $request, string $main): array
+    {
+        $main = strtolower(trim($main));
+
+        return array_values(array_unique(array_filter(array_map(
+            fn ($m) => strtolower(trim((string) $m)),
+            (array) $request->input('extra_mailboxes', [])
+        ), fn ($m) => $m !== '' && $m !== $main && filter_var($m, FILTER_VALIDATE_EMAIL))));
+    }
+
+    /** "name@x.com" / "@x.com" per line (or comma): the senders that may be read. */
+    private function senderList(?string $text): array
+    {
+        $items = preg_split('/[\s,;]+/', strtolower((string) $text), -1, PREG_SPLIT_NO_EMPTY);
+
+        return array_values(array_unique(array_filter($items, fn ($s) => (bool) preg_match('/^@?[a-z0-9._%+\-]*@?[a-z0-9.\-]+\.[a-z]{2,}$/', $s))));
     }
 
     private function formData(array $settings, int $companyId): array
@@ -259,6 +286,12 @@ class MailSettingsController extends Controller
                 $settings[$key] = (string) $request->input($key);
             }
         }
+        if ($request->has('extra_mailboxes') || $request->has('mailbox')) {
+            $settings['extra_mailboxes'] = $this->extraMailboxes($request, (string) ($settings['mailbox'] ?? ''));
+        }
+        if ($request->has('sender_filter')) {
+            $settings['sender_filter'] = $this->senderList($request->input('sender_filter'));
+        }
         if ($request->has('imap_validate_cert')) {
             $settings['imap_validate_cert'] = $request->boolean('imap_validate_cert') ? 'on' : 'off';
         }
@@ -267,6 +300,9 @@ class MailSettingsController extends Controller
         }
         if ($request->has('read_supplier_invoice')) {
             $settings['read_supplier_invoice'] = $request->boolean('read_supplier_invoice') ? 'on' : 'off';
+        }
+        if ($request->has('ai_analyse')) {
+            $settings['ai_analyse'] = $request->boolean('ai_analyse') ? 'on' : 'off';
         }
         if ($request->has('mark_as_read')) {
             $settings['mark_as_read'] = $request->boolean('mark_as_read') ? 'on' : 'off';

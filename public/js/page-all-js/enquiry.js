@@ -211,6 +211,10 @@ ENQUIRY = {
                         data: 'row_no', class: 'hide-tooltip fav-index',
                         render: function (data, type, row) {
                             let html = `<span class="fw-semibold text-primary enquiry-no-link" style="cursor:pointer;">${data ?? ''}</span>`;
+                            const esc = v => $('<div>').text(v == null ? '' : v).html();
+                            if (row.reference_no) {
+                                html += `<small class="d-block text-muted lh-sm">${esc(row.reference_no)}</small>`;
+                            }
                             if (row.linked_quotation_no) {
                                 html += `<small class="d-block text-muted lh-sm">Quote: ${row.linked_quotation_no}</small>`;
                             }
@@ -233,8 +237,20 @@ ENQUIRY = {
                         }
                     },
                     {data: 'activity.name'},
-                    {data: 'pol'},
-                    {data: 'pod'},
+                    {
+                        // the port; when the email only named a place, that place (muted) with the commodity
+                        data: 'pol', render: function (data, type, row) {
+                            const esc = v => $('<div>').text(v == null ? '' : v).html();
+                            return row.pol ? esc(row.pol) : (row.origin_city ? '<span class="text-muted">' + esc(row.origin_city) + '</span>' : '');
+                        }
+                    },
+                    {
+                        data: 'pod', render: function (data, type, row) {
+                            const esc = v => $('<div>').text(v == null ? '' : v).html();
+                            const main = row.pod ? esc(row.pod) : (row.destination_city ? '<span class="text-muted">' + esc(row.destination_city) + '</span>' : '');
+                            return main + (row.commodity ? '<small class="d-block text-muted lh-sm">' + esc(row.commodity) + '</small>' : '');
+                        }
+                    },
                     /*{
                         data: 'origin_city',
                         render: function (data, type, row) {

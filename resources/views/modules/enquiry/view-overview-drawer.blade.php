@@ -90,6 +90,9 @@
         <div><strong>{{ __('Pickup Date:') }}</strong><span>{{ showDate($enquiry->pickup_date) }}</span></div>
         <div><strong>{{ __('Shipper:') }}</strong><span>{{ $enquiry->shipper ?? '-' }}</span></div>
         <div><strong>{{ __('Incoterm:') }}</strong><span>{{ $enquiry->incoterm ?? '-' }}</span></div>
+        <div><strong>{{ __('Reference No:') }}</strong><span>{{ $enquiry->reference_no ?: '-' }}</span></div>
+        <div><strong>{{ __('Commodity:') }}</strong><span>{{ $enquiry->commodity ?: '-' }}</span></div>
+        <div><strong>{{ __('Service Type:') }}</strong><span>{{ $enquiry->service_type ? __(ucwords(str_replace('_', ' ', $enquiry->service_type))) : '-' }}</span></div>
     </div>
 </div>
 

@@ -190,7 +190,7 @@
             <div class="row g-3 mb-3">
                 <div class="col-md-3 @if($isGeneral) d-none @endif" id="cinJobWrap">
                     <label class="form-label">{{ __('Job') }} <sup class="text-danger">*</sup></label>
-                    <x-common.jobs :jobs="$jobs" :value="$selectedJob" id="cinJob" :required="!$isGeneral" :extra="fn ($job) => ['data-currency' => $job->customer?->currency]"/>
+                    <x-common.jobs :jobs="$jobs" :value="$selectedJob" id="cinJob" :required="!$isGeneral" :extra="fn ($job) => ['data-currency' => $job->customer?->currency, 'data-multi-currency' => (int) ($job->customer?->allow_multi_currency ?? 0)]"/>
                 </div>
                 <div class="col-md-3 @if($isGeneral) d-none @endif" id="cinCustWrap">
                     <label class="form-label">{{ __('Customer') }}</label>
@@ -511,15 +511,27 @@
                         .catch(() => { $('#cinRate').value = 1; calc(); });
                 });
 
+                // a customer that allows other currencies: its currency is only the starting one, the box stays open
+                const multiCur = () => {
+                    const general = $('#cinGeneral')?.value === '1';
+                    const o = general ? $('#cinGenCustomer')?.selectedOptions?.[0] : $('#cinJob')?.selectedOptions?.[0];
+                    return o?.dataset.multiCurrency === '1';
+                };
                 const onJob = function () {
+                    const fromUser = arguments.length > 0;   // a pick of the job; on load (edit) the saved currency stays
                     const o = this.selectedOptions[0];
                     $('#cinCustomer').value = o?.dataset.customerId || '';
                     $('#cinCustomerName').value = o?.dataset.customerName || '';
                     // the invoice is in the customer's own currency (set in the Customer module): follow it and lock the box
                     const curBox = $('#cinCurrency').tomselect;
                     if (curBox) {
-                        if (o?.dataset.currency && curBox.getValue() !== o.dataset.currency) curBox.setValue(o.dataset.currency);
-                        curBox.lock();   // never chosen on the invoice: it is always the customer's currency
+                        if (o?.dataset.multiCurrency === '1') {
+                            curBox.unlock();
+                            if (fromUser && o?.dataset.currency && curBox.getValue() !== o.dataset.currency) curBox.setValue(o.dataset.currency);
+                        } else {
+                            if (o?.dataset.currency && curBox.getValue() !== o.dataset.currency) curBox.setValue(o.dataset.currency);
+                            curBox.lock();   // never chosen on the invoice: it is always the customer's currency
+                        }
                     }
                     quoteData = null;
                     @if(!empty($invoice))
@@ -575,7 +587,10 @@
                     $('#cinCustomer').value = this.value;
                     // the invoice is in the customer's own currency (set in the Customer module)
                     const cur = this.selectedOptions[0]?.dataset.currency, curBox = $('#cinCurrency').tomselect;
-                    if (cur && curBox && curBox.getValue() !== cur) { curBox.unlock(); curBox.setValue(cur); curBox.lock(); }
+                    if (this.selectedOptions[0]?.dataset.multiCurrency === '1') {
+                        // allows other currencies: start in its currency, the box stays open
+                        if (cur && curBox) { curBox.unlock(); if (curBox.getValue() !== cur) curBox.setValue(cur); }
+                    } else if (cur && curBox && curBox.getValue() !== cur) { curBox.unlock(); curBox.setValue(cur); curBox.lock(); }
                 });
 
                 $('#cinPick').addEventListener('change', function () {
@@ -848,8 +863,9 @@
 
                 if (typeof datepicker === 'function') datepicker();
                 initTs($('#cinForm'));
-                $('#cinCurrency').tomselect?.lock();   // the currency comes from the customer of the job, it is not picked here
-                setTimeout(() => $('#cinCurrency').tomselect?.lock(), 600);   // opened as a modal, the page sets the dropdowns up again right after: lock once more
+                const lockCur = () => { if (!multiCur()) $('#cinCurrency').tomselect?.lock(); };   // the currency comes from the customer of the job, unless that customer allows other currencies
+                lockCur();
+                setTimeout(lockCur, 600);   // opened as a modal, the page sets the dropdowns up again right after: lock once more
                 const editLines = @json($editLines ?? []);
                 if (editLines.length) {
                     editLines.forEach(l => addRow(l));

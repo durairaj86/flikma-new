@@ -67,6 +67,8 @@ class MailSettings
         'provider' => 'outlook',          // outlook, gmail, zoho or imap
         'auth_type' => 'password',        // password (app password) or oauth (refresh token)
         'mailbox' => '',                  // the mailbox that is read
+        'extra_mailboxes' => [],          // more mailboxes of the same Outlook app, each read on its own (Outlook only)
+        'sender_filter' => [],            // only emails from these senders are read (an address or @domain); empty = any sender
         'tenant_id' => '',                // Outlook only
         'client_id' => '',                // Outlook app registration
         'client_secret' => '',            // Outlook app registration
@@ -84,6 +86,7 @@ class MailSettings
         'folder' => 'inbox',
         'read_enquiry' => 'off',          // every new email becomes an enquiry in Pending (draft)
         'read_supplier_invoice' => 'off', // invoice emails become draft supplier invoices
+        'ai_analyse' => 'on',             // the AI reads each email and decides what it is and what it says (rules are used when the AI is unavailable)
         'mark_as_read' => 'on',           // mark processed emails as read in the mailbox
         'default_activity_id' => null,    // department of an auto-generated enquiry
         'default_supplier_id' => null,    // used when the sender is not a known supplier
@@ -175,6 +178,45 @@ class MailSettings
         }
 
         return $settings;
+    }
+
+    /** Every mailbox that is read, the main one first, without repeats. Only Outlook (Graph) reads more than one. */
+    public static function mailboxes(array $settings): array
+    {
+        $list = [strtolower(trim((string) ($settings['mailbox'] ?? '')))];
+        if (self::provider($settings) === 'outlook') {
+            foreach ((array) ($settings['extra_mailboxes'] ?? []) as $extra) {
+                $list[] = strtolower(trim((string) $extra));
+            }
+        }
+
+        return array_values(array_unique(array_filter($list, fn ($m) => $m !== '' && filter_var($m, FILTER_VALIDATE_EMAIL))));
+    }
+
+    /** Senders that may be read: an address or "@domain.com". Empty list = everybody. */
+    public static function senders(array $settings): array
+    {
+        return array_values(array_unique(array_filter(array_map(
+            fn ($s) => strtolower(trim((string) $s)),
+            (array) ($settings['sender_filter'] ?? [])
+        ))));
+    }
+
+    public static function senderAllowed(array $settings, ?string $email): bool
+    {
+        $senders = self::senders($settings);
+        if (!$senders) {
+            return true;
+        }
+        $email = strtolower(trim((string) $email));
+        $domain = strpos($email, '@') !== false ? substr($email, strpos($email, '@')) : '';
+        foreach ($senders as $allowed) {
+            if ($allowed === $email || ($allowed[0] === '@' && $allowed === $domain)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function isEnabled(array $settings): bool

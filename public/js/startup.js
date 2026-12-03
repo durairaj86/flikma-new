@@ -3886,12 +3886,25 @@ window.openModalFromDrawer = function (btn, opts, reopen) {
 /* The currency of an invoice / collection / payment is the one set on its customer / supplier (Customer / Supplier module).
    Forms with a single customer or supplier box and a currency box (#currency-code): picking the party sets that currency and locks the box. */
 (function () {
-    function apply() {
+    // "Allow other currencies" on the party: its currency is only the starting one, the document may be in another currency
+    function allowsOther(party) {
+        const o = party.selectedOptions && party.selectedOptions[0];
+        return !!(o && o.dataset.multiCurrency === '1');
+    }
+    function apply(partyChanged) {
         const sel = document.getElementById('currency-code');
         const party = document.getElementById('customer') || document.getElementById('supplier');
         if (!sel || !party || party.multiple || !sel.tomselect) return;
         const cur = party.selectedOptions[0] && party.selectedOptions[0].dataset.currency;
         const ts = sel.tomselect;
+        if (allowsOther(party)) {
+            // only a pick of the party (not a later redraw) sets the starting currency; the box stays open, or locked by an invoice ticked
+            if (partyChanged === true) {
+                ts.unlock();
+                if (cur && ts.getValue() !== cur) ts.setValue(cur);
+            }
+            return;
+        }
         if (cur) {
             if (ts.getValue() !== cur) ts.setValue(cur);
             ts.lock();
@@ -3901,13 +3914,13 @@ window.openModalFromDrawer = function (btn, opts, reopen) {
     }
     window.lockPartyCurrency = apply;
     document.addEventListener('change', function (e) {
-        if (e.target && (e.target.id === 'customer' || e.target.id === 'supplier')) apply();
+        if (e.target && (e.target.id === 'customer' || e.target.id === 'supplier')) apply(true);
     });
     // forms that open already holding a party (edit, "Collection" from an invoice, AI scan...)
     let timer = null;
     new MutationObserver(function () {
         clearTimeout(timer);
-        timer = setTimeout(apply, 250);
+        timer = setTimeout(() => apply(), 250);
     }).observe(document.documentElement, {childList: true, subtree: true});
 })();
 

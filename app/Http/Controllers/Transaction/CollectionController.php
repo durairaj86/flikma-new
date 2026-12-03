@@ -432,6 +432,7 @@ class CollectionController extends Controller
 
         $this->assertPeriodOpen($validated['collection_date'], 'collection_date');
         $this->assertPartyCurrency(\App\Models\Customer\Customer::class, $validated['customer'], $validated['currency']);
+        $this->assertInvoicesInCurrency(\App\Models\Customer\Customer::class, $validated['customer'], 'customer_invoices', array_map('intval', (array) $request->input('customer_invoice_ids')), $validated['currency']);
         $this->assertInvoiceAmounts($request, (int) $validated['customer']);
 
         DB::beginTransaction();

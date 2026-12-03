@@ -20,9 +20,15 @@ use Illuminate\Support\Str;
  */
 class AutoMailDetector
 {
-    public function __construct(private MailReaderFactory $readers)
+    public function __construct(private MailReaderFactory $readers, private MailAiAnalyser $ai)
     {
     }
+
+    /** Set when the AI could not be used in this run (balance finished, no key, error): the rules decide instead. */
+    private ?string $aiUnavailable = null;
+
+    /** Emails the AI analysed in this run. */
+    private int $aiCount = 0;
 
     /** Run for every company that has Auto Mail Detect switched on (used by the scheduled command). */
     public function runAll(int $limit = 25): array
@@ -74,71 +80,153 @@ class AutoMailDetector
             return $result;
         }
 
+        // the AI usage is counted on this company (its token balance), also when this runs from the scheduler
+        $previousCompany = session('company_id');
+        session(['company_id' => $companyId]);
+        $this->aiUnavailable = null;
+        $this->aiCount = 0;
+
         $reader = $this->readers->for($settings);
-
-        try {
-            $messages = $reader->messages($settings, $limit);
-        } catch (\Throwable $e) {
-            $result['errors'][] = $e->getMessage();
-            MailSettings::rememberRun($companyId, $result);
-
-            return $result;
-        }
-
         $userId = $this->runAsUserId($companyId);
+        $mailboxes = MailSettings::mailboxes($settings);
 
-        // One query for the whole batch instead of one per email.
-        $keys = array_values(array_filter(array_map(fn ($message) => $this->messageKey($message), $messages)));
-        $processed = $keys
-            ? DB::table('mail_messages')->where('company_id', $companyId)->whereIn('message_id', $keys)->pluck('message_id')->flip()->all()
-            : [];
-
-        foreach ($messages as $message) {
-            $key = $this->messageKey($message);
-            if ($key === '' || isset($processed[$key])) {
+        // Each mailbox is read on its own and only that mailbox: an email is never taken from a mailbox that is not listed.
+        foreach ($mailboxes as $mailbox) {
+            $box = array_merge($settings, ['mailbox' => $mailbox]);
+            try {
+                $messages = $reader->messages($box, $limit);
+            } catch (\Throwable $e) {
+                $result['errors'][] = $mailbox . ': ' . $e->getMessage();
                 continue;
             }
 
-            $result['messages']++;
-            try {
-                $handled = $this->handleMessage($companyId, $settings, $message, $userId);
-            } catch (\Throwable $e) {
-                $handled = ['type' => 'error', 'note' => $e->getMessage(), 'related_type' => null, 'related_id' => null];
-            }
+            // One query for the whole batch instead of one per email.
+            $keys = array_values(array_filter(array_map(fn ($message) => $this->messageKey($message), $messages)));
+            $processed = $keys
+                ? DB::table('mail_messages')->where('company_id', $companyId)->whereIn('message_id', $keys)->pluck('message_id')->flip()->all()
+                : [];
 
-            $this->recordMessage($companyId, $settings, $message, $key, $handled);
-            $processed[$key] = true;
+            foreach ($messages as $message) {
+                $key = $this->messageKey($message);
+                // the same email can be in two mailboxes (copied to both): it is handled once
+                if ($key === '' || isset($processed[$key])) {
+                    continue;
+                }
+                $message['mailbox'] = $mailbox;
 
-            match ($handled['type']) {
-                'enquiry' => $result['enquiries']++,
-                'supplier_invoice' => $result['supplier_invoices']++,
-                'error' => $result['errors'][] = trim(($message['subject'] ?: $message['id']) . ': ' . $handled['note']),
-                default => $result['ignored']++,
-            };
-
-            // Keep an errored email unread in the mailbox; it is recorded so the same error is not repeated every run.
-            if ($handled['type'] !== 'error' && ($settings['mark_as_read'] ?? 'on') === 'on') {
+                $result['messages']++;
                 try {
-                    $reader->markAsRead($settings, (string) $message['id']);
+                    $handled = $this->handleMessage($companyId, $box, $message, $userId, $mailboxes);
                 } catch (\Throwable $e) {
-                    // reading the mail worked; a failed "mark as read" must not undo the created record
+                    $handled = ['type' => 'error', 'note' => $e->getMessage(), 'related_type' => null, 'related_id' => null];
+                }
+
+                if ($handled['type'] === 'waiting') {
+                    $result['waiting'] = ($result['waiting'] ?? 0) + 1;
+                    $result['messages']--;
+                    continue;
+                }
+                $this->recordMessage($companyId, $box, $message, $key, $handled);
+                $processed[$key] = true;
+
+                match ($handled['type']) {
+                    'enquiry' => $result['enquiries']++,
+                    'supplier_invoice' => $result['supplier_invoices']++,
+                    'error' => $result['errors'][] = trim(($message['subject'] ?: $message['id']) . ': ' . $handled['note']),
+                    default => $result['ignored']++,
+                };
+
+                // Only an email that became a record is marked as read. One that is not an enquiry / invoice (a reply, a
+                // notice, another sender) is left exactly as it is in the mailbox; an errored one stays unread too.
+                if (in_array($handled['type'], ['enquiry', 'supplier_invoice'], true) && ($settings['mark_as_read'] ?? 'on') === 'on') {
+                    try {
+                        $reader->markAsRead($box, (string) $message['id']);
+                    } catch (\Throwable $e) {
+                        // reading the mail worked; a failed "mark as read" must not undo the created record
+                    }
                 }
             }
         }
 
+        $result['ai'] = $this->aiCount;
+        if ($this->aiUnavailable) {
+            $result['note'] = __('The AI could not be used (:why): :n email(s) wait and are read again on the next run.', ['why' => $this->aiUnavailable, 'n' => (int) ($result['waiting'] ?? 0)]);
+        }
+        $previousCompany ? session(['company_id' => $previousCompany]) : session()->forget('company_id');
         MailSettings::rememberRun($companyId, $result);
 
         return $result;
     }
 
-    private function handleMessage(int $companyId, array $settings, array $message, int $userId): array
+    /**
+     * Decide what an email is. Only what is switched on is read: with "Read enquiries" on, a new enquiry email becomes an
+     * enquiry; a reply, an automatic message, an email of another sender, a duplicate or anything that is not an enquiry is
+     * recorded as ignored and not touched.
+     */
+    private function handleMessage(int $companyId, array $settings, array $message, int $userId, array $mailboxes = []): array
     {
+        $ignore = fn (string $note) => ['type' => 'ignored', 'related_type' => null, 'related_id' => null, 'note' => $note];
+
         $subject = (string) ($message['subject'] ?? '');
-        $body = strip_tags((string) ($message['preview'] ?: $message['body'] ?: ''));
-        $isInvoice = $this->looksLikeInvoice($subject, $body, (array) ($message['attachments'] ?? []));
+        $from = $this->normalizeEmail($message['from_email'] ?? null);
+        $bodyText = EnquiryExtractor::plainText((string) ($message['body'] ?? '')) ?: strip_tags((string) ($message['preview'] ?? ''));
+
+        if (!MailSettings::senderAllowed($settings, $from)) {
+            return $ignore(__('Ignored: the sender is not in the list of senders to read.'));
+        }
+        if ($from && in_array($from, $mailboxes ?: [strtolower((string) ($settings['mailbox'] ?? ''))], true)) {
+            return $ignore(__('Ignored: sent from the mailbox itself.'));
+        }
+        if ($this->isAutomatic($from, $subject)) {
+            return $ignore(__('Ignored: an automatic message.'));
+        }
+        // "RE:" / "FW:" or a mail in an enquiry that is already in Flikma: a reply, not a new enquiry
+        if (EnquiryExtractor::isReplySubject($subject) || $this->conversationHandled($companyId, $message['conversation_id'] ?? null)) {
+            return $ignore(__('Ignored: a reply, not a new enquiry.'));
+        }
+
+        // our own reference in the subject (AL/11/263524) on mail from outside the company is a partner answering an RFQ we sent
+        $domain = fn (?string $e) => $e && str_contains($e, '@') ? substr($e, strpos($e, '@') + 1) : '';
+        $internal = array_map($domain, $mailboxes ?: [(string) ($settings['mailbox'] ?? '')]);
+        if (EnquiryExtractor::reference($subject) && $from && !in_array($domain($from), $internal, true)) {
+            return $ignore(__('Ignored: an answer from outside the company, not a new enquiry.'));
+        }
+
         $readEnquiry = ($settings['read_enquiry'] ?? 'off') === 'on';
         $readInvoice = ($settings['read_supplier_invoice'] ?? 'off') === 'on';
-        $invoiceNote = null;
+
+        // the same enquiry sent again (same reference, or the same subject): the first one is the enquiry; checked before the AI so it costs nothing
+        if ($readEnquiry && ($existing = $this->duplicateOf($companyId, $this->threadKey($subject)))) {
+            return $ignore(__('Ignored: already in Flikma as :no.', ['no' => $existing]));
+        }
+
+        // ── the AI reads the email and decides (the rules below are used only when the AI cannot be used) ──
+        $aiX = [];
+        $kind = null;
+        if (($settings['ai_analyse'] ?? 'on') === 'on' && !$this->aiUnavailable) {
+            $analysis = $this->ai->analyse($message, $mailboxes ?: [(string) ($settings['mailbox'] ?? '')], (string) (DB::table('companies')->where('id', $companyId)->value('name') ?: ''), $readEnquiry, $readInvoice);
+            if ($analysis['ok']) {
+                $this->aiCount++;
+                $kind = $analysis['kind'];
+                $pct = (int) round($analysis['confidence'] * 100);
+                if (!in_array($kind, ['new_enquiry', 'supplier_invoice'], true)) {
+                    return $ignore(__('Ignored by AI: :kind (:why)', ['kind' => str_replace('_', ' ', $kind), 'why' => $analysis['reason']]));
+                }
+                if ($analysis['confidence'] < 0.6) {
+                    return $ignore(__('Ignored by AI: not sure (:pct%) it is a :kind. :why', ['pct' => $pct, 'kind' => str_replace('_', ' ', $kind), 'why' => $analysis['reason']]));
+                }
+                $aiX = $analysis['x'];
+            } else {
+                $this->aiUnavailable = $analysis['unavailable'] ?: __('no answer');
+            }
+        }
+        // The AI is switched on but cannot be used now: the email waits (not recorded, not marked read) and is read again on the next
+        // run, once the AI is back, instead of being turned into a weakly understood enquiry. Switch "AI analyses each email" off to use the simpler rules.
+        if (($settings['ai_analyse'] ?? 'on') === 'on' && $kind === null) {
+            return ['type' => 'waiting', 'related_type' => null, 'related_id' => null, 'note' => (string) $this->aiUnavailable];
+        }
+
+        $isInvoice = $kind !== null ? $kind === 'supplier_invoice' : $this->looksLikeInvoice($subject, $bodyText, (array) ($message['attachments'] ?? []));
 
         if ($readInvoice && $isInvoice) {
             $invoice = $this->createSupplierInvoice($companyId, $settings, $message, $userId);
@@ -151,39 +239,72 @@ class AutoMailDetector
                 ];
             }
 
-            $invoiceNote = $this->lastNote;
-
-            // An invoice from a sender that is not a supplier: keep it as an enquiry when that is switched on.
-            if (!$readEnquiry) {
-                return ['type' => 'ignored', 'related_type' => null, 'related_id' => null, 'note' => $invoiceNote];
-            }
+            return $ignore((string) $this->lastNote);
         }
 
         if (!$readEnquiry) {
-            return [
-                'type' => 'ignored',
-                'related_type' => null,
-                'related_id' => null,
-                'note' => $isInvoice ? __('Invoice email ignored: reading supplier invoices is off.') : __('Read enquiries is off.'),
-            ];
+            return $ignore($isInvoice ? __('Invoice email ignored: reading supplier invoices is off.') : __('Read enquiries is off.'));
+        }
+        if ($kind === null && !EnquiryExtractor::looksLikeEnquiry($subject, $bodyText)) {
+            return $ignore(__('Ignored: not an enquiry.'));
+        }
+        if ($kind === 'supplier_invoice') {
+            return $ignore(__('Ignored: an invoice, and reading supplier invoices is off.'));
         }
 
-        $enquiry = $this->createEnquiry($companyId, $settings, $message, $userId);
+        $enquiry = $this->createEnquiry($companyId, $settings, $message, $userId, $mailboxes, $aiX);
         if (!$enquiry) {
-            return ['type' => 'ignored', 'related_type' => null, 'related_id' => null, 'note' => $this->lastNote];
-        }
-
-        $note = __('Auto generated enquiry from email') . ': ' . $enquiry->row_no;
-        if ($readInvoice && $isInvoice && filled($invoiceNote)) {
-            $note .= ' (' . $invoiceNote . ')';
+            return $ignore((string) $this->lastNote);
         }
 
         return [
             'type' => 'enquiry',
             'related_type' => Enquiry::class,
             'related_id' => $enquiry->id,
-            'note' => $note,
+            'note' => ($kind ? __('AI: new enquiry') . ' - ' : '') . __('Auto generated enquiry from email') . ': ' . $enquiry->row_no,
         ];
+    }
+
+    private function isAutomatic(?string $from, string $subject): bool
+    {
+        if ($from && preg_match('/^(no[-_.]?reply|do[-_.]?not[-_.]?reply|donotreply|mailer-daemon|postmaster|notifications?|bounce[sd]?)@/i', $from)) {
+            return true;
+        }
+
+        return (bool) preg_match('/^\s*(automatic reply|auto[- ]?reply|autoreply|out of office|undeliverable|delivery (status|has failed)|mail delivery|read:|accepted:|declined:|tentative:)/i', $subject);
+    }
+
+    /** One key for "the same enquiry": the company's reference in the subject (AL/11/263524), else the subject text. */
+    private function threadKey(string $subject): ?string
+    {
+        $key = EnquiryExtractor::reference($subject) ?: EnquiryExtractor::normalizedSubject($subject);
+
+        return $key !== '' ? Str::limit(Str::lower($key), 190, '') : null;
+    }
+
+    /** Row number of the enquiry already made from the same reference / subject, if any (and still there). */
+    private function duplicateOf(int $companyId, ?string $threadKey): ?string
+    {
+        if (!$threadKey) {
+            return null;
+        }
+        $row = DB::table('mail_messages')->where('company_id', $companyId)->where('thread_key', $threadKey)
+            ->where('detected_type', 'enquiry')->whereNotNull('related_id')->orderBy('id')->first(['related_id']);
+        if (!$row) {
+            return null;
+        }
+
+        return DB::table('enquiries')->where('company_id', $companyId)->where('id', $row->related_id)->whereNull('deleted_at')->value('row_no');
+    }
+
+    private function conversationHandled(int $companyId, ?string $conversationId): bool
+    {
+        if (!$conversationId) {
+            return false;
+        }
+
+        return DB::table('mail_messages')->where('company_id', $companyId)->where('conversation_id', $conversationId)
+            ->where('detected_type', 'enquiry')->exists();
     }
 
     private ?string $lastNote = null;
@@ -192,23 +313,39 @@ class AutoMailDetector
 
     private array $numberCache = [];
 
-    private function createEnquiry(int $companyId, array $settings, array $message, int $userId): ?Enquiry
+    private function createEnquiry(int $companyId, array $settings, array $message, int $userId, array $mailboxes = [], array $aiX = []): ?Enquiry
     {
         $this->lastNote = null;
         $email = $this->normalizeEmail($message['from_email'] ?? null);
         $name = trim((string) ($message['from_name'] ?? ''));
+        $subject = trim((string) ($message['subject'] ?? '')) ?: __('No subject');
 
-        $activity = $this->activity($companyId, (int) ($settings['default_activity_id'] ?? 0));
+        $x = app(EnquiryExtractor::class)->extract($subject, (string) ($message['body'] ?? $message['preview'] ?? ''));
+        // the AI's reading comes first; what it did not find is filled from the rule-based reading of the subject / body
+        foreach ($aiX as $key => $value) {
+            if (!blank($value) && array_key_exists($key, $x)) {
+                $x[$key] = $value;
+            }
+        }
+        $customerName = $aiX['customer_name'] ?? null;
+
+        // the department (and with it the mode) comes from the settings; the email's own mode picks a department of that mode
+        $activity = $this->activity($companyId, (int) ($settings['default_activity_id'] ?? 0), $x['mode']);
         if (!$activity) {
             $this->lastNote = __('No department found. Add a department in Masters or choose a default department in Auto Mail Detect.');
 
             return null;
         }
 
-        $customerId = $email
+        // the customer the quote is for, when the AI found its name and it is one of the company's customers
+        $customerId = $customerName
             ? (int) DB::table('customers')->where('company_id', $companyId)->whereNull('deleted_at')
-                ->whereRaw('LOWER(email) = ?', [$email])->orderBy('id')->value('id')
+                ->whereRaw('LOWER(name_en) = ?', [mb_strtolower($customerName)])->orderBy('id')->value('id')
             : 0;
+        if (!$customerId && $email) {
+            $customerId = (int) DB::table('customers')->where('company_id', $companyId)->whereNull('deleted_at')
+                ->whereRaw('LOWER(email) = ?', [$email])->orderBy('id')->value('id');
+        }
         $prospectId = 0;
 
         if (!$customerId && $email) {
@@ -219,31 +356,66 @@ class AutoMailDetector
             $prospectId = $this->createProspect($companyId, $userId, $email, $name);
         }
 
+        // a colleague who sends the enquiry from the company's own domain is the pricing executive handling it
+        $handledBy = $email
+            ? (int) DB::table('users')->where('company_id', $companyId)->whereRaw('LOWER(email) = ?', [$email])->value('id')
+            : 0;
+
         $next = $this->nextNumber('enquiries:' . $companyId, fn () => DB::table('enquiries')->where('company_id', $companyId)->max('unique_row_no'));
-        $subject = trim((string) ($message['subject'] ?? '')) ?: __('No subject');
         $from = trim(($message['from_name'] ?? '') . ' <' . ($message['from_email'] ?? '') . '>');
-        $preview = Str::limit(trim(strip_tags((string) ($message['preview'] ?: $message['body'] ?: ''))), 1000);
+        $text = Str::limit(EnquiryExtractor::plainText((string) ($message['body'] ?? '')) ?: trim(strip_tags((string) ($message['preview'] ?? ''))), 3000);
+
+        // a department chosen in the settings decides the mode (as on the enquiry form); otherwise the email's own mode
+        $mode = !empty($settings['default_activity_id']) ? ($activity->mode ?: 'sea') : ($x['mode'] ?: ($activity->mode ?: 'sea'));
+        $mode = in_array($mode, ['air', 'sea', 'road', 'rail'], true) ? $mode : 'sea';
 
         $enquiry = new Enquiry();
         $enquiry->unique_row_no = $next;
         $enquiry->row_no = 'ENQ' . sprintf('%03d', $next);
         $enquiry->customer_id = $customerId ?: null;
         $enquiry->prospect_id = $customerId ? null : ($prospectId ?: null);
-        $enquiry->shipment_mode = in_array($activity->mode, ['air', 'sea', 'road', 'rail'], true) ? $activity->mode : 'sea';
-        $enquiry->shipment_category = 'package';
+        $enquiry->shipment_mode = $mode;
+        $enquiry->shipment_category = $x['category'];
+        $enquiry->incoterm = $x['incoterm'];
+        $enquiry->pol = $x['pol'];
+        $enquiry->pod = $x['pod'];
+        $enquiry->weight = $x['weight'];
+        $enquiry->volume = $x['volume'];
+        $enquiry->place_of_receipt = $x['place_of_receipt'];
+        $enquiry->shipper = $x['shipper'];
+        $enquiry->pickup_date = $x['pickup_date'];
+        $enquiry->reference_no = $x['reference'];
+        $enquiry->commodity = $x['commodity'];
+        $enquiry->service_type = $x['service_type'];
+        $enquiry->origin_city = $x['origin'];
+        $enquiry->destination_city = $x['destination'];
         $enquiry->activity_id = (int) $activity->id;
         $enquiry->status = EnquiryEnum::PENDING->value;
         $enquiry->remark = trim(
             __('Auto generated enquiry from email') . '. '
             . __('Subject') . ': ' . $subject . ' | ' . __('From') . ': ' . $from
-            . ($preview !== '' ? "\n" . $preview : '')
+            . ($x['route'] && !$x['pol'] && !$x['pod'] ? "\n" . __('Route') . ': ' . $x['route'] : '')
+            . ($customerName && !$customerId ? "\n" . __('Customer') . ': ' . $customerName : '')
+            . ($text !== '' ? "\n\n" . $text : '')
         );
         $enquiry->services = null;
         $enquiry->salesperson_id = null;
-        $enquiry->handled_by = null;
+        $enquiry->handled_by = $handledBy ?: null;
         $enquiry->user_id = $userId;
         $enquiry->company_id = $companyId;
         $enquiry->save();
+
+        // the containers asked for
+        if ($x['category'] === 'container' && $x['containers']) {
+            DB::table('enquiry_subs')->insert(array_map(fn ($c) => [
+                'enquiry_id' => $enquiry->id,
+                'type' => 'container',
+                'container_type' => $c['type'],
+                'container_size' => $c['size'],
+                'container_quantity' => $c['quantity'],
+                'container_hazardous' => 0,
+            ], $x['containers']));
+        }
 
         return $enquiry;
     }
@@ -380,10 +552,11 @@ class AutoMailDetector
         return ++$this->numberCache[$cacheKey];
     }
 
-    private function activity(int $companyId, int $preferredId): ?object
+    private function activity(int $companyId, int $preferredId, ?string $mode = null): ?object
     {
-        if (array_key_exists('default:' . $companyId, $this->activityCache)) {
-            return $this->activityCache['default:' . $companyId];
+        $cacheKey = 'default:' . $companyId . ':' . ($preferredId ?: ($mode ?: ''));
+        if (array_key_exists($cacheKey, $this->activityCache)) {
+            return $this->activityCache[$cacheKey];
         }
 
         $shared = fn ($q) => $q->where('company_id', $companyId)->orWhereNull('company_id');
@@ -391,11 +564,19 @@ class AutoMailDetector
         if ($preferredId) {
             $activity = DB::table('logistic_activities')->where('id', $preferredId)->where($shared)->whereNull('deleted_at')->first();
             if ($activity) {
-                return $this->activityCache['default:' . $companyId] = $activity;
+                return $this->activityCache[$cacheKey] = $activity;
+            }
+        }
+        if ($mode) {
+            // a freight department of that mode when there is one (an enquiry is a request for a freight price)
+            $byMode = DB::table('logistic_activities')->where($shared)->where('mode', $mode)->whereNull('deleted_at')
+                ->orderByRaw("CASE WHEN LOWER(name) LIKE '%freight%' THEN 0 ELSE 1 END")->orderBy('id')->first();
+            if ($byMode) {
+                return $this->activityCache[$cacheKey] = $byMode;
             }
         }
 
-        return $this->activityCache['default:' . $companyId] = DB::table('logistic_activities')->where($shared)->whereNull('deleted_at')->orderBy('id')->first();
+        return $this->activityCache[$cacheKey] = DB::table('logistic_activities')->where($shared)->whereNull('deleted_at')->orderBy('id')->first();
     }
 
     private function invoiceNumber(int $companyId, int $supplierId, string $subject): string
@@ -422,6 +603,7 @@ class AutoMailDetector
     private function looksLikeInvoice(string $subject, string $body, array $attachments): bool
     {
         $haystack = Str::lower($subject . ' ' . $body);
+        $haystack = str_replace('bill of lading', '', $haystack);
         foreach (['invoice', 'tax invoice', 'bill', 'فاتورة', 'فاتورة ضريبية', 'مطالبة'] as $keyword) {
             if (Str::contains($haystack, $keyword)) {
                 return true;
@@ -456,6 +638,9 @@ class AutoMailDetector
             'company_id' => $companyId,
             'message_id' => $key,
             'folder' => Str::limit((string) ($settings['folder'] ?? 'inbox'), 100, ''),
+            'mailbox' => Str::limit((string) ($message['mailbox'] ?? $settings['mailbox'] ?? ''), 255, ''),
+            'conversation_id' => Str::limit((string) ($message['conversation_id'] ?? ''), 255, '') ?: null,
+            'thread_key' => $this->threadKey((string) ($message['subject'] ?? '')),
             'from_email' => Str::limit((string) ($message['from_email'] ?? ''), 255, ''),
             'from_name' => Str::limit((string) ($message['from_name'] ?? ''), 255, ''),
             'subject' => Str::limit((string) ($message['subject'] ?? ''), 500, ''),

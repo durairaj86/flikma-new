@@ -27,6 +27,7 @@
 @endif--}}
 @php
     $i18nKeys = [
+        'Remove',
         'Sunday', 'Monday', 'Saturday', 'to', 'score is below :n', 'score :s reaches :n',
         'Transfer Voucher', 'New Transfer', 'Edit Transfer', 'Error updating status', 'Deleted', 'Submitted to ZATCA', 'Cost Sheet', 'General', 'Failed to load cost sheet details.',
         'Cost sheets will be hidden. Existing ones are kept and nothing in your accounts changes. Invoices made from a cost sheet keep their lines locked.',
@@ -34,7 +35,7 @@
         'Opening Balance', 'New Refund', 'New Advance', 'Excess kept as advance', 'Taken from the customer advance', 'Taken from the supplier advance', 'Total received does not match the chosen invoices', 'Total paid does not match the chosen invoices',
         'Auto', 'Also logged by the system', 'New Action', ':n days ago', 'Jobs', 'Log', 'No contact yet', 'RFQs', 'Suggested', 'Suggested from the score', 'Touches', 'today',
         'User Rights', 'in draft payment', 'Draft payments are taken off in the Payment form', 'Part paid', 'Paid', 'Unpaid',
-        'Other currency: collect it in a separate collection',
+        'Other currency: collect it in a separate collection', 'Other currency: pay it in a separate payment',
         'in draft collection', 'Draft collections are taken off in the Collection form',
         'Convert to invoice?', 'A draft customer invoice is created with these lines. Check it and approve it to post it.', 'Convert',
         'required',

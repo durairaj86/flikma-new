@@ -46,7 +46,7 @@
             value="{{ encodeId($customerData->id) }}"
             @selected(in_array($customerData->id, $value))
             data-subtext="{{ $customerData->row_no }}" data-credit-days="{{ $customerData->credit_days }}"
-            data-currency="{{ $customerData->currency }}"
+            data-currency="{{ $customerData->currency }}" data-multi-currency="{{ (int) ($customerData->allow_multi_currency ?? 0) }}"
         >
             {{ $customerData->name_en }}
         </option>

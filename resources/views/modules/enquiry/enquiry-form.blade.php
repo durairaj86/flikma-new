@@ -234,6 +234,40 @@
                                 </div>
                             </div>
                             <div class="model-form-sub-title">
+                                <h5>{{ __('Enquiry Details') }} <small class="text-muted fw-normal">({{ __('optional') }})</small></h5>
+                            </div>
+                            <div class="mb-5 row g-3">
+                                <div class="col-md-4">
+                                    <label for="reference_no" class="form-label">{{ __('Reference No') }}</label>
+                                    <input type="text" name="reference_no" id="reference_no" class="form-control rounded-3" maxlength="60"
+                                           value="{{ $enquiry->reference_no }}" placeholder="AL/11/263524">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="commodity" class="form-label">{{ __('Commodity') }}</label>
+                                    <input type="text" name="commodity" id="commodity" class="form-control rounded-3" maxlength="191"
+                                           value="{{ $enquiry->commodity }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="service_type" class="form-label">{{ __('Service Type') }}</label>
+                                    <select name="service_type" id="service_type" class="form-control tom-select">
+                                        <option value="">{{ __('Select') }}</option>
+                                        @foreach(['door_to_door' => 'Door to Door', 'door_to_port' => 'Door to Port', 'port_to_door' => 'Port to Door', 'port_to_port' => 'Port to Port'] as $value => $label)
+                                            <option value="{{ $value }}" @selected($enquiry->service_type === $value)>{{ __($label) }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="origin_city" class="form-label">{{ __('Origin (city / country)') }}</label>
+                                    <input type="text" name="origin_city" id="origin_city" class="form-control rounded-3" maxlength="100"
+                                           value="{{ $enquiry->origin_city }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="destination_city" class="form-label">{{ __('Destination (city / country)') }}</label>
+                                    <input type="text" name="destination_city" id="destination_city" class="form-control rounded-3" maxlength="100"
+                                           value="{{ $enquiry->destination_city }}">
+                                </div>
+                            </div>
+                            <div class="model-form-sub-title">
                                 <h5>{{ __('Origin & Destination') }}</h5>
                             </div>
                             <div class="mb-5 row g-3">

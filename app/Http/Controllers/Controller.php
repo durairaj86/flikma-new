@@ -28,9 +28,31 @@ abstract class Controller
     protected function assertPartyCurrency(string $partyClass, $partyId, ?string $currency): void
     {
         $party = $partyId ? $partyClass::find($partyId) : null;
+        // "Allow other currencies" on the party: its currency is only the default, the document may be in another one
+        if ($party && !empty($party->allow_multi_currency)) {
+            return;
+        }
         $partyCurrency = strtoupper((string) ($party->currency ?? ''));
         if ($partyCurrency !== '' && strtoupper((string) $currency) !== $partyCurrency) {
             throw ValidationException::withMessages(['currency' => __('The currency is set on the :party (:cur). Change it there, not on the document.', ['party' => $party instanceof \App\Models\Supplier\Supplier ? __('supplier') : __('customer'), 'cur' => $partyCurrency])]);
+        }
+    }
+
+    /**
+     * A payment / collection settles invoices in ITS OWN currency: for a party that may use other currencies, every ticked
+     * invoice must be in the currency of the document (a USD bill is paid in USD, a SAR bill in SAR, never in one payment).
+     * Parties with one currency are not checked here (their invoices are all in it).
+     */
+    protected function assertInvoicesInCurrency(string $partyClass, $partyId, string $invoiceTable, array $invoiceIds, ?string $currency, string $field = 'currency'): void
+    {
+        $party = $partyId ? $partyClass::find($partyId) : null;
+        if (!$party || empty($party->allow_multi_currency) || !$invoiceIds) {
+            return;
+        }
+        $other = \Illuminate\Support\Facades\DB::table($invoiceTable)->whereIn('id', $invoiceIds)
+            ->whereRaw('UPPER(currency) <> ?', [strtoupper((string) $currency)])->pluck('currency')->unique()->values();
+        if ($other->isNotEmpty()) {
+            throw ValidationException::withMessages([$field => __('The ticked invoices are in :other but this document is in :cur. Settle invoices of one currency at a time, in that currency.', ['other' => $other->map(fn ($c) => strtoupper((string) $c))->implode(', '), 'cur' => strtoupper((string) $currency)])]);
         }
     }
 

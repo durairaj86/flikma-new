@@ -27,7 +27,7 @@ class Supplier extends BaseModel
     protected static string $cache = 'suppliers:';
     protected static array $cacheColumns = [
         // currency / credit_days feed the dropdown's data-currency / data-credit-days (payment & bill forms lock the currency to it)
-        'id', 'name_en', 'name_ar', 'row_no', 'email', 'currency', 'credit_days'
+        'id', 'name_en', 'name_ar', 'row_no', 'email', 'currency', 'credit_days', 'allow_multi_currency'
     ];
 
     public static function suppliers($id = null)

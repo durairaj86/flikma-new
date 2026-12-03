@@ -210,6 +210,7 @@ class SupplierController extends Controller
         $supplier->name_en = $validated['name_en'];
         $supplier->name_ar = $validated['name_ar'];
         $supplier->currency = $validated['currency'];
+        $supplier->allow_multi_currency = $request->boolean('allow_multi_currency') ? 1 : 0;   // documents may be in another currency (the default stays this one)
         $supplier->business_type = $validated['business_type'];
         $supplier->cr_number = $validated['cr_number'] ?? null;
         $supplier->vat_number = $validated['vat_number'] ?? null;

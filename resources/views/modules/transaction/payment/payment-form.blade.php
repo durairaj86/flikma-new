@@ -133,7 +133,7 @@
                                             <input type="checkbox" class="invoice-checkbox"
                                                    name="supplier_invoice_ids[]"
                                                    data-id="{{ $invoice->id }}" value="{{ $invoice->id }}"
-                                                   data-amount="{{ $invoice->grand_total }}" @checked($isSelected) {{--{{ $payment->status != 1 ? 'disabled' : '' }}--}}>
+                                                   data-amount="{{ $invoice->grand_total }}" data-currency="{{ strtoupper($invoice->currency) }}" @checked($isSelected) {{--{{ $payment->status != 1 ? 'disabled' : '' }}--}}>
                                         </td>
                                         @php
                                             // other draft payments already hold part of what this invoice owes: the balance is after them

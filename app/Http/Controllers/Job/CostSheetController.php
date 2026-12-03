@@ -48,7 +48,7 @@ class CostSheetController extends Controller
     {
         abort_unless(CostSheet::enabled(), 404);
         $data = app(CustomerInvoiceController::class)->gpFormData($request);
-        $data['jobs'] = Job::select('id', 'row_no', 'customer_id')->with('customer:id,name_en,currency')
+        $data['jobs'] = Job::select('id', 'row_no', 'customer_id')->with('customer:id,name_en,currency,allow_multi_currency')
             ->whereIn('status', [JobEnum::PENDING->value, JobEnum::COMPLETED->value])
             ->whereNotIn('id', CostSheet::query()->select('job_id'))
             ->orderByDesc('id')->get();
@@ -111,7 +111,7 @@ class CostSheetController extends Controller
 
     private function job($id): Job
     {
-        return Job::with('customer:id,name_en,currency,credit_days')->findOrFail($id);
+        return Job::with('customer:id,name_en,currency,credit_days,allow_multi_currency')->findOrFail($id);
     }
 
     private function sheetFor(Job $job): CostSheet
