@@ -405,77 +405,11 @@ SUPPLIER_INVOICE = {
             SUPPLIER_INVOICE.form.addRow();
             SUPPLIER_INVOICE.form.removeRow();
             CALCULATION.load();
-            SUPPLIER_INVOICE.form.rowCurrency();
             SUPPLIER_INVOICE.form.recalcRows();
         },
         recalcRows() {
             $('#' + MODULE + '-tbody tr').each(function () { CALCULATION.rowTotal($(this)); });
             CALCULATION.finalTotals();
-        },
-        // A supplier with "Allow other currencies": the invoice is in the company currency and every line carries its own
-        // currency and rate (the amount is converted per line). Other suppliers keep the single currency of the invoice.
-        rowCurrency() {
-            const $table = $('#supplierItemsTable');
-            const $tbody = $('#' + MODULE + '-tbody');
-            const flagged = () => {
-                const o = $('#supplier')[0] && $('#supplier')[0].selectedOptions[0];
-                return !!(o && o.dataset.multiCurrency === '1');
-            };
-            const $toggle = $('#rowCurToggle');
-            const $wrap = $('#rowCurWrap');
-            // an invoice saved with a foreign line currency opens with the switch on
-            if ($tbody.find('.row-cur').toArray().some((el) => el.value && el.value !== baseCurrency)) $toggle.prop('checked', true);
-            const sync = (partyChanged) => {
-                const hdr = $('#currency-code')[0];
-                const headerBase = !hdr || hdr.value === baseCurrency;
-                const allowed = flagged();
-                $wrap.toggleClass('d-none', !allowed);
-                if (!allowed) $toggle.prop('checked', false);
-                const on = allowed && $toggle.is(':checked') && (partyChanged || headerBase);
-                if (on && hdr && hdr.tomselect) {
-                    if (hdr.value !== baseCurrency) hdr.tomselect.setValue(baseCurrency);
-                    $('#currency-rate').val(1);
-                    hdr.tomselect.lock();
-                } else if (allowed && hdr && hdr.tomselect) {
-                    hdr.tomselect.unlock();
-                }
-                if (!on) {
-                    // lines go back to the invoice currency; the fields are disabled so they are not sent
-                    $tbody.find('.row-cur').each(function () { if (this.tomselect) this.tomselect.setValue(baseCurrency, true); });
-                    $tbody.find('.row-rate').val(1).prop('readonly', true);
-                }
-                $table.find('.rc-col :input').prop('disabled', !on);
-                // a Tom Select keeps its own disabled state: the native property alone leaves its box greyed out
-                $table.find('.rc-col select').each(function () {
-                    if (this.tomselect) { on ? this.tomselect.enable() : this.tomselect.disable(); }
-                });
-                $table.attr('data-row-currency', on ? '1' : '0');
-                $table.find('.rc-col').toggleClass('d-none', !on);
-                SUPPLIER_INVOICE.form.recalcRows();
-            };
-            $toggle.off('change.rowCur').on('change.rowCur', () => sync(true));
-            // after the shared handler that sets / unlocks the header currency
-            $(document).off('change.rowCur', '#supplier').on('change.rowCur', '#supplier', () => setTimeout(() => sync(true), 350));
-            $tbody.off('change.rowCur', '.row-cur').on('change.rowCur', '.row-cur', function () {
-                const $row = $(this).closest('tr');
-                const code = $(this).val() || baseCurrency;
-                const $rate = $row.find('.row-rate');
-                if (code === baseCurrency) {
-                    $rate.val(1).prop('readonly', true);
-                    SUPPLIER_INVOICE.form.recalcRows();
-                    return;
-                }
-                $rate.prop('readonly', false).val('');
-                $.get('/currency/rate/' + code + '/' + baseCurrency)
-                    .done((r) => $rate.val(r.conversion_rate))
-                    .fail(() => alert(trans('Failed to fetch exchange rate')))
-                    .always(() => SUPPLIER_INVOICE.form.recalcRows());
-            });
-            $tbody.off('input.rowCur', '.row-rate').on('input.rowCur', '.row-rate', () => SUPPLIER_INVOICE.form.recalcRows());
-            $tbody.find('.row-cur').each(function () {
-                $(this).closest('tr').find('.row-rate').prop('readonly', ($(this).val() || baseCurrency) === baseCurrency);
-            });
-            sync(false);
         },
         addRow() {
             // Add Package Row
@@ -489,10 +423,7 @@ SUPPLIER_INVOICE = {
                 $newRow.find('div.ts-wrapper').remove();
                 initTomSelectForm($newRow);
 
-                $newRow.find('.row-rate').val(1).prop('readonly', true);
-                $newRow.find('.row-fcy').text('');
                 $tbody.append($newRow);
-                $newRow.find('select.row-cur').each(function () { if (this.tomselect) this.tomselect.setValue(baseCurrency, true); });
                 //PROFORMA_INVOICE.form.removeRow();
             });
         },

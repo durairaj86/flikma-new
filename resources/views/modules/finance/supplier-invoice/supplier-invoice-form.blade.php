@@ -109,21 +109,11 @@
                                value="{{ $supplier->due_at }}" required>
                     </div>
 
-                    <!-- Currency (a supplier with "Allow other currencies" gets the Multi currency switch beside it: a currency on every line) -->
+                    <!-- Currency: open to change only for a supplier with "Allow other currencies" (Suppliers > edit), otherwise it is the supplier's own currency -->
                     <div class="col-md-4">
-                        <div class="d-flex gap-3 align-items-start">
-                            <div class="flex-grow-1" style="min-width:0">
-                                <label class="form-label required">{{ __('Currency') }} <sup class="text-danger">*</sup></label>
-                                <x-common.currencies-exchange :value="$supplier->currency"
-                                                              :exchangeRate="$supplier->currency_rate" width="auto"/>
-                            </div>
-                            <div id="rowCurWrap" class="d-none text-nowrap">
-                                <label class="form-label" for="rowCurToggle">{{ __('Multi currency') }}</label>
-                                <div class="form-check form-switch ps-0 m-0 d-flex align-items-center" style="min-height:2.2rem" title="{{ __('A currency on every line') }}">
-                                    <input type="checkbox" class="form-check-input ms-0" role="switch" id="rowCurToggle">
-                                </div>
-                            </div>
-                        </div>
+                        <label class="form-label required">{{ __('Currency') }} <sup class="text-danger">*</sup></label>
+                        <x-common.currencies-exchange :value="$supplier->currency"
+                                                      :exchangeRate="$supplier->currency_rate" width="auto"/>
                     </div>
 
                 </div>
@@ -214,7 +204,6 @@
                             <th>{{ __('Unit') }}</th>
                             <th class="text-end">{{ __('Qty') }}</th>
                             <th class="text-end">{{ __('Unit Price') }}</th>
-                            <th class="rc-col d-none">{{ __('Currency / Rate') }}</th>
                             <th class="text-end">{{ __('Tax (%)') }}</th>
                             <th class="text-end d-none">{{ __('Amount') }}</th>
                             <th></th>
@@ -258,21 +247,6 @@
                                     <input type="text" name="unit_price[]"
                                            class="form-control text-end float unit_price" data-decimal="4"
                                            value="{{ rtrim(rtrim(number_format((float) ($subItem->currency && $subItem->fcy_unit_price !== null ? $subItem->fcy_unit_price : $subItem->unit_price), 4, '.', ''), '0'), '.') }}" min="0" required>
-                                </td>
-
-                                <!-- Line currency (suppliers with "Allow other currencies"): rate and currency as one group, like the invoice currency; the rate to {{ $baseCurrency ?? 'SAR' }} fills in when the currency is picked -->
-                                <td class="rc-col d-none" style="min-width:230px">
-                                    <div class="input-group input-group-sm flex-nowrap">
-                                        <input type="text" name="row_rate[]" class="form-control text-end decimal row-rate"
-                                               data-decimals="{{ rateDecimals() }}" style="max-width:100px" title="{{ __('Exchange rate') }}"
-                                               value="{{ rateFormat(((float) ($subItem->currency_rate ?? 0)) > 0 ? $subItem->currency_rate : 1) }}">
-                                        <select name="row_currency[]" class="tom-select row-cur" data-live-search="true" data-max-width="110">
-                                            @foreach(currencies() as $code => $name)
-                                                <option value="{{ $code }}" data-subtext="{{ $name }}" @selected($code == ($subItem->currency ?: ($baseCurrency ?? 'SAR')))>{{ $code }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <small class="row-fcy text-muted d-block"></small>
                                 </td>
 
                                 <!-- Tax -->

@@ -340,28 +340,6 @@ class SupplierInvoiceController extends Controller
             $this->setBaseColumns($supplier);
         }
 
-        // a supplier with "Allow other currencies": the invoice is in the company currency and each line has its own currency and rate
-        $baseCode = strtoupper(authUserCompany()->base_currency ?: 'SAR');
-        $rowMode = strtoupper($validated['currency']) === $baseCode && $request->has('row_currency')
-            && \App\Models\Supplier\Supplier::whereKey($validated['supplier'])->value('allow_multi_currency');
-        $rowFx = [];   // line index => [currency, rate to the company currency]
-        foreach ($request->quantity as $i => $qty) {
-            $code = $rowMode ? strtoupper(trim((string) ($request->row_currency[$i] ?? ''))) : '';
-            $code = $code !== '' ? $code : $baseCode;
-            $rate = $code === $baseCode ? 1.0 : (float) str_replace(',', '', (string) ($request->row_rate[$i] ?? 0));
-            if (!isset(currencies()[$code])) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['row_currency' => __('Line :n: choose a valid currency.', ['n' => $i + 1])]);
-            }
-            if ($rate <= 0) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['row_rate' => __('Line :n: enter the exchange rate.', ['n' => $i + 1])]);
-            }
-            $rowFx[$i] = [$code, $rate];
-        }
-        if ($rowMode) {
-            $validated['currency_rate'] = 1;
-            $request->merge(['currency_rate' => 1]);
-        }
-
         // 🔹 Calculate totals
         $subTotal = 0;
         $taxTotal = 0;
@@ -371,7 +349,7 @@ class SupplierInvoiceController extends Controller
             $taxRate = vatPercent($request->tax[$i] ?? 0);
 
             $fcyTotal = round($qty * $price, 4);   // as billed, in the line's own currency
-            $lineTotal = round($fcyTotal * $rowFx[$i][1], 4);   // a line keeps up to 4 decimals; only the invoice summary is rounded to 2
+            $lineTotal = $fcyTotal;   // a line keeps up to 4 decimals; only the invoice summary is rounded to 2
             $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
 
             $subTotal += $lineTotal;
@@ -442,7 +420,7 @@ class SupplierInvoiceController extends Controller
             $price = $request->unit_price[$i] ?? 0;
             $taxRate = vatPercent($request->tax[$i] ?? 0);
             $fcyTotal = round($qty * $price, 4);
-            $lineTotal = round($fcyTotal * ($rowFx[$i][1] ?? 1), 4);   // a line keeps up to 4 decimals; only the invoice summary is rounded to 2
+            $lineTotal = $fcyTotal;   // a line keeps up to 4 decimals; only the invoice summary is rounded to 2
             $lineTax = round($lineTotal * ($taxRate / 100), 4);   // VAT per line to 4 decimals
             $netAmount = $lineTotal + $lineTax;
 
@@ -455,12 +433,8 @@ class SupplierInvoiceController extends Controller
                 'comment' => $request->comment[$i] ?? null,
                 'unit_id' => $request->unit_id[$i],
                 'quantity' => $qty,
-                'unit_price' => round($price * ($rowFx[$i][1] ?? 1), 4),   // company currency; the price as billed is kept in fcy_unit_price
-                'base_unit_price' => round($supplier->currency_rate * $price * ($rowFx[$i][1] ?? 1), 4),
-                'currency' => $rowMode ? $rowFx[$i][0] : null,
-                'currency_rate' => $rowMode ? $rowFx[$i][1] : null,
-                'fcy_unit_price' => $rowMode ? $price : null,
-                'fcy_total' => $rowMode ? $fcyTotal : null,
+                'unit_price' => round($price, 4),
+                'base_unit_price' => round($supplier->currency_rate * $price, 4),
                 'tax_code' => $request->tax[$i] ?? null,
                 'exemption_code' => vatExemption($request->tax[$i] ?? null)['code'] ?? null,        // e.g. VATEX-SA-32 (zero rated / exempt / out of scope lines)
                 'exemption_code_text' => vatExemption($request->tax[$i] ?? null)['text_en'] ?? null,    // its reason text, e.g. Export of goods
