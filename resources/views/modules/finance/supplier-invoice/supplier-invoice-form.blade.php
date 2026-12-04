@@ -5,7 +5,15 @@
                 <span class="fw-semibold fs-5">{{ $supplier->row_no ?? __('New Supplier Invoice') }}</span>
             </div>
         </div>
-        <div id="show-buttons"></div>
+        <div class="d-flex align-items-center gap-2">
+            @if(!$supplier->id)
+                {{-- opens the file input of _ai-scan (inside the form below): the AI reads the bill and fills the form --}}
+                <label class="btn btn-indigo btn-sm shadow-sm mb-0" for="aiScanBillInput" id="aiScanBillLabel" title="{{ __("Upload a photo or PDF of the supplier bill and we'll fill in the details below.") }}">
+                    <i class="bi bi-stars me-1"></i> <span id="aiScanBillLabelText">{{ __('Scan Bill') }}</span>
+                </label>
+            @endif
+            <div id="show-buttons"></div>
+        </div>
     </div>
 </div>
 {{--<div class="g-3 align-items-center border-bottom py-3 px-4 small" style="background:#eee;display:none">

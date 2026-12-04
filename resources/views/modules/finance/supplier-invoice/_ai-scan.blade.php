@@ -1,4 +1,4 @@
-{{-- "Scan Bill with AI": upload a supplier bill (photo or PDF), watch the fields get read one by one,
+{{-- "Scan Bill": upload a supplier bill (photo or PDF), watch the fields get read one by one,
      and the form below is pre-filled. Shown on new supplier invoices only. --}}
 <style>
     .btn-indigo { background-color: #4f46e5; border-color: #4f46e5; color: #fff; }
@@ -11,27 +11,10 @@
     @keyframes aiRevealFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 </style>
 
-<div class="px-4 mt-3">
-    <div class="card border-0 shadow-sm ai-scan-card">
-        <div class="card-body py-3 px-3">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="ai-scan-icon"><i class="bi bi-stars"></i></span>
-                    <div>
-                        <div class="fw-bold small">{{ __('Scan Bill with AI') }}</div>
-                        <div class="text-muted extra-small">{{ __("Upload a photo or PDF of the supplier bill and we'll fill in the details below.") }}</div>
-                    </div>
-                </div>
-                <label class="btn btn-indigo btn-sm shadow-sm mb-0" id="aiScanBillLabel">
-                    <i class="bi bi-camera me-1"></i> <span id="aiScanBillLabelText">{{ __('Upload Bill') }}</span>
-                    <input type="file" id="aiScanBillInput" accept="image/jpeg,image/png,image/webp,application/pdf" class="d-none">
-                </label>
-            </div>
-        </div>
-    </div>
-    {{-- Receives the scanned file so it is saved as an attachment with the invoice. --}}
-    <input type="file" name="attachments[]" id="supplierInvoiceAttachmentsInput" class="d-none" multiple>
-</div>
+{{-- The visible "Scan Bill" button is in the top bar of the form (supplier-invoice-form); this is the file it opens, and the
+     input that receives the scanned file so it is saved as an attachment with the invoice. --}}
+<input type="file" id="aiScanBillInput" accept="image/jpeg,image/png,image/webp,application/pdf" class="d-none">
+<input type="file" name="attachments[]" id="supplierInvoiceAttachmentsInput" class="d-none" multiple>
 
 <div class="modal fade" id="aiScanBillModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog modal-dialog-centered">
@@ -72,7 +55,7 @@
     var labelText = document.getElementById('aiScanBillLabelText');
     var attachInput = document.getElementById('supplierInvoiceAttachmentsInput');
     var TXT = {
-        upload: @json(__('Upload Bill')),
+        upload: @json(__('Scan Bill')),
         scanning: @json(__('Scanning...')),
         collecting: @json(__('Collecting data…')),
         failed: @json(__('Could not read the bill. Please fill the form manually.')),

@@ -6664,5 +6664,6 @@
     "Multi currency": "عملات متعددة",
     "A currency on every line": "عملة لكل سطر",
     "Edit rate": "تعديل السعر",
-    "The document is in the company currency (:cur), so the exchange rate must be 1.": "المستند بعملة الشركة (:cur)، لذا يجب أن يكون سعر الصرف 1."
+    "The document is in the company currency (:cur), so the exchange rate must be 1.": "المستند بعملة الشركة (:cur)، لذا يجب أن يكون سعر الصرف 1.",
+    "Scan Bill": "مسح الفاتورة"
 }
