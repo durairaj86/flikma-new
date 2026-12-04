@@ -44,11 +44,11 @@
                         $siGeneral = $supplier->id && !$supplier->job_id;
                         $siCanTick = !$supplier->id && !$job_id && !empty($canGeneral);
                     @endphp
-                    <div class="col-md-4" id="si-job-col">
-                        <div class="d-flex justify-content-between align-items-center">
+                    <div class="col-md-4 position-relative" id="si-job-col">
+                        <div>
                             <label class="form-label required">{{ __('Job') }} <sup class="text-danger si-job-star @if($siGeneral) d-none @endif">*</sup></label>
                             @if($siCanTick || $siGeneral)
-                                <div class="form-check mb-2">
+                                <div class="form-check mb-0 position-absolute top-0 end-0 me-2" style="min-height:0">
                                     <input class="form-check-input" type="checkbox" id="si-general" name="general" value="1" @checked($siGeneral) @disabled($siGeneral)>
                                     <label class="form-check-label small" for="si-general">{{ __('General (no job)') }}</label>
                                     @if($siGeneral)<input type="hidden" name="general" value="1">@endif
@@ -109,15 +109,20 @@
                                value="{{ $supplier->due_at }}" required>
                     </div>
 
-                    <!-- Currency -->
+                    <!-- Currency (a supplier with "Allow other currencies" gets the Multi currency switch beside it: a currency on every line) -->
                     <div class="col-md-4">
-                        <label class="form-label required">{{ __('Currency') }} <sup class="text-danger">*</sup></label>
-                        <x-common.currencies-exchange :value="$supplier->currency"
-                                                      :exchangeRate="$supplier->currency_rate" width="auto"/>
-                        <!-- Shown only for a supplier with "Allow other currencies" (Suppliers > edit): each line gets its own currency and rate -->
-                        <div class="form-check form-switch mt-2 d-none" id="rowCurWrap">
-                            <input type="checkbox" class="form-check-input" role="switch" id="rowCurToggle">
-                            <label class="form-check-label small" for="rowCurToggle">{{ __('Multi currency (a currency on every line)') }}</label>
+                        <div class="d-flex gap-3 align-items-start">
+                            <div class="flex-grow-1" style="min-width:0">
+                                <label class="form-label required">{{ __('Currency') }} <sup class="text-danger">*</sup></label>
+                                <x-common.currencies-exchange :value="$supplier->currency"
+                                                              :exchangeRate="$supplier->currency_rate" width="auto"/>
+                            </div>
+                            <div id="rowCurWrap" class="d-none text-nowrap">
+                                <label class="form-label" for="rowCurToggle">{{ __('Multi currency') }}</label>
+                                <div class="form-check form-switch ps-0 m-0 d-flex align-items-center" style="min-height:2.2rem" title="{{ __('A currency on every line') }}">
+                                    <input type="checkbox" class="form-check-input ms-0" role="switch" id="rowCurToggle">
+                                </div>
+                            </div>
                         </div>
                     </div>
 
