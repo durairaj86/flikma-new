@@ -168,6 +168,7 @@ class PaymentController extends Controller
 
         $this->assertPeriodOpen($validated['payment_date'], 'payment_date');
         $this->assertPartyCurrency(\App\Models\Supplier\Supplier::class, $validated['supplier'], $validated['currency']);
+        $this->assertBaseRate($validated['currency'], $validated['currency_rate'] ?? 1);
         $this->assertInvoicesInCurrency(\App\Models\Supplier\Supplier::class, $validated['supplier'], 'supplier_invoices', array_map('intval', (array) $request->input('supplier_invoice_ids')), $validated['currency']);
         $this->assertInvoiceAmounts($request, (int) $validated['supplier']);
 

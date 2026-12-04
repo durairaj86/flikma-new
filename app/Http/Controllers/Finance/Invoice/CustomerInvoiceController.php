@@ -507,6 +507,7 @@ class CustomerInvoiceController extends Controller
         $this->assertPeriodOpen($validated['invoice_date'], 'invoice_date');
         $this->assertLineAccounts($request->input('account', []));
         $this->assertPartyCurrency(\App\Models\Customer\Customer::class, $validated['customer'], $validated['currency']);
+        $this->assertBaseRate($validated['currency'], $validated['currency_rate'] ?? 1);
         // a zero rated / exempt / out of scope line must carry its VAT exemption reason code (VATEX-SA-...)
         foreach ((array) $request->input('tax', []) as $n => $taxCode) {
             if (vatNeedsExemption($taxCode)) {

@@ -6663,5 +6663,6 @@
     "Stopped after the time limit of this run: the emails not read yet are taken on the next run.": "توقفت القراءة عند انتهاء الوقت المحدد لهذه الدورة: الرسائل التي لم تُقرأ بعد تُقرأ في الدورة التالية.",
     "Multi currency": "عملات متعددة",
     "A currency on every line": "عملة لكل سطر",
-    "Edit rate": "تعديل السعر"
+    "Edit rate": "تعديل السعر",
+    "The document is in the company currency (:cur), so the exchange rate must be 1.": "المستند بعملة الشركة (:cur)، لذا يجب أن يكون سعر الصرف 1."
 }

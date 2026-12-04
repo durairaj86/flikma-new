@@ -38,6 +38,18 @@ abstract class Controller
         }
     }
 
+    /** A document in the company's own currency has no exchange rate: it is always 1 (a hand-typed 2 would double every amount). */
+    protected function assertBaseRate(?string $currency, $rate): void
+    {
+        $base = strtoupper((string) (authUserCompany()->base_currency ?: 'SAR'));
+        if (strtoupper((string) $currency) !== $base) {
+            return;
+        }
+        if (abs((float) str_replace(',', '', (string) $rate) - 1) > 0.0000005) {
+            throw ValidationException::withMessages(['currency_rate' => __('The document is in the company currency (:cur), so the exchange rate must be 1.', ['cur' => $base])]);
+        }
+    }
+
     /**
      * A payment / collection settles invoices in ITS OWN currency: for a party that may use other currencies, every ticked
      * invoice must be in the currency of the document (a USD bill is paid in USD, a SAR bill in SAR, never in one payment).
