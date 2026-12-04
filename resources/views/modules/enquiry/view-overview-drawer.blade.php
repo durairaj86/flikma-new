@@ -99,11 +99,12 @@
 <div class="section">
     <h6>{{ __('POL & POD') }}</h6>
     <div class="info-grid">
-        <div><strong>{{ __('Place of Receipt:') }}</strong><span>{{ $enquiry->place_of_receipt ?? '-' }}</span></div>
+        {{-- the address takes the whole row; then the cities side by side (origin, destination), then the ports (POL, POD) --}}
+        <div style="grid-column:1 / -1"><strong>{{ __('Place of Receipt:') }}</strong><span>{{ $enquiry->place_of_receipt ?? '-' }}</span></div>
         <div><strong>{{ __('Origin City:') }}</strong><span>{{ $enquiry->origin_city ?? '-' }}</span></div>
+        <div><strong>{{ __('Destination City:') }}</strong><span>{{ $enquiry->destination_city ?: '-' }}</span></div>
         <div><strong>{{ __('POL:') }}</strong><span>{{ $enquiry->pol ?? '-' }}</span></div>
         <div><strong>{{ __('POD:') }}</strong><span>{{ $enquiry->pod ?? '-' }}</span></div>
-        <div><strong>{{ __('Destination City:') }}</strong><span>{{ $enquiry->destination_city ?: '-' }}</span></div>
     </div>
 </div>
 
