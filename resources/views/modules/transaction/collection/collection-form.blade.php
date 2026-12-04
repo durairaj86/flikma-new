@@ -124,9 +124,7 @@
                             <table class="table table-sm table-bordered table-striped align-middle mb-0 {{ count($creditSources ?? []) ? 'has-credit' : '' }}" id="invoices-table">
                                 <thead>
                                 <tr>
-                                    <th width="5%"><input type="checkbox"
-                                                          id="select-all-invoices">
-                                    </th>
+                                    <th width="5%"></th>   {{-- no "select all": invoices of different currencies cannot be collected together --}}
                                     <th>{{ __('Invoice No') }}</th>
                                     <th>{{ __('Job No') }}</th>
                                     <th>{{ __('Invoice Date') }}</th>
@@ -158,7 +156,8 @@
                                                    data-amount="{{ $invoice->grand_total }}" data-currency="{{ strtoupper($invoice->currency) }}" data-paid="{{ $invoice->paid_amount ?? 0 }}" @checked($isSelected)>
                                         </td>
                                         <td>
-                                            {{ $invoice->row_no }} <span class="badge bg-light text-dark border">{{ strtoupper($invoice->currency) }}</span>
+                                            {{ $invoice->row_no }}
+                                            <div class="small"><span class="badge bg-light text-dark border">{{ strtoupper($invoice->currency) }}</span></div>
                                             @if($draftHeld->count())
                                                 <div class="small text-warning-emphasis" title="{{ __('Draft collections are taken off in the Collection form') }}">
                                                     <i class="bi bi-hourglass-split"></i>

@@ -381,6 +381,12 @@ COLLECTION = {
 
             // "Use advance": receive only what the advance does not cover
             $(document).off('click.useAdv', '#use-advance').on('click.useAdv', '#use-advance', function () {
+                // the button reads "Revoke advance" while the advance is in use: receive the full invoice amount again
+                if ($(this).attr('data-revoke') === '1') {
+                    $('#total_received').val('').data('touched', false).attr('data-touched', '0');
+                    COLLECTION.form.calculateTotal();
+                    return;
+                }
                 const inv = COLLECTION.form.num($('#total-collection-amount').text()), avail = parseFloat($('#advance-available').data('available')) || 0;
                 $('#total_received').val(COLLECTION.form.money(Math.max(0, inv - avail)).toFixed(2)).data('touched', true).attr('data-touched', '1');
                 COLLECTION.form.calculateTotal();
@@ -390,12 +396,6 @@ COLLECTION = {
             $(document).off('input.recv', '#total_received').on('input.recv', '#total_received', function () {
                 $(this).data('touched', true).attr('data-touched', '1');
                 COLLECTION.form.calculateTotal();
-            });
-
-            // Select/deselect all invoices
-            $('#select-all-invoices').off('change').on('change', function () {
-                const isChecked = $(this).is(':checked');
-                $('.invoice-checkbox').prop('checked', isChecked).trigger('change');
             });
 
             // Initialize if customer is already selected
@@ -602,7 +602,7 @@ COLLECTION = {
                                 <td>
                                     <input type="checkbox" class="invoice-checkbox" data-id="${invoice.id}" name="customer_invoice_ids[]" value="${invoice.id}" data-amount="${invoice.grand_total}" data-currency="${String(invoice.currency || '').toUpperCase()}" data-paid="${invoice.paid_amount || 0}" ${isChecked ? 'checked' : ''}>
                                 </td>
-                                <td>${invoice.row_no} <span class="badge bg-light text-dark border">${String(invoice.currency || '').toUpperCase()}</span></td>
+                                <td>${invoice.row_no}<div class="small"><span class="badge bg-light text-dark border">${String(invoice.currency || '').toUpperCase()}</span></div></td>
                                 <td>${invoice.job_no}</td>
                                 <td>${invoice.invoice_date}</td>
                                 <td>${invoice.due_at}</td>
@@ -767,7 +767,10 @@ COLLECTION = {
         advanceNote(total, received) {
             const $n = $('#advance-note'); if (!$n.length) return;
             const diff = COLLECTION.form.money(received - total), avail = parseFloat($('#advance-available').data('available')) || 0;
-            $('#use-advance').toggle(avail > 0.004 && total > 0.004 && !$('#refund-form').length);
+            const using = diff < -0.004;   // received less than the invoices: the rest comes from the advance
+            $('#use-advance').attr('data-revoke', using ? 1 : 0).text(using ? trans('Revoke advance') : trans('Use advance'))
+                .toggleClass('btn-outline-primary', !using).toggleClass('btn-outline-danger', using)
+                .toggle((avail > 0.004 || using) && total > 0.004 && !$('#refund-form').length);
             if (Math.abs(diff) < 0.005) { $n.hide().text(''); return; }
             if (diff > 0) {
                 $n.removeClass('text-danger').addClass('text-success').text(trans('Excess kept as advance') + ': ' + COLLECTION.form.formatNumber(diff)).show();

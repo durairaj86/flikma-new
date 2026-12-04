@@ -108,9 +108,7 @@
                             <table class="table table-sm table-bordered table-striped align-middle mb-0" id="invoices-table">
                                 <thead>
                                 <tr>
-                                    <th width="5%"><input type="checkbox"
-                                                          id="select-all-invoices" {{--{{ $payment->status != 1 ? 'disabled' : '' }}--}}>
-                                    </th>
+                                    <th width="5%"></th>   {{-- no "select all": bills of different currencies cannot be paid together --}}
                                     <th>{{ __('Invoice No') }}</th>
                                     <th>{{ __('Job No') }}</th>
                                     <th>{{ __('Invoice Date') }}</th>
@@ -146,6 +144,7 @@
                                         @endphp
                                         <td>
                                             {{ $invoice->row_no }}
+                                            <div class="small"><span class="badge bg-light text-dark border">{{ strtoupper($invoice->currency) }}</span></div>
                                             @if($draftHeld->count())
                                                 <div class="small text-warning-emphasis" title="{{ __('Draft payments are taken off in the Payment form') }}">
                                                     <i class="bi bi-hourglass-split"></i>
@@ -175,7 +174,7 @@
                                 @php($obBalance = (float) ($opening['balance'] ?? 0))
                                 @if($obBalance > 0.004 || $obChosen > 0)
                                     <tr class="ob-row">
-                                        <td><input type="checkbox" class="invoice-checkbox" name="opening_check" value="1" data-id="ob" data-amount="{{ $obBalance }}" @checked($obChosen > 0)></td>
+                                        <td><input type="checkbox" class="invoice-checkbox" name="opening_check" value="1" data-id="ob" data-amount="{{ $obBalance }}" data-currency="{{ strtoupper($opening['currency'] ?? '') }}" @checked($obChosen > 0)></td>
                                         <td>{{ __('Opening Balance') }} <span class="badge bg-light text-dark border">{{ $opening['currency'] ?? '' }}</span></td>
                                         <td></td><td></td><td></td>
                                         <td class="text-end">{{ number_format($obBalance, 2) }}</td>

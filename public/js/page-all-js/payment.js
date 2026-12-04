@@ -470,6 +470,12 @@ PAYMENT = {
 
             // "Use advance": pay only what the advance does not cover
             $(document).off('click.useAdv', '#use-advance').on('click.useAdv', '#use-advance', function () {
+                // the button reads "Revoke advance" while the advance is in use: pay the full invoice amount again
+                if ($(this).attr('data-revoke') === '1') {
+                    $('#total_paid').val('').attr('data-touched', '0');
+                    PAYMENT.form.calculateTotal();
+                    return;
+                }
                 let inv = 0;
                 $('.invoice-amount').each(function () { if ($(this).closest('tr').find('.invoice-checkbox').is(':checked')) inv += parseNum($(this).val() || 0); });
                 const avail = parseFloat($('#advance-available').attr('data-available')) || 0;
@@ -481,12 +487,6 @@ PAYMENT = {
             $(document).off('input.paid', '#total_paid').on('input.paid', '#total_paid', function () {
                 $(this).attr('data-touched', '1');
                 PAYMENT.form.calculateTotal();
-            });
-
-            // Select/deselect all invoices
-            $('#select-all-invoices').off('change').on('change', function () {
-                const isChecked = $(this).is(':checked');
-                $('.invoice-checkbox').prop('checked', isChecked).trigger('change');
             });
 
             // Initialize if supplier is already selected
@@ -545,7 +545,7 @@ PAYMENT = {
                 const cur = String(r.currency || '').toUpperCase(), b = bal.toFixed(2);
                 $('#invoices-body').append(`
                     <tr class="ob-row">
-                        <td><input type="checkbox" class="invoice-checkbox" name="opening_check" value="1" data-id="ob" data-amount="${b}"></td>
+                        <td><input type="checkbox" class="invoice-checkbox" name="opening_check" value="1" data-id="ob" data-amount="${b}" data-currency="${cur}"></td>
                         <td>${trans('Opening Balance')} <span class="badge bg-light text-dark border">${cur}</span></td>
                         <td></td><td></td><td></td>
                         <td class="text-end">${PAYMENT.form.formatNumber(bal)}</td>
@@ -744,7 +744,10 @@ PAYMENT = {
         advanceNote(inv, paid) {
             const $n = $('#advance-note'); if (!$n.length) return;
             const diff = Math.round((paid - inv) * 100) / 100, avail = parseFloat($('#advance-available').attr('data-available')) || 0;
-            $('#use-advance').toggle(avail > 0.004 && inv > 0.004 && !$('#refund-form').length);
+            const using = diff < -0.004;   // paid less than the invoices: the rest comes from the advance
+            $('#use-advance').attr('data-revoke', using ? 1 : 0).text(using ? trans('Revoke advance') : trans('Use advance'))
+                .toggleClass('btn-outline-primary', !using).toggleClass('btn-outline-danger', using)
+                .toggle((avail > 0.004 || using) && inv > 0.004 && !$('#refund-form').length);
             // paid entirely from the advance: no cash, so no account to choose
             const $acct = $('#globalModal select[name^="account"]').first();
             if ($acct.length) {

@@ -10,25 +10,8 @@
     @keyframes aiRevealFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 </style>
 
-<div class="px-4 mt-3">
-    <div class="card border-0 shadow-sm ai-scan-card">
-        <div class="card-body py-3 px-3">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="ai-scan-icon"><i class="bi bi-stars"></i></span>
-                    <div>
-                        <div class="fw-bold small">{{ __('Scan Receipt with AI') }}</div>
-                        <div class="text-muted extra-small">{{ __("Upload a photo or PDF of the receipt and we'll fill in the details below.") }}</div>
-                    </div>
-                </div>
-                <label class="btn btn-indigo btn-sm shadow-sm mb-0" id="aiScanBillLabel">
-                    <i class="bi bi-camera me-1"></i> <span id="aiScanBillLabelText">{{ __('Upload Receipt') }}</span>
-                    <input type="file" id="aiScanBillInput" accept="image/jpeg,image/png,image/webp,application/pdf" class="d-none">
-                </label>
-            </div>
-        </div>
-    </div>
-</div>
+{{-- The visible "Scan Receipt" button is in the top bar of the form (expense-form); this is the file it opens. --}}
+<input type="file" id="aiScanBillInput" accept="image/jpeg,image/png,image/webp,application/pdf" class="d-none">
 
 <div class="modal fade" id="aiScanBillModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog modal-dialog-centered">
@@ -68,7 +51,7 @@
     var fileInput = document.getElementById('aiScanBillInput');
     var labelText = document.getElementById('aiScanBillLabelText');
     var TXT = {
-        upload: @json(__('Upload Receipt')),
+        upload: @json(__('Scan Receipt')),
         scanning: @json(__('Scanning...')),
         collecting: @json(__('Collecting data…')),
         failed: @json(__('Could not read the receipt. Please fill the form manually.')),
