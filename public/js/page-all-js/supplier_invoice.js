@@ -441,6 +441,10 @@ SUPPLIER_INVOICE = {
                     $tbody.find('.row-rate').val(1).prop('readonly', true);
                 }
                 $table.find('.rc-col :input').prop('disabled', !on);
+                // a Tom Select keeps its own disabled state: the native property alone leaves its box greyed out
+                $table.find('.rc-col select').each(function () {
+                    if (this.tomselect) { on ? this.tomselect.enable() : this.tomselect.disable(); }
+                });
                 $table.attr('data-row-currency', on ? '1' : '0');
                 $table.find('.rc-col').toggleClass('d-none', !on);
                 SUPPLIER_INVOICE.form.recalcRows();
