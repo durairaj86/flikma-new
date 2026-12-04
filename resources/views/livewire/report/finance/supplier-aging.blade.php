@@ -3,7 +3,7 @@
 @section('page-subtitle', __('Track outstanding payables by aging period'))
 @section('hide-topbar', true)
 
-<div class="aging-wrapper min-vh-100 bg-light pb-4" wire:key="supplier-aging-{{ $supplierId }}">
+<div class="aging-wrapper min-vh-100 bg-light pb-4" wire:key="supplier-aging">   {{-- one fixed key: a key that followed the supplier rebuilt the page, and the supplier box with it, on every choice --}}
     <div class="container-fluid px-3">
         <style>
             .rpt-title { display: none; }
