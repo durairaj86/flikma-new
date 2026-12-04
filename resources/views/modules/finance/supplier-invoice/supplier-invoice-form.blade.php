@@ -216,7 +216,7 @@
                             <th class="text-end">{{ __('Unit Price') }}</th>
                             <th class="text-end">{{ __('Tax (%)') }}</th>
                             <th class="text-end d-none">{{ __('Amount') }}</th>
-                            <th class="rc-col d-none text-end">{{ __('Currency / Rate') }}</th>
+                            <th class="rc-col d-none">{{ __('Currency / Rate') }}</th>
                             <th></th>
                         </tr>
                         </thead>
@@ -284,7 +284,7 @@
                                             @endforeach
                                         </select>
                                     </div>
-                                    <small class="row-fcy text-muted d-block text-end"></small>
+                                    <small class="row-fcy text-muted d-block"></small>
                                 </td>
                                 <td class="col-md-1 align-content-center">
                                     <div class="d-flex justify-content-between gap-3 action-icons">

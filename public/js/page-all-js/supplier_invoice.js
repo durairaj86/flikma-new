@@ -394,6 +394,10 @@ SUPPLIER_INVOICE = {
                         jobId: $(this).attr('data-loader-id')
                     },
                     size: 'xl',
+                    // the whole modal scrolls (not just the item rows) so a list opened on a low row is never cut off
+                    minHeight: '',
+                    maxHeight: '',
+                    callBack: () => $('#moduleForm').css({overflow: 'visible'}),
                 });
             })
         },
