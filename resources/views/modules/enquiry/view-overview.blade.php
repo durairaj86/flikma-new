@@ -127,14 +127,17 @@
             </div>
         </div>
 
-        <!-- Customer Card -->
+        <!-- Customer Card (an enquiry that came in by email may still be a prospect, with no customer yet) -->
+        @php
+            $party = $enquiry->customer_id ? $enquiry->customer : $enquiry->prospect;
+        @endphp
         <div class="card shadow-sm mb-3">
             <div class="card-header">{{ __('Customer Information') }}</div>
             <div class="card-body">
                 <div class="row g-2">
-                    <div class="col-md-6"><strong>{{ __('Name:') }}</strong> {{ $enquiry->customer->name }}</div>
-                    <div class="col-md-6"><strong>{{ __('Email:') }}</strong> {{ $enquiry->customer->email ?? '-' }}</div>
-                    <div class="col-md-6"><strong>{{ __('Phone:') }}</strong> {{ $enquiry->customer->phone ?? '-' }}</div>
+                    <div class="col-md-6"><strong>{{ __('Name:') }}</strong> {{ $party?->name_en ?? $party?->name ?? '-' }}</div>
+                    <div class="col-md-6"><strong>{{ __('Email:') }}</strong> {{ $party?->email ?: '-' }}</div>
+                    <div class="col-md-6"><strong>{{ __('Phone:') }}</strong> {{ $party?->phone ?: '-' }}</div>
                 </div>
             </div>
         </div>
