@@ -7,7 +7,7 @@
     }
 @endphp
 <select name="{{ $name ?? 'account[]' }}" class="tom-select" data-live-search="true" required
-        placeholder="{{ __('Search Account') }}" data-dropdown-width="{{ $dropdownWidth ?? '340' }}">
+        placeholder="{{ __('Search Account') }}" data-dropdown-width="{{ $dropdownWidth ?? '340' }}" data-dropdown-parent="{{ $dropdownParent ?? '' }}">
     <option value="">{{ __('Select Account') }}</option>
 
     @foreach($parentAccount as $parent)

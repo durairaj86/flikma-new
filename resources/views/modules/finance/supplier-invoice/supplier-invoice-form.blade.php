@@ -114,6 +114,11 @@
                         <label class="form-label required">{{ __('Currency') }} <sup class="text-danger">*</sup></label>
                         <x-common.currencies-exchange :value="$supplier->currency"
                                                       :exchangeRate="$supplier->currency_rate" width="auto"/>
+                        <!-- Shown only for a supplier with "Allow other currencies" (Suppliers > edit): each line gets its own currency and rate -->
+                        <div class="form-check form-switch mt-2 d-none" id="rowCurWrap">
+                            <input type="checkbox" class="form-check-input" role="switch" id="rowCurToggle">
+                            <label class="form-check-label small" for="rowCurToggle">{{ __('Multi currency (a currency on every line)') }}</label>
+                        </div>
                     </div>
 
                 </div>
@@ -193,7 +198,7 @@
                 </div>
             </div>
             <div class="border-0 mb-4 ">
-                <div class="card-body p-0" style="overflow-x:auto">
+                <div class="card-body p-0">
                     {{--<pre id="output" class="bg-dark text-white p-3 rounded" style="height: 400px; overflow:auto;"></pre>--}}
                     <table class="table align-middle mb-0" id="supplierItemsTable">
                         <thead class="table-light">

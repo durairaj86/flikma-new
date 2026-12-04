@@ -6660,5 +6660,6 @@
     "Currency / Rate": "العملة / السعر",
     "Line :n: choose a valid currency.": "السطر :n: اختر عملة صحيحة.",
     "Line :n: enter the exchange rate.": "السطر :n: أدخل سعر الصرف.",
-    "Stopped after the time limit of this run: the emails not read yet are taken on the next run.": "توقفت القراءة عند انتهاء الوقت المحدد لهذه الدورة: الرسائل التي لم تُقرأ بعد تُقرأ في الدورة التالية."
+    "Stopped after the time limit of this run: the emails not read yet are taken on the next run.": "توقفت القراءة عند انتهاء الوقت المحدد لهذه الدورة: الرسائل التي لم تُقرأ بعد تُقرأ في الدورة التالية.",
+    "Multi currency (a currency on every line)": "عملات متعددة (عملة لكل سطر)"
 }

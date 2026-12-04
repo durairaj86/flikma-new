@@ -1,4 +1,4 @@
-<select name="unit_id[]" class="tom-select" placeholder="{{ __('--Select Unit--') }}" data-live-search="true" required data-max-width="150" data-dropdown-width="200">
+<select name="unit_id[]" class="tom-select" placeholder="{{ __('--Select Unit--') }}" data-live-search="true" required data-max-width="150" data-dropdown-width="200" data-dropdown-parent="{{ $dropdownParent ?? '' }}">
     <option value="">{{ __('Select Unit') }}</option>
     @foreach(\App\Models\Master\Unit::units([$value ?? null]) as $desc)
         {{-- code first (CM), full name as the small line under it (Centimeter) --}}

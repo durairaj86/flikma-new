@@ -417,19 +417,35 @@ SUPPLIER_INVOICE = {
                 const o = $('#supplier')[0] && $('#supplier')[0].selectedOptions[0];
                 return !!(o && o.dataset.multiCurrency === '1');
             };
+            const $toggle = $('#rowCurToggle');
+            const $wrap = $('#rowCurWrap');
+            // an invoice saved with a foreign line currency opens with the switch on
+            if ($tbody.find('.row-cur').toArray().some((el) => el.value && el.value !== baseCurrency)) $toggle.prop('checked', true);
             const sync = (partyChanged) => {
                 const hdr = $('#currency-code')[0];
                 const headerBase = !hdr || hdr.value === baseCurrency;
-                const on = flagged() && (partyChanged || headerBase);
+                const allowed = flagged();
+                $wrap.toggleClass('d-none', !allowed);
+                if (!allowed) $toggle.prop('checked', false);
+                const on = allowed && $toggle.is(':checked') && (partyChanged || headerBase);
                 if (on && hdr && hdr.tomselect) {
                     if (hdr.value !== baseCurrency) hdr.tomselect.setValue(baseCurrency);
                     $('#currency-rate').val(1);
                     hdr.tomselect.lock();
+                } else if (allowed && hdr && hdr.tomselect) {
+                    hdr.tomselect.unlock();
                 }
+                if (!on) {
+                    // lines go back to the invoice currency; the fields are disabled so they are not sent
+                    $tbody.find('.row-cur').each(function () { if (this.tomselect) this.tomselect.setValue(baseCurrency, true); });
+                    $tbody.find('.row-rate').val(1).prop('readonly', true);
+                }
+                $table.find('.rc-col :input').prop('disabled', !on);
                 $table.attr('data-row-currency', on ? '1' : '0');
                 $table.find('.rc-col').toggleClass('d-none', !on);
                 SUPPLIER_INVOICE.form.recalcRows();
             };
+            $toggle.off('change.rowCur').on('change.rowCur', () => sync(true));
             // after the shared handler that sets / unlocks the header currency
             $(document).off('change.rowCur', '#supplier').on('change.rowCur', '#supplier', () => setTimeout(() => sync(true), 350));
             $tbody.off('change.rowCur', '.row-cur').on('change.rowCur', '.row-cur', function () {

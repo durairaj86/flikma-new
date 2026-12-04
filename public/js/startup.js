@@ -1322,6 +1322,19 @@ let webModal = {
         });
         const hasUnsavedChanges = () => formDirty || (baseFieldCount !== null && fieldCount() !== baseFieldCount);
 
+        // Safety net: closing through the "are you sure?" box while a save error / request was still on screen could leave the grey
+        // backdrop behind with nothing in front of it. Once the modal is really hidden, drop any backdrop that no open modal owns.
+        on('hidden.bs.modal', function (e) {
+            if (e.target !== modalEl) return;
+            setTimeout(function () {
+                if (document.querySelector('.modal.show')) return;
+                document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+                document.body.classList.remove('modal-open');
+                document.body.style.removeProperty('overflow');
+                document.body.style.removeProperty('padding-right');
+            }, 400);
+        });
+
         // Cancel and X arrive with the form, after the server answers: a timer bound them only when the form came back
         // within 800 ms, so on a slow server Cancel did nothing. Listening on the modal itself catches them whenever they appear.
         on('click', function (e) {
