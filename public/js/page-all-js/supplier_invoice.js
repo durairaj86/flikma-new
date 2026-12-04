@@ -443,6 +443,7 @@ SUPPLIER_INVOICE = {
                     // lines go back to the invoice currency; the fields are disabled so they are not sent
                     $tbody.find('.row-cur').each(function () { if (this.tomselect) this.tomselect.setValue(baseCurrency, true); });
                     $tbody.find('.row-rate').val(1).prop('readonly', true);
+                    $tbody.find('tr').each(function () { rateUi($(this)); });
                 }
                 $table.find('.rc-col :input').prop('disabled', !on);
                 // a Tom Select keeps its own disabled state: the native property alone leaves its box greyed out
@@ -456,10 +457,22 @@ SUPPLIER_INVOICE = {
             $toggle.off('change.rowCur').on('change.rowCur', () => sync(true));
             // after the shared handler that sets / unlocks the header currency
             $(document).off('change.rowCur', '#supplier').on('change.rowCur', '#supplier', () => setTimeout(() => sync(true), 350));
+            // the rate fills in by itself: only a line in another currency offers "Edit rate"
+            const rateUi = ($row) => {
+                const foreign = ($row.find('.row-cur').val() || baseCurrency) !== baseCurrency;
+                $row.find('.row-rate-edit').toggleClass('d-none', !foreign);
+                if (!foreign) $row.find('.row-rate-box').addClass('d-none');
+            };
+            $tbody.off('click.rowCur', '.row-rate-edit').on('click.rowCur', '.row-rate-edit', function (e) {
+                e.preventDefault();
+                const $box = $(this).closest('td').find('.row-rate-box').toggleClass('d-none');
+                if (!$box.hasClass('d-none')) $box.find('.row-rate').trigger('focus');
+            });
             $tbody.off('change.rowCur', '.row-cur').on('change.rowCur', '.row-cur', function () {
                 const $row = $(this).closest('tr');
                 const code = $(this).val() || baseCurrency;
                 const $rate = $row.find('.row-rate');
+                rateUi($row);
                 if (code === baseCurrency) {
                     $rate.val(1).prop('readonly', true);
                     SUPPLIER_INVOICE.form.recalcRows();
@@ -474,6 +487,7 @@ SUPPLIER_INVOICE = {
             $tbody.off('input.rowCur', '.row-rate').on('input.rowCur', '.row-rate', () => SUPPLIER_INVOICE.form.recalcRows());
             $tbody.find('.row-cur').each(function () {
                 $(this).closest('tr').find('.row-rate').prop('readonly', ($(this).val() || baseCurrency) === baseCurrency);
+                rateUi($(this).closest('tr'));
             });
             sync(false);
         },
@@ -490,6 +504,8 @@ SUPPLIER_INVOICE = {
                 initTomSelectForm($newRow);
 
                 $newRow.find('.row-rate').val(1).prop('readonly', true);
+                $newRow.find('.row-rate-box').addClass('d-none');
+                $newRow.find('.row-rate-edit').addClass('d-none');
                 $newRow.find('.row-fcy').text('');
                 $tbody.append($newRow);
                 $newRow.find('select.row-cur').each(function () { if (this.tomselect) this.tomselect.setValue(baseCurrency, true); });

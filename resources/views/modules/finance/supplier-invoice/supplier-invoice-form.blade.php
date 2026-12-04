@@ -214,9 +214,9 @@
                             <th>{{ __('Unit') }}</th>
                             <th class="text-end">{{ __('Qty') }}</th>
                             <th class="text-end">{{ __('Unit Price') }}</th>
+                            <th class="rc-col d-none">{{ __('Currency') }}</th>
                             <th class="text-end">{{ __('Tax (%)') }}</th>
                             <th class="text-end d-none">{{ __('Amount') }}</th>
-                            <th class="rc-col d-none">{{ __('Currency / Rate') }}</th>
                             <th></th>
                         </tr>
                         </thead>
@@ -260,6 +260,22 @@
                                            value="{{ rtrim(rtrim(number_format((float) ($subItem->currency && $subItem->fcy_unit_price !== null ? $subItem->fcy_unit_price : $subItem->unit_price), 4, '.', ''), '0'), '.') }}" min="0" required>
                                 </td>
 
+                                <!-- Line currency (suppliers with "Allow other currencies"): pick the currency, the rate to {{ $baseCurrency ?? 'SAR' }} fills in by itself ("Edit rate" to change it) -->
+                                <td class="rc-col d-none" style="min-width:150px">
+                                    <select name="row_currency[]" class="tom-select row-cur" data-live-search="true" data-max-width="130">
+                                        @foreach(currencies() as $code => $name)
+                                            <option value="{{ $code }}" data-subtext="{{ $name }}" @selected($code == ($subItem->currency ?: ($baseCurrency ?? 'SAR')))>{{ $code }}</option>
+                                        @endforeach
+                                    </select>
+                                    <div class="row-rate-box d-none mt-1">
+                                        <input type="text" name="row_rate[]" class="form-control form-control-sm text-end decimal row-rate"
+                                               data-decimals="{{ rateDecimals() }}" title="{{ __('Exchange rate') }}"
+                                               value="{{ rateFormat(((float) ($subItem->currency_rate ?? 0)) > 0 ? $subItem->currency_rate : 1) }}">
+                                    </div>
+                                    <small class="row-fcy text-muted d-block"></small>
+                                    <a href="#" class="row-rate-edit small d-none">{{ __('Edit rate') }}</a>
+                                </td>
+
                                 <!-- Tax -->
                                 <td class="col-md-2">
                                     <x-common.tax :value="$subItem->tax_code" width="220" dropdownWidth="250"/>
@@ -272,20 +288,6 @@
                                            readonly>
                                 </td>
 
-                                <!-- Line currency (suppliers with "Allow other currencies"): its own currency and rate to {{ $baseCurrency ?? 'SAR' }} -->
-                                <td class="rc-col d-none" style="min-width:230px">
-                                    <div class="input-group input-group-sm flex-nowrap">
-                                        <input type="text" name="row_rate[]" class="form-control text-end decimal row-rate"
-                                               data-decimals="{{ rateDecimals() }}" style="max-width:100px"
-                                               value="{{ rateFormat(((float) ($subItem->currency_rate ?? 0)) > 0 ? $subItem->currency_rate : 1) }}">
-                                        <select name="row_currency[]" class="tom-select row-cur" data-live-search="true" data-max-width="110">
-                                            @foreach(currencies() as $code => $name)
-                                                <option value="{{ $code }}" data-subtext="{{ $name }}" @selected($code == ($subItem->currency ?: ($baseCurrency ?? 'SAR')))>{{ $code }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <small class="row-fcy text-muted d-block"></small>
-                                </td>
                                 <td class="col-md-1 align-content-center">
                                     <div class="d-flex justify-content-between gap-3 action-icons">
                                         <div class="add-row">
