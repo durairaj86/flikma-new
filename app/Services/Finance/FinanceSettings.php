@@ -31,6 +31,11 @@ class FinanceSettings
         'credit_check' => 'off',
         'statement_attachment' => 'pdf',
         'cost_sheet' => 'off',
+        // Masters › Period Closing › Automatic closing (see PeriodAutoClose)
+        'period_auto' => 'off',
+        'period_auto_unit' => 'month',
+        'period_auto_after' => '2',
+        'period_auto_last' => '',
     ];
 
     public static function get(string $key): string

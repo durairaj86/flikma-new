@@ -31,5 +31,7 @@ Artisan::command('inspire', function () {
 \Illuminate\Support\Facades\Schedule::command('quotations:expiry')->hourly()->withoutOverlapping(30);
 // Settings › Auto Mail Detect: read each company's mailbox and create draft enquiries / supplier invoices
 \Illuminate\Support\Facades\Schedule::command('mail:detect')->everyFiveMinutes()->withoutOverlapping(20);   // a run also stops itself after about 4 minutes (AutoMailDetector::TIME_BUDGET)
+// Masters › Period Closing › Automatic closing: each company that turned it on gets its periods closed up to the cutoff of ITS OWN today
+\Illuminate\Support\Facades\Schedule::command('periods:auto-close')->hourly()->withoutOverlapping(30);
 // Admin › System Check: a beat every minute proves the Laravel scheduler (the server's cron entry) is running.
 \Illuminate\Support\Facades\Schedule::call(fn () => \App\Services\SystemCheck::beat())->everyMinute()->name('system:heartbeat');

@@ -40,6 +40,8 @@ Route::post('/masters/hs-tariff/{id}/status/{status}', [\App\Http\Controllers\Ma
 Route::delete('/masters/hs-tariff/{id}', [\App\Http\Controllers\Master\HsTariffController::class, 'destroy']);
 
 Route::view('/masters/period-closing', 'modules.master.period-closing.list')->name('period-closing');
+Route::get('/masters/period-closing/auto', [\App\Http\Controllers\Master\PeriodClosingController::class, 'autoShow']);
+Route::post('/masters/period-closing/auto', [\App\Http\Controllers\Master\PeriodClosingController::class, 'autoSave']);
 Route::post('/masters/period-closing/data', [\App\Http\Controllers\Master\PeriodClosingController::class, 'fetchAllRows'])->name('period-closing.data');
 Route::get('/masters/period-closing/create', [\App\Http\Controllers\Master\PeriodClosingController::class, 'modal']);
 Route::post('/masters/period-closing/create', [\App\Http\Controllers\Master\PeriodClosingController::class, 'store']);

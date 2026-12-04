@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Master;
 use App\Http\Controllers\Controller;
 use App\Models\Log\LogHistory;
 use App\Models\Master\PeriodClosing;
+use App\Services\Finance\FinanceSettings;
+use App\Services\Finance\PeriodAutoClose;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -30,6 +32,7 @@ class PeriodClosingController extends Controller
             ->editColumn('is_closed', function ($row) {
                 return $row->is_closed
                     ? '<span class="badge bg-danger-subtle text-danger"><i class="bi bi-lock-fill me-1"></i>' . __('Closed') . '</span>'
+                        . ($row->closed_by ? '' : ' <span class="badge bg-light text-dark border">' . __('Automatic') . '</span>')
                     : '<span class="badge bg-success-subtle text-success"><i class="bi bi-unlock-fill me-1"></i>' . __('Open') . '</span>';
             })
             ->rawColumns(['is_closed'])
@@ -114,6 +117,49 @@ class PeriodClosingController extends Controller
                 ? __('Period :year closed. All transactions on or before :date are now locked.', ['year' => $periodClosing->year, 'date' => $periodClosing->closing_date->format('d-m-Y')])
                 : __('Period saved successfully'),
             'module_id' => $periodClosing->id,
+        ]);
+    }
+
+    /** What the automatic closing would lock today and at its next step, for the settings card (as typed, before saving). */
+    public function autoShow(Request $request)
+    {
+        $unit = array_key_exists($request->input('unit'), PeriodAutoClose::UNITS) ? $request->input('unit') : 'month';
+        $after = max(0, min(PeriodAutoClose::MAX_MONTHS, (int) $request->input('after', 2)));
+        $today = PeriodAutoClose::today();
+        $now = PeriodAutoClose::cutoff($today, $unit, $after);
+        $next = PeriodAutoClose::next($today, $unit, $after);
+
+        return response()->json([
+            'locked_until' => $now->format('d-m-Y'),
+            'next_on' => $next['on']?->format('d-m-Y'),
+            'next_to' => $next['to']?->format('d-m-Y'),
+        ]);
+    }
+
+    /** Save Automatic closing and apply it right away (closing is the right to Close periods). */
+    public function autoSave(Request $request)
+    {
+        if (!userCan('masters.period-closing', 'approve')) {
+            return response()->json(['status' => 'error', 'message' => __('You do not have the right to close periods.')], 403);
+        }
+        $data = $request->validate([
+            'period_auto' => ['required', Rule::in(['on', 'off'])],
+            'period_auto_unit' => ['required', Rule::in(array_keys(PeriodAutoClose::UNITS))],
+            'period_auto_after' => ['required', 'integer', 'min:0', 'max:' . PeriodAutoClose::MAX_MONTHS],
+        ], [], [
+            'period_auto_after' => __('Months kept open'),
+        ]);
+        FinanceSettings::save($data + ['period_auto_last' => '']);   // last = '' so today's cutoff is applied now
+
+        $closed = $data['period_auto'] === 'on' ? PeriodAutoClose::run((int) companyId(), true) : null;
+
+        return response()->json([
+            'status' => 'success',
+            'message' => $data['period_auto'] === 'on'
+                ? ($closed
+                    ? __('Automatic closing is on. Everything up to :date is now locked.', ['date' => $closed->format('d-m-Y')])
+                    : __('Automatic closing is on. Nothing new to lock today.'))
+                : __('Automatic closing is off. Periods already closed stay closed.'),
         ]);
     }
 

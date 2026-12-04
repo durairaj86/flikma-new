@@ -3,6 +3,7 @@ PERIOD_CLOSING = {
     baseUrl: 'masters/period-closing',
     actionUrl: 'masters/period-closing',
     load() {
+        PERIOD_CLOSING.auto.load();   // first: a problem in the list code must not leave this card half built
         PERIOD_CLOSING.form.open();
     },
     list: {
@@ -195,6 +196,58 @@ PERIOD_CLOSING = {
             })
             $('#period-history').off().on('click', function () {
                 PERIOD_CLOSING.history(null);
+            });
+        },
+    },
+    // Automatic closing card: set once, the scheduler closes the period by itself (App\Services\Finance\PeriodAutoClose)
+    auto: {
+        load() {
+            const $card = $('#auto-close-card');
+            if (!$card.length) return;
+            if (typeof initTomSelectForm === 'function') initTomSelectForm(null, false, '#auto-unit');
+            const sync = () => {
+                const on = $('#auto-on').is(':checked');
+                $('#auto-fields').toggleClass('opacity-50', !on);
+                if (!on) { $('#auto-preview').text(''); return; }
+                const after = Math.min(24, parseInt($('#auto-after').val(), 10) || 0);
+                $.get(GLOBAL_FN.buildUrl('masters/period-closing/auto'), {unit: $('#auto-unit').val(), after: after}, function (r) {
+                    let t = trans('Today this locks everything up to') + ' ' + r.locked_until + '.';
+                    if (r.next_on) t += ' ' + trans('On') + ' ' + r.next_on + ' ' + trans('it moves up to') + ' ' + r.next_to + '.';
+                    $('#auto-preview').text(t);
+                });
+            };
+            $('#auto-on, #auto-unit').off('change.auto').on('change.auto', sync);
+            $('#auto-after').off('input.auto').on('input.auto', window.debounceSearch ? window.debounceSearch(sync) : sync);
+            sync();
+            $('#auto-save').off('click').on('click', function () {
+                const on = $('#auto-on').is(':checked');
+                const after = parseInt($('#auto-after').val(), 10);
+                if (isNaN(after) || after < 0 || after > 24) { toastr.error(trans('Enter the months to keep open, from 0 to 24.')); return; }
+                const save = () => $.ajax({
+                    url: GLOBAL_FN.buildUrl('masters/period-closing/auto'),
+                    type: 'POST',
+                    dataType: 'json',
+                    headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')},
+                    data: {period_auto: on ? 'on' : 'off', period_auto_unit: $('#auto-unit').val(), period_auto_after: after},
+                    success: function (res) {
+                        toastr.success(res.message);
+                        $('#dataTable').DataTable().ajax.reload(null, false);
+                        sync();
+                    },
+                    error: function (xhr) {
+                        $.alert(xhr.responseJSON?.message || trans('Failed to save.'));
+                    }
+                });
+                if (!on) { save(); return; }
+                $.confirm({
+                    title: $card.data('confirm-title'),
+                    content: $card.data('confirm-text') + '<br><b>' + $('#auto-preview').text() + '</b>',
+                    type: 'orange',
+                    buttons: {
+                        cancel: {text: $card.data('confirm-no')},
+                        confirm: {text: $card.data('confirm-yes'), btnClass: 'btn-warning', action: save}
+                    }
+                });
             });
         },
     },
