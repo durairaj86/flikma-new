@@ -750,7 +750,9 @@ let webModal = {
     `);
 
         // Init Bootstrap modal
-        const modal = new bootstrap.Modal($modalEl[0], {
+        // One instance for the one shared modal: a new instance on every opening leaves the previous one's backdrop behind
+        // when the modal is closed and opened again while it is still fading out.
+        const modal = bootstrap.Modal.getInstance($modalEl[0]) || new bootstrap.Modal($modalEl[0], {
             keyboard: false,   // Disable ESC
             backdrop: 'static', // Optional: disable click outside
             //backdrop: false,
@@ -4058,3 +4060,18 @@ $(document)
         BULK_APPROVE.bar();
     })
     .on('turbo:before-cache', function () { $('#bulkApproveBar').remove(); });
+
+
+/* Safety net for the shared modal: whatever way it was closed, once it is hidden and no other modal is open, no grey backdrop
+   or page lock may stay behind (it blocked the whole page until a refresh). */
+(function () {
+    document.addEventListener('hidden.bs.modal', function () {
+        setTimeout(function () {
+            if (document.querySelector('.modal.show')) return;
+            document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+        }, 450);
+    });
+})();
