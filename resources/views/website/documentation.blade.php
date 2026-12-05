@@ -622,6 +622,8 @@
         </div>
     </section>
 
+@endsection
+
 @section('extra_scripts')
     <script>
         /* Live-filter the documentation sidebar. */
