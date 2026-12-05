@@ -32,7 +32,16 @@
         #basicListTabs .status-btn.active { background: rgb(13, 110, 253) !important; color: #fff !important; }
         #basicListTabs .status-btn.active > span:first-child > i { color: #fff !important; }
         /* Header row background only (same light grey as the other lists); text styling unchanged. */
-        #basicQuotationTable thead th { background-color: #f8f9fa !important; }
+        #basicQuotationTable thead th { background-color: #f8f9fa !important; color:#6c757d; font-weight:600; text-transform:uppercase; font-size:12px; letter-spacing:.01em; white-space:nowrap; border-bottom:1px solid #e9ecef; }
+        #basicQuotationTable thead th.qt-hl { background-color:#eef4ff !important; color:#0d6efd; }
+        #basicQuotationTable tbody td.qt-hl { background:#fafcff; }
+        .qt-tile{border:1px solid #e9ecef;border-radius:10px;padding:9px 14px;background:#fff;height:100%}
+        .qt-tile small{display:block;color:#6c757d;font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+        .qt-tile b{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+        .qt-tile em{font-style:normal;font-size:11px;color:#94a3b8;margin-left:4px}
+        .qt-sub{display:block;font-size:11.5px;color:#6c757d;line-height:1.35}
+        .qt-late{color:#dc3545}
+        .qt-mode{font-size:10px;font-weight:700;letter-spacing:.04em;border-radius:4px;padding:1px 5px;background:#e7f1ff;color:#0d6efd;margin-right:4px}
     </style>
     <main class="gmail-content bg-white px-3">
         <style>
@@ -47,6 +56,14 @@
             <div class="d-flex align-items-center gap-2 ms-auto">
                 <button class="btn btn-primary rounded-pill px-4" id="new">{{ __('New Quotation') }}</button>
             </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="row g-3 pt-3" id="quotationSummary">
+            <div class="col-6 col-lg-3"><div class="qt-tile"><small>{{ __('Open quotations') }}</small><b id="sumOpen">0</b></div></div>
+            <div class="col-6 col-lg-3"><div class="qt-tile"><small>{{ __('Open value') }}</small><b id="sumValue">0.00</b><em class="sum-cur"></em></div></div>
+            <div class="col-6 col-lg-3"><div class="qt-tile"><small>{{ __('Expiring in 7 days') }}</small><b class="text-warning" id="sumExpiring">0</b></div></div>
+            <div class="col-6 col-lg-3"><div class="qt-tile"><small>{{ __('Accepted') }} / {{ __('Converted To Job') }}</small><b class="text-success" id="sumWon">0</b></div></div>
         </div>
 
         <div id="filterPanel" class="card shadow-sm border-0 d-none filter-panel-card">
@@ -189,16 +206,15 @@
                 </div>
             </div>
             <div class="flex-grow-1">
-                <table class="table align-middle" id="basicQuotationTable" data-empty-noun="{{ __('quotations') }}">
+                <table class="table align-middle list-head" id="basicQuotationTable" data-empty-noun="{{ __('quotations') }}">
                     <thead class="table-light sticky-top">
                     <tr>
                         <th>{{ __('Quote No') }}</th>
                         <th>{{ __('Client') }}</th>
-                        <th>{{ __('Department') }}</th>
-                        <th>{{ __('Services') }}</th>
-                        <th>{{ __('Origin') }} &rarr; {{ __('Destination') }}</th>
+                        <th class="qt-hl">{{ __('Route') }}</th>
+                        <th class="qt-hl text-end">{{ __('Amount') }}</th>
+                        <th class="qt-hl">{{ __('Dates') }}</th>
                         <th>{{ __('Salesperson') }}</th>
-                        <th>{{ __('Date') }}</th>
                         <th>{{ __('Actions') }}</th>
                     </tr>
                     </thead>
@@ -247,20 +263,61 @@
                 if (row.linked_job_no) {
                     html += `<small class="d-block text-muted lh-sm">{{ __('Job') }}: ${row.linked_job_no}</small>`;
                 }
-                // status chips the tab alone does not tell: expired / revised (Cancelled tab), and the customer's own answer from the email link
-                const chips = {
-                    4: ['bg-warning-subtle text-warning-emphasis', {{ Illuminate\Support\Js::from(__('Expired')) }}],
-                    6: ['bg-secondary-subtle text-secondary-emphasis', {{ Illuminate\Support\Js::from(__('Revised')) }}],
-                };
-                if (chips[row.status]) html += ` <span class="badge rounded-pill ${chips[row.status][0]}">${chips[row.status][1]}</span>`;
-                if (Number(row.customer_status) === 1) html += ` <span class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ __('Customer accepted') }}</span>`;
-                if (Number(row.customer_status) === 2) html += ` <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis">{{ __('Customer rejected') }}</span>`;
-                return html;
+                if (row.parent_no) {
+                    html += `<small class="d-block text-muted lh-sm">{{ __('Revision of') }} ${row.parent_no}</small>`;
+                }
+                return html + statusNote(row);
+            }
+
+            const esc = v => $('<span>').text(v == null ? '' : String(v)).html();
+            const dash = '<span class="text-muted">—</span>';
+
+            function renderClient(data, type, row) {
+                if (type !== 'display') return data ?? '';
+                if (!data) return dash;
+                const kind = row.client_type === 'customer' ? {{ Illuminate\Support\Js::from(__('Customer')) }} : (row.client_type === 'prospect' ? {{ Illuminate\Support\Js::from(__('Prospect')) }} : '');
+                const tone = row.client_type === 'customer' ? 'bg-success-subtle text-success-emphasis' : 'bg-info-subtle text-info-emphasis';
+                return `<div class="fw-semibold">${esc(data)}</div><span class="qt-sub">${row.client_code ? esc(row.client_code) + ' ' : ''}${kind ? `<span class="badge rounded-pill ${tone}">${esc(kind)}</span>` : ''}</span>`;
             }
 
             function renderRoute(data, type, row) {
                 if (type !== 'display') return `${row.pol ?? ''} ${row.pod ?? ''}`;
-                return `${row.pol ?? '—'} &rarr; ${row.pod ?? '—'}`;
+                const mode = String(row.shipment_mode || '').toLowerCase();
+                const tag = mode ? `<span class="qt-mode">${esc(mode === 'air' ? 'AIR' : mode === 'sea' ? 'SEA' : mode.toUpperCase())}</span>` : '';
+                const sub = [row.activity_name, row.incoterm].filter(Boolean).map(esc).join(' · ');
+                const port = v => v ? `<span title="${esc(v)}">${esc(String(v).split(' - ')[0])}</span>` : '—';
+                return `<div class="fw-medium text-nowrap">${tag}${port(row.pol)} &rarr; ${port(row.pod)}</div>${sub ? `<span class="qt-sub">${sub}</span>` : ''}`;
+            }
+
+            function renderAmount(data, type, row) {
+                if (type !== 'display') return data ?? 0;
+                const n = Number(data) || 0;
+                if (!n) return dash;
+                return `<div class="fw-semibold">${n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>`;
+            }
+
+            function renderDates(data, type, row) {
+                if (type !== 'display') return data ?? '';
+                let html = `<div>${esc(row.posted_at || '—')}</div>`;
+                if (row.valid_until) {
+                    html += `<span class="qt-sub">{{ __('Valid until') }} ${esc(row.valid_until)}</span>`;
+                    if (Number(row.status) === 1 && row.days_left !== null) {
+                        const d = Number(row.days_left);
+                        const cls = d < 0 ? 'bg-danger-subtle text-danger-emphasis' : (d <= 7 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-light text-secondary border');
+                        const txt = d < 0 ? {{ Illuminate\Support\Js::from(__('Expired')) }} : (d === 0 ? {{ Illuminate\Support\Js::from(__('today')) }} : d + ' ' + {{ Illuminate\Support\Js::from(__('days left')) }});
+                        html += `<span class="badge rounded-pill ${cls}">${esc(txt)}</span>`;
+                    }
+                }
+                return html;
+            }
+
+            // what the tab alone does not say: the customer's own answer, or the next follow-up
+            function statusNote(row) {
+                if (Number(row.customer_status) === 1) return `<small class="d-block text-success lh-sm">{{ __('Customer accepted') }}</small>`;
+                if (Number(row.customer_status) === 2) return `<small class="d-block qt-late lh-sm">{{ __('Customer rejected') }}</small>`;
+                if (Number(row.status) === 1 && row.follow_up_overdue) return `<small class="d-block qt-late lh-sm">{{ __('Follow-up overdue') }}</small>`;
+                if (Number(row.status) === 1 && row.next_follow_up) return `<small class="d-block text-muted lh-sm">{{ __('Follow-up') }} ${esc(String(row.next_follow_up).substring(0, 10))}</small>`;
+                return '';
             }
 
             // Mirrors services() in app/Helpers/pre-defined-helpers.php.
@@ -302,6 +359,15 @@
                 });
             }
 
+            function setSummary(s) {
+                if (!s) return;
+                $('#sumOpen').text(s.open_count);
+                $('#sumValue').text(Number(s.open_value).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+                $('#quotationSummary .sum-cur').text(s.currency);
+                $('#sumExpiring').text(s.expiring);
+                $('#sumWon').text(s.accepted_count + ' / ' + s.converted_count);
+            }
+
             let table = null;
             let currentTab = 'pending';
 
@@ -330,17 +396,17 @@
                         },
                         dataSrc: (json) => {
                             setStatusCounts(json.statusCounts);
+                            setSummary(json.summary);
                             return json.data;
                         },
                     },
                     columns: [
                         {data: 'row_no', render: renderRowNo, defaultContent: ''},
-                        {data: 'client_name', defaultContent: ''},
-                        {data: 'activity_name', defaultContent: ''},
-                        {data: 'services', render: renderServices, defaultContent: ''},
-                        {data: null, render: renderRoute, defaultContent: ''},
-                        {data: 'salesperson_name', defaultContent: ''},
-                        {data: 'posted_at', defaultContent: ''},
+                        {data: 'client_name', render: renderClient, defaultContent: ''},
+                        {data: null, className: 'qt-hl', render: renderRoute, defaultContent: ''},
+                        {data: 'amount', className: 'qt-hl text-end', render: renderAmount, defaultContent: ''},
+                        {data: 'posted_at', className: 'qt-hl', render: renderDates, defaultContent: ''},
+                        {data: 'salesperson_name', render: (d, t) => t === 'display' ? (d ? esc(d) : dash) : (d ?? ''), defaultContent: ''},
                         {data: null, orderable: false, searchable: false, render: renderActions, defaultContent: ''},
                     ],
                 });

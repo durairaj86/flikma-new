@@ -220,7 +220,7 @@
         'Notified',
         'On Hold',
         'On Time',
-        'No limit', 'Over limit', 'Nothing late', 'Never contacted', 'Average', 'days since contact', 'All', 'In :n days', 'Logged', 'Oldest :n days late', ':n planned in all', 'on time', 'Converted', 'Quoted', 'Enquiry', 'Enquiries', 'Quotations', 'No enquiry yet', 'Not set', 'Today', 'days ago', 'from mail', 'overdue', 'of prospects', 'New', 'Contacted', 'Qualified', 'Lost', 'Registered', 'Un-registered', 'customers', 'suppliers', 'Show the unpaid bills', 'days overdue', 'No advance paid.', 'Paid in advance', 'Advance left', 'Payment', 'Used',
+        'No limit', 'Over limit', 'Weight', 'Volume', 'Pickup', 'Expires', 'Missing', 'Follow-up overdue', 'Expires in :n days', 'Waiting', 'For Quotation', 'Unknown', 'sent', 'No quotation yet', 'Nothing late', 'Never contacted', 'Average', 'days since contact', 'All', 'In :n days', 'Logged', 'Oldest :n days late', ':n planned in all', 'on time', 'Converted', 'Quoted', 'Enquiry', 'Enquiries', 'Quotations', 'No enquiry yet', 'Not set', 'Today', 'days ago', 'from mail', 'overdue', 'of prospects', 'New', 'Contacted', 'Qualified', 'Lost', 'Registered', 'Un-registered', 'customers', 'suppliers', 'Show the unpaid bills', 'days overdue', 'No advance paid.', 'Paid in advance', 'Advance left', 'Payment', 'Used',
         'On time',
         'Origin',
         'Origin (POL)',

@@ -163,37 +163,14 @@ class CustomerBalanceSummary extends Component
     {
         [$rows, $totals] = $this->getReportData();
 
-        $columns = ['Customer', 'Code', 'Opening Balance', 'Invoiced', 'Received / Adjusted', 'Closing Balance', 'Overall Overdue Balance'];
-
-        $exportRows = [];
-        foreach ($rows as $row) {
-            $exportRows[] = [
-                $row['customer']->name_en, $row['customer']->row_no,
-                (float) $row['opening'], (float) $row['invoiced'], (float) $row['received'], (float) $row['closing'],
-                (float) $row['overdue'],
-            ];
-        }
-
-        $totalsRow = [
-            '', 'TOTAL',
-            (float) $totals['opening'], (float) $totals['invoiced'], (float) $totals['received'], (float) $totals['closing'],
-            (float) $totals['overdue'],
-        ];
-
-        $meta = [
-            'title' => 'CUSTOMER BALANCE SUMMARY',
-            'lines' => [
-                'Period: ' . Carbon::parse($this->startDate)->format('d M Y') . ' — ' . Carbon::parse($this->endDate)->format('d M Y'),
-                'Currency: ' . $this->currency(),
-                'Total Customers: ' . count($rows),
-                'Generated on: ' . now()->format('d-m-Y H:i'),
-            ],
-            'numeric_from' => 3,
-        ];
-
         $filename = 'CustomerBalanceSummary-' . $this->startDate . '-' . $this->endDate . '.xlsx';
 
-        return Excel::download(new ReportTableExport($exportRows, $totalsRow, $columns, $meta), $filename);
+        return Excel::download(new \App\Exports\Customer\CustomerBalanceSummaryExport($rows, $totals, [
+            'company' => optional(authUserCompany())->name,
+            'currency' => $this->currency(),
+            'start_date' => $this->startDate,
+            'end_date' => $this->endDate,
+        ]), $filename);
     }
 
     public function render()

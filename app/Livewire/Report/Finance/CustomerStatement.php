@@ -167,6 +167,17 @@ class CustomerStatement extends Component
             'total_credit'  => $data['totalCredit'],
             'closing'       => $data['closingBalance'],
             'base_currency' => optional(authUserCompany())->base_currency ?: 'SAR',
+            'company'       => optional(authUserCompany())->name,
+            'contact_person' => $data['selectedCustomer']->contact_person,
+            'phone'         => $data['selectedCustomer']->phone,
+            'email'         => $data['selectedCustomer']->email,
+            'address'       => $data['selectedCustomer']->address !== 'N/A' ? $data['selectedCustomer']->address : '',
+            'currency'      => $data['selectedCustomer']->currency,
+            'vat_number'    => $data['selectedCustomer']->vat_number,
+            'credit_limit'  => $data['selectedCustomer']->credit_limit,
+            'credit_days'   => $data['selectedCustomer']->credit_days,
+            'salesperson'   => $data['selectedCustomer']->salesperson,
+            'insight'       => $data['selectedCustomer']->insight,
         ];
 
         $filename = 'CustomerStatement-' . $data['selectedCustomer']->code

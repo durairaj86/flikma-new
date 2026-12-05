@@ -309,6 +309,12 @@
                             @if($selectedCustomer->email) {{ $selectedCustomer->email }} @endif
                             @if($selectedCustomer->phone) &nbsp;|&nbsp; {{ $selectedCustomer->phone }} @endif
                         </div>
+                        @if($selectedCustomer->contact_person)<div class="stmt-sub">{{ __('Contact Person') }}: {{ $selectedCustomer->contact_person }}</div>@endif
+                        <div class="stmt-sub">{{ collect([
+                            $selectedCustomer->vat_number ? __('VAT #') . ': ' . $selectedCustomer->vat_number : null,
+                            $selectedCustomer->currency ? __('Currency') . ': ' . $selectedCustomer->currency : null,
+                            $selectedCustomer->credit_days ? __('Credit Terms') . ': ' . $selectedCustomer->credit_days . ' ' . __('Days') : null,
+                        ])->filter()->implode('  |  ') }}</div>
                     </div>
                 </div>
 
@@ -317,6 +323,23 @@
                     <div class="stmt-card stmt-card-dr"><div class="stmt-card-label">{{ __('Total Debits') }}</div><div class="stmt-card-value">{{ number_format($totalDebit, 2) }}</div></div>
                     <div class="stmt-card stmt-card-cr"><div class="stmt-card-label">{{ __('Total Credits') }}</div><div class="stmt-card-value">{{ number_format($totalCredit, 2) }}</div></div>
                     <div class="stmt-card stmt-card-close"><div class="stmt-card-label">{{ __('Closing Balance') }}</div><div class="stmt-card-value">{{ number_format($closingBalance, 2) }}</div></div>
+                </div>
+
+                <div class="stmt-cards stmt-cards-2">
+                    <div class="stmt-card stmt-card-dr"><div class="stmt-card-label">{{ __('Overdue') }}</div><div class="stmt-card-value">{{ number_format($ins['overdue'], 2) }}</div><div class="stmt-card-note">{{ __('Open invoices') }}: {{ $ins['open_count'] }}</div></div>
+                    <div class="stmt-card"><div class="stmt-card-label">{{ __('Credit Limit') }}</div><div class="stmt-card-value">{{ $limit > 0 ? number_format($limit, 2) : __('No limit') }}</div><div class="stmt-card-note">{{ $limit > 0 ? $usedPct . '% ' . __('used') : '' }}</div></div>
+                    <div class="stmt-card stmt-card-cr"><div class="stmt-card-label">{{ __('Unused Amount') }}</div><div class="stmt-card-value">{{ number_format($ins['advance'], 2) }}</div><div class="stmt-card-note">{{ __('paid more than invoiced') }}</div></div>
+                    <div class="stmt-card"><div class="stmt-card-label">{{ __('Last payment') }}</div><div class="stmt-card-value">{{ $ins['last_collection'] ? number_format($ins['last_collection']['amount'], 2) : '—' }}</div><div class="stmt-card-note">{{ $ins['last_collection']['date'] ?? '' }}</div></div>
+                </div>
+
+                <div class="stmt-age">
+                    <div class="stmt-age-title">{{ __('Open invoices by age') }}</div>
+                    <div class="stmt-age-row">
+                        @foreach(['current' => __('Not due'), 'd30' => '1-30 '.__('days'), 'd60' => '31-60 '.__('days'), 'd90' => '61-90 '.__('days'), 'over90' => '90+ '.__('days')] as $k => $label)
+                            <div><span>{{ $label }}</span><b>{{ number_format($ins['buckets'][$k], 2) }}</b></div>
+                        @endforeach
+                        <div class="stmt-age-total"><span>{{ __('Total') }}</span><b>{{ number_format(array_sum($ins['buckets']), 2) }}</b></div>
+                    </div>
                 </div>
 
                 <table class="stmt-table">
@@ -346,7 +369,7 @@
                                     <br><span style="color:#374151;font-size:9px;font-style:italic;">{{ __('O.Due') }} {{ $txn->days_overdue }} {{ __(Str::plural('day', $txn->days_overdue)) }}</span>
                                 @endif
                             </td>
-                            <td>{{ $txn->reference }}</td>
+                            <td>{{ $txn->reference }}<br><span style="font-size:9px;color:#666;">{{ __(Str::headline($txn->type)) }}</span></td>
                             <td>{{ __($txn->description) }}</td>
                             <td>
                                 @if($txn->fcy_amount !== null)
@@ -588,6 +611,16 @@
         #statement-print .stmt-holder-name span { font-weight: 400; color: var(--muted); font-size: 11px; }
         #statement-print .stmt-holder-line { font-size: 10px; color: var(--muted); }
         #statement-print .stmt-cards { display: flex; margin: 6px 0 14px; border: 1px solid var(--line); }
+        #statement-print .stmt-cards-2 { margin-top: -6px; }
+        #statement-print .stmt-card-note { font-size: 8.5px; color: var(--muted); font-style: italic; min-height: 11px; }
+        #statement-print .stmt-age { margin: 0 0 14px; }
+        #statement-print .stmt-age-title { font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+        #statement-print .stmt-age-row { display: flex; border: 1px solid var(--line); }
+        #statement-print .stmt-age-row > div { flex: 1; padding: 5px 8px; text-align: center; border-right: 1px solid var(--line); }
+        #statement-print .stmt-age-row > div:last-child { border-right: 0; }
+        #statement-print .stmt-age-row span { display: block; font-size: 8.5px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; }
+        #statement-print .stmt-age-row b { font-size: 11px; }
+        #statement-print .stmt-age-total { background: #f1f4f9; }
         #statement-print .stmt-card { flex: 1; padding: 7px 12px; border-right: 1px solid var(--line); border-top: 3px solid #cbd5e1; }
         #statement-print .stmt-card:last-child { border-right: 0; background: #eaeff7; border-top-color: var(--accent); }
         #statement-print .stmt-card-label { font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }

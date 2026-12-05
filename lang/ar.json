@@ -1,4 +1,22 @@
 {
+    "Overdue customers": "عملاء متأخرون",
+    "Overdue suppliers": "موردون متأخرون",
+    "Open enquiries": "الاستفسارات المفتوحة",
+    "Waiting for a quote": "بانتظار عرض سعر",
+    "Expiring in 3 days": "تنتهي خلال 3 أيام",
+    "Next step": "الخطوة التالية",
+    "Follow-up overdue": "المتابعة متأخرة",
+    "origin": "المنشأ",
+    "destination": "الوجهة",
+    "cargo": "الشحنة",
+    "sent": "أُرسل",
+    "Expires in :n days": "ينتهي خلال :n يوم",
+    "Over credit limit": "فوق حد الائتمان",
+    "with a balance or movement": "لديهم رصيد أو حركة",
+    "closing above the limit": "الرصيد الختامي فوق الحد",
+    "of closing": "من الرصيد الختامي",
+    "Credit Terms": "مدة الائتمان",
+    "paid more than invoiced": "مدفوع أكثر من المفوتر",
     "Profitable": "رابحة",
     "Loss making": "خاسرة",
     "Not Invoiced Yet": "لم تُفوتر بعد",
@@ -6797,5 +6815,9 @@
     "Arrival": "الوصول",
     "Customs not started": "لم يبدأ التخليص",
     "Arrives in": "تصل خلال",
-    "Updated today": "حُدّث اليوم"
+    "Updated today": "حُدّث اليوم",
+    "Open value": "القيمة المفتوحة",
+    "Expiring in 7 days": "تنتهي خلال 7 أيام",
+    "Valid until": "صالح حتى",
+    "Revision of": "مراجعة لـ"
 }

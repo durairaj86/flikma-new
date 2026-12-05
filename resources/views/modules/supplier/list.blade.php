@@ -14,21 +14,14 @@
     </style>
     <main class="gmail-content bg-white px-3">
         <style>
-            .cl-card{display:flex;align-items:center;gap:10px;border-radius:12px;padding:10px 12px;height:100%;border:1px solid transparent;min-width:0}
             #customerSummary > div,#supplierSummary > div{min-width:0}
-            .cl-card .cl-ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none;background:#fff}
-            .cl-card .cl-body{min-width:0;flex:1}
-            .cl-card .cl-lbl{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;line-height:1.2;opacity:.85}
-            .cl-card .cl-lbl{display:flex;justify-content:space-between;align-items:center;gap:8px}.cl-card .cl-r{display:inline-flex;align-items:center;gap:5px;flex:none}.cl-chip{background:#fff;border-radius:99px;padding:0 7px;font-size:11px;line-height:1.5}
-            .cl-card .cl-val{font-size:17px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}.cl-card .cl-val small{font-size:10px}
-            .cl-card .cl-note{font-size:11px;line-height:1.2;opacity:.8}
-            .cl-blue{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}.cl-blue .cl-ico{color:#2563eb}
-            .cl-amber{background:#fffbeb;border-color:#fde68a;color:#92400e}.cl-amber .cl-ico{color:#d97706}
-            .cl-red{background:#fef2f2;border-color:#fecaca;color:#991b1b}.cl-red .cl-ico{color:#dc2626}
-            .cl-green{background:#f0fdf4;border-color:#bbf7d0;color:#166534}.cl-green .cl-ico{color:#16a34a}
             #dataTable tbody td{vertical-align:top;padding:.8rem .5rem;border-bottom:1px solid #f1f3f5;white-space:normal;word-break:break-word}
             #dataTable thead th.cl-hl-h{background:#eef2ff !important;color:#3b4bb8}
             #dataTable tbody td.cl-hl{background:#fafbff}
+            .sup-tile{border:1px solid #e9ecef;border-radius:10px;padding:9px 14px;background:#fff;height:100%}
+            .sup-tile small{display:block;color:#6c757d;font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+            .sup-tile b{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+            .sup-tile em{font-style:normal;font-size:11px;color:#94a3b8;margin-left:4px}
             .cl-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12.5px;flex:none}
             .cl-sub{font-size:12px;color:#6c757d}
             .cl-code{margin-inline-start:8px;background:#f1f3f5;border-radius:4px;padding:0 6px;font-size:11px;color:#495057}
@@ -59,10 +52,10 @@
         </div>
         <!-- Summary -->
         <div class="row g-3 pt-3" id="supplierSummary">
-            <div class="col-6 col-lg-3"><div class="cl-card cl-blue"><div class="cl-ico"><i class="bi bi-building"></i></div><div class="cl-body"><div class="cl-lbl">{{ __('Active suppliers') }}</div><div class="cl-val" id="sumActive">0</div></div></div></div>
-            <div class="col-6 col-lg-3"><div class="cl-card cl-amber"><div class="cl-ico"><i class="bi bi-cash-stack"></i></div><div class="cl-body"><div class="cl-lbl">{{ __('Total payable') }}</div><div class="cl-val" id="sumPayable">0</div></div></div></div>
-            <div class="col-6 col-lg-3"><div class="cl-card cl-red"><div class="cl-ico"><i class="bi bi-exclamation-triangle"></i></div><div class="cl-body"><div class="cl-lbl">{{ __('Overdue') }}</div><div class="cl-val" id="sumOverdue">0</div></div></div></div>
-            <div class="col-6 col-lg-3"><div class="cl-card cl-green"><div class="cl-ico"><i class="bi bi-wallet2"></i></div><div class="cl-body"><div class="cl-lbl">{{ __('Advance paid') }}</div><div class="cl-val" id="sumAdvance">0</div></div></div></div>
+            <div class="col-6 col-lg-3"><div class="sup-tile"><small>{{ __('Active suppliers') }}</small><b id="sumActive">0</b></div></div>
+            <div class="col-6 col-lg-3"><div class="sup-tile"><small>{{ __('Total payable') }}</small><b id="sumPayable">0.00</b><em class="sum-cur"></em></div></div>
+            <div class="col-6 col-lg-3"><div class="sup-tile"><small>{{ __('Overdue suppliers') }} <span class="text-danger" id="sumOverdueN"></span></small><b class="text-danger" id="sumOverdue">0.00</b><em class="sum-cur"></em></div></div>
+            <div class="col-6 col-lg-3"><div class="sup-tile"><small>{{ __('Advance paid') }}</small><b class="text-success" id="sumAdvance">0.00</b><em class="sum-cur"></em></div></div>
         </div>
         <!-- Tabs -->
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">

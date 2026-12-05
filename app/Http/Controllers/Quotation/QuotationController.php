@@ -310,6 +310,9 @@ class QuotationController extends Controller
     {
         $filter = $request->filterData ?? [];
 
+        // Pending quotations past their validity move to Expired now, not at the next hourly run (at most every 5 minutes)
+        \Illuminate\Support\Facades\Cache::remember('quotations-expiry-run', 300, fn () => \Illuminate\Support\Facades\Artisan::call('quotations:expiry'));
+
         // Shared filters so the tab counts always match the visible list
         // (company scoping is applied globally on the Quotation model).
         $applyFilters = function ($query) use ($filter) {
@@ -365,6 +368,11 @@ class QuotationController extends Controller
             'quotations.prepared_by',
             'quotations.revision_count',
             'quotations.customer_status',
+            'quotations.customer_id',
+            'quotations.prospect_id',
+            DB::raw('customers.row_no AS client_code'),
+            DB::raw('parent_q.row_no AS parent_no'),
+            DB::raw('(SELECT MIN(a.follow_up_at) FROM crm_activities a WHERE a.subject_type = \'quotation\' AND a.subject_id = quotations.id AND a.company_id = quotations.company_id AND a.follow_up_at IS NOT NULL AND a.follow_up_done_at IS NULL) AS next_follow_up'),
             DB::raw('COALESCE(customers.name_en, prospects.name) AS client_name'),
             DB::raw('logistic_activities.name AS activity_name'),
             DB::raw('sales_persons.name AS salesperson_name'),
@@ -377,6 +385,8 @@ class QuotationController extends Controller
             ->leftJoin('sales_persons', 'sales_persons.id', '=', 'quotations.salesperson_id')
             ->leftJoin('jobs', 'jobs.id', '=', 'quotations.job_id')
             ->leftJoin('enquiries as source_enquiries', 'source_enquiries.id', '=', 'quotations.enquiry_id')
+            ->leftJoin('quotations as parent_q', fn ($j) => $j->on('parent_q.id', '=', 'quotations.parent_quotation_id')->on('parent_q.company_id', '=', 'quotations.company_id'))
+            ->withSum('charges as charges_total', 'local_amount')
             // the "Cancelled / Expired" tab also holds expired quotations and versions replaced by a revision
             ->whereIn('quotations.status', $request->tab === 'cancelled'
                 ? [QuotationEnum::CANCELLED->value, QuotationEnum::EXPIRED->value, QuotationEnum::REVISED->value]
@@ -399,6 +409,20 @@ class QuotationController extends Controller
         // the "Cancelled / Expired" tab counts what it lists
         $allCounts[QuotationEnum::CANCELLED->name] += $allCounts[QuotationEnum::EXPIRED->name] + $allCounts[QuotationEnum::REVISED->name];
 
+        // tiles: what is open, what it is worth, what is about to lapse (same filters as the list)
+        $open = Quotation::query()->tap($applyFilters)->where('quotations.status', QuotationEnum::PENDING->value);
+        $openIds = (clone $open)->pluck('quotations.id');
+        $summary = [
+            'open_count' => $openIds->count(),
+            'open_value' => round((float) DB::table('quotation_charges')->whereIn('quotation_id', $openIds)->sum('local_amount'), 2),
+            'expiring' => (clone $open)->whereNotNull('quotations.valid_until')
+                ->where('quotations.valid_until', '>=', Carbon::today()->toDateString())
+                ->where('quotations.valid_until', '<=', Carbon::today()->addDays(7)->toDateString())->count(),
+            'accepted_count' => $allCounts[QuotationEnum::ACCEPTED->name] ?? 0,
+            'converted_count' => $allCounts[QuotationEnum::CONVERTED->name] ?? 0,
+            'currency' => optional(authUserCompany())->base_currency ?: 'SAR',
+        ];
+
         return DataTables::eloquent($rows)
             ->addIndexColumn()
             // client_name / activity_name / salesperson_name are select aliases over joined tables,
@@ -415,8 +439,12 @@ class QuotationController extends Controller
                 'id' => fn($model) => 'quotation-' . strtolower($model->row_no ?? $model->id),
             ])
             ->editColumn('services', fn($model) => getSelectedServices($model->services, true))
+            ->addColumn('amount', fn ($m) => (float) $m->charges_total)
+            ->addColumn('client_type', fn ($m) => $m->customer_id ? 'customer' : ($m->prospect_id ? 'prospect' : ''))
+            ->addColumn('days_left', fn ($m) => $m->valid_until ? (int) Carbon::today()->diffInDays(Carbon::parse($m->valid_until), false) : null)
+            ->addColumn('follow_up_overdue', fn ($m) => $m->next_follow_up && Carbon::parse($m->next_follow_up)->lt(now()))
             ->rawColumns(['services'])
-            ->with(['statusCounts' => $allCounts])
+            ->with(['statusCounts' => $allCounts, 'summary' => $summary])
             ->toJson();
     }
 

@@ -18,6 +18,14 @@
         #listTabs .status-btn.active > span:first-child > i { color: #fff !important; }
         /* Header row background only (same light grey as the other lists); text styling unchanged. */
         #dataTable thead th { background-color: #f8f9fa !important; }
+        #dataTable thead th.enq-hl-h{background:#eef2ff !important;color:#3b4bb8}
+        #dataTable tbody td{vertical-align:top;padding:.8rem .5rem;border-bottom:1px solid #f1f3f5;white-space:normal;word-break:break-word}
+        #dataTable tbody td.enq-hl{background:#fafbff}
+        .enq-sub{font-size:12px;color:#6c757d}
+        .enq-badge{font-size:11px;border-radius:99px;padding:2px 8px;display:inline-block}
+        .enq-mode{font-size:10px;font-weight:700;border-radius:5px;padding:1px 6px;letter-spacing:.04em}
+        .enq-route{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-weight:600}.enq-arrow{color:#94a3b8;font-weight:400}
+
     </style>
     <main class="gmail-content bg-white px-3">
         <style>
@@ -198,21 +206,19 @@
 
             <!-- Table with scroll -->
             <div class="flex-grow-1">
-                <table class="table align-middle dataTable" id="dataTable" data-empty-noun="{{ __('enquiries') }}"
+                <table class="table align-middle dataTable list-head" id="dataTable" data-empty-noun="{{ __('enquiries') }}"
                        data-title="Enquiry" data-model-size="md" data-min-height="min-height:650px;">
-                    <thead class="table-light sticky-top bg-white" style="z-index: 10;">
+                    <thead>
                     <tr>
-                        <th>#</th>
+                        <th class="ps-3">{{ __('Enquiry') }}</th>
                         <th>{{ __('Customer') }}</th>
                         <th>{{ __('Contact') }}</th>
-                        <th>{{ __('Department') }}</th>
-                        <th>{{ __('POL') }}</th>
-                        <th>{{ __('POD') }}</th>
-                        <th>{{ __('Pickup Date') }}</th>
-                        {{--<th>Weight(kg)/Volume (m³)</th>--}}
-                        <th>{{ __('Expiry Date') }}</th>
-                        <th>{{ __('Created') }}</th>
-                        <th></th>
+                        <th class="enq-hl-h">{{ __('Route') }}</th>
+                        <th class="enq-hl-h">{{ __('Cargo') }}</th>
+                        <th class="enq-hl-h">{{ __('Dates') }}</th>
+                        <th>{{ __('Next step') }}</th>
+                        <th>{{ __('Salesperson') }} / {{ __('Created') }}</th>
+                        <th class="text-center pe-3">{{ __('Actions') }}</th>
                     </tr>
                     </thead>
                     <tbody>

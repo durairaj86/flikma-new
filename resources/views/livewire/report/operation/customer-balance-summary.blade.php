@@ -25,7 +25,7 @@
                                 <i class="bi bi-download me-2"></i>{{ __('Export') }}
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end border-0 shadow" :class="{ show: open }" x-cloak :style="pos" @click="open = false">
-                                <li><a class="dropdown-item py-2" href="#" onclick="reportExportPdf(event, 'cbs-print', {orientation: 'portrait'})"><i class="bi bi-file-pdf text-danger me-2"></i>{{ __('PDF Document') }}</a></li>
+                                <li><a class="dropdown-item py-2" href="#" onclick="reportExportPdf(event, 'cbs-print', {orientation: 'landscape'})"><i class="bi bi-file-pdf text-danger me-2"></i>{{ __('PDF Document') }}</a></li>
                                 <li><a class="dropdown-item py-2" href="#" wire:click.prevent="exportExcel"><i class="bi bi-file-excel text-success me-2"></i>{{ __('Excel Sheet') }}</a></li>
                                 </ul>
                                 </div>
@@ -244,7 +244,17 @@
                 <div class="stmt-card"><div class="stmt-card-label">{{ __('Opening Balance') }}</div><div class="stmt-card-value">{{ number_format($totals['opening'], 2) }}</div></div>
                 <div class="stmt-card"><div class="stmt-card-label">{{ __('Invoiced') }}</div><div class="stmt-card-value">{{ number_format($totals['invoiced'], 2) }}</div></div>
                 <div class="stmt-card"><div class="stmt-card-label">{{ __('Received / Adjusted') }}</div><div class="stmt-card-value">{{ number_format($totals['received'], 2) }}</div></div>
-                <div class="stmt-card"><div class="stmt-card-label">{{ __('Closing Balance') }}</div><div class="stmt-card-value">{{ number_format($totals['closing'], 2) }}</div></div>
+                <div class="stmt-card stmt-card-close"><div class="stmt-card-label">{{ __('Closing Balance') }}</div><div class="stmt-card-value">{{ number_format($totals['closing'], 2) }}</div></div>
+            </div>
+            @php
+                $pOverdueCust = collect($rows)->filter(fn ($r) => $r['overdue'] > 0)->count();
+                $pOverLimit = collect($rows)->filter(fn ($r) => $r['credit_limit'] > 0 && $r['closing'] > $r['credit_limit'])->count();
+            @endphp
+            <div class="stmt-cards stmt-cards-2">
+                <div class="stmt-card"><div class="stmt-card-label">{{ __('Customers') }}</div><div class="stmt-card-value">{{ count($rows) }}</div><div class="stmt-card-note">{{ __('with a balance or movement') }}</div></div>
+                <div class="stmt-card stmt-card-dr"><div class="stmt-card-label">{{ __('Overall Overdue Balance') }}</div><div class="stmt-card-value">{{ number_format($totals['overdue'], 2) }}</div><div class="stmt-card-note">{{ $totals['closing'] > 0 ? round($totals['overdue'] / $totals['closing'] * 100) . '% ' . __('of closing') : '' }}</div></div>
+                <div class="stmt-card"><div class="stmt-card-label">{{ __('Customers overdue') }}</div><div class="stmt-card-value">{{ $pOverdueCust }}</div><div class="stmt-card-note">{{ __('of') }} {{ count($rows) }}</div></div>
+                <div class="stmt-card"><div class="stmt-card-label">{{ __('Over credit limit') }}</div><div class="stmt-card-value">{{ $pOverLimit }}</div><div class="stmt-card-note">{{ __('closing above the limit') }}</div></div>
             </div>
 
             <table class="stmt-table">
@@ -256,6 +266,8 @@
                     <th class="text-end">{{ __('Received / Adjusted') }} ({{ $currency }})</th>
                     <th class="text-end">{{ __('Closing Balance') }} ({{ $currency }})</th>
                     <th class="text-end">{{ __('Overall Overdue Balance') }} ({{ $currency }})</th>
+                    <th class="text-end">{{ __('Credit Limit') }}</th>
+                    <th>{{ __('Last payment') }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -267,9 +279,11 @@
                         <td class="text-end">{{ number_format($row['received'], 2) }}</td>
                         <td class="text-end">{{ number_format($row['closing'], 2) }}</td>
                         <td class="text-end">{{ $row['overdue'] > 0 ? number_format($row['overdue'], 2) : '—' }}</td>
+                        <td class="text-end">@if($row['credit_limit'] > 0){{ number_format($row['credit_limit'], 2) }}<br><span style="font-size:9px;color:#666;">{{ round(max($row['closing'], 0) / $row['credit_limit'] * 100) }}% {{ __('used') }}</span>@else — @endif</td>
+                        <td>{{ $row['last_payment'] ?? '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center">{{ __('No customer balances found for the selected period.') }}</td></tr>
+                    <tr><td colspan="8" class="text-center">{{ __('No customer balances found for the selected period.') }}</td></tr>
                 @endforelse
                 </tbody>
                 <tfoot>
@@ -280,6 +294,7 @@
                     <td class="text-end">{{ number_format($totals['received'], 2) }}</td>
                     <td class="text-end">{{ number_format($totals['closing'], 2) }}</td>
                     <td class="text-end">{{ number_format($totals['overdue'], 2) }}</td>
+                    <td></td><td></td>
                 </tr>
                 </tfoot>
             </table>
@@ -295,8 +310,12 @@
             </div>
         </div>
 
-        @include('includes.report-print-css', ['orientation' => 'portrait'])
+        @include('includes.report-print-css', ['orientation' => 'landscape'])
         @include('includes.statement-print-css', ['id' => 'cbs-print'])
+        <style>
+            #cbs-print .stmt-cards-2 { margin-top: -6px; }
+            #cbs-print .stmt-card-note { font-size: 8.5px; color: var(--muted, #6b7280); font-style: italic; min-height: 11px; }
+        </style>
 
     </div>
 

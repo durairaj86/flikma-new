@@ -64,21 +64,12 @@ SUPPLIER = {
         // Tiles above the list: totals come with every data response
         setSummary(json) {
             const sm = json.summary || {};
-            // the currency goes in the label (a long amount then fits on one line of the small card)
-            ['#sumPayable', '#sumOverdue', '#sumAdvance'].forEach(function (id) {
-                const $l = $(id).closest('.cl-body').find('.cl-lbl');
-                if (!$l.data('base')) $l.data('base', $l.text());
-                const isOverdue = id === '#sumOverdue';
-                // left: the title; right end: how many (overdue card) and the currency
-                const left = $l.data('base') + (isOverdue ? ' ' + trans('suppliers') : '');
-                const count = isOverdue && sm.overdue_suppliers ? ' <b class="cl-chip">' + sm.overdue_suppliers + '</b>' : '';
-                // the count sits next to the word it counts; only the currency goes to the right end
-                $l.html('<span>' + $('<span>').text(left).html() + count + '</span><span class="cl-r">' + (sm.currency ? '<span>' + $('<span>').text(sm.currency).html() + '</span>' : '') + '</span>');
-            });
             $('#sumActive').text((json.statusCounts && json.statusCounts.CONFIRMED) || 0);
             $('#sumPayable').text(amountFormat(sm.payable || 0));
             $('#sumOverdue').text(amountFormat(sm.overdue || 0));
+            $('#sumOverdueN').text(sm.overdue_suppliers || '');
             $('#sumAdvance').text(amountFormat(sm.advance || 0));
+            $('#supplierSummary .sum-cur').text(sm.currency || '');
         },
         // Side drawer for the Due amount of the list: the unpaid bills behind it
         sideDrawer(title, subtitle, html) {

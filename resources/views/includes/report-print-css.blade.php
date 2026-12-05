@@ -41,6 +41,10 @@
     @media print {
         @page { size: A4 {{ $orientation ?? 'landscape' }}; margin: 12mm; }
         body { background: white !important; }
+        /* the grey page wrapper (bg-light) and its side padding must not show around the printed sheet */
+        [class*="-wrapper"].bg-light, [class*="-wrapper"] > .container-fluid { background: #fff !important; }
+        [class*="-wrapper"].bg-light { min-height: 0 !important; padding-bottom: 0 !important; }
+        [class*="-wrapper"] > .container-fluid { padding-left: 0 !important; padding-right: 0 !important; }
         .stmt-print .stmt-table thead { display: table-header-group; }
         .stmt-print .stmt-table tr { page-break-inside: avoid; }
     }

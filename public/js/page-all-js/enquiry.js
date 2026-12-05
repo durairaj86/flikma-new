@@ -184,7 +184,7 @@ ENQUIRY = {
                 lengthChange: false,
                 pageLength: 25,
                 dom: 'rt<"row mt-2"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
-                order: [[1, 'desc']],
+                order: [],   // newest first, as the server sorts
                 ajax: {
                     url: GLOBAL_FN.buildUrl('sales/enquiry/data'),
                     type: 'POST',
@@ -201,93 +201,113 @@ ENQUIRY = {
                     }
                 },
                 columnDefs: [
-                    {targets: [0], searchable: false},
-                    {targets: [0], orderable: false},
-                    /*{targets: [1], class: 'hide', visible: false},*/
+                    {targets: '_all', orderable: false},
+                    {targets: [1, 2, 3, 4, 5, 6, 7, 8], searchable: false},
                 ],
                 columns: [
-                    /*{data: 'DT_RowIndex', class: 'text-center hide-tooltip fav-index'},*/
                     {
-                        data: 'row_no', class: 'hide-tooltip fav-index',
+                        // number, customer reference, linked quotation and how it travels
+                        data: 'row_no', class: 'ps-3 hide-tooltip fav-index',
                         render: function (data, type, row) {
-                            let html = `<span class="fw-semibold text-primary enquiry-no-link" style="cursor:pointer;">${data ?? ''}</span>`;
                             const esc = v => $('<div>').text(v == null ? '' : v).html();
-                            if (row.reference_no) {
-                                html += `<small class="d-block text-muted lh-sm">${esc(row.reference_no)}</small>`;
-                            }
-                            if (row.linked_quotation_no) {
-                                html += `<small class="d-block text-muted lh-sm">Quote: ${row.linked_quotation_no}</small>`;
-                            }
+                            let html = `<span class="fw-semibold text-primary enquiry-no-link" style="cursor:pointer;">${esc(data)}</span>`;
+                            if (row.reference_no) html += `<div class="enq-sub">${esc(trans('Ref'))}: ${esc(row.reference_no)}</div>`;
+                            if (row.linked_quotation_no) html += `<div class="enq-sub">${esc(trans('Quote'))}: ${esc(row.linked_quotation_no)}</div>`;
+                            const mode = String(row.shipment_mode || '').toLowerCase();
+                            const modeTone = mode === 'air' ? 'bg-info-subtle text-info-emphasis' : 'bg-primary-subtle text-primary';
+                            html += '<div class="mt-1">' + (mode ? `<span class="enq-mode ${modeTone}">${esc(mode.toUpperCase())}</span> ` : '')
+                                + (row.shipment_category ? `<span class="enq-mode bg-light border text-secondary">${esc(String(row.shipment_category).toUpperCase())}</span>` : '') + '</div>';
                             return html;
                         }
                     },
                     {
-                        data: 'name',
-                        render: function (data, type, row) {
-                            return row.name.name + '<br><small class="text-muted">' + row.name.row_no + '</small>';
-                        }
-                    },
-                    {
-                        data: 'contact',
-                        render: function (data, type, row) {
-                            // long emails are cut with "..." (full address on hover) so they never run into the next column
+                        // customer or prospect: name, code and which one it is
+                        data: 'name', render: function (data, type, row) {
                             const esc = v => $('<div>').text(v == null ? '' : v).html();
-                            return '<div class="text-truncate" style="max-width:210px" title="' + esc(row.contact.email).replace(/"/g, '&quot;') + '">' + esc(row.contact.email) + '</div>'
-                                + '<small class="text-muted">' + esc(row.contact.phone) + '</small>';
+                            const kind = row.name.type === 'prospect'
+                                ? '<span class="enq-badge bg-light text-secondary border">' + esc(trans('Prospect')) + '</span>'
+                                : '<span class="enq-badge bg-info-subtle text-info-emphasis">' + esc(trans('Customer')) + '</span>';
+                            return '<div class="fw-semibold">' + esc(row.name.name) + '</div><div class="enq-sub">' + esc(row.name.row_no) + ' ' + kind + '</div>';
                         }
                     },
-                    {data: 'activity.name'},
                     {
-                        // the port; when the email only named a place, that place (muted) with the commodity
-                        data: 'pol', render: function (data, type, row) {
+                        data: 'contact', render: function (data, type, row) {
                             const esc = v => $('<div>').text(v == null ? '' : v).html();
-                            return row.pol ? esc(row.pol) : (row.origin_city ? '<span class="text-muted">' + esc(row.origin_city) + '</span>' : '');
+                            const c = row.contact || {};
+                            return (c.person ? '<div>' + esc(c.person) + '</div>' : '')
+                                + '<div class="enq-sub text-truncate" style="max-width:210px" title="' + esc(c.email).replace(/"/g, '&quot;') + '">' + esc(c.email || '—') + '</div>'
+                                + '<div class="enq-sub">' + esc(c.phone || '—') + '</div>';
                         }
                     },
                     {
-                        data: 'pod', render: function (data, type, row) {
+                        // origin to destination (city when the email only named a place), ports and incoterm
+                        data: 'pol', class: 'enq-hl', render: function (data, type, row) {
                             const esc = v => $('<div>').text(v == null ? '' : v).html();
-                            const main = row.pod ? esc(row.pod) : (row.destination_city ? '<span class="text-muted">' + esc(row.destination_city) + '</span>' : '');
-                            return main + (row.commodity ? '<small class="d-block text-muted lh-sm">' + esc(row.commodity) + '</small>' : '');
-                        }
-                    },
-                    /*{
-                        data: 'origin_city',
-                        render: function (data, type, row) {
-                            let origin = (row.origin_city || row.origin_country)
-                                ? `<div class="text-capitalize">${row.origin_city ?? ''}, ${row.origin_country ?? ''}</div>`
-                                : '';
-                            return origin;
+                            const nice = p => String(p || '').replace(/^[A-Z0-9]{5}\s*-\s*/, '');
+                            const code = p => { const m = String(p || '').match(/^([A-Z0-9]{5})\b/); return m ? m[1] : ''; };
+                            const from = row.pol ? esc(nice(row.pol)) : (row.origin_city ? '<span class="text-muted fw-normal">' + esc(row.origin_city) + '</span>' : '<span class="text-muted fw-normal">—</span>');
+                            const to = row.pod ? esc(nice(row.pod)) : (row.destination_city ? '<span class="text-muted fw-normal">' + esc(row.destination_city) + '</span>' : '<span class="text-muted fw-normal">—</span>');
+                            const codes = [code(row.pol), code(row.pod)];
+                            return '<div class="enq-route">' + from + '<span class="enq-arrow">&rarr;</span>' + to + '</div>'
+                                + (codes[0] || codes[1] ? '<div class="enq-sub">' + esc(codes[0] || '?') + ' &rarr; ' + esc(codes[1] || '?') + '</div>' : '')
+                                + (row.incoterm ? '<div class="enq-sub">' + esc(trans('Incoterm')) + ' ' + esc(row.incoterm) + '</div>' : '');
                         }
                     },
                     {
-                        data: 'destination_city',
-                        render: function (data, type, row) {
-                            let dest = (row.destination_city || row.destination_country)
-                                ? `<div class="text-capitalize">${row.destination_city ?? ''}, ${row.destination_country ?? ''}</div>`
-                                : '';
-                            return dest;
-                        }
-                    },*/
-                    {
-                        data: 'pickup_date',
-                        render: function (data, type, row) {
-                            return row.pickup_date ? `<div>${row.pickup_date}</div>` : '';
+                        // what is moved: weight, volume, commodity, department
+                        data: 'weight', class: 'enq-hl', render: function (data, type, row) {
+                            const esc = v => $('<div>').text(v == null ? '' : v).html();
+                            const parts = [];
+                            if (row.weight) parts.push(esc(trans('Weight')) + ' ' + esc(row.weight) + ' kg');
+                            if (row.volume) parts.push(esc(trans('Volume')) + ' ' + esc(row.volume) + ' m³');
+                            const dept = row.activity && row.activity.name ? '<div>' + esc(row.activity.name) + '</div>' : '';
+                            if (!parts.length && !row.commodity && !dept) return '<span class="text-muted">—</span>';
+                            return dept + (parts.length ? '<div class="enq-sub">' + parts.join(' · ') + '</div>' : '')
+                                + (row.commodity ? '<div class="enq-sub">' + esc(row.commodity) + '</div>' : '');
                         }
                     },
-                    /*{
-                        data: 'weight',
-                        render: function (data, type, row) {
-                            let weight = row.weight ? `<div>Weight: ${row.weight} kg</div>` : '';
-                            let volume = row.volume ? `<small class="text-muted"><span class="fw-semibold">Volume:</span> ${row.volume} m³</small>` : '';
-                            return weight + volume;
+                    {
+                        // pickup and expiry, with how long is left
+                        data: 'pickup_fmt', class: 'enq-hl', render: function (data, type, row) {
+                            const esc = v => $('<div>').text(v == null ? '' : v).html();
+                            if (!row.pickup_fmt && !row.expiry_fmt) return '<span class="text-muted">' + esc(trans('Not set')) + '</span>';
+                            let badge = '';
+                            if (row.expiry_in !== null && row.expiry_in !== undefined && [1, 2, 3].includes(row.status_code)) {
+                                const n = +row.expiry_in;
+                                badge = n < 0 ? '<span class="enq-badge bg-danger text-white">' + esc(trans('Expired')) + '</span>'
+                                    : (n <= 3 ? '<span class="enq-badge bg-danger-subtle text-danger">' + esc(trans('Expires in :n days').replace(':n', n)) + '</span>'
+                                        : '<span class="enq-badge bg-success-subtle text-success">' + esc(trans(':n days left').replace(':n', n)) + '</span>');
+                            }
+                            return (row.pickup_fmt ? '<div>' + esc(trans('Pickup')) + ' ' + esc(row.pickup_fmt) + '</div>' : '')
+                                + (row.expiry_fmt ? '<div class="enq-sub">' + esc(trans('Expires')) + ' ' + esc(row.expiry_fmt) + '</div>' : '') + badge;
                         }
-                    },*/
-                    {data: 'expiry_date'},
-                    {data: 'created_at'},
-                    // Actions column
+                    },
+                    {
+                        // where it stands and what is next
+                        data: 'status', render: function (data, type, row) {
+                            const esc = v => $('<div>').text(v == null ? '' : v).html();
+                            const tone = {1: 'bg-warning-subtle text-warning-emphasis', 2: 'bg-success-subtle text-success', 3: 'bg-info-subtle text-info-emphasis', 4: 'bg-danger-subtle text-danger', 5: 'bg-primary-subtle text-primary'}[row.status_code] || 'bg-light text-secondary border';
+                            const label = {1: 'Waiting', 2: 'Confirmed', 3: 'For Quotation', 4: 'Cancelled', 5: 'Quoted'}[row.status_code] || 'Unknown';
+                            let note = '';
+                            if (row.linked_quotation_no) note = esc(row.linked_quotation_no) + ' ' + esc(trans('sent'));
+                            else if ([1, 2, 3].includes(row.status_code)) note = esc(trans('No quotation yet'));
+                            const gaps = (row.missing || []);
+                            return '<span class="enq-badge ' + tone + '">' + esc(trans(label)) + '</span>'
+                                + (note ? '<div class="enq-sub mt-1">' + note + '</div>' : '')
+                                + (gaps.length && [1, 2, 3].includes(row.status_code) ? '<div class="enq-sub">' + esc(trans('Missing')) + ': ' + esc(gaps.join(', ')) + '</div>' : '')
+                                + (row.follow_up_overdue ? '<div class="enq-sub text-danger">' + esc(trans('Follow-up overdue')) + '</div>' : '');
+                        }
+                    },
+                    {
+                        data: 'salesperson_name', render: function (data, type, row) {
+                            const esc = v => $('<div>').text(v == null ? '' : v).html();
+                            const days = parseInt(row.age_days) || 0;
+                            return '<div>' + (data ? esc(data) : '<span class="text-muted">—</span>') + '</div>'
+                                + '<div class="enq-sub">' + esc(row.created_at) + ' · ' + esc(days === 0 ? trans('Today') : trans(':n days ago').replace(':n', days)) + '</div>';
+                        }
+                    },
+                    // the row menu (View, status changes, email ...)
                     GLOBAL_FN.dataTable.optionButton()
-
                 ],
                 language: {
                     search: "" // removes "Search:" label

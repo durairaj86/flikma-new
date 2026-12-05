@@ -240,6 +240,9 @@ class EnquiryController extends Controller
             'status',
             'activity_id',
             'expiry_date',
+            'incoterm',
+            'service_type',
+            'salesperson_id',
             'created_at',
             'company_id',
             // Correlated subquery (not a join) — enquiries and quotations
@@ -247,7 +250,9 @@ class EnquiryController extends Controller
             // pod, status, activity_id, ...), so a leftJoin here would make
             // those ambiguous.
             DB::raw('(SELECT quotations.row_no FROM quotations WHERE quotations.enquiry_id = enquiries.id ORDER BY quotations.id DESC LIMIT 1) AS linked_quotation_no'),
-        )->with(['customer:id,name_en,name_ar,email,phone,row_no', 'prospect:id,name,email,phone,row_no', 'activity:id,name'])
+            // the next open follow-up on this enquiry (CRM), for the "Follow-up overdue" note
+            DB::raw("(SELECT MIN(a.follow_up_at) FROM crm_activities a WHERE a.subject_type = 'enquiry' AND a.subject_id = enquiries.id AND a.company_id = enquiries.company_id AND a.deleted_at IS NULL AND a.follow_up_at IS NOT NULL AND a.follow_up_done_at IS NULL) AS next_follow_up"),
+        )->with(['customer:id,name_en,name_ar,email,phone,row_no,contact_person', 'prospect:id,name,email,phone,row_no,contact_person', 'activity:id,name', 'salesperson:id,name'])
             ->where('status', EnquiryEnum::fromName($request->input('tab') ?: 'pending'))
             ->tap($applyFilters)
             ->orderbyDesc('unique_row_no');
@@ -265,6 +270,8 @@ class EnquiryController extends Controller
             $allCounts[$status->name] = $statusCounts[$status->value] ?? 0;
         }
 
+        $today = Carbon::today();
+
         return DataTables::eloquent($rows)
             ->addIndexColumn()
             ->setRowAttr([
@@ -278,22 +285,26 @@ class EnquiryController extends Controller
                     return [
                         'name' => $model->customer->name_en,
                         'row_no' => $model->customer->row_no,
+                        'type' => 'customer',
                     ];
                 } else {
                     return [
                         'name' => $model->prospect->name,
                         'row_no' => $model->prospect->row_no,
+                        'type' => 'prospect',
                     ];
                 }
             })
             ->addColumn('contact', function ($model) {
                 if ($model->customer_id) {
                     return [
+                        'person' => $model->customer->contact_person,
                         'email' => $model->customer->email,
                         'phone' => $model->customer->phone,
                     ];
                 } else {
                     return [
+                        'person' => $model->prospect->contact_person,
                         'email' => $model->prospect->email,
                         'phone' => $model->prospect->phone,
                     ];
@@ -313,6 +324,29 @@ class EnquiryController extends Controller
                     default => '<span class="badge bg-secondary">' . __('Unknown') . '</span>',
                 };
             })->rawColumns(['status'])
+            ->addColumn('status_code', fn($model) => (int) $model->getRawOriginal('status'))
+            ->addColumn('salesperson_name', fn($model) => $model->salesperson->name ?? null)
+            ->addColumn('pickup_fmt', fn($model) => $model->pickup_date ? Carbon::parse($model->pickup_date)->format('d-m-Y') : null)
+            ->addColumn('expiry_fmt', fn($model) => $model->expiry_date ? Carbon::parse($model->expiry_date)->format('d-m-Y') : null)
+            // days until the enquiry expires (negative = already expired)
+            ->addColumn('expiry_in', fn($model) => $model->expiry_date ? (int) $today->diffInDays(Carbon::parse($model->expiry_date)->startOfDay(), false) : null)
+            ->addColumn('age_days', fn($model) => (int) Carbon::parse($model->created_at)->startOfDay()->diffInDays($today))
+            ->addColumn('follow_up_overdue', fn($model) => $model->next_follow_up && Carbon::parse($model->next_follow_up)->startOfDay()->lt($today))
+            // what is still missing on an enquiry made from an email
+            ->addColumn('missing', function ($model) {
+                $gaps = [];
+                if (!$model->pol && !$model->origin_city) {
+                    $gaps[] = __('origin');
+                }
+                if (!$model->pod && !$model->destination_city) {
+                    $gaps[] = __('destination');
+                }
+                if (!$model->weight && !$model->volume && !$model->commodity) {
+                    $gaps[] = __('cargo');
+                }
+
+                return $gaps;
+            })
             ->editColumn('created_at', fn($model) => Carbon::parse($model->created_at)->format('d-m-Y'))
             ->with([
                 'statusCounts' => $allCounts,  // ✅ send to DataTables response
