@@ -86,6 +86,7 @@ class MailSettings
         'folder' => 'inbox',
         'read_enquiry' => 'off',          // every new email becomes an enquiry in Pending (draft)
         'read_supplier_invoice' => 'off', // invoice emails become draft supplier invoices
+        'read_carrier_rate' => 'off',     // an agent's rate email becomes a carrier rate (to confirm) on its enquiry
         'ai_analyse' => 'on',             // the AI reads each email and decides what it is and what it says (rules are used when the AI is unavailable)
         'mark_as_read' => 'on',           // mark processed emails as read in the mailbox
         'default_activity_id' => null,    // department of an auto-generated enquiry
@@ -221,7 +222,7 @@ class MailSettings
 
     public static function isEnabled(array $settings): bool
     {
-        return ($settings['read_enquiry'] ?? 'off') === 'on' || ($settings['read_supplier_invoice'] ?? 'off') === 'on';
+        return ($settings['read_enquiry'] ?? 'off') === 'on' || ($settings['read_supplier_invoice'] ?? 'off') === 'on' || ($settings['read_carrier_rate'] ?? 'off') === 'on';
     }
 
     public static function isConfigured(array $settings): bool

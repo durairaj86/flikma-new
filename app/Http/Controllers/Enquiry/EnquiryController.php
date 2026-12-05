@@ -571,8 +571,8 @@ class EnquiryController extends Controller
 
     public function print($id)
     {
-        $enquiry = Enquiry::find($id);
-        return view('modules.enquiry.view-overview', compact('enquiry'));
+        $enquiry = Enquiry::with(['customer', 'prospect', 'activity', 'enquirySubs'])->findOrFail($id);
+        return view('modules.enquiry.print', compact('enquiry'));
     }
 
     /**

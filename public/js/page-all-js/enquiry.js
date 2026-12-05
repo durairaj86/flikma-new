@@ -512,6 +512,7 @@ ENQUIRY = {
 
                 // Reset input values
                 $row.find('input').val('');
+        $row.find('.cr-desc').val('');
                 $row.find('select').val('');
                 $row.find('select').removeClass('tomselected').removeClass('ts-hidden-accessible');
                 $row.find('div.ts-wrapper').remove();
@@ -556,4 +557,125 @@ ENQUIRY = {
         }
 
     },
-}
+};
+
+/* Carrier rates tab of the enquiry drawer: load the list, add / edit in a modal, pick the carrier the quotation uses, delete.
+   The texts come from the rendered partial (data-msg-*), so they are translated on the server. */
+(function () {
+    const $doc = $(document);
+    const pane = () => $('#enquiryRatesTab');
+    const enquiryId = () => pane().data('enquiry');
+    const ajaxMsg = xhr => (xhr.responseJSON && (xhr.responseJSON.message || Object.values(xhr.responseJSON.errors || {})[0])) || 'Error';
+
+    function load() {
+        if (!enquiryId()) return;
+        pane().html('<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm"></div></div>');
+        $.get('/sales/enquiry/' + enquiryId() + '/carrier-rates', html => pane().html(html));
+    }
+
+    function modal() {
+        let el = document.getElementById('crModal');
+        if (!el) {
+            el = $('<div class="modal fade" id="crModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"></div></div></div>').appendTo('body')[0];
+        }
+        return el;
+    }
+
+    // The form is a modal; the drawer would cover it, so the drawer closes first and comes back (with the fresh list) when the modal closes.
+    function openForm(rateId) {
+        const el = modal();
+        const drawerEl = document.getElementById('moduleDrawer');
+        const drawer = drawerEl ? bootstrap.Offcanvas.getInstance(drawerEl) : null;
+        $.get('/sales/enquiry/' + enquiryId() + '/carrier-rates/form' + (rateId ? '/' + rateId : ''), html => {
+            $(el).find('.modal-content').html(html);
+            initTomSelectForm($(el));
+            if (window.flatpickr) flatpickr('#crValid', {dateFormat: 'd-m-Y', allowInput: true, disableMobile: true});
+            recalc();
+            const show = () => {
+                bootstrap.Modal.getOrCreateInstance(el).show();
+                setTimeout(() => $(el).find('[name=carrier]').trigger('focus'), 300);
+                $(el).one('hidden.bs.modal', () => { if (drawer) drawer.show(); load(); });
+            };
+            if (drawer && drawerEl.classList.contains('show')) {
+                drawerEl.addEventListener('hidden.bs.offcanvas', show, {once: true});
+                drawer.hide();
+            } else {
+                show();
+            }
+        });
+    }
+
+    const num = v => parseFloat(String(v).replace(/,/g, '')) || 0;
+    function recalc() {
+        const base = $('#crForm').data('base');
+        let total = 0;
+        $('#crLines .cr-line').each(function () {
+            const $r = $(this);
+            if ($r.find('.cr-cur').val() === base) $r.find('.cr-ex').val(1).prop('readonly', true); else $r.find('.cr-ex').prop('readonly', false);
+            const amt = num($r.find('.cr-rate').val()) * (num($r.find('.cr-qty').val()) || 1) * (num($r.find('.cr-ex').val()) || 1);
+            $r.find('.cr-amt').text(amt.toFixed(2));
+            total += amt;
+        });
+        $('#crTotal').text(total.toFixed(2));
+    }
+
+    $doc.off('shown.bs.tab.cr', '#enquiry-rates-tab').on('shown.bs.tab.cr', '#enquiry-rates-tab', load);
+    $doc.off('click.cr', '#crAdd').on('click.cr', '#crAdd', () => openForm());
+    $doc.on('click.cr', '.cr-edit', function () { openForm($(this).data('id')); });
+    $doc.on('click.cr', '#crModes [data-mode]', function () {
+        const m = String($(this).data('mode'));
+        $('#crModes button').removeClass('active'); $(this).addClass('active');
+        $('#crTable tbody tr[data-mode]').each(function () { $(this).toggle(!m || String($(this).data('mode')) === m); });
+    });
+    $doc.on('change.cr', '.cr-pick', function () {
+        $.post('/sales/enquiry/carrier-rate/' + this.value + '/select', () => load()).fail(xhr => { toastr.error(ajaxMsg(xhr)); load(); });
+    });
+    $doc.on('click.cr', '.cr-confirm', function () {
+        $(this).prop('disabled', true);
+        $.post('/sales/enquiry/carrier-rate/' + $(this).data('id') + '/confirm', r => { toastr.success(r.message); load(); })
+            .fail(xhr => { toastr.error(ajaxMsg(xhr)); load(); });
+    });
+    $doc.on('click.cr', '.cr-del', function () {
+        const id = $(this).data('id'), box = $('#crBox');
+        $.confirm({
+            title: box.data('msg-confirm'), content: box.data('msg-delete'),
+            buttons: {
+                cancel: {text: box.data('msg-no'), btnClass: 'btn-secondary'},
+                confirm: {text: box.data('msg-yes'), btnClass: 'btn-danger', action: () => {
+                    $.ajax({url: '/sales/enquiry/carrier-rate/' + id, type: 'DELETE', success: r => { toastr.success(r.message); load(); }, error: xhr => toastr.error(ajaxMsg(xhr))});
+                }},
+            },
+        });
+    });
+
+    // modal form
+    $doc.on('input.cr change.cr', '#crLines input, #crLines select', recalc);
+    $doc.on('click.cr', '#crAddLine', function () {
+        const $row = $('#crLineTpl .cr-line').clone();
+        $row.find('select').addClass('tom-select');
+        $('#crLines tbody').append($row);
+        initTomSelectForm($row);
+        $row.find('.cr-desc')[0].tomselect.focus();
+        recalc();
+    });
+    $doc.on('click.cr keydown.cr', '.cr-rm', function (e) {
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        if ($('#crLines .cr-line').length > 1) { $(this).closest('tr').remove(); recalc(); }
+    });
+    $doc.on('submit.cr', '#crForm', function (e) {
+        e.preventDefault();
+        const $f = $(this), data = $f.serializeArray().filter(x => x.name);
+        $('#crLines .cr-line').each(function (i) {
+            const $r = $(this);
+            data.push({name: 'lines[' + i + '][description]', value: $r.find('.cr-desc').val()}, {name: 'lines[' + i + '][currency]', value: $r.find('.cr-cur').val()},
+                {name: 'lines[' + i + '][ex_rate]', value: $r.find('.cr-ex').val()}, {name: 'lines[' + i + '][rate]', value: $r.find('.cr-rate').val()},
+                {name: 'lines[' + i + '][qty]', value: $r.find('.cr-qty').val()});
+        });
+        $('#crError').text('');
+        $('#crSave').prop('disabled', true);
+        $.ajax({url: $f.data('url'), type: 'POST', data: $.param(data), headers: {'X-CSRF-TOKEN': $('meta[name=csrf-token]').attr('content')}})
+            .done(r => { toastr.success(r.message); bootstrap.Modal.getInstance(document.getElementById('crModal')).hide(); })
+            .fail(xhr => $('#crError').text(ajaxMsg(xhr)))
+            .always(() => $('#crSave').prop('disabled', false));
+    });
+})();

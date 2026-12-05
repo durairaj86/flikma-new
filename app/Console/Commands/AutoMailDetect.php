@@ -30,11 +30,12 @@ class AutoMailDetect extends Command
                 continue;
             }
             $this->line(sprintf(
-                'Company #%d: %d email(s), %d enquiry(ies), %d supplier invoice(s), %d ignored.',
+                'Company #%d: %d email(s), %d enquiry(ies), %d supplier invoice(s), %d carrier rate(s), %d ignored.',
                 $companyId,
                 (int) ($result['messages'] ?? 0),
                 (int) ($result['enquiries'] ?? 0),
                 (int) ($result['supplier_invoices'] ?? 0),
+                (int) ($result['carrier_rates'] ?? 0),
                 (int) ($result['ignored'] ?? 0)
             ));
             foreach ((array) ($result['errors'] ?? []) as $error) {

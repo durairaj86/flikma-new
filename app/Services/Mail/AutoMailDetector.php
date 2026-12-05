@@ -5,6 +5,7 @@ namespace App\Services\Mail;
 use App\Enums\EnquiryEnum;
 use App\Enums\SupplierInvoiceEnum;
 use App\Models\Enquiry\Enquiry;
+use App\Models\Enquiry\EnquiryCarrierRate;
 use App\Models\Finance\SupplierInvoice\SupplierInvoice;
 use App\Models\Prospect\Prospect;
 use Illuminate\Support\Carbon;
@@ -86,6 +87,7 @@ class AutoMailDetector
             'messages' => 0,
             'enquiries' => 0,
             'supplier_invoices' => 0,
+            'carrier_rates' => 0,
             'ignored' => 0,
             'errors' => [],
             'note' => null,
@@ -160,13 +162,14 @@ class AutoMailDetector
                 match ($handled['type']) {
                     'enquiry' => $result['enquiries']++,
                     'supplier_invoice' => $result['supplier_invoices']++,
+                    'carrier_rate' => $result['carrier_rates']++,
                     'error' => $result['errors'][] = trim(($message['subject'] ?: $message['id']) . ': ' . $handled['note']),
                     default => $result['ignored']++,
                 };
 
                 // Only an email that became a record is marked as read. One that is not an enquiry / invoice (a reply, a
                 // notice, another sender) is left exactly as it is in the mailbox; an errored one stays unread too.
-                if (in_array($handled['type'], ['enquiry', 'supplier_invoice'], true) && ($settings['mark_as_read'] ?? 'on') === 'on') {
+                if (in_array($handled['type'], ['enquiry', 'supplier_invoice', 'carrier_rate'], true) && ($settings['mark_as_read'] ?? 'on') === 'on') {
                     try {
                         $reader->markAsRead($box, (string) $message['id']);
                     } catch (\Throwable $e) {
@@ -201,6 +204,16 @@ class AutoMailDetector
         $subject = (string) ($message['subject'] ?? '');
         $from = $this->normalizeEmail($message['from_email'] ?? null);
         $bodyText = EnquiryExtractor::plainText((string) ($message['body'] ?? '')) ?: strip_tags((string) ($message['preview'] ?? ''));
+
+        // An agent's answer to one of our enquiries (outside sender, our reference in the subject or the enquiry's own conversation)
+        // becomes a carrier rate to confirm. It comes before the sender list and the "RE:" rule: those are for new enquiries.
+        if (($settings['read_carrier_rate'] ?? 'off') === 'on' && $from && !$this->isAutomatic($from, $subject)
+            && !in_array($from, $mailboxes ?: [strtolower((string) ($settings['mailbox'] ?? ''))], true)) {
+            $internalDomains = array_map(fn ($m) => str_contains((string) $m, '@') ? substr((string) $m, strpos((string) $m, '@') + 1) : '', $mailboxes ?: [(string) ($settings['mailbox'] ?? '')]);
+            if (!in_array(substr($from, (int) strpos($from, '@') + 1), $internalDomains, true) && ($enquiryId = $this->enquiryOfAnswer($companyId, $subject, $message['conversation_id'] ?? null))) {
+                return $this->handleCarrierRate($companyId, $settings, $message, $userId, $enquiryId);
+            }
+        }
 
         if (!MailSettings::senderAllowed($settings, $from)) {
             return $ignore(__('Ignored: the sender is not in the list of senders to read.'));
@@ -293,6 +306,84 @@ class AutoMailDetector
             'related_type' => Enquiry::class,
             'related_id' => $enquiry->id,
             'note' => ($kind ? __('AI: new enquiry') . ' - ' : '') . __('Auto generated enquiry from email') . ': ' . $enquiry->row_no,
+        ];
+    }
+
+    /** The one enquiry an agent's email answers: by our reference in the subject, else by the conversation of the enquiry's own email. */
+    private function enquiryOfAnswer(int $companyId, string $subject, ?string $conversationId): ?int
+    {
+        if ($ref = EnquiryExtractor::reference($subject)) {
+            $ids = DB::table('enquiries')->where('company_id', $companyId)->whereNull('deleted_at')
+                ->where(fn ($q) => $q->where('reference_no', $ref)->orWhere('row_no', $ref))->pluck('id');
+            if ($ids->count() === 1) {
+                return (int) $ids->first();
+            }
+        }
+        if ($conversationId) {
+            $id = DB::table('mail_messages')->where('company_id', $companyId)->where('conversation_id', $conversationId)
+                ->where('detected_type', 'enquiry')->where('related_type', Enquiry::class)->value('related_id');
+            if ($id && DB::table('enquiries')->where('company_id', $companyId)->where('id', $id)->whereNull('deleted_at')->exists()) {
+                return (int) $id;
+            }
+        }
+
+        return null;
+    }
+
+    /** The AI reads the agent's offer; the charges are saved as a rate that waits for a person ("Auto-fetched") on the enquiry. */
+    private function handleCarrierRate(int $companyId, array $settings, array $message, int $userId, int $enquiryId): array
+    {
+        $ignore = fn (string $note) => ['type' => 'ignored', 'related_type' => null, 'related_id' => null, 'note' => $note];
+        $rowNo = (string) DB::table('enquiries')->where('id', $enquiryId)->value('row_no');
+
+        if (($settings['ai_analyse'] ?? 'on') !== 'on') {
+            return $ignore(__('Agent email for :no ignored: reading carrier rates needs "AI analyses each email".', ['no' => $rowNo]));
+        }
+        if ($this->aiUnavailable) {
+            return ['type' => 'waiting', 'related_type' => null, 'related_id' => null, 'note' => (string) $this->aiUnavailable];
+        }
+
+        $analysis = $this->ai->analyseRate($message, $rowNo, (string) (DB::table('companies')->where('id', $companyId)->value('name') ?: ''));
+        if (!$analysis['ok']) {
+            $this->aiUnavailable = $analysis['unavailable'] ?: __('no answer');
+
+            return ['type' => 'waiting', 'related_type' => null, 'related_id' => null, 'note' => (string) $this->aiUnavailable];
+        }
+        $this->aiCount++;
+
+        $x = $analysis['rate'];
+        if (!$analysis['is_rate'] || $analysis['confidence'] < 0.6 || !$x['lines']) {
+            return $ignore(__('Agent email for :no ignored by AI: no rate found (:why)', ['no' => $rowNo, 'why' => $analysis['reason']]));
+        }
+
+        $base = strtoupper((string) (DB::table('companies')->where('id', $companyId)->value('base_currency') ?: 'SAR'));
+        $foreign = false;
+        foreach ($x['lines'] as &$line) {
+            $line['currency'] = $line['currency'] ?: $base;
+            $foreign = $foreign || $line['currency'] !== $base;
+        }
+        unset($line);
+        [$lines, $freight, $other] = EnquiryCarrierRate::totalLines($x['lines'], $base);
+
+        $rate = new EnquiryCarrierRate([
+            'enquiry_id' => $enquiryId,
+            'carrier' => $x['carrier'] ?: __('Unknown'),
+            'contact' => $x['contact'], 'mode' => $x['mode'], 'origin' => $x['origin'], 'destination' => $x['destination'],
+            'equipment' => $x['equipment'], 'transit_days' => $x['transit_days'], 'frequency' => $x['frequency'],
+            'valid_until' => $x['valid_until'],
+            'source' => 'Email',
+            'note' => Str::limit(__('From email') . ': ' . trim((string) ($message['subject'] ?? '')) . ($foreign ? ' - ' . __('check the exchange rates') : ''), 255, ''),
+            'lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2),
+            'status' => EnquiryCarrierRate::PENDING, 'created_by' => $userId,
+        ]);
+        $rate->company_id = $companyId;
+        $rate->save();
+
+        return [
+            'type' => 'carrier_rate',
+            'related_type' => EnquiryCarrierRate::class,
+            'related_id' => $rate->id,
+            'note' => __('AI: agent rate') . ' - ' . __('Auto-fetched carrier rate for :no', ['no' => $rowNo]),
         ];
     }
 

@@ -59,8 +59,22 @@ class QuotationController extends Controller
             $quotation->enquiry_id = $enquiry->enquiry_id ?? null;
 
             $enquiryData = $quotation->enquiry_id;
+
+            // the carrier selected on the enquiry (Carrier rates tab): its cost lines fill the charges, to be marked up here
+            $rate = \App\Models\Enquiry\EnquiryCarrierRate::where('enquiry_id', $quotation->enquiry_id)->where('is_selected', true)->first();
+            if ($rate && !$rate->isExpired()) {
+                $quotation->carrier = $rate->carrier;
+                $quotation->carrier_rate_id = $rate->id;
+                $quotation->cost_total = $rate->cost_total;
+                $quotation->setRelation('charges', collect($rate->lines ?? [])->map(fn ($l) => new \App\Models\Quotation\QuotationCharge([
+                    'charge_description' => $l['description'], 'qty' => max(1, (int) round($l['qty'])), 'currency' => $l['currency'],
+                    'ex_rate' => $l['ex_rate'], 'amount_per_qty' => $l['rate'], 'fcy_amount' => round($l['rate'] * max(1, (int) round($l['qty'])), 4),
+                    'local_amount' => round($l['rate'] * max(1, (int) round($l['qty'])) * $l['ex_rate'], 4), 'remarks' => $rate->carrier,
+                ])));
+                $chargeDescriptions = Description::pickable([], $quotation->charges->pluck('charge_description')->all());
+            }
         }
-        $chargeDescriptions = Description::pickable();
+        $chargeDescriptions ??= Description::pickable();
         return view('modules.quotation.quotation-form', compact('polPod', 'quotation', 'enquiryData', 'chargeDescriptions'));
     }
 
@@ -196,6 +210,12 @@ class QuotationController extends Controller
         $quotation->commodity = $request->commodity;
         $quotation->pickup_date = $request->pickup_date;
         $quotation->pickup_address = $request->pickup_address;
+        // the carrier rate this quotation was priced from (its cost is read from the rate, not from the form)
+        $carrierRate = $request->filled('carrier_rate_id') ? \App\Models\Enquiry\EnquiryCarrierRate::find((int) $request->carrier_rate_id) : null;
+        if ($carrierRate) {
+            $quotation->carrier_rate_id = $carrierRate->id;
+            $quotation->cost_total = $carrierRate->cost_total;
+        }
         if ($request->filled('enquiry_id')) {
             $quotation->enquiry_id = $request->enquiry_id;
         }
@@ -370,6 +390,7 @@ class QuotationController extends Controller
             'quotations.customer_status',
             'quotations.customer_id',
             'quotations.prospect_id',
+            'quotations.cost_total',
             'quotations.volume',
             'quotations.gross_weight',
             'quotations.weight_unit',

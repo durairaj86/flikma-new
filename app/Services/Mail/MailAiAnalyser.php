@@ -85,6 +85,113 @@ PROMPT;
         ];
     }
 
+    /**
+     * An agent / carrier's answer to one of our enquiries: is it a rate offer, and what are its charge lines? The first PDF or
+     * image attached is read too, as rates usually come in a sheet. The answer only fills a rate that waits for a person to confirm it.
+     *
+     * @return array{ok:bool, unavailable:?string, is_rate:bool, confidence:float, reason:string, rate:array}
+     */
+    public function analyseRate(array $message, string $enquiryNo, string $companyName): array
+    {
+        $none = ['ok' => false, 'unavailable' => null, 'is_rate' => false, 'confidence' => 0.0, 'reason' => '', 'rate' => []];
+
+        $subject = (string) ($message['subject'] ?? '');
+        $text = Str::limit(EnquiryExtractor::plainText((string) ($message['body'] ?? '')) ?: strip_tags((string) ($message['preview'] ?? '')), 5000, '');
+
+        $prompt = <<<PROMPT
+You read an email that an agent / carrier / partner sent back to the freight forwarder "{$companyName}" about its enquiry {$enquiryNo}.
+Decide whether it OFFERS A PRICE (rates / charges / quotation) and read the charges. An acknowledgement, a question, a refusal or a chaser with no prices is not an offer.
+When a rate sheet is attached, read the charges from it as well as from the email text.
+
+Return ONLY this JSON (null for anything not written, never guess a number):
+{"is_rate":true|false,"confidence":0.0-1.0,"reason":"one short sentence",
+ "rate":{"carrier":"company name of the agent / carrier who offers the price","contact":"person who wrote it or null","mode":"sea|air|land|null",
+  "origin":"origin port / airport / city or null","destination":"destination port / airport / city or null","equipment":"e.g. FCL 40HC, LCL, 500 kg or null",
+  "transit_days":null,"frequency":"e.g. Weekly or null","valid_until":"YYYY-MM-DD or null",
+  "lines":[{"description":"charge name, e.g. Ocean freight, THC, Documentation","currency":"3-letter code","rate":0.0,"qty":1}]}}
+"rate" is the price of ONE unit as written (per container, per shipment, per kg ...); "qty" is 1 unless the email states the quantity of that line. One line per charge. Leave "lines" empty when no price is given.
+
+EMAIL
+From: {$this->from($message)}
+Subject: {$subject}
+Body:
+{$text}
+PROMPT;
+
+        $file = collect((array) ($message['attachments'] ?? []))->first(fn ($a) => ($a['content_bytes'] ?? '') !== '' && strlen((string) $a['content_bytes']) < 10_000_000
+            && preg_match('/\.(pdf|png|jpe?g)$/i', (string) ($a['name'] ?? '')));
+
+        try {
+            if ($file) {
+                $mime = preg_match('/\.pdf$/i', (string) $file['name']) ? 'application/pdf' : (preg_match('/\.png$/i', (string) $file['name']) ? 'image/png' : 'image/jpeg');
+                $raw = $this->gemini->generateVisionResponse($prompt, (string) $file['content_bytes'], $mime, true, null, 'Auto mail detect');
+            } else {
+                $raw = $this->gemini->generateResponse($prompt, true, 0.1, 'Auto mail detect');
+            }
+        } catch (AiTokenLimitExceededException $e) {
+            return ['unavailable' => __('the AI token balance is finished'), 'ok' => false] + $none;
+        } catch (\Throwable $e) {
+            return ['unavailable' => $e->getMessage(), 'ok' => false] + $none;
+        }
+
+        $data = $raw ? json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $raw)), true) : null;
+        if (!is_array($data) || !array_key_exists('is_rate', $data)) {
+            return ['unavailable' => __('the AI gave no usable answer'), 'ok' => false] + $none;
+        }
+
+        return [
+            'ok' => true,
+            'unavailable' => null,
+            'is_rate' => (bool) $data['is_rate'],
+            'confidence' => max(0.0, min(1.0, (float) ($data['confidence'] ?? 0))),
+            'reason' => Str::limit(trim((string) ($data['reason'] ?? '')), 200, ''),
+            'rate' => $this->normaliseRate((array) ($data['rate'] ?? []), $message),
+        ];
+    }
+
+    private function normaliseRate(array $r, array $message): array
+    {
+        $str = fn ($v, int $max) => ($v = trim((string) ($v ?? ''))) !== '' && !in_array(strtolower($v), ['null', 'n/a', 'none', '-'], true) ? Str::limit($v, $max, '') : null;
+
+        $mode = strtolower((string) ($r['mode'] ?? ''));
+        $mode = ['sea' => 'sea', 'air' => 'air', 'land' => 'land', 'road' => 'land', 'rail' => 'land'][$mode] ?? null;
+
+        $lines = [];
+        foreach (array_slice((array) ($r['lines'] ?? []), 0, 40) as $l) {
+            $rate = $l['rate'] ?? null;
+            $description = $str($l['description'] ?? null, 100);
+            if (!$description || !is_numeric($rate) || (float) $rate <= 0) {
+                continue;
+            }
+            $cur = strtoupper(trim((string) ($l['currency'] ?? '')));
+            $qty = is_numeric($l['qty'] ?? null) && (float) $l['qty'] > 0 ? (float) $l['qty'] : 1.0;
+            $lines[] = ['description' => $description, 'currency' => preg_match('/^[A-Z]{3}$/', $cur) ? $cur : '', 'rate' => round((float) $rate, 4), 'qty' => $qty];
+        }
+
+        $days = $r['transit_days'] ?? null;
+        $valid = null;
+        if (!empty($r['valid_until'])) {
+            try {
+                $valid = Carbon::parse((string) $r['valid_until'])->toDateString();
+            } catch (\Throwable $e) {
+                $valid = null;
+            }
+        }
+
+        return [
+            'carrier' => $str($r['carrier'] ?? null, 100) ?: $str($message['from_name'] ?? null, 100) ?: $str($message['from_email'] ?? null, 100),
+            'contact' => $str($r['contact'] ?? null, 100),
+            'mode' => $mode,
+            'origin' => $str($r['origin'] ?? null, 150),
+            'destination' => $str($r['destination'] ?? null, 150),
+            'equipment' => $str($r['equipment'] ?? null, 100),
+            'transit_days' => is_numeric($days) && $days >= 0 && $days <= 999 ? (int) $days : null,
+            'frequency' => $str($r['frequency'] ?? null, 50),
+            'valid_until' => $valid,
+            'lines' => $lines,
+        ];
+    }
+
     /** The AI's fields, kept only where they fit Flikma's own values. */
     private function normalise(array $e): array
     {

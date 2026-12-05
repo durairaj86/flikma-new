@@ -310,7 +310,9 @@
                 if (type !== 'display') return data ?? 0;
                 const n = Number(data) || 0;
                 if (!n) return dash;
-                return `<div class="fw-semibold">${n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>`;
+                const cost = Number(row.cost_total) || 0;
+                const margin = cost ? `<span class="qt-sub ${n - cost < 0 ? 'qt-late' : 'text-success'}">{{ __('Margin') }} ${(n - cost).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${n ? ((n - cost) / n * 100).toFixed(1) : 0}%)</span>` : '';
+                return `<div class="fw-semibold">${n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>${margin}`;
             }
 
             function renderDates(data, type, row) {

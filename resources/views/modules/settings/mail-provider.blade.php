@@ -201,6 +201,13 @@
                             </div>
                             <div class="form-text mb-3">{{ __('Invoice emails become draft supplier invoices with their attachments. They are not approved.') }}</div>
 
+                            <div class="form-check form-switch mb-1">
+                                <input type="hidden" name="read_carrier_rate" value="0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="read_carrier_rate" name="read_carrier_rate" value="1" @checked(($settings['read_carrier_rate'] ?? 'off') === 'on')>
+                                <label class="form-check-label fw-medium" for="read_carrier_rate">{{ __('Read agent carrier rates') }}</label>
+                            </div>
+                            <div class="form-text mb-3">{{ __('An agent\'s answer to one of your enquiries (found by the enquiry reference in the subject, or by the conversation) adds its charges to the Carrier rates tab of that enquiry as "Auto-fetched". Nothing is used in a quotation until a person confirms it. Needs the AI.') }}</div>
+
                             <div class="form-check form-switch mb-3">
                                 <input type="hidden" name="mark_as_read" value="0">
                                 <input class="form-check-input" type="checkbox" role="switch" id="mark_as_read" name="mark_as_read" value="1" @checked($settings['mark_as_read'] === 'on')>
@@ -253,6 +260,7 @@
                                     <span><b>{{ (int) ($last['messages'] ?? 0) }}</b> {{ __('emails') }}</span>
                                     <span class="text-success"><b>{{ (int) ($last['enquiries'] ?? 0) }}</b> {{ __('enquiries') }}</span>
                                     <span class="text-primary"><b>{{ (int) ($last['supplier_invoices'] ?? 0) }}</b> {{ __('supplier invoices') }}</span>
+                                    <span class="text-info"><b>{{ (int) ($last['carrier_rates'] ?? 0) }}</b> {{ __('carrier rates') }}</span>
                                     <span class="text-muted"><b>{{ (int) ($last['ignored'] ?? 0) }}</b> {{ __('ignored') }}</span>
                                 </div>
                                 @if(!empty($last['errors']))

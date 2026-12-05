@@ -77,7 +77,7 @@ class MailSettingsController extends Controller
         $current = MailSettings::all($companyId);
         $provider = MailSettings::provider(['provider' => $request->input('provider', $current['provider'])]);
         $authType = MailSettings::authType(['auth_type' => $request->input('auth_type', $current['auth_type'])]);
-        $needsMail = $request->boolean('read_enquiry') || $request->boolean('read_supplier_invoice');
+        $needsMail = $request->boolean('read_enquiry') || $request->boolean('read_supplier_invoice') || $request->boolean('read_carrier_rate');
         $isOutlook = $provider === 'outlook';
         $isOauth = !$isOutlook && $authType === 'oauth';
         $providerChanged = $provider !== MailSettings::provider($current);
@@ -154,6 +154,7 @@ class MailSettingsController extends Controller
         $data['imap_validate_cert'] = $request->boolean('imap_validate_cert') ? 'on' : 'off';
         $data['read_enquiry'] = $request->boolean('read_enquiry') ? 'on' : 'off';
         $data['read_supplier_invoice'] = $request->boolean('read_supplier_invoice') ? 'on' : 'off';
+        $data['read_carrier_rate'] = $request->boolean('read_carrier_rate') ? 'on' : 'off';
         $data['mark_as_read'] = $request->boolean('mark_as_read') ? 'on' : 'off';
         $data['ai_analyse'] = $request->boolean('ai_analyse') ? 'on' : 'off';
         $data['folder'] = trim((string) ($data['folder'] ?? '')) ?: 'inbox';
@@ -187,10 +188,11 @@ class MailSettingsController extends Controller
     public function run(Request $request, AutoMailDetector $detector)
     {
         $result = $detector->runForCompany((int) companyId(), 25, $this->settingsFromRequest($request));
-        $message = __('Read :n email(s): :e enquiry(ies), :s supplier invoice(s), :i ignored.', [
+        $message = __('Read :n email(s): :e enquiry(ies), :s supplier invoice(s), :r carrier rate(s), :i ignored.', [
             'n' => $result['messages'],
             'e' => $result['enquiries'],
             's' => $result['supplier_invoices'],
+            'r' => $result['carrier_rates'] ?? 0,
             'i' => $result['ignored'],
         ]);
         if (!empty($result['errors'])) {
@@ -300,6 +302,9 @@ class MailSettingsController extends Controller
         }
         if ($request->has('read_supplier_invoice')) {
             $settings['read_supplier_invoice'] = $request->boolean('read_supplier_invoice') ? 'on' : 'off';
+        }
+        if ($request->has('read_carrier_rate')) {
+            $settings['read_carrier_rate'] = $request->boolean('read_carrier_rate') ? 'on' : 'off';
         }
         if ($request->has('ai_analyse')) {
             $settings['ai_analyse'] = $request->boolean('ai_analyse') ? 'on' : 'off';

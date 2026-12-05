@@ -136,6 +136,9 @@
 </div>
 
 <!-- Time Frame Tab -->
+<!-- Carrier rates Tab: loaded when the tab is opened (enquiry.js) -->
+<div class="tab-pane fade" id="enquiryRatesTab" role="tabpanel" data-enquiry="{{ $enquiry->id }}"></div>
+
 <div class="tab-pane fade" id="enquiryTimeFrameTab" role="tabpanel">
     <div class="section">
         <h6>{{ __('Time Frame') }}</h6>

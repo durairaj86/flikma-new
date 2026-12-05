@@ -18,6 +18,12 @@
                     <i class="bi bi-info-circle me-1"></i> {{ __('General') }}
                 </button>
             </li>
+            <li class="nav-item">
+                <button class="nav-link fw-semibold" id="enquiry-rates-tab"
+                        data-bs-toggle="tab" data-bs-target="#enquiryRatesTab" type="button" role="tab">
+                    <i class="bi bi-truck me-1"></i> {{ __('Carrier rates') }}
+                </button>
+            </li>
             {{-- Time frame: icon-only tab at the right end of the tab bar --}}
             <li class="nav-item ms-auto">
                 <button class="nav-link fw-semibold" id="enquiry-timeframe-tab"

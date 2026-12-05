@@ -264,7 +264,7 @@
                                 <select id="carrier" name="carrier" class="tom-select-search" data-live-search="true"
                                         data-placeholder="{{ __('--Select Carrier--') }}" autocomplete="off">
                                     <option value="">{{ __('--Select--') }}</option>
-                                    <option value="{{ $quotation->carrier }}">{{ $quotation->carrier }}</option>
+                                    <option value="{{ $quotation->carrier }}" @selected(filled($quotation->carrier))>{{ $quotation->carrier }}</option>
                                 </select>
                             </div>
                             <div class="col-md-4">
@@ -535,6 +535,33 @@
                         </button>
                         <span class="small text-muted">{{ __('Add freight from the agreed rates for this origin and destination.') }}</span>
                     </div>
+                    @if($quotation->cost_total)
+                        {{-- cost from the carrier selected on the enquiry: internal, never printed or sent --}}
+                        <input type="hidden" name="carrier_rate_id" value="{{ $quotation->carrier_rate_id }}">
+                        <div class="alert alert-light border d-flex flex-wrap align-items-center gap-3 py-2 mb-3" id="carrierCostBar" data-cost="{{ $quotation->cost_total }}">
+                            <span><i class="bi bi-truck me-1"></i>{{ __('Carrier cost') }}: <b>{{ $quotation->carrier }}</b> {{ number_format((float) $quotation->cost_total, decimals()) }}</span>
+                            <span>{{ __('Selling total') }}: <b id="carrierSelling">0.00</b></span>
+                            <span>{{ __('Margin') }}: <b id="carrierMargin">0.00</b> <small id="carrierMarginPct" class="text-muted"></small></span>
+                            <small class="text-muted ms-auto"><i class="bi bi-lock me-1"></i>{{ __('Internal only: not shown to the customer.') }}</small>
+                        </div>
+                        <script>
+                            setTimeout(function () {
+                                const bar = document.getElementById('carrierCostBar'), tot = document.getElementById('chgGrandLocal');
+                                if (!bar || !tot) return;
+                                const cost = parseFloat(bar.dataset.cost) || 0;
+                                const upd = function () {
+                                    const sell = parseFloat(String(tot.textContent).replace(/,/g, '')) || 0, m = sell - cost;
+                                    document.getElementById('carrierSelling').textContent = sell.toFixed(2);
+                                    const el = document.getElementById('carrierMargin');
+                                    el.textContent = m.toFixed(2);
+                                    el.className = m < 0 ? 'text-danger' : 'text-success';
+                                    document.getElementById('carrierMarginPct').textContent = sell > 0 ? '(' + (m / sell * 100).toFixed(1) + '%)' : '';
+                                };
+                                new MutationObserver(upd).observe(tot, {childList: true, characterData: true, subtree: true});
+                                upd();
+                            }, 0);
+                        </script>
+                    @endif
                     <div id="rateSheetPanel" class="border rounded-3 p-2 mb-3 bg-light" style="display:none;"></div>
                     <div class="table-responsive">
                         <table class="table table-bordered table-sm align-middle" id="chargesTable">
