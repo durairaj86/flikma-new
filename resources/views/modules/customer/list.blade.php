@@ -46,7 +46,9 @@
         .cl-bar i{display:block;height:100%}
         .cl-money{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
         .cl-table-wrap{overflow-x:auto}
-        #dataTable tbody td, #dataTable thead th{white-space:normal;word-break:break-word}
+        #dataTable tbody td{white-space:normal;word-break:break-word}
+        #dataTable thead th:first-child{min-width:210px}
+            #dataTable thead th{white-space:nowrap;font-size:12px;letter-spacing:.01em}
         #dataTable thead th{padding-inline:.5rem}
         #dataTable tbody td{padding-inline:.5rem}
             .cust-title { display: none; }
@@ -192,7 +194,7 @@
                         <tr>
                             <th class="ps-3">{{ __('Customer') }}</th>
                             <th>{{ __('Contact') }}</th>
-                            <th>{{ __('Location') }} / {{ __('Currency') }}</th>
+                            <th>{{ __('Location') }}</th>
                             <th>{{ __('Tax') }}</th>
                             <th class="cl-hl-h">{{ __('Credit Limit') }}</th>
                             <th class="cl-hl-h text-end">{{ __('Due') }}</th>

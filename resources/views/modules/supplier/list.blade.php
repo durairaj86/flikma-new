@@ -27,7 +27,6 @@
             .cl-red{background:#fef2f2;border-color:#fecaca;color:#991b1b}.cl-red .cl-ico{color:#dc2626}
             .cl-green{background:#f0fdf4;border-color:#bbf7d0;color:#166534}.cl-green .cl-ico{color:#16a34a}
             #dataTable tbody td{vertical-align:top;padding:.8rem .5rem;border-bottom:1px solid #f1f3f5;white-space:normal;word-break:break-word}
-            #dataTable thead th{white-space:normal;padding-inline:.5rem}
             #dataTable thead th.cl-hl-h{background:#eef2ff !important;color:#3b4bb8}
             #dataTable tbody td.cl-hl{background:#fafbff}
             .cl-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12.5px;flex:none}
@@ -46,6 +45,10 @@
             #dataTable thead th { background-color: #f8f9fa !important; color: #6c757d; font-weight: 600; text-transform: uppercase; border-bottom: 1px solid #e9ecef; padding: 0.65rem 0.75rem; font-size: 12.5px; letter-spacing: .02em; }
             #dataTable thead th:first-child { border-top-left-radius: 8px; }
             #dataTable thead th:last-child { border-top-right-radius: 8px; }
+            /* same header as the Customer list (these come after the base rule above, so they win) */
+            #dataTable thead th:first-child{min-width:210px}
+            #dataTable thead th{white-space:nowrap;font-size:12px;letter-spacing:.01em}
+            #dataTable thead th{padding-inline:.5rem}
         </style>
         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap pt-2 pb-0">
             <h4 class="fw-bold text-dark mb-0 sup-title">@yield('page-title')</h4>
@@ -147,7 +150,7 @@
                     <tr>
                         <th class="ps-3">{{ __('Supplier') }}</th>
                         <th>{{ __('Contact') }}</th>
-                        <th>{{ __('Location') }} / {{ __('Currency') }}</th>
+                        <th>{{ __('Location') }}</th>
                         <th>{{ __('Tax') }}</th>
                         <th class="cl-hl-h">{{ __('Credit Limit') }}</th>
                         <th class="cl-hl-h text-end">{{ __('Due') }}</th>
