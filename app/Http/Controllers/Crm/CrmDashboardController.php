@@ -68,6 +68,7 @@ class CrmDashboardController extends Controller
             'byHandler' => $dash->pipelineBy('handled_by'),
             'byService' => $dash->pipelineBy('service'),
             'conversion' => $dash->conversion(),
+            'charts' => $dash->charts(),
             'dash' => $dash,
         ];
     }

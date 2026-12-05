@@ -195,6 +195,67 @@ class CrmDashboard
     }
 
     /** Margin % of a set of groups: their known margin over the selling of the lines whose margin is known. */
+    /**
+     * What the Graph view draws, from the same lines and documents as the tables: the sales funnel, the pipeline by status,
+     * activity per month, why deals are lost, and the two to-do lists (follow-ups, no contact for a while).
+     */
+    public function charts(): array
+    {
+        $today = $this->asOf->copy()->startOfDay();
+        $year = collect($this->conversion())->firstWhere('label', __('This year')) ?? ['rfqs' => 0, 'quotes' => 0, 'confirmed' => 0];
+
+        // why deals were lost: the reasons chosen on lost quotations, enquiries and prospects
+        $scope = fn($q) => $q->where('company_id', companyId())->whereNull('deleted_at')->whereNotNull('lost_reason_id')
+            ->when($this->salespersons, fn($w) => $w->whereIn('salesperson_id', $this->salespersons));
+        $reasons = DB::table('lost_reasons')->where('company_id', companyId())->pluck('name', 'id');
+        $lost = [];
+        foreach (['quotations', 'enquiries', 'prospects'] as $table) {
+            foreach (DB::table($table)->where($scope)->selectRaw('lost_reason_id, COUNT(*) AS n')->groupBy('lost_reason_id')->get() as $r) {
+                $lost[$reasons[$r->lost_reason_id] ?? __('Other')] = ($lost[$reasons[$r->lost_reason_id] ?? __('Other')] ?? 0) + (int) $r->n;
+            }
+        }
+        arsort($lost);
+
+        $months = $this->trend('month', 6);
+        $categories = [];
+        foreach (CrmAction::CATEGORIES as $key => $c) {
+            $values = array_map(fn($m) => (int) ($m['categories'][$key] ?? 0), $months);
+            if (array_sum($values)) {
+                $categories[] = ['label' => __($c['label']), 'color' => $c['bg'], 'border' => $c['fg'], 'values' => $values];
+            }
+        }
+
+        $followUps = $this->lines->filter(fn($l) => $l['next_at'] && !in_array($l['status'], ['Lost', 'Inactive'], true)
+            && Carbon::parse($l['next_at'])->lte($today->copy()->addDays(7)->endOfDay()))
+            ->sortBy('next_at')->take(8)->map(fn($l) => [
+                'name' => $l['name'], 'no' => $l['no'], 'type' => $l['type'], 'action' => $l['next_action'],
+                'due' => Carbon::parse($l['next_at'])->format('d-m-Y'),
+                'late_days' => $l['next_overdue'] ? (int) Carbon::parse($l['next_at'])->startOfDay()->diffInDays($today) : 0,
+            ])->values()->all();
+
+        $stale = $this->lines->where('stale', true);
+        $staleTop = $stale->sortByDesc(fn($l) => $l['days_since'] ?? PHP_INT_MAX)->take(8)->map(fn($l) => [
+            'name' => $l['name'], 'no' => $l['no'], 'type' => $l['type'], 'status' => __($l['status']), 'days' => $l['days_since'],
+        ])->values()->all();
+
+        return [
+            'funnel' => [
+                ['label' => __('Prospects'), 'value' => $this->lines->where('type', 'prospect')->count()],
+                ['label' => __('RFQs received'), 'value' => (int) $year['rfqs']],
+                ['label' => __('Quotes sent'), 'value' => (int) $year['quotes']],
+                ['label' => __('Confirmed'), 'value' => (int) $year['confirmed']],
+            ],
+            'quote_rate' => $year['quotes'] ? round($year['confirmed'] * 100 / $year['quotes'], 1) : null,
+            'status' => array_map(fn($r) => ['label' => $r['label'], 'value' => $r['lines']], $this->pipelineBy('status')),
+            'months' => array_map(fn($m) => $m['label'], $months),
+            'categories' => $categories,
+            'lost' => collect($lost)->map(fn($n, $label) => ['label' => $label, 'value' => $n])->values()->all(),
+            'follow_ups' => $followUps,
+            'stale' => $staleTop,
+            'stale_total' => $stale->count(),
+        ];
+    }
+
     public static function marginPct(array $rows): ?float
     {
         $sell = array_sum(array_column($rows, 'known_selling'));

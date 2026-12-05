@@ -32,6 +32,8 @@
             .cd-card, .cd-tile { break-inside: avoid; }
             .cd-toggle i { display: none; }
             .table-responsive { overflow: visible !important; }
+            #cdListView { display: block !important; }
+            #cdGraphView { display: none !important; }
         }
     </style>
     <main class="cd-page bg-light">
@@ -55,6 +57,10 @@
                         <option value="{{ $sp->id }}" @selected($picked === $sp->id)>{{ $sp->name }}</option>
                     @endforeach
                 </select></div>
+                <div class="btn-group" role="group" aria-label="{{ __('View') }}" id="cdViewSwitch">
+                    <button type="button" class="btn btn-outline-primary rounded-start-pill px-3 active" data-view="list"><i class="bi bi-list-ul me-1"></i>{{ __('List view') }}</button>
+                    <button type="button" class="btn btn-outline-primary rounded-end-pill px-3" data-view="graph"><i class="bi bi-bar-chart-line me-1"></i>{{ __('Graph view') }}</button>
+                </div>
                 @unless($isToday)<a href="{{ url('sales/crm-dashboard') . ($picked ? '?salesperson_id=' . $picked : '') }}" class="btn btn-outline-secondary rounded-pill px-3">{{ __('Today') }}</a>@endunless
                 @php($exportQuery = http_build_query(array_filter(['date' => $isToday ? null : $asOf->format('d-m-Y'), 'salesperson_id' => $picked])))
                 <a href="{{ url('sales/crm-dashboard/export') . ($exportQuery ? '?' . $exportQuery : '') }}"
@@ -84,6 +90,7 @@
             @endforeach
         </div>
 
+        <div id="cdListView">
         {{-- ACTIVITY SNAPSHOT + ACTION DETAIL --}}
         <div class="cd-card">
             <h6>{{ __('Activity snapshot — how many of each action') }}</h6>
@@ -190,7 +197,111 @@
                 </div>
             </div>
         </div>
+        </div>
+
+        {{-- GRAPH VIEW: the same figures drawn as charts (the list view above keeps every table) --}}
+        <div id="cdGraphView" class="d-none d-print-none">
+            <div class="row g-3">
+                <div class="col-12 col-xxl-7">
+                    <div class="cd-card h-100"><h6>{{ __('Sales funnel — this year') }}</h6>
+                        <div class="p-3"><div style="height:230px"><canvas id="cdFunnel"></canvas></div>
+                            <div class="small text-muted mt-2">{{ __('Prospects to confirmed') }}@if($charts['quote_rate'] !== null) · <b class="text-success">{{ $charts['quote_rate'] }}%</b> {{ __('of quotes confirmed') }}@endif</div></div></div>
+                </div>
+                <div class="col-12 col-xxl-5">
+                    <div class="cd-card h-100"><h6>{{ __('Pipeline by status') }}</h6>
+                        <div class="p-3"><div style="height:230px"><canvas id="cdStatus"></canvas></div></div></div>
+                </div>
+                <div class="col-12 col-xxl-7">
+                    <div class="cd-card h-100"><h6>{{ __('Activity — last 6 months') }}</h6>
+                        <div class="p-3">@if(count($charts['categories']))<div style="height:240px"><canvas id="cdMonths"></canvas></div>@else<div class="text-muted small py-5 text-center">{{ __('No activity recorded yet.') }}</div>@endif</div></div>
+                </div>
+                <div class="col-12 col-xxl-5">
+                    <div class="cd-card h-100"><h6>{{ __('Why deals are lost') }}</h6>
+                        <div class="p-3">@if(count($charts['lost']))<div style="height:240px"><canvas id="cdLost"></canvas></div>@else<div class="text-muted small py-5 text-center">{{ __('No lost deals with a reason yet.') }}</div>@endif</div></div>
+                </div>
+                <div class="col-12 col-xxl-6">
+                    <div class="cd-card h-100"><h6>{{ __('Follow-ups to do') }} <span class="text-muted fw-normal text-lowercase">· {{ __('overdue first, then the next 7 days') }}</span></h6>
+                        <div class="table-responsive"><table class="table align-middle">
+                            <thead><tr><th>{{ __('Who') }}</th><th>{{ __('Action') }}</th><th>{{ __('Due') }}</th></tr></thead>
+                            <tbody>
+                            @forelse($charts['follow_ups'] as $f)
+                                <tr><td><span class="fw-medium">{{ $f['name'] }}</span> <span class="text-muted">{{ $f['no'] }}</span></td><td>{{ $f['action'] }}</td>
+                                    <td>{{ $f['due'] }} @if($f['late_days'] > 0)<span class="badge bg-danger-subtle text-danger">{{ $f['late_days'] }} {{ __('days overdue') }}</span>@endif</td></tr>
+                            @empty
+                                <tr><td colspan="3" class="text-muted text-center py-4">{{ __('Nothing planned.') }}</td></tr>
+                            @endforelse
+                            </tbody></table></div></div>
+                </div>
+                <div class="col-12 col-xxl-6">
+                    <div class="cd-card h-100"><h6>{{ __('Needs attention') }} <span class="text-muted fw-normal text-lowercase">· {{ __('No contact :n+ days', ['n' => $staleDays]) }}</span></h6>
+                        <div class="table-responsive"><table class="table align-middle">
+                            <thead><tr><th>{{ __('Customer / prospect') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Days') }}</th></tr></thead>
+                            <tbody>
+                            @forelse($charts['stale'] as $s)
+                                <tr><td><span class="fw-medium">{{ $s['name'] }}</span> <span class="text-muted">{{ $s['no'] }}</span></td><td>{{ $s['status'] }}</td>
+                                    <td class="text-end fw-semibold {{ $s['days'] === null ? 'text-muted' : 'text-danger' }}">{{ $s['days'] ?? __('Never') }}</td></tr>
+                            @empty
+                                <tr><td colspan="3" class="text-muted text-center py-4">{{ __('Everyone has been contacted recently.') }}</td></tr>
+                            @endforelse
+                            @if($charts['stale_total'] > count($charts['stale']))
+                                <tr><td colspan="3" class="text-muted"><a href="{{ url('/sales/tracker') }}">{{ __('Show all') }} {{ $charts['stale_total'] }} ›</a></td></tr>
+                            @endif
+                            </tbody></table></div></div>
+                </div>
+            </div>
+        </div>
     </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const data = @json($charts);
+            const palette = ['#6366f1', '#f59e0b', '#3b82f6', '#0ea5e9', '#10b981', '#14b8a6', '#cbd5e1', '#f43f5e', '#8b5cf6'];
+            let drawn = false;
+
+            function draw() {
+                if (drawn || typeof Chart === 'undefined') return;
+                drawn = true;
+                const funnelColors = ['#6366f1', '#3b82f6', '#0ea5e9', '#10b981'];
+                new Chart(document.getElementById('cdFunnel'), {
+                    type: 'bar',
+                    data: {labels: data.funnel.map(f => f.label), datasets: [{data: data.funnel.map(f => f.value), backgroundColor: funnelColors, borderRadius: 6}]},
+                    options: {indexAxis: 'y', maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {x: {beginAtZero: true, ticks: {precision: 0}, grid: {color: '#eef0f3'}}, y: {grid: {display: false}}}}
+                });
+                new Chart(document.getElementById('cdStatus'), {
+                    type: 'doughnut',
+                    data: {labels: data.status.map(s => s.label), datasets: [{data: data.status.map(s => s.value), backgroundColor: palette, borderWidth: 2}]},
+                    options: {maintainAspectRatio: false, cutout: '62%', plugins: {legend: {position: 'right', labels: {boxWidth: 10, usePointStyle: true}}}}
+                });
+                const months = document.getElementById('cdMonths');
+                if (months) new Chart(months, {
+                    type: 'bar',
+                    data: {labels: data.months, datasets: data.categories.map(c => ({label: c.label, data: c.values, backgroundColor: c.color, borderColor: c.border, borderWidth: 1}))},
+                    options: {maintainAspectRatio: false, plugins: {legend: {position: 'bottom', labels: {boxWidth: 10, usePointStyle: true}}},
+                        scales: {x: {stacked: true, grid: {display: false}}, y: {stacked: true, beginAtZero: true, ticks: {precision: 0}, grid: {color: '#eef0f3'}}}}
+                });
+                const lost = document.getElementById('cdLost');
+                if (lost) new Chart(lost, {
+                    type: 'doughnut',
+                    data: {labels: data.lost.map(s => s.label), datasets: [{data: data.lost.map(s => s.value), backgroundColor: ['#f43f5e', '#f59e0b', '#8b5cf6', '#3b82f6', '#14b8a6', '#cbd5e1', '#0ea5e9'], borderWidth: 2}]},
+                    options: {maintainAspectRatio: false, cutout: '62%', plugins: {legend: {position: 'right', labels: {boxWidth: 10, usePointStyle: true}}}}
+                });
+            }
+
+            // List view (the tables) or Graph view (the charts); the choice is remembered in this browser
+            function show(view) {
+                const graph = view === 'graph';
+                document.getElementById('cdListView').classList.toggle('d-none', graph);
+                document.getElementById('cdGraphView').classList.toggle('d-none', !graph);
+                document.querySelectorAll('#cdViewSwitch [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+                try { localStorage.setItem('crmDashboardView', view); } catch (e) {}
+                if (graph) draw();
+            }
+            document.querySelectorAll('#cdViewSwitch [data-view]').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+            let saved = 'list';
+            try { saved = localStorage.getItem('crmDashboardView') || 'list'; } catch (e) {}
+            window.addEventListener('load', () => show(saved === 'graph' ? 'graph' : 'list'));
+        })();
+    </script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof datepicker === 'function') datepicker();
