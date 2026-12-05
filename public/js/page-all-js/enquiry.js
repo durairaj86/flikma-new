@@ -125,10 +125,10 @@ ENQUIRY = {
         // pending → Mark as Confirmed / Cancelled, confirmed → Convert to Quotation, and Print always.
         loadDrawerActions(id) {
             const defs = {
-                // green = go ahead, blue = next document, red = stop, grey = utility; each has a hover hint saying what it does
-                row_confirmed: {cls: 'enq-da-ok', icon: 'bi-check-circle', label: trans('Confirm Enquiry'), hint: trans('Accept this enquiry. Then you can convert it to a quotation.'), msg: 'Are you sure you want to mark this enquiry as Confirmed?'},
-                row_quotation: {cls: 'enq-da-next', icon: 'bi-arrow-repeat', label: trans('Convert to Quotation'), hint: trans('Create a quotation from this enquiry.')},
-                row_rejected: {cls: 'enq-da-stop', icon: 'bi-x-circle', label: trans('Cancel Enquiry'), hint: trans('Reject and close this enquiry.'), msg: 'Are you sure you want to cancel this enquiry?'},
+                // one dark main action (the next step), a quiet Cancel, a Print icon; each has a hover hint saying what it does
+                row_confirmed: {cls: 'enq-da-main', icon: 'bi-check-circle', label: trans('Confirm Enquiry'), hint: trans('Accept this enquiry. Then you can convert it to a quotation.'), msg: 'Are you sure you want to mark this enquiry as Confirmed?'},
+                row_quotation: {cls: 'enq-da-main', icon: 'bi-arrow-repeat', label: trans('Convert to Quotation'), hint: trans('Create a quotation from this enquiry.')},
+                row_rejected: {cls: 'enq-da-quiet', icon: 'bi-x-circle', label: trans('Cancel Enquiry'), hint: trans('Reject and close this enquiry.'), msg: 'Are you sure you want to cancel this enquiry?'},
             };
             const $box = $('#drawerActions').empty();
             $.get('/sales/enquiry/' + id + '/actions', function (items) {
@@ -140,7 +140,7 @@ ENQUIRY = {
                     const d = defs[key];
                     $box.append('<button type="button" class="enq-da ' + d.cls + ' drawer-action" title="' + d.hint + '" data-id="' + id + '" data-action="' + key + '" data-value="' + (a['data-value'] ?? '') + '"><i class="bi ' + d.icon + ' me-1"></i>' + d.label + '</button>');
                 });
-                $box.append('<button type="button" class="enq-da enq-da-print drawer-print" title="' + trans('Print this enquiry') + '" data-id="' + id + '"><i class="bi bi-printer me-1"></i>' + trans('Print') + '</button>');
+                $box.append('<button type="button" class="enq-da enq-da-icon drawer-print" title="' + trans('Print this enquiry') + '" aria-label="' + trans('Print') + '" data-id="' + id + '"><i class="bi bi-printer"></i></button>');
             });
             $('#moduleDrawer').off('click.enqActions')
                 .on('click.enqActions', '.drawer-print', function () { ENQUIRY.printPreview($(this).data('id')); })
