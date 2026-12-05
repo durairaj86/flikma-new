@@ -250,6 +250,8 @@ class EnquiryController extends Controller
             // pod, status, activity_id, ...), so a leftJoin here would make
             // those ambiguous.
             DB::raw('(SELECT quotations.row_no FROM quotations WHERE quotations.enquiry_id = enquiries.id ORDER BY quotations.id DESC LIMIT 1) AS linked_quotation_no'),
+            // agent rates read from emails that nobody has confirmed yet (highlighted in the list)
+            DB::raw("(SELECT COUNT(*) FROM enquiry_carrier_rates r WHERE r.enquiry_id = enquiries.id AND r.status = 'pending' AND r.deleted_at IS NULL) AS pending_rates"),
             // the next open follow-up on this enquiry (CRM), for the "Follow-up overdue" note
             DB::raw("(SELECT MIN(a.follow_up_at) FROM crm_activities a WHERE a.subject_type = 'enquiry' AND a.subject_id = enquiries.id AND a.company_id = enquiries.company_id AND a.deleted_at IS NULL AND a.follow_up_at IS NOT NULL AND a.follow_up_done_at IS NULL) AS next_follow_up"),
         )->with(['customer:id,name_en,name_ar,email,phone,row_no,contact_person', 'prospect:id,name,email,phone,row_no,contact_person', 'activity:id,name', 'salesperson:id,name'])

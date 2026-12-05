@@ -102,7 +102,7 @@ ENQUIRY = {
         load(activeTab) {
             ENQUIRY.list.dataTable(activeTab);
         },
-        openDrawer(enquiryId, enquiryNo) {
+        openDrawer(enquiryId, enquiryNo, tab) {
             // Update drawer subtitle
             $('#drawerSubtitle').text(enquiryNo || '');
 
@@ -116,6 +116,7 @@ ENQUIRY = {
             $('#moduleOverview').html('<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm me-2" role="status"></div> ' + trans('Loading...') + '</div>');
             $.get('/sales/enquiry/' + enquiryId + '/overview-drawer', function (data) {
                 $('#moduleOverview').html(data);
+                if (tab === 'rates') bootstrap.Tab.getOrCreateInstance(document.getElementById('enquiry-rates-tab')).show();
             }).fail(function () {
                 $('#moduleOverview').html('<div class="alert alert-danger m-3">' + trans('Failed to load enquiry details.') + '</div>');
             });
@@ -213,6 +214,8 @@ ENQUIRY = {
                             let html = `<span class="fw-semibold text-primary enquiry-no-link" style="cursor:pointer;">${esc(data)}</span>`;
                             if (row.reference_no) html += `<div class="enq-sub">${esc(trans('Ref'))}: ${esc(row.reference_no)}</div>`;
                             if (row.linked_quotation_no) html += `<div class="enq-sub">${esc(trans('Quote'))}: ${esc(row.linked_quotation_no)}</div>`;
+                            // agent rates read from emails and not confirmed yet: the row is highlighted, the badge opens the Carrier rates tab
+                            if (Number(row.pending_rates) > 0) html += `<div class="mt-1"><span class="enq-newrate" role="button" tabindex="0" title="${esc(trans('Review the agent rates'))}"><i class="bi bi-envelope-paper me-1"></i>${esc(row.pending_rates)} ${esc(trans(Number(row.pending_rates) === 1 ? 'new agent rate' : 'new agent rates'))}</span></div>`;
                             const mode = String(row.shipment_mode || '').toLowerCase();
                             const modeTone = mode === 'air' ? 'bg-info-subtle text-info-emphasis' : 'bg-primary-subtle text-primary';
                             html += '<div class="mt-1">' + (mode ? `<span class="enq-mode ${modeTone}">${esc(mode.toUpperCase())}</span> ` : '')
@@ -318,10 +321,11 @@ ENQUIRY = {
                     ENQUIRY.form.open();
                     webDataTable.actions.menu();
                     // a link from the CRM pipeline / follow-ups (?open=<id>) opens that record's drawer once
-                    const openId = new URLSearchParams(window.location.search).get('open');
+                    const params = new URLSearchParams(window.location.search);
+                    const openId = params.get('open');
                     if (openId && /^\d+$/.test(openId)) {
                         history.replaceState(null, '', window.location.pathname);
-                        ENQUIRY.list.openDrawer(openId, '');
+                        ENQUIRY.list.openDrawer(openId, '', params.get('tab'));
                     }
                 }
             });
@@ -335,6 +339,12 @@ ENQUIRY = {
 
             // Clicking the enquiry number itself also opens the details drawer,
             // same as the "View" row action.
+            $('#dataTable tbody').off('click.newrate keydown.newrate', '.enq-newrate').on('click.newrate keydown.newrate', '.enq-newrate', function (e) {
+                if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault(); e.stopPropagation();
+                const $row = $(this).closest('tr');
+                ENQUIRY.list.openDrawer($row.attr('data-id'), $row.attr('data-name'), 'rates');
+            });
             $('#dataTable tbody').off('click', '.enquiry-no-link').on('click', '.enquiry-no-link', function (e) {
                 e.preventDefault();
                 e.stopPropagation();

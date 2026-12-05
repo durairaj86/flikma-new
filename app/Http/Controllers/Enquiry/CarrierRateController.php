@@ -108,6 +108,49 @@ class CarrierRateController extends Controller
         return response()->json(['status' => 'success', 'message' => __('Carrier selected.')]);
     }
 
+    /**
+     * Once per login: the agent rates read from emails that nobody has confirmed yet, grouped by enquiry, for the "you received ..."
+     * window. The first call of a session answers and remembers it, so the window never comes back until the next login.
+     */
+    public function loginSummary()
+    {
+        if (session()->has('agent_rates_summary_shown')) {
+            return response()->json(['count' => 0]);
+        }
+        session(['agent_rates_summary_shown' => true]);
+
+        $rates = EnquiryCarrierRate::where('status', EnquiryCarrierRate::PENDING)->get(['id', 'enquiry_id', 'carrier', 'cost_total']);
+        $enquiries = Enquiry::whereIn('id', $rates->pluck('enquiry_id')->unique())
+            ->with(['customer:id,name_en', 'prospect:id,name'])->get(['id', 'row_no', 'customer_id', 'prospect_id'])->keyBy('id');
+        $rates = $rates->filter(fn ($r) => $enquiries->has($r->enquiry_id));   // rates of a deleted enquiry are not counted
+        if ($rates->isEmpty()) {
+            return response()->json(['count' => 0]);
+        }
+
+        $cur = optional(authUserCompany())->base_currency ?: 'SAR';
+        $lines = $rates->groupBy('enquiry_id')->map(function ($group, $enquiryId) use ($enquiries, $cur) {
+            $e = $enquiries[$enquiryId];
+
+            return [
+                'id' => $e->id,
+                'no' => $e->row_no,
+                'customer' => $e->customer?->name_en ?: $e->prospect?->name,
+                'text' => trans_choice(':n rate|:n rates', $group->count(), ['n' => $group->count()]) . ': ' . $group->pluck('carrier')->unique()->take(3)->implode(', '),
+                'lowest' => __('Lowest') . ' ' . number_format((float) $group->min('cost_total'), decimals()) . ' ' . $cur,
+            ];
+        })->values();
+
+        return response()->json([
+            'count' => $rates->count(),
+            'title' => __('New agent rates'),
+            'message' => __('You received :rates for :enquiries.', ['rates' => trans_choice(':n agent rate|:n agent rates', $rates->count(), ['n' => $rates->count()]), 'enquiries' => trans_choice(':m enquiry|:m enquiries', $lines->count(), ['m' => $lines->count()])]),
+            'hint' => __('Read from the agents\' emails. Check and confirm them in the Carrier rates tab before they are compared.'),
+            'review' => __('Review'),
+            'later' => __('Later'),
+            'lines' => $lines,
+        ]);
+    }
+
     /** A person checked a rate read from an email: from now on it is a normal rate (compared, selectable). */
     public function confirm($id)
     {

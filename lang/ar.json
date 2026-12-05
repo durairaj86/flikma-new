@@ -6868,5 +6868,15 @@
     "From email": "من البريد الإلكتروني",
     "check the exchange rates": "تحقق من أسعار الصرف",
     "Route / Carrier": "المسار / الناقل",
-    "ETA / Delivery": "الوصول المتوقع / التسليم"
+    "ETA / Delivery": "الوصول المتوقع / التسليم",
+    "New agent rates": "أسعار وكلاء جديدة",
+    "Read from the agents' emails. Check and confirm them in the Carrier rates tab before they are compared.": "تمت قراءتها من رسائل الوكلاء. راجعها وأكدها في تبويب أسعار الناقلين قبل مقارنتها.",
+    "Later": "لاحقاً",
+    "Review the agent rates": "مراجعة أسعار الوكلاء",
+    "new agent rate": "سعر وكيل جديد",
+    "new agent rates": "أسعار وكلاء جديدة",
+    "You received :rates for :enquiries.": "استلمت :rates لـ :enquiries.",
+    ":n agent rate|:n agent rates": "{1} سعر وكيل واحد|{2} سعرا وكيل|[3,10] :n أسعار وكلاء|[11,*] :n سعر وكيل",
+    ":m enquiry|:m enquiries": "{1} طلب واحد|{2} طلبين|[3,10] :m طلبات|[11,*] :m طلباً",
+    ":n rate|:n rates": "{1} سعر واحد|{2} سعران|[3,10] :n أسعار|[11,*] :n سعراً"
 }

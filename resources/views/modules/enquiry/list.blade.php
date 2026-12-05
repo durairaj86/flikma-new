@@ -22,6 +22,11 @@
         #dataTable tbody td{vertical-align:top;padding:.8rem .5rem;border-bottom:1px solid #f1f3f5;white-space:normal;word-break:break-word}
         #dataTable tbody td.enq-hl{background:#fafbff}
         .enq-sub{font-size:12px;color:#6c757d}
+        /* agent rates waiting for confirmation */
+        .enq-newrate{display:inline-block;max-width:100%;font-size:11px;font-weight:600;line-height:1.25;border-radius:8px;padding:2px 8px;background:#fff1d6;color:#9a5b00;border:1px solid #f1d28a;cursor:pointer}
+        .enq-newrate:hover,.enq-newrate:focus{background:#ffe4b0;outline:0}
+        #dataTable tbody tr:has(.enq-newrate) td{background:#fffaf0}
+        #dataTable tbody tr:has(.enq-newrate) td:first-child{box-shadow:inset 3px 0 0 #f59e0b}
         .enq-badge{font-size:11px;border-radius:99px;padding:2px 8px;display:inline-block}
         .enq-mode{font-size:10px;font-weight:700;border-radius:5px;padding:1px 6px;letter-spacing:.04em}
         .enq-route{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-weight:600}.enq-arrow{color:#94a3b8;font-weight:400}

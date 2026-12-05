@@ -45,6 +45,7 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::get('/enquiry/{id}/print', [EnquiryController::class, 'print']);
     Route::get('/enquiry/{id}/get-data', [EnquiryController::class, 'getEnquiryData']);
     // carrier rates on an enquiry (internal costs compared before the quotation)
+    Route::get('/enquiry/new-rates', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'loginSummary']);
     Route::get('/enquiry/{enquiryId}/carrier-rates', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'index'])->whereNumber('enquiryId');
     Route::get('/enquiry/{enquiryId}/carrier-rates/form/{id?}', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'show'])->whereNumber('enquiryId');
     Route::post('/enquiry/{enquiryId}/carrier-rates/{id?}', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'store'])->whereNumber('enquiryId');
