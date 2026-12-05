@@ -46,6 +46,17 @@
     .customer-drawer .offcanvas-header {
         border-bottom: 1px solid #e3e6f0;
     }
+    /* header buttons: flat, solid colours, sharp text (no inner highlight, no letter-spacing) */
+    #drawerActions .enq-da { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid transparent; border-radius: 999px; padding: 6px 16px; font-size: .82rem; font-weight: 700; letter-spacing: 0; line-height: 1.3; box-shadow: none; white-space: nowrap; transition: background .15s; }
+    #drawerActions .enq-da i { font-size: .95rem; }
+    #drawerActions .enq-da-ok { background: #16a34a; border-color: #16a34a; color: #fff; }
+    #drawerActions .enq-da-ok:hover { background: #15803d; border-color: #15803d; }
+    #drawerActions .enq-da-next { background: #2563eb; border-color: #2563eb; color: #fff; }
+    #drawerActions .enq-da-next:hover { background: #1d4ed8; border-color: #1d4ed8; }
+    #drawerActions .enq-da-stop { background: #fff; border-color: #dc2626; color: #dc2626; }
+    #drawerActions .enq-da-stop:hover { background: #fef2f2; }
+    #drawerActions .enq-da-print { background: #fff; border-color: #9ca3af; color: #111827; }
+    #drawerActions .enq-da-print:hover { background: #f3f4f6; }
     .customer-drawer .nav-tabs .nav-link { border: none; color: #495057; padding: .5rem 1rem; font-size: .875rem; border-radius: 0; }
     .customer-drawer .nav-tabs .nav-link.active { color: #0b6aa0; border-bottom: 2px solid #0b6aa0; font-weight: 600; background: transparent; }
     .customer-drawer .nav-tabs .nav-link:hover:not(.active) { color: #0b6aa0; background: rgba(11, 106, 160, .05); }

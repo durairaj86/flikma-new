@@ -6883,5 +6883,11 @@
     "Enquiries that have an agent rate read from an email, waiting for your confirmation": "طلبات لها سعر وكيل تمت قراءته من بريد إلكتروني وينتظر تأكيدك",
     "Created automatically from an email": "أُنشئ تلقائياً من بريد إلكتروني",
     "Auto created from an email": "أُنشئ تلقائياً من بريد إلكتروني",
-    "Check the details before confirming.": "راجع التفاصيل قبل التأكيد."
+    "Check the details before confirming.": "راجع التفاصيل قبل التأكيد.",
+    "Confirm Enquiry": "تأكيد الطلب",
+    "Cancel Enquiry": "إلغاء الطلب",
+    "Accept this enquiry. Then you can convert it to a quotation.": "قبول هذا الطلب. بعدها يمكنك تحويله إلى عرض سعر.",
+    "Create a quotation from this enquiry.": "إنشاء عرض سعر من هذا الطلب.",
+    "Reject and close this enquiry.": "رفض هذا الطلب وإغلاقه.",
+    "Print this enquiry": "طباعة هذا الطلب"
 }
