@@ -205,7 +205,7 @@
                     <span class="small text-muted">{{ __('entries') }}</span>
                 </div>
             </div>
-            <div class="flex-grow-1 table-responsive">
+            <div class="flex-grow-1">
                 <table class="table align-middle list-head" id="basicQuotationTable" data-empty-noun="{{ __('quotations') }}">
                     <thead class="table-light sticky-top">
                     <tr>
