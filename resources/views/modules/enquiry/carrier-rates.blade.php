@@ -1,0 +1,99 @@
+{{--
+    "Carrier rates" tab of the enquiry drawer: the carriers' offers for this enquiry (internal buying costs, never printed or sent),
+    compared side by side. The Selected rate fills the quotation made from this enquiry. Needs: $enquiry, $rates, $summary, $locked.
+--}}
+@php
+    $cur = $summary['currency'];
+    $fmt = fn ($v) => number_format((float) $v, decimals());
+    $modeLabels = ['sea' => __('Sea'), 'air' => __('Air'), 'land' => __('Land')];
+@endphp
+<style>
+    .cr-tile{border:1px solid #e9ecef;border-radius:10px;padding:8px 12px;background:#fff;height:100%}
+    .cr-tile small{display:block;color:#6c757d;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+    .cr-tile b{font-size:16px;font-variant-numeric:tabular-nums}
+    .cr-tile em{font-style:normal;font-size:11px;color:#94a3b8;margin-left:4px}
+    #crTable th{background:#f8f9fa;color:#6c757d;font-size:11px;text-transform:uppercase;font-weight:600;white-space:nowrap;border-bottom:1px solid #e9ecef}
+    #crTable th.hl{background:#eef4ff;color:#0d6efd}
+    #crTable td.hl{background:#fafcff}
+    #crTable tr.cr-sel td{background:#f3fbf6}
+    #crTable tr.cr-pend td{background:#fffaf0}
+    #crTable td{font-size:13px;vertical-align:top}
+    .cr-sub{display:block;font-size:11.5px;color:#6c757d;line-height:1.35}
+    .cr-mode{font-size:10px;font-weight:700;letter-spacing:.04em;border-radius:4px;padding:1px 5px;background:#e7f1ff;color:#0d6efd;margin-right:4px}
+</style>
+<div id="crBox" data-enquiry="{{ $enquiry->id }}" data-locked="{{ $locked ? 1 : 0 }}" data-msg-delete="{{ __('Delete this carrier rate?') }}" data-msg-yes="{{ __('Yes') }}" data-msg-no="{{ __('No') }}" data-msg-confirm="{{ __('Confirm') }}">
+    <div class="row g-2 mb-3">
+        <div class="col-6"><div class="cr-tile"><small>{{ __('Rates received') }}</small><b>{{ $summary['count'] }}</b></div></div>
+        <div class="col-6"><div class="cr-tile"><small>{{ __('Selected') }}</small>
+            @if($summary['selected'])<b>{{ $summary['selected']->carrier }}</b><em>{{ $fmt($summary['selected']->cost_total) }} {{ $cur }}</em>@else<b class="text-muted">—</b>@endif</div></div>
+        <div class="col-6"><div class="cr-tile"><small>{{ __('Lowest cost') }}</small>
+            @if($summary['lowest'])<b class="text-success">{{ $fmt($summary['lowest']->cost_total) }}</b><em>{{ $cur }} · {{ $summary['lowest']->carrier }}</em>@else<b class="text-muted">—</b>@endif</div></div>
+        <div class="col-6"><div class="cr-tile"><small>{{ __('Fastest') }}</small>
+            @if($summary['fastest'])<b>{{ $summary['fastest']->transit_days }} {{ __('days') }}</b><em>{{ $summary['fastest']->carrier }}</em>@else<b class="text-muted">—</b>@endif</div></div>
+        @if($summary['selected'] && $summary['selling'] > 0)
+            @php($margin = $summary['selling'] - (float) $summary['selected']->cost_total)
+            <div class="col-12"><div class="cr-tile"><small>{{ __('Margin on the approx. selling price') }}</small>
+                <b class="{{ $margin < 0 ? 'text-danger' : 'text-success' }}">{{ $fmt($margin) }}</b><em>{{ $cur }} ({{ $fmt($summary['selling']) }} − {{ $fmt($summary['selected']->cost_total) }})</em></div></div>
+        @endif
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+        <div class="btn-group btn-group-sm" role="group" id="crModes">
+            <button type="button" class="btn btn-outline-primary active" data-mode="">{{ __('All modes') }}</button>
+            @foreach($modeLabels as $k => $label)<button type="button" class="btn btn-outline-primary" data-mode="{{ $k }}">{{ $label }}</button>@endforeach
+        </div>
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" id="crAdd" accesskey="n"><i class="bi bi-plus-lg me-1"></i>{{ __('Add carrier rate') }}</button>
+    </div>
+
+    @if($summary['pending'])
+        <div class="alert alert-warning small py-2 px-3 mb-2"><i class="bi bi-envelope-paper me-1"></i>{{ trans_choice(':n rate was read from an agent\'s email and waits for your confirmation. It is not compared or selectable until you confirm it.|:n rates were read from agents\' emails and wait for your confirmation. They are not compared or selectable until you confirm them.', $summary['pending'], ['n' => $summary['pending']]) }}</div>
+    @endif
+    <div class="table-responsive">
+        <table class="table align-middle mb-0" id="crTable">
+            <thead><tr>
+                <th></th><th>{{ __('Carrier') }}</th><th class="hl">{{ __('Route') }}</th><th class="hl text-end">{{ __('Cost') }}</th>
+                <th class="hl">{{ __('Transit') }}</th><th class="hl">{{ __('Valid until') }}</th><th>{{ __('Note') }}</th><th>{{ __('Status') }}</th><th></th>
+            </tr></thead>
+            <tbody>
+            @forelse($rates as $r)
+                @php($expired = $r->isExpired())
+                @php($pending = $r->isPending())
+                @php($days = $r->valid_until ? (int) today()->diffInDays($r->valid_until, false) : null)
+                <tr class="{{ $r->is_selected ? 'cr-sel' : '' }} {{ $pending ? 'cr-pend' : '' }}" data-mode="{{ $r->mode }}">
+                    <td>
+                        <input type="radio" class="form-check-input cr-pick" name="crPick" value="{{ $r->id }}" @checked($r->is_selected) @disabled($expired || $locked || $pending)
+                               title="{{ $pending ? __('Confirm this rate first: it was read from an email.') : ($locked ? __('A quotation from this enquiry is already accepted.') : ($expired ? __('This rate has expired.') : __('Use this carrier for the quotation'))) }}" aria-label="{{ __('Select') }}">
+                    </td>
+                    <td><b>{{ $r->carrier }}</b>
+                        @if($r->is_selected)<span class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ __('Selected') }}</span>@endif
+                        @if(!$pending && $summary['lowest'] && $summary['lowest']->id === $r->id && $summary['count'] > 1)<span class="badge rounded-pill bg-light text-secondary border">{{ __('Lowest') }}</span>@endif
+                        @if(!$pending && $summary['fastest'] && $summary['fastest']->id === $r->id && $summary['count'] > 1)<span class="badge rounded-pill bg-light text-secondary border">{{ __('Fastest') }}</span>@endif
+                        @if($r->contact)<span class="cr-sub">{{ $r->contact }}</span>@endif
+                        @if($r->source)<span class="cr-sub">{{ $r->source }}</span>@endif
+                    </td>
+                    <td class="hl">@if($r->mode)<span class="cr-mode">{{ strtoupper($modeLabels[$r->mode] ?? $r->mode) }}</span>@endif<span title="{{ $r->origin }}">{{ \Illuminate\Support\Str::before($r->origin ?: '—', ' - ') }}</span> &rarr; <span title="{{ $r->destination }}">{{ \Illuminate\Support\Str::before($r->destination ?: '—', ' - ') }}</span>
+                        @if($r->equipment)<span class="cr-sub">{{ $r->equipment }}</span>@endif</td>
+                    <td class="hl text-end"><b class="{{ $summary['lowest'] && $summary['lowest']->id === $r->id ? 'text-success' : '' }}">{{ $fmt($r->cost_total) }}</b>
+                        <span class="cr-sub">{{ __('Freight') }} {{ $fmt($r->freight_total) }} · {{ __('Other') }} {{ $fmt($r->other_total) }}</span></td>
+                    <td class="hl">{{ $r->transit_days !== null ? $r->transit_days . ' ' . __('days') : '—' }}@if($r->frequency)<span class="cr-sub">{{ $r->frequency }}</span>@endif</td>
+                    <td class="hl">{{ $r->valid_until ? $r->valid_until->format('d-m-Y') : '—' }}
+                        @if($r->valid_until)<span class="badge rounded-pill {{ $expired ? 'bg-danger-subtle text-danger-emphasis' : ($days <= 7 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis') }}">{{ $expired ? __('Expired') : $days . ' ' . __('days left') }}</span>@endif</td>
+                    <td class="small">{{ $r->note }}</td>
+                    <td>
+                        @if($pending)<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis"><i class="bi bi-envelope-paper me-1"></i>{{ __('Auto-fetched') }}</span>
+                        @else<span class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ __('Confirmed') }}</span>@endif
+                    </td>
+                    <td class="text-nowrap">
+                        @if($pending)<button type="button" class="btn btn-sm btn-success cr-confirm" data-id="{{ $r->id }}" title="{{ __('Confirm this rate') }}"><i class="bi bi-check-lg me-1"></i>{{ __('Confirm') }}</button>@endif
+                        <button type="button" class="btn btn-sm btn-light cr-edit" data-id="{{ $r->id }}" title="{{ __('Edit') }}" aria-label="{{ __('Edit') }}"><i class="bi bi-pencil"></i></button>
+                        <button type="button" class="btn btn-sm btn-light text-danger cr-del" data-id="{{ $r->id }}" title="{{ __('Delete') }}" aria-label="{{ __('Delete') }}"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="9" class="text-center text-muted py-4">{{ __('No carrier rates yet. Add the rates you receive from carriers and compare them here.') }}</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted mt-3 mb-0"><i class="bi bi-lock me-1"></i>{{ __('Internal only: carrier costs are never shown on the quotation print, email or accept page. Costs are in :c.', ['c' => $cur]) }}</p>
+</div>
