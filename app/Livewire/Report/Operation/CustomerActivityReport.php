@@ -8,6 +8,7 @@ use App\Models\Finance\CustomerInvoice\CustomerInvoice;
 use App\Models\Finance\SupplierInvoice\SupplierInvoice;
 use App\Models\Job\Job;
 use App\Enums\CustomerInvoiceEnum;
+use App\Enums\JobEnum;
 use App\Enums\SupplierInvoiceEnum;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -84,6 +85,7 @@ class CustomerActivityReport extends Component
                 ->where('customer_id', $customer->id)
                 ->whereBetween(DB::raw('DATE(posted_at)'), [$this->startDate, $this->endDate])
                 ->whereNull('deleted_at')
+                ->where('status', '!=', JobEnum::TRASHED->value)
                 ->get();
 
             if ($jobs->isEmpty()) {
@@ -92,9 +94,10 @@ class CustomerActivityReport extends Component
 
             $jobIds    = $jobs->pluck('id');
             $jobCount  = $jobs->count();
-            $active    = $jobs->where('status', 'active')->count();
-            $completed = $jobs->where('status', 'completed')->count();
-            $draft     = $jobs->where('status', 'draft')->count();
+            // jobs.status holds JobEnum's numbers (1 pending = still running, 2 completed, 3 cancelled); never the words
+            $active    = $jobs->where('status', JobEnum::PENDING->value)->count();
+            $completed = $jobs->where('status', JobEnum::COMPLETED->value)->count();
+            $cancelled = $jobs->where('status', JobEnum::CANCELLED->value)->count();
 
             $revenue = (float) CustomerInvoice::whereIn('job_id', $jobIds)
                 ->where('company_id', $companyId)
@@ -114,7 +117,7 @@ class CustomerActivityReport extends Component
                 'job_count'   => $jobCount,
                 'active'      => $active,
                 'completed'   => $completed,
-                'draft'       => $draft,
+                'cancelled'   => $cancelled,
                 'revenue'     => $revenue,
                 'cost'        => $cost,
                 'profit'      => $profit,
@@ -135,13 +138,13 @@ class CustomerActivityReport extends Component
     {
         [$rows, $totals] = $this->getReportData();
 
-        $columns = ['Customer', 'Code', 'Jobs', 'Active', 'Completed', 'Draft', 'Revenue', 'Cost', 'Profit', 'Margin %'];
+        $columns = ['Customer', 'Code', 'Jobs', 'Active', 'Completed', 'Cancelled', 'Revenue', 'Cost', 'Profit', 'Margin %'];
 
         $exportRows = [];
         foreach ($rows as $row) {
             $exportRows[] = [
                 $row['customer']->name_en, $row['customer']->row_no,
-                $row['job_count'], $row['active'], $row['completed'], $row['draft'],
+                $row['job_count'], $row['active'], $row['completed'], $row['cancelled'],
                 (float) $row['revenue'], (float) $row['cost'], (float) $row['profit'], round($row['margin'], 1),
             ];
         }

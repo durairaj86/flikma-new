@@ -6,6 +6,10 @@
 <div class="aging-wrapper min-vh-100 bg-light pb-4">
     <div class="container-fluid px-3">
         <style>
+        .ag-stat { background: #f8faff; border-radius: .6rem; padding: .5rem .75rem; display: flex; flex-direction: column; height: 100%; }
+        .ag-stat span { font-size: .7rem; color: #6c757d; text-transform: uppercase; font-weight: 600; }
+        .ag-stat small { font-size: .72rem; color: #6c757d; }
+        .ag-stat-main { background: #e0f2fe; }
             .rpt-title { display: none; }
             body:not(.has-top-header) .rpt-title { display: block; }
         </style>
@@ -94,90 +98,72 @@
             </div>
         </div>
 
+        <x-common.loading-skeleton />
+        <div class="cs-content">
 @if($customer)
-            {{-- Summary Cards --}}
-            <div class="row g-3 mb-4 d-print-none">
-                @foreach($bucketDefs as $i => $def)
-                    <div class="col-md col-6" wire:key="sum-card-{{ $def['key'] }}">
-                        <div class="card border-0 shadow-sm h-100">
-                            <div class="card-body text-center py-3">
-                                <div class="small text-muted fw-bold text-uppercase mb-1">{{ $def['label'] }}</div>
-                                <div class="fw-bold tabular-nums" style="color: {{ $bucketColor($i) }};">{{ number_format($summary[$def['key']], 2) }}</div>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-                <div class="col-md col-6">
-                    <div class="card border-0 shadow-sm h-100 border-start border-3 border-customer">
-                        <div class="card-body text-center py-3">
-                            <div class="small text-muted fw-bold text-uppercase mb-1">{{ __('Total Due') }}</div>
-                            <div class="fw-bold tabular-nums text-customer fs-5">{{ number_format($summary['grand_total'], 2) }}</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <div class="row g-4 d-print-none">
-                {{-- Customer Info Panel --}}
-                <div class="col-xl-3">
-                    <div class="card border-0 shadow-sm h-100">
+                {{-- Customer strip (full width, so the aging table below gets the whole width) --}}
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm">
                         <div class="card-body p-4">
-                            <div class="text-center mb-4">
-                                <div class="avatar-ui mx-auto mb-3">{{ substr($customer->name_en, 0, 1) }}</div>
-                                <h5 class="fw-bold mb-0">{{ $customer->name_en }}</h5>
-                                <code class="text-customer small fw-bold">{{ $customer->row_no }}</code>
-                            </div>
-
-                            @if($customer->email || $customer->phone)
-                                <div class="mb-3 pb-3 border-bottom border-light">
-                                    @if($customer->email)
-                                        <div class="d-flex align-items-center gap-2 small text-muted mb-1">
-                                            <i class="bi bi-envelope text-customer"></i>
-                                            <span>{{ $customer->email }}</span>
+                            <div class="row g-4 align-items-center">
+                                <div class="col-lg-4">
+                                    <div class="d-flex gap-3 align-items-start">
+                                        <div class="avatar-ui flex-shrink-0">{{ mb_substr($customer->name_en, 0, 1) }}</div>
+                                        <div class="min-w-0">
+                                            <h5 class="fw-bold mb-0">{{ $customer->name_en }}</h5>
+                                            <code class="text-customer small fw-bold">{{ $customer->row_no }}</code>
+                                            @if($customer->contact_person)<div class="small fw-medium mt-2">{{ $customer->contact_person }}</div>@endif
+                                            @if($customer->email)<div class="d-flex align-items-center gap-2 small text-muted"><i class="bi bi-envelope text-customer"></i><span>{{ $customer->email }}</span></div>@endif
+                                            @if($customer->phone)<div class="d-flex align-items-center gap-2 small text-muted"><i class="bi bi-telephone text-customer"></i><span>{{ $customer->phone }}</span></div>@endif
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                                @if($customer->currency)<span class="badge bg-light text-secondary border fw-normal">{{ $customer->currency }}</span>@endif
+                                                @if($customer->vat_number)<span class="badge bg-light text-secondary border fw-normal">{{ __('VAT #') }} {{ $customer->vat_number }}</span>@endif
+                                                <a class="btn btn-outline-primary btn-sm rounded-pill" href="{{ url('reports/customer-statement') }}?customer={{ $customer->id }}"><i class="bi bi-journal-text me-1"></i>{{ __('Open statement') }}</a>
+                                            </div>
                                         </div>
-                                    @endif
-                                    @if($customer->phone)
-                                        <div class="d-flex align-items-center gap-2 small text-muted">
-                                            <i class="bi bi-telephone text-customer"></i>
-                                            <span>{{ $customer->phone }}</span>
-                                        </div>
-                                    @endif
+                                    </div>
                                 </div>
-                            @endif
-
-                            <div class="mt-3 text-center">
-                                <label class="small text-uppercase text-muted d-block mb-1 fw-bold">{{ __('As of') }} {{ \Carbon\Carbon::parse($asOfDate)->translatedFormat('d M Y') }}</label>
-                                <h3 class="fw-bold text-customer mb-0 tabular-nums">
-                                    <small class="h6">SAR</small> {{ number_format($summary['grand_total'], 2) }}
-                                </h3>
-                                <span class="small text-muted">{{ __('Total Outstanding') }}</span>
-                            </div>
-
-                            {{-- Aging Bar --}}
-                            @if($summary['grand_total'] > 0)
-                                <div class="mt-4">
-                                    <div class="progress" style="height: 8px; border-radius: 4px;">
+                                <div class="col-lg-8">
+                                    <div class="small text-uppercase text-muted fw-bold mb-2">{{ __('As of') }} {{ \Carbon\Carbon::parse($asOfDate)->translatedFormat('d M Y') }} · {{ $currency }}</div>
+                                    <div class="row g-2">
+                                        <div class="col-6 col-md-3"><div class="ag-stat ag-stat-main"><span>{{ __('Total Outstanding') }}</span><b class="tabular-nums text-customer fs-5">{{ number_format($summary['grand_total'], 2) }}</b><small>{{ __('Open invoices') }}: {{ $insight['open_count'] }}</small></div></div>
+                                        <div class="col-6 col-md-3"><div class="ag-stat"><span>{{ __('Overdue') }}</span><b class="tabular-nums {{ $insight['overdue'] > 0 ? 'text-danger' : '' }}">{{ number_format($insight['overdue'], 2) }}</b><small>{{ $summary['grand_total'] > 0 ? round($insight['overdue'] / $summary['grand_total'] * 100) : 0 }}% {{ __('of outstanding') }}</small></div></div>
+                                        <div class="col-6 col-md-3"><div class="ag-stat"><span>{{ __('Oldest overdue') }}</span><b class="tabular-nums {{ $insight['oldest_days'] > 0 ? 'text-danger' : '' }}">{{ $insight['oldest_days'] }} {{ __('days') }}</b><small>{!! $customer->credit_days ? e(__('Terms') . ': ' . $customer->credit_days . ' ' . __('Days')) : '&nbsp;' !!}</small></div></div>
+                                        <div class="col-6 col-md-3"><div class="ag-stat"><span>{{ __('Credit Limit') }}</span>
+                                            @if($insight['limit'] > 0)
+                                                <b class="tabular-nums {{ $insight['used_pct'] > 100 ? 'text-danger' : '' }}">{{ number_format($insight['limit'], 2) }}</b><small class="{{ $insight['used_pct'] > 100 ? 'text-danger fw-bold' : '' }}">{{ $insight['used_pct'] }}% {{ __('used') }}</small>
+                                            @else
+                                                <b class="text-muted">{{ __('No limit') }}</b><small>&nbsp;</small>
+                                            @endif
+                                        </div></div>
+                                    </div>
+                                    <div class="row g-2 mt-1">
+                                        @foreach($bucketDefs as $i => $def)
+                                            <div class="col" wire:key="sum-card-{{ $def['key'] }}"><div class="ag-stat"><span>{{ $def['label'] }}</span><b class="tabular-nums" style="color: {{ $bucketColor($i) }};">{{ number_format($summary[$def['key']], 2) }}</b></div></div>
+                                        @endforeach
+                                    </div>
+                                    @if($summary['grand_total'] > 0)
                                         @php
                                             $gt = $summary['grand_total'];
                                             $pct = fn($v) => $gt > 0 ? round(($v / $gt) * 100, 1) : 0;
                                         @endphp
-                                        @foreach($bucketDefs as $i => $def)
-                                            @if($summary[$def['key']] > 0)
-                                                <div class="progress-bar" style="width: {{ $pct($summary[$def['key']]) }}%; background: {{ $bucketColor($i) }};" wire:key="bar-{{ $def['key'] }}"></div>
-                                            @endif
-                                        @endforeach
-                                    </div>
-                                    <div class="d-flex justify-content-between mt-2 x-small text-muted">
-                                        <span>{{ $bucketDefs[0]['label'] }}</span><span>{{ end($bucketDefs)['label'] }}</span>
-                                    </div>
+                                        <div class="progress mt-3" style="height: 8px; border-radius: 4px;">
+                                            @foreach($bucketDefs as $i => $def)
+                                                @if($summary[$def['key']] > 0)
+                                                    <div class="progress-bar" style="width: {{ $pct($summary[$def['key']]) }}%; background: {{ $bucketColor($i) }};" wire:key="bar-{{ $def['key'] }}"></div>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </div>
-                            @endif
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 {{-- Aging Table --}}
-                <div class="col-xl-9">
+                <div class="col-12">
                     <div class="card border-0 shadow-sm overflow-hidden">
                         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <h6 class="mb-0 fw-bold flex-grow-1"><i class="bi bi-table me-2 text-customer"></i>{{ __('Aging Detail') }}</h6>
@@ -206,6 +192,8 @@
                                     <tr wire:key="inv-{{ $loop->index }}">
                                         <td class="ps-4">
                                             <span class="fw-medium">{{ $inv['invoice_no'] }}</span>
+                                            @if($inv['job_no'])<div class="x-small text-muted">{{ $inv['job_no'] }}</div>@endif
+                                            @if($inv['currency'])<div class="x-small text-muted">{{ $inv['currency'] }} {{ number_format($inv['fcy_balance'], 2) }}</div>@endif
                                         </td>
                                         <td class="small text-muted">{{ $inv['invoice_date'] }}</td>
                                         <td>
@@ -218,7 +206,7 @@
                                         </td>
                                         @foreach($bucketDefs as $i => $def)
                                             <td class="text-end tabular-nums" style="color: {{ $bucketColor($i) }};" wire:key="cell-{{ $loop->parent->index }}-{{ $def['key'] }}">
-                                                {{ $inv['buckets'][$def['key']] > 0 ? number_format($inv['buckets'][$def['key']], 2) : '—' }}
+                                                {{ abs($inv['buckets'][$def['key']]) >= 0.005 ? number_format($inv['buckets'][$def['key']], 2) : '—' }}
                                             </td>
                                         @endforeach
                                         <td class="text-end pe-4 fw-bold tabular-nums text-customer">
@@ -269,7 +257,7 @@
                             <div class="stmt-title">{{ __('CUSTOMER AGING REPORT') }}</div>
                             <div class="stmt-sub">{{ __('As of') }}: {{ \Carbon\Carbon::parse($asOfDate)->translatedFormat('d M Y') }}</div>
                             <div class="stmt-sub">{{ __('Aging') }}: {{ $agingInterval }}-{{ __('day buckets') }} &times; {{ $agingColumns }} · {{ __('Based on') }}: {{ $this->agingBasisLabel() }}</div>
-                            <div class="stmt-sub">{{ __('Generated') }}: {{ now()->translatedFormat('d M Y H:i') }} &nbsp;|&nbsp; {{ __('Currency') }}: SAR</div>
+                            <div class="stmt-sub">{{ __('Generated') }}: {{ now()->translatedFormat('d M Y H:i') }} &nbsp;|&nbsp; {{ __('Currency') }}: {{ $currency }}</div>
                         </td>
                     </tr>
                 </table>
@@ -313,7 +301,7 @@
                             <td>{{ $inv['due_date'] }}</td>
                             <td class="text-end">{{ $inv['days_overdue'] > 0 ? $inv['days_overdue'] : '' }}</td>
                             @foreach($bucketDefs as $def)
-                                <td class="text-end">{{ $inv['buckets'][$def['key']] > 0 ? number_format($inv['buckets'][$def['key']], 2) : '' }}</td>
+                                <td class="text-end">{{ abs($inv['buckets'][$def['key']]) >= 0.005 ? number_format($inv['buckets'][$def['key']], 2) : '' }}</td>
                             @endforeach
                             <td class="text-end stmt-strong">{{ number_format($inv['total'], 2) }}</td>
                         </tr>
@@ -349,6 +337,7 @@
                 </div>
             </div>
         @endif
+        </div>
 
     </div>
 

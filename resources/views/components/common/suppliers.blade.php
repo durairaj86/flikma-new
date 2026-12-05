@@ -23,6 +23,6 @@
         <option
             value="{{ encodeId($supplierData->id) }}" @selected(in_array($supplierData->id, $value))
             data-subtext="{{ $supplierData->row_no ?? '' }}" data-credit-days="{{ $supplierData->credit_days ?? '' }}"
-            data-currency="{{ $supplierData->currency ?? '' }}" data-multi-currency="{{ (int) ($supplierData->allow_multi_currency ?? 0) }}">{{ $supplierData->name_en }}</option>
+            data-currency="{{ $supplierData->currency ?? '' }}" data-multi-currency="1">{{ $supplierData->name_en }}</option>
     @endforeach
 </select>

@@ -60,6 +60,62 @@ SUPPLIER = {
                 refresh();
             });
         },
+        esc(v) { return $('<div>').text(v == null ? '' : v).html(); },
+        // Tiles above the list: totals come with every data response
+        setSummary(json) {
+            const sm = json.summary || {};
+            const cur = sm.currency ? ' <small class="text-muted fw-normal">' + SUPPLIER.list.esc(sm.currency) + '</small>' : '';
+            $('#sumActive').text((json.statusCounts && json.statusCounts.CONFIRMED) || 0);
+            $('#sumPayable').html(amountFormat(sm.payable || 0) + cur);
+            $('#sumOverdue').html(amountFormat(sm.overdue || 0) + cur);
+            $('#sumOverdueSup').text(sm.overdue_suppliers ? trans('suppliers') + ': ' + sm.overdue_suppliers : '');
+            $('#sumAdvance').html(amountFormat(sm.advance || 0) + cur);
+        },
+        // Side drawer for the Due amount of the list: the unpaid bills behind it
+        sideDrawer(title, subtitle, html) {
+            $('#customerDrawerLabel').html(title + (subtitle ? '<div class="small text-muted fw-normal">' + subtitle + '</div>' : ''));
+            $('#customerOverview').html(html);
+            bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('supplierDrawer')).show();
+        },
+        showDue(id) {
+            const L = SUPPLIER.list;
+            L.sideDrawer(trans('Due Amount'), '', '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm me-2"></div> ' + trans('Loading...') + '</div>');
+            $.get(GLOBAL_FN.buildUrl('supplier/' + id + '/due-detail'), function (d) {
+                const rows = d.invoices.map(function (i) {
+                    const late = i.overdue_days > 0
+                        ? '<span class="badge bg-danger-subtle text-danger-emphasis">' + i.overdue_days + ' ' + trans('days overdue') + '</span>'
+                        : '<span class="badge bg-success-subtle text-success-emphasis">' + trans('On time') + '</span>';
+                    return '<tr><td class="fw-semibold">' + L.esc(i.row_no) + '<div class="small text-muted">' + L.esc(i.job_no || '') + '</div></td>'
+                        + '<td>' + L.esc(i.invoice_date) + '</td><td>' + L.esc(i.due_at) + '<div>' + late + '</div></td>'
+                        + '<td class="text-end">' + amountFormat(i.total) + '</td><td class="text-end text-success">' + amountFormat(i.paid) + '</td>'
+                        + '<td class="text-end fw-bold text-danger">' + amountFormat(i.balance) + '</td></tr>';
+                }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">' + trans('Nothing is due.') + '</td></tr>';
+                const html = '<div class="row g-2 text-center mb-3">'
+                    + '<div class="col-6"><div class="small text-muted text-uppercase">' + trans('Total due') + '</div><div class="fw-bold fs-4 text-danger">' + amountFormat(d.total_due) + '</div></div>'
+                    + '<div class="col-6"><div class="small text-muted text-uppercase">' + trans('Overdue invoices') + '</div><div class="fw-bold fs-4">' + d.overdue + '</div></div></div>'
+                    + '<div class="table-responsive"><table class="table table-sm table-bordered align-middle"><thead class="table-light"><tr>'
+                    + '<th>' + trans('Invoice') + '</th><th>' + trans('Date') + '</th><th>' + trans('Due date') + '</th><th class="text-end">' + trans('Total') + '</th><th class="text-end">' + trans('Paid') + '</th><th class="text-end">' + trans('Balance') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+                L.sideDrawer(trans('Due Amount'), L.esc(d.supplier) + ' · ' + L.esc(d.code), html);
+            }).fail(function () { $('#customerOverview').html('<div class="alert alert-danger">' + trans('Failed to load.') + '</div>'); });
+        },
+        showAdvance(id) {
+            const L = SUPPLIER.list;
+            L.sideDrawer(trans('Advance'), '', '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm me-2"></div> ' + trans('Loading...') + '</div>');
+            $.get(GLOBAL_FN.buildUrl('supplier/' + id + '/advance-detail'), function (d) {
+                const rows = d.payments.map(function (p) {
+                    return '<tr><td class="fw-semibold">' + L.esc(p.row_no) + '<div class="small text-muted">' + L.esc(p.currency) + '</div></td><td>' + L.esc(p.date) + '</td>'
+                        + '<td class="text-end">' + amountFormat(p.advance) + '</td><td class="text-end">' + amountFormat(p.used) + '</td>'
+                        + '<td class="text-end fw-bold text-success">' + amountFormat(p.balance) + '</td></tr>';
+                }).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">' + trans('No advance paid.') + '</td></tr>';
+                const html = '<div class="row g-2 text-center mb-3">'
+                    + '<div class="col-4"><div class="small text-muted text-uppercase">' + trans('Paid in advance') + '</div><div class="fw-bold fs-4">' + amountFormat(d.paid) + '</div></div>'
+                    + '<div class="col-4"><div class="small text-muted text-uppercase">' + trans('Used') + '</div><div class="fw-bold fs-4">' + amountFormat(d.used) + '</div></div>'
+                    + '<div class="col-4"><div class="small text-muted text-uppercase">' + trans('Advance left') + '</div><div class="fw-bold fs-4 text-success">' + amountFormat(d.balance) + '</div></div></div>'
+                    + '<div class="table-responsive"><table class="table table-sm table-bordered align-middle"><thead class="table-light"><tr>'
+                    + '<th>' + trans('Payment') + '</th><th>' + trans('Date') + '</th><th class="text-end">' + trans('Advance') + '</th><th class="text-end">' + trans('Used') + '</th><th class="text-end">' + trans('Balance') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+                L.sideDrawer(trans('Advance'), L.esc(d.supplier) + ' · ' + L.esc(d.code), html);
+            }).fail(function () { $('#customerOverview').html('<div class="alert alert-danger">' + trans('Failed to load.') + '</div>'); });
+        },
         dataTable(activeTab = null) {
             GLOBAL_FN.destroyDataTable();
             activeTab = (activeTab && (typeof activeTab !== 'object')) ? activeTab : $("#listTabs").find('li button.active').attr('id');
@@ -70,7 +126,7 @@ SUPPLIER = {
                 lengthChange: false,
                 pageLength: 25,
                 dom: 'rt<"row mt-2"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
-                order: [[1, 'desc']],
+                order: [[0, 'asc']],
                 ajax: {
                     url: GLOBAL_FN.buildUrl(SUPPLIER.baseUrl + '/data'),
                     type: 'POST',
@@ -84,81 +140,95 @@ SUPPLIER = {
                         // Remove loader rows when data arrives
                         $('#dataTable tbody').find('.loading-row').remove();
                         GLOBAL_FN.setStatusCounts(json.statusCounts);
+                        SUPPLIER.list.setSummary(json);
                         return json.data;
                     }
                 },
                 columnDefs: [
-                    {targets: [0], searchable: false},
-                    {targets: [8], searchable: false, orderable: false},
-                    {targets: [0], orderable: false},
-                    /*{targets: [1], class: 'hide', visible: false},*/
+                    {targets: [4, 5, 6, 7, 8], searchable: false},
+                    {targets: [1, 2, 3, 5, 6, 7, 8], orderable: false},
                 ],
                 columns: [
-                    {data: 'DT_RowIndex', class: 'ps-4 text-muted small'},
                     {
-                        data: 'name_en', render: function (data, type, row) {
-                            return '<a href="' + GLOBAL_FN.buildUrl('suppliers/' + row.id) + '" class="fw-bold text-primary text-decoration-none d-block">' + $('<span>').text(row.name_en).html() + '</a>' +
-                                   '<div class="text-muted x-small fw-semibold">' + row.row_no + '</div>';
+                        // name (English + Arabic), code and avatar
+                        data: 'name_en', class: 'ps-3', render: function (data, type, row) {
+                            const esc = SUPPLIER.list.esc;
+                            const initials = (row.name_en || '?').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase();
+                            const tones = ['bg-primary-subtle text-primary', 'bg-success-subtle text-success', 'bg-warning-subtle text-warning-emphasis', 'bg-info-subtle text-info-emphasis', 'bg-danger-subtle text-danger'];
+                            const tone = tones[(parseInt(row.id) || 0) % tones.length];
+                            return '<div class="d-flex gap-2 align-items-center"><div class="cl-av ' + tone + '">' + esc(initials) + '</div><div>'
+                                + '<a href="' + GLOBAL_FN.buildUrl('suppliers/' + row.id) + '" class="fw-bold text-dark text-decoration-none d-block">' + esc(row.name_en) + '</a>'
+                                + '<div class="cl-sub">' + (row.name_ar && row.name_ar !== row.name_en ? '<span dir="rtl">' + esc(row.name_ar) + '</span>' : '') + '<span class="cl-code">' + esc(row.row_no) + '</span></div></div></div>';
                         }
                     },
                     {
-                        data: 'contact_person', render: function (data) {
-                            return data ? '<span class="small">' + $('<span>').text(data).html() + '</span>' : '<span class="text-muted">—</span>';
+                        // contact person, phone, email
+                        data: 'contact_person', render: function (data, type, row) {
+                            const esc = SUPPLIER.list.esc;
+                            return '<div class="fw-medium">' + (data ? esc(data) : '<span class="text-muted">—</span>') + '</div>'
+                                + (row.phone ? '<div class="cl-sub"><i class="bi bi-telephone me-1"></i>' + esc(row.phone) + '</div>' : '')
+                                + (row.email ? '<div class="cl-sub"><i class="bi bi-envelope me-1"></i>' + esc(row.email) + '</div>' : '');
                         }
                     },
                     {
-                        data: 'email', render: function (data, type, row) {
-                            return '<div class="d-flex flex-column">' +
-                                   '<span class="small">' + (row.email ?? '') + '</span>' +
-                                   '<span class="small text-muted">' + (row.phone ?? '') + '</span>' +
-                                   '</div>';
-                        }
-                    },
-                    {
+                        // location and currency share one column
                         data: 'country', render: function (data, type, row) {
-                            return '<span class="badge bg-light text-dark border fw-normal">' +
-                                   '<i class="bi bi-geo-alt me-1"></i>' +
-                                   (row.city_en ? (row.city_en + ', ') : '') + (row.country ?? '') +
-                                   '</span>';
+                            const esc = SUPPLIER.list.esc;
+                            return '<div>' + esc((row.city_en ? (row.city_en + ', ') : '') + (row.country ?? '')) + '</div>'
+                                + (row.currency ? '<span class="cl-badge bg-light text-secondary border">' + esc(row.currency) + '</span>' : '');
                         }
                     },
                     {
-                        data: 'currency', render: function (data, type, row) {
-                            return '<span class="fw-medium">' + (row.currency ?? '') + '</span>';
+                        // registered badge and VAT number
+                        data: 'vat_number', render: function (data, type, row) {
+                            return (row.is_registered
+                                ? '<span class="cl-badge bg-success-subtle text-success">' + trans('Registered') + '</span>'
+                                : '<span class="cl-badge bg-light text-secondary border">' + trans('Un-registered') + '</span>')
+                                + '<div class="cl-sub mt-1 font-monospace">' + (row.vat_number ? SUPPLIER.list.esc(row.vat_number) : '—') + '</div>';
                         }
                     },
                     {
-                        data: 'vat_number', class: 'small font-monospace', render: function (data, type, row) {
-                            return row.vat_number ?? '';
-                        }
-                    },
-                    {
-                        data: 'credit_limit', render: function (data, type, row) {
-                            return '<div class="fw-bold">' + (row.credit_limit ?? '') + '</div>' +
-                                   '<div class="x-small text-danger">' + (row.credit_days ? row.credit_days + ' ' + trans('Days') : '') + '</div>';
-                        }
-                    },
-                    {
-                        data: 'due_amount', render: function (data, type, row) {
+                        // credit limit, how much of it the open balance uses, and the credit days
+                        data: 'credit_limit', class: 'cl-hl', render: function (data, type, row) {
+                            const limit = parseFloat(row.credit_limit) || 0;
                             const due = parseFloat(row.due_amount) || 0;
+                            const days = row.credit_days ? '<div class="cl-sub">' + row.credit_days + ' ' + trans('Days') + '</div>' : '';
+                            if (limit <= 0) {
+                                return '<div class="text-muted">' + trans('No limit') + '</div>' + days;
+                            }
+                            const pct = Math.round(due / limit * 100);
+                            const tone = pct > 100 ? 'bg-danger' : (pct >= 80 ? 'bg-warning' : 'bg-primary');
+                            return '<div class="d-flex justify-content-between gap-3"><span class="fw-semibold">' + amountFormat(limit) + '</span><span class="cl-sub' + (pct > 100 ? ' text-danger' : '') + '">' + pct + '%</span></div>'
+                                + '<div class="cl-bar"><i class="' + tone + '" style="width:' + Math.min(pct, 100) + '%"></i></div>' + days;
+                        }
+                    },
+                    {
+                        data: 'due_amount', class: 'cl-hl text-end', render: function (data, type, row) {
+                            const due = parseFloat(row.due_amount) || 0;
+                            const limit = parseFloat(row.credit_limit) || 0;
                             const overdueCount = parseInt(row.overdue_count) || 0;
                             if (due <= 0) {
                                 return '<div class="text-muted">0.00</div>';
                             }
-                            const badge = overdueCount > 0
-                                ? '<span class="badge bg-danger-subtle text-danger border border-opacity-10 px-2 py-1" style="font-size:0.65rem;">' + overdueCount + ' ' + trans('Overdue') + '</span>'
-                                : '<span class="badge bg-success-subtle text-success border border-opacity-10 px-2 py-1" style="font-size:0.65rem;">' + trans('On Time') + '</span>';
-                            return '<div class="fw-bold">' + amountFormat(due) + '</div><div class="mt-1">' + badge + '</div>';
+                            let badges = overdueCount > 0
+                                ? '<span class="cl-badge bg-danger-subtle text-danger">' + overdueCount + ' ' + trans('Overdue') + '</span>'
+                                : '<div class="cl-sub">' + trans('On Time') + '</div>';
+                            if (limit > 0 && due > limit) {
+                                badges += ' <span class="cl-badge bg-danger text-white">' + trans('Over limit') + '</span>';
+                            }
+                            // click the amount: the unpaid bills behind it open in the side drawer
+                            return '<div><a href="#" class="cl-money text-decoration-none sup-due-link ' + (overdueCount > 0 ? 'text-danger' : 'text-dark') + '" data-id="' + row.id + '" title="' + trans('Show the unpaid bills') + '">' + amountFormat(due) + '</a></div><div class="mt-1">' + badges + '</div>';
                         }
                     },
                     {
                         // advance paid to the supplier and not yet used on bills or refunded
-                        data: 'advance_held', orderable: false, searchable: false, render: function (data, type, row) {
+                        data: 'advance_held', class: 'cl-hl text-end', render: function (data, type, row) {
                             const v = parseFloat(row.advance_held) || 0;
-                            return v > 0.004 ? '<div class="fw-bold text-info">' + amountFormat(v) + '</div>' : '<div class="text-muted">0.00</div>';
+                            // click the amount: the payments it came from open in the side drawer
+                            return v > 0.004 ? '<a href="#" class="cl-money text-success text-decoration-none sup-advance-link" data-id="' + row.id + '" title="' + trans('Show the detail') + '">' + amountFormat(v) + '</a>' : '<div class="text-muted">—</div>';
                         }
                     },
-                    {data: 'created_at', name: 'created_at', class: 'small text-muted'},
+                    {data: 'created_at', name: 'created_at', class: 'cl-sub'},
                     // Actions column
                     GLOBAL_FN.dataTable.optionButton()
                 ],
@@ -244,3 +314,10 @@ SUPPLIER = {
         },
     },
 }
+
+// amounts on the supplier list: click Due or Advance to see what is behind them
+$(document).off('click.supAmounts').on('click.supAmounts', '.sup-due-link, .sup-advance-link', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if ($(this).hasClass('sup-due-link')) SUPPLIER.list.showDue($(this).data('id')); else SUPPLIER.list.showAdvance($(this).data('id'));
+});

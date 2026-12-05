@@ -85,7 +85,7 @@ CUSTOMER = {
                     lengthChange: false,
                     pageLength: 25,
                     dom: 'rt<"row mt-2"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
-                    order: [[1, 'desc']],
+                    order: [[0, 'asc']],
                     ajax: {
                         url: GLOBAL_FN.buildUrl(CUSTOMER.baseUrl + '/data'),
                         type: 'POST',
@@ -100,78 +100,101 @@ CUSTOMER = {
                             // Remove loader rows when data arrives
                             $('#dataTable tbody').find('.loading-row').remove();
                             GLOBAL_FN.setStatusCounts(json.statusCounts);
+                            CUSTOMER.list.setSummary(json);
                             return json.data;
                         }
                     },
                     columnDefs: [
-                        {targets: [0], searchable: false},
-                        {targets: [7, 8], searchable: false, orderable: false},
-                        {targets: [0], orderable: false},
-                        /*{targets: [1], class: 'hide', visible: false},*/
+                        {targets: [4, 5, 6, 8], searchable: false},
+                        {targets: [1, 2, 3, 5, 6, 7, 8], orderable: false},
                     ],
                     columns: [
-                        {data: 'DT_RowIndex', class: 'ps-4 text-muted small'},
                         {
-                            data: 'name_en', render: function (data, type, row) {
-                                return '<a href="' + GLOBAL_FN.buildUrl('customers/' + row.id) + '" class="fw-bold text-primary text-decoration-none d-block">' + $('<span>').text(row.name_en).html() + '</a><div class="text-muted x-small fw-semibold">' + row.row_no + '</div>';
+                            // name (English + Arabic), code and avatar
+                            data: 'name_en', class: 'ps-3', render: function (data, type, row) {
+                                const esc = CUSTOMER.list.esc;
+                                const initials = (row.name_en || '?').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase();
+                                const tones = ['bg-primary-subtle text-primary', 'bg-success-subtle text-success', 'bg-warning-subtle text-warning-emphasis', 'bg-info-subtle text-info-emphasis', 'bg-danger-subtle text-danger'];
+                                const tone = tones[(parseInt(row.id) || 0) % tones.length];
+                                return '<div class="d-flex gap-2 align-items-center"><div class="cl-av ' + tone + '">' + esc(initials) + '</div><div>'
+                                    + '<a href="' + GLOBAL_FN.buildUrl('customers/' + row.id) + '" class="fw-bold text-dark text-decoration-none d-block">' + esc(row.name_en) + '</a>'
+                                    + '<div class="cl-sub">' + (row.name_ar && row.name_ar !== row.name_en ? '<span dir="rtl">' + esc(row.name_ar) + '</span>' : '') + '<span class="cl-code">' + esc(row.row_no) + '</span></div></div></div>';
                             }
                         },
                         {
-                            data: 'contact_person', render: function (data) {
-                                return data ? '<span class="small">' + $('<span>').text(data).html() + '</span>' : '<span class="text-muted">—</span>';
-                            }
-                        },
-                        {
-                            data: 'email', render: function (data, type, row) {
-                                return '<div class="d-flex flex-column"><span class="small">' + (row.email ?? '') + '</span><span class="small text-muted">' + (row.phone ?? '') + '</span></div>';
+                            // contact person, phone, email
+                            data: 'contact_person', render: function (data, type, row) {
+                                const esc = CUSTOMER.list.esc;
+                                return '<div class="fw-medium">' + (data ? esc(data) : '<span class="text-muted">—</span>') + '</div>'
+                                    + (row.phone ? '<div class="cl-sub"><i class="bi bi-telephone me-1"></i>' + esc(row.phone) + '</div>' : '')
+                                    + (row.email ? '<div class="cl-sub"><i class="bi bi-envelope me-1"></i>' + esc(row.email) + '</div>' : '');
                             }
                         },
                         {
                             // location and currency share one column
                             data: 'country', render: function (data, type, row) {
-                                return '<div class="d-flex flex-column align-items-start gap-1"><span class="small fw-semibold">' + (row.currency ?? '') + '</span>'
-                                    + '<span class="badge bg-light text-dark border fw-normal"><i class="bi bi-geo-alt me-1"></i>' + (row.city_en ? (row.city_en + ', ') : '') + row.country + '</span></div>';
+                                const esc = CUSTOMER.list.esc;
+                                return '<div>' + esc((row.city_en ? (row.city_en + ', ') : '') + (row.country ?? '')) + '</div>'
+                                    + (row.currency ? '<span class="cl-badge bg-light text-secondary border">' + esc(row.currency) + '</span>' : '');
                             }
                         },
                         {
-                            data: 'vat_number', class: 'small font-monospace', render: function (data, type, row) {
-                                return row.vat_number;
+                            // registered badge and VAT number
+                            data: 'vat_number', render: function (data, type, row) {
+                                const esc = CUSTOMER.list.esc;
+                                return (row.is_registered
+                                    ? '<span class="cl-badge bg-success-subtle text-success">' + trans('Registered') + '</span>'
+                                    : '<span class="cl-badge bg-light text-secondary border">' + trans('Un-registered') + '</span>')
+                                    + '<div class="cl-sub mt-1 font-monospace">' + (row.vat_number ? esc(row.vat_number) : '—') + '</div>';
                             }
                         },
                         {
-                            data: 'credit_limit', render: function (data, type, row) {
-                                return '<div class="fw-bold">' + (row.credit_limit ?? '') + '</div><div class="x-small text-danger">' + (row.credit_days ? row.credit_days + ' ' + trans('Days') : '') + '</div>';
-                            }
-                        },
-                        {
-                            data: 'due_amount', render: function (data, type, row) {
+                            // credit limit, how much of it the open balance uses, and the credit days
+                            data: 'credit_limit', class: 'cl-hl', render: function (data, type, row) {
+                                const limit = parseFloat(row.credit_limit) || 0;
                                 const due = parseFloat(row.due_amount) || 0;
+                                const days = row.credit_days ? '<div class="cl-sub">' + row.credit_days + ' ' + trans('Days') + '</div>' : '';
+                                if (limit <= 0) {
+                                    return '<div class="text-muted">' + trans('No limit') + '</div>' + days;
+                                }
+                                const pct = Math.round(due / limit * 100);
+                                const tone = pct > 100 ? 'bg-danger' : (pct >= 80 ? 'bg-warning' : 'bg-primary');
+                                return '<div class="d-flex justify-content-between gap-3"><span class="fw-semibold">' + amountFormat(limit) + '</span><span class="cl-sub' + (pct > 100 ? ' text-danger' : '') + '">' + pct + '%</span></div>'
+                                    + '<div class="cl-bar"><i class="' + tone + '" style="width:' + Math.min(pct, 100) + '%"></i></div>' + days;
+                            }
+                        },
+                        {
+                            data: 'due_amount', class: 'cl-hl text-end', render: function (data, type, row) {
+                                const due = parseFloat(row.due_amount) || 0;
+                                const limit = parseFloat(row.credit_limit) || 0;
                                 const overdueCount = parseInt(row.overdue_count) || 0;
                                 if (due <= 0) {
                                     return '<div class="text-muted">0.00</div>';
                                 }
-                                const badge = overdueCount > 0
-                                    ? '<span class="badge bg-danger-subtle text-danger border border-opacity-10 px-2 py-1" style="font-size:0.65rem;">' + overdueCount + ' ' + trans('Overdue') + '</span>'
-                                    : '<span class="badge bg-success-subtle text-success border border-opacity-10 px-2 py-1" style="font-size:0.65rem;">' + trans('On Time') + '</span>';
+                                let badges = overdueCount > 0
+                                    ? '<span class="cl-badge bg-danger-subtle text-danger">' + overdueCount + ' ' + trans('Overdue') + '</span>'
+                                    : '<div class="cl-sub">' + trans('On Time') + '</div>';
+                                if (limit > 0 && due > limit) {
+                                    badges += ' <span class="cl-badge bg-danger text-white">' + trans('Over limit') + '</span>';
+                                }
                                 // click the amount: the unpaid invoices behind it open in the side drawer
-                                return '<div><a href="#" class="fw-bold text-decoration-none cust-due-link" data-id="' + row.id + '" title="' + trans('Show the unpaid invoices') + '">' + amountFormat(due) + '</a></div><div class="mt-1">' + badge + '</div>';
+                                return '<div><a href="#" class="cl-money text-decoration-none cust-due-link ' + (overdueCount > 0 ? 'text-danger' : 'text-dark') + '" data-id="' + row.id + '" title="' + trans('Show the unpaid invoices') + '">' + amountFormat(due) + '</a></div><div class="mt-1">' + badges + '</div>';
                             }
                         },
                         {
                             // Unused amount = advance + customer credit: what the customer is owed back / can use on other invoices
-                            data: 'credit_amount', render: function (data, type, row) {
+                            data: 'credit_amount', class: 'cl-hl text-end', render: function (data, type, row) {
                                 const v = (parseFloat(row.advance_amount) || 0) + (parseFloat(row.credit_amount) || 0) + (parseFloat(row.advance_held) || 0);
                                 return v > 0.004
-                                    ? '<a href="#" class="fw-bold text-info text-decoration-none cust-unused-link" data-id="' + row.id + '" title="' + trans('Show the detail') + '">' + amountFormat(v) + '</a>'
-                                    : '<div class="text-muted">0.00</div>';
+                                    ? '<a href="#" class="cl-money text-success text-decoration-none cust-unused-link" data-id="' + row.id + '" title="' + trans('Show the detail') + '">' + amountFormat(v) + '</a>'
+                                    : '<div class="text-muted">—</div>';
                             }
                         },
                         {
-                            data: 'salesperson.name', render: function (data, type, row) {
-                                return '<div class="d-flex align-items-center">' + data ? data : '' + '</div>';
+                            data: 'salesperson.name', defaultContent: '', render: function (data, type, row) {
+                                return '<div>' + (data ? CUSTOMER.list.esc(data) : '<span class="text-muted">—</span>') + '</div><div class="cl-sub">' + (row.created_at ?? '') + '</div>';
                             }
                         },
-                        {data: 'created_at', name: 'created_at', class: 'small text-muted'},
                         // Actions column
                         GLOBAL_FN.dataTable.optionButton()
 
@@ -216,6 +239,16 @@ CUSTOMER = {
                 console.error("DataTables Initialization Error:", e);
                 // Gracefully degrade the table to a basic HTML table if the plugin fails.
             }
+        },
+        // Tiles above the list: totals come with every data response
+        setSummary(json) {
+            const sm = json.summary || {};
+            const cur = sm.currency ? ' <small class="text-muted fw-normal">' + CUSTOMER.list.esc(sm.currency) + '</small>' : '';
+            $('#sumActive').text((json.statusCounts && json.statusCounts.CONFIRMED) || 0);
+            $('#sumReceivable').html(amountFormat(sm.receivable || 0) + cur);
+            $('#sumOverdue').html(amountFormat(sm.overdue || 0) + cur);
+            $('#sumOverdueCust').text(sm.overdue_customers ? trans('customers') + ': ' + sm.overdue_customers : '');
+            $('#sumUnused').html(amountFormat(sm.unused || 0) + cur);
         },
         // Side drawer for the amounts of the list: Due (unpaid invoices) and Unused Amount (advance + customer credit)
         sideDrawer(title, subtitle, html) {

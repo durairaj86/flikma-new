@@ -12,12 +12,14 @@
     $currency = optional(authUserCompany())->base_currency ?: 'SAR';
     $from = \Carbon\Carbon::parse($periodFrom)->format('d-m-Y');
     $to = \Carbon\Carbon::parse($periodTo)->format('d-m-Y');
+    $allTx = $periodFrom === '2000-01-01' && $periodTo === '2099-12-31';   // period dropdown: "All transactions"
+    $periodText = $allTx ? __('All transactions') : $from . ' - ' . $to;
 @endphp
 <div class="d-grid gap-2 mt-4 d-print-none">
     <button type="button" class="btn btn-primary btn-sm rounded-pill" id="stmtMailOpen"
             data-email="{{ $partyEmail }}" data-print-area="{{ $printArea }}" data-attach="{{ $attach }}"
-            data-subject="{{ __('Statement of account') }} - {{ $partyName }} ({{ $from }} - {{ $to }})"
-            data-message="{{ __('Dear :name,', ['name' => $partyName]) }}&#10;&#10;{{ __('Please find attached your statement of account for :from to :to.', ['from' => $from, 'to' => $to]) }}&#10;{{ __('Closing balance') }}: {{ $currency }} {{ number_format((float) $balance, 2) }}&#10;&#10;{{ __('Regards,') }}&#10;{{ $companyName }}"
+            data-subject="{{ __('Statement of account') }} - {{ $partyName }} ({{ $periodText }})"
+            data-message="{{ __('Dear :name,', ['name' => $partyName]) }}&#10;&#10;{{ $allTx ? __('Please find attached your statement of account for all transactions.') : __('Please find attached your statement of account for :from to :to.', ['from' => $from, 'to' => $to]) }}&#10;{{ __('Closing balance') }}: {{ $currency }} {{ number_format((float) $balance, 2) }}&#10;&#10;{{ __('Regards,') }}&#10;{{ $companyName }}"
             data-filename="{{ \Illuminate\Support\Str::slug($partyName) }}-statement.pdf">
         <i class="bi bi-envelope me-1"></i>{{ __('Send by email') }}
     </button>
@@ -37,7 +39,7 @@
 </div>
 
 <div class="modal fade" id="stmtMailModal" tabindex="-1" aria-labelledby="stmtMailTitle" aria-hidden="true" wire:ignore>
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="stmtMailTitle"><i class="bi bi-envelope me-2"></i>{{ __('Send statement by email') }}</h5>
@@ -80,7 +82,8 @@
 <script>
     (function () {
         const labels = {pdf: @json(__('PDF')), pdf_excel: @json(__('PDF and Excel')), excel: @json(__('Excel'))};
-        const modalEl = document.getElementById('stmtMailModal');
+        // looked up each time: the modal is rendered only once a party is chosen, and Livewire replaces it on updates
+        const mailModal = () => bootstrap.Modal.getOrCreateInstance(document.getElementById('stmtMailModal'));
 
         // the PDF is the print layout, made the same way as Export > PDF Document
         function statementPdf(btn) {
@@ -101,7 +104,7 @@
             $('#stmtMailSubject').val(this.dataset.subject);
             $('#stmtMailMessage').val(this.dataset.message);
             $('#stmtMailAttach').text(labels[this.dataset.attach] || labels.pdf);
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            mailModal().show();
             setTimeout(() => document.getElementById($('#stmtMailTo').val() ? 'stmtMailSubject' : 'stmtMailTo').focus(), 300);
         });
 
@@ -114,7 +117,7 @@
             const send = () => $wire.sendStatementMail(to, $('#stmtMailCc').val(), subject, $('#stmtMailMessage').val()).then(function (r) {
                 if (r && r.ok) {
                     toastr.success(r.message);
-                    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                    mailModal().hide();
                 } else {
                     toastr.error((r && r.message) || @json(__('The email could not be queued.')));
                 }

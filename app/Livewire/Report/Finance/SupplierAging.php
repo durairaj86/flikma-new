@@ -29,8 +29,10 @@ class SupplierAging extends Component
         $this->asOfDate = now()->format('Y-m-d');
         $this->loadSuppliers();
 
-        if (count($this->suppliers) > 0) {
-            $this->supplierId = $this->suppliers[0]['id'];
+        // no supplier is preselected; a link from a supplier (?supplier=id) opens that one
+        $requested = (int) request()->query('supplier');
+        if ($requested && collect($this->suppliers)->contains('id', $requested)) {
+            $this->supplierId = (string) $requested;
         }
     }
 
@@ -63,12 +65,19 @@ class SupplierAging extends Component
         $this->loadSuppliers();
     }
 
+    /** The company's own currency: every figure on this report is in it. */
+    public function baseCurrency(): string
+    {
+        return strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
+    }
+
     private function getAgingData(): array
     {
         $bucketDefs = $this->agingBucketDefs();
 
         $empty = [
             'supplier' => null,
+            'insight'  => null,
             'invoices' => [],
             'summary'  => array_merge($this->emptyAgingBuckets(), ['grand_total' => 0.0]),
         ];
@@ -77,7 +86,7 @@ class SupplierAging extends Component
             return $empty;
         }
 
-        $supplier = Supplier::select('id', 'name_en', 'name_ar', 'row_no', 'email', 'phone')
+        $supplier = Supplier::select('id', 'name_en', 'name_ar', 'row_no', 'email', 'phone', 'contact_person', 'currency', 'credit_limit', 'credit_days', 'vat_number')
             ->find($this->supplierId);
 
         if (!$supplier) {
@@ -105,14 +114,23 @@ class SupplierAging extends Component
 
         foreach ($invoices as $inv) {
             $dueDate = Carbon::parse($inv->due_at ?? $inv->due_date ?? $inv->invoice_date);
-            $balance = (float)$inv->grand_total - ($settled[$inv->id] ?? 0.0);
+            $balanceFcy = (float)$inv->grand_total - ($settled[$inv->id] ?? 0.0);
 
-            if (abs($balance) < 0.005) {
+            if (abs($balanceFcy) < 0.005) {
                 continue;
             }
 
+            // every figure is in the company currency: a bill in another currency counts at its booked rate
+            // (base total / total), not as if its own currency units were company-currency units
+            $rate = (float) $inv->grand_total > 0 ? (float) $inv->base_grand_total / (float) $inv->grand_total : 1.0;
+            $balance = round($balanceFcy * $rate, 2);
+            if (abs($balance) < 0.005) {
+                continue;
+            }
+            $foreign = $inv->currency && strtoupper($inv->currency) !== $this->baseCurrency();
+
             // settled for more than it was worth: a negative that lowers what is owed, not yet due
-            $daysOverdue = $balance < 0 ? 0 : (int)$dueDate->diffInDays($asOfDate, false);
+            $daysOverdue = $balance < 0 ? 0 : max(0, (int)$dueDate->diffInDays($asOfDate, false));
 
             $buckets = $this->emptyAgingBuckets();
             $bucketKey = $this->agingBucketKey($balance < 0 ? 0 : $this->agingAge($inv, $asOfDate));
@@ -121,7 +139,10 @@ class SupplierAging extends Component
             $summary['grand_total'] += $balance;
 
             $agingRows[] = [
-                'invoice_no'   => $inv->row_no,
+                'invoice_no'   => $inv->row_no . ($balance < 0 ? ' — ' . __('Supplier credit') : ''),
+                'job_no'       => $inv->job_no,
+                'currency'     => $foreign ? strtoupper($inv->currency) : null,
+                'fcy_balance'  => $foreign ? round($balanceFcy, 2) : null,
                 'invoice_date' => Carbon::parse($inv->invoice_date)->translatedFormat('d M Y'),
                 'due_date'     => $dueDate->translatedFormat('d M Y'),
                 'days_overdue' => $daysOverdue,
@@ -140,15 +161,50 @@ class SupplierAging extends Component
             $summary[$bucketKey] += $ob['amount'];
             $summary['grand_total'] += $ob['amount'];
             array_unshift($agingRows, [
-                'invoice_no' => __('Opening balance'), 'invoice_date' => $obDate->translatedFormat('d M Y'), 'due_date' => $obDate->translatedFormat('d M Y'),
+                'invoice_no' => __('Opening balance'), 'job_no' => null, 'currency' => null, 'fcy_balance' => null, 'invoice_date' => $obDate->translatedFormat('d M Y'), 'due_date' => $obDate->translatedFormat('d M Y'),
                 'days_overdue' => $daysOverdue, 'total' => $ob['amount'], 'buckets' => $buckets,
             ]);
         }
+
+        // Payments, advances and debit notes that are not tied to a bill: the books (payable account) minus what the rows
+        // above add up to, so the aging total is the same figure as the statement balance.
+        $ledger = (float) DB::table('finance_subs as fs')->join('finance as f', 'f.id', '=', 'fs.finance_id')
+            ->where('fs.company_id', companyId())->where('fs.supplier_id', $supplier->id)->where('fs.account_id', self::AP_ACCOUNT_ID)->where('f.is_approved', 1)
+            ->whereDate('fs.reference_date', '<=', $asOfDate)->sum(DB::raw('fs.base_credit - fs.base_debit'));
+        $unallocated = round($ledger - $summary['grand_total'], 2);
+        if (abs($unallocated) >= 0.01) {
+            $buckets = $this->emptyAgingBuckets();
+            $buckets['current'] = $unallocated;
+            $summary['current'] += $unallocated;
+            $summary['grand_total'] += $unallocated;
+            $agingRows[] = [
+                'invoice_no' => __('Unallocated payments and credits'), 'job_no' => null, 'currency' => null, 'fcy_balance' => null,
+                'invoice_date' => '', 'due_date' => '', 'days_overdue' => 0, 'total' => $unallocated, 'buckets' => $buckets,
+            ];
+        }
+
+        $overdue = 0.0;
+        $oldest = 0;
+        foreach ($agingRows as $r) {
+            if ($r['total'] > 0 && $r['days_overdue'] > 0) {
+                $overdue += $r['total'];
+                $oldest = max($oldest, $r['days_overdue']);
+            }
+        }
+        $limit = (float) ($supplier->credit_limit ?? 0);
+        $insight = [
+            'overdue'     => round($overdue, 2),
+            'oldest_days' => $oldest,
+            'limit'       => $limit,
+            'used_pct'    => $limit > 0 ? (int) round(max($summary['grand_total'], 0) / $limit * 100) : null,
+            'open_count'  => count(array_filter($agingRows, fn ($r) => $r['total'] > 0)),
+        ];
 
         return [
             'supplier' => $supplier,
             'invoices' => $agingRows,
             'summary'  => $summary,
+            'insight'  => $insight,
         ];
     }
 
@@ -207,6 +263,7 @@ class SupplierAging extends Component
 
         return view('livewire.report.finance.supplier-aging', array_merge([
             'company'    => authUserCompany(),
+            'currency'   => $this->baseCurrency(),
             'suppliers'  => $this->suppliers,
             'bucketDefs' => $this->agingBucketDefs(),
         ], $data));

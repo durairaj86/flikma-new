@@ -689,6 +689,17 @@ JOB = {
                         .done(r => { JOB.list.flashId = $b.closest('tr').attr('data-id'); toastr.success(trans('Stage updated') + ': ' + r.message); $('#dataTable').DataTable().ajax.reload(null, false); JOB.list.insights.refresh(); })
                         .fail(x => { toastr.error(x.responseJSON?.message || trans('Something went wrong!')); $b.prop('disabled', false); });
                 });
+                // Edit from the header strip of a long card: the same modal the row menu's Edit opens
+                $('#dataTable tbody').off('click', '.jl-edit').on('click', '.jl-edit', function (e) {
+                    e.preventDefault();
+                    const $t = $('#dataTable');
+                    webModal.openGlobalModal({
+                        title: trans('Edit') + ' ' + ($t.data('title') || trans('Job')),
+                        url: GLOBAL_FN.buildUrl(JOB.baseUrl + '/' + $(this).closest('tr').attr('data-id') + '/create'),
+                        content: null, size: $t.data('model-size') || 'xl', scroll: true, callBack: null,
+                        heightPct: $t.data('modal-height') || null, minHeight: $t.data('min-height'),
+                    });
+                });
                 $('#dataTable tbody').off('click', '.job-no-link').on('click', '.job-no-link', function (e) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -701,6 +712,13 @@ JOB = {
         smart: {
             // DataTables already HTML-escapes every server column, so values are used as they come.
             esc: (v) => v ?? '',
+            // A small flag (bundled in public/img/flags) with the country name on hover; nothing when the country is not known.
+            flag(cc) {
+                if (!/^[A-Za-z]{2}$/.test(cc || '')) return '';
+                let name = cc.toUpperCase();
+                try { name = new Intl.DisplayNames([document.documentElement.lang || 'en'], {type: 'region'}).of(cc.toUpperCase()) || name; } catch (e) { /* keep the code */ }
+                return `<img class="jl-flag" src="/img/flags/${cc.toLowerCase()}.svg" alt="${name}" title="${name}" onerror="this.remove()">`;
+            },
             // One card per job; the card holds everything, the second column is the row menu.
             thead: () => '<th></th><th style="min-width:50px;"></th>',
             health(h) {
@@ -712,7 +730,145 @@ JOB = {
                 const [c, ic] = map[h.state] || ['secondary', 'bi-dot'];
                 return `<span class="badge bg-${c}-subtle text-${c}-emphasis border border-${c}-subtle job-health"><i class="bi ${ic} me-1"></i>${trans(h.label)}</span>`;
             },
+            /**
+             * The two job-card looks: 'row' (default, /operation/jobs: six zones and a facts line) and 'tracker' (/operation/jobs/tracker:
+             * the key tracking stages as a stepper). Same data and row actions as the compact card.
+             */
+            cardColumns(style) {
+                const S = JOB.list.smart;
+                const money = (n) => `${baseCurrency} ${Number(n || 0).toLocaleString(undefined, {maximumFractionDigits: 0})}`;
+                const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase();
+                // Open jobs: Arrived / In transit (a departure date is entered) / Pending (not departed yet); the others by their status
+                const pill = (st, r) => {
+                    const open = st === 1 || st === '1' || st === 'pending';
+                    if (open) {
+                        if (r.health && r.health.state === 'arrived') return `<span class="jl-pill jl-accent">${trans('Arrived')}</span>`;
+                        if (r.atd) return `<span class="jl-pill jl-accent">${trans('In transit')}</span>`;
+                        return `<span class="jl-pill jl-warning">${trans('Pending')}</span>`;
+                    }
+                    const k = {2: 'success', completed: 'success', 3: 'danger', cancelled: 'danger', 4: 'muted', trashed: 'muted'}[st] || 'muted';
+                    const t = {2: 'Completed', completed: 'Completed', 3: 'Cancelled', cancelled: 'Cancelled', 4: 'Trashed', trashed: 'Trashed'}[st] || '';
+                    return `<span class="jl-pill jl-${k}">${trans(t)}</span>`;
+                };
+                // The key stages for the stepper: booked, departed (or picked up), arrived, customs, delivered (a road job has no "arrived")
+                const KEY = [['booked'], ['departed', 'in_transit', 'picked_up'], ['arrived'], ['customs'], ['delivered']];
+                const KEY_LABEL = {booked: 'Booked', departed: 'Departed', in_transit: 'Departed', picked_up: 'Departed', arrived: 'Arrival', customs: 'Customs', delivered: 'Delivered'};
+                const stepper = (pg) => {
+                    const all = (pg && pg.steps) || [];
+                    const picked = KEY.map(codes => all.find(x => codes.includes(x.code))).filter(Boolean);
+                    let cur = true;
+                    return picked.map(x => {
+                        let st = x.date ? 'done' : (x.skipped ? 'skip' : 'todo');
+                        if (st === 'todo' && cur) { st = 'cur'; cur = false; }
+                        return `<div class="jt-st ${st}"><span class="jt-dot">${st === 'done' ? '<i class="bi bi-check-lg"></i>' : ''}</span><b>${trans(KEY_LABEL[x.code])}</b><small>${x.date ? S.esc(x.date) : '-'}</small></div>`;
+                    }).join('');
+                };
+                return [{data: 'row_no', defaultContent: '', render: (d, t, r) => {
+                    const mode = (r.shipment_mode || '').toLowerCase();
+                    const ic = mode === 'air' ? 'bi-airplane-fill' : (['sea', 'ocean'].includes(mode) ? 'bi-water' : 'bi-truck');
+                    const cargo = r.cargo || {};
+                    const bits = [];
+                    if (cargo.containers) bits.push(`${cargo.containers} ${trans('containers')}`);
+                    if (cargo.weight) bits.push(`${Number(cargo.weight).toLocaleString()} kg`);
+                    if (cargo.volume) bits.push(`${Number(cargo.volume).toLocaleString()} CBM`);
+                    if (cargo.pieces) bits.push(`${cargo.pieces} ${trans('pcs')}`);
+                    const cargoTxt = [S.esc(r.activity_name), bits.join(' · ') || S.esc(cargo.commodity)].filter(Boolean).join(' · ');
+                    const tags = (r.services || '').split(',').filter(Boolean).map(x => `<span class="jl-tag">${S.esc(x.trim())}</span>`).join('');
+                    const hs = r.health?.state;
+                    const dys = r.health?.days;
+                    const pg = r.progress;
+                    const open = r.status === 1 || r.status === '1' || r.status === 'pending';
+                    const editable = open || r.status === 2 || r.status === '2' || r.status === 'completed';
+                    const barCol = r.status === 2 || r.status === '2' || hs === 'arrived' ? '#16a34a' : (hs === 'delayed' ? '#dc2626' : (hs === 'soon' ? '#d97706' : '#2563eb'));
+                    const pct = pg && pg.total ? Math.round((pg.done + pg.skipped) / pg.total * 100) : 0;
+                    const tip = pg ? `${trans('Stages')} ${pg.done} ${trans('of')} ${pg.total} ${trans('done')} · ${pg.current ? trans('Last') + ': ' + trans(pg.current) : trans('No stage confirmed yet')}${pg.next ? ' · ' + trans('Next') + ': ' + trans(pg.next) : ''}` : '';
+                    const quote = [r.linked_quotation_no ? trans('Quote') + ' ' + S.esc(r.linked_quotation_no) : trans('No quote'), S.esc(cargo.incoterm)].filter(Boolean).join(' · ');
+                    const refs = r.refs || {};
+                    const ref = refs.bl ? `B/L ${S.esc(refs.bl)}` : (refs.awb ? `${trans('AWB')} ${S.esc(refs.awb)}` : (refs.ref ? `${trans('Ref')} ${S.esc(refs.ref)}` : ''));
+                    const cs = refs.containers || [];
+                    const refLine = [ref, cs.length ? cs.map(S.esc).join(', ') + (refs.container_count > cs.length ? ' +' + (refs.container_count - cs.length) : '') : ''].filter(Boolean).join(' · ');
+                    // dates: ETA and how long is left (or late)
+                    let etaBadge = '', etaTone = '';
+                    if (hs === 'arrived') { etaBadge = trans('Arrived'); etaTone = 'jl-ok'; }
+                    else if (hs === 'delayed') { etaBadge = `${Math.abs(dys)} ${trans('days late')}`; etaTone = 'jl-bad'; }
+                    else if (hs === 'soon' || hs === 'ontime') { etaBadge = dys === 0 ? trans('Arrives today') : `${trans('Arrives in')} ${dys} ${trans('days')}`; etaTone = hs === 'soon' ? 'jl-warn' : ''; }
+                    const etaDate = hs === 'arrived' && r.ata ? r.ata : r.eta;
+                    const dt = r.detention;
+                    const free = dt ? (dt.state === 'detention' ? `<span class="jl-bad">${trans('In detention')} · ${dt.over}d</span>` : `<span class="${dt.state === 'ending' ? 'jl-warn' : 'jl-ok'}">${dt.left}d ${trans('free left')}</span>`) : '';
+                    // money
+                    const m = r.money || {};
+                    const margin = m.invoiced > 0 ? Math.round(m.profit / m.invoiced * 100) + '%' : '';
+                    const billed = m.invoiced > 0 ? money(m.invoiced) : trans('Not invoiced');
+                    const cost = m.cost > 0 ? money(m.cost) : trans('No cost yet');
+                    const profit = m.invoiced > 0 || m.cost > 0 ? money(m.profit) : '-';
+                    const due = m.invoiced > 0 ? (m.due > 0 ? money(m.due) : '✓ ' + trans('Paid')) : '-';
+                    // facts
+                    const inv = r.invoice_json || {};
+                    const cnt = (k, l) => { const x = inv[k] || {}; const a = x.approved || 0, dr = x.draft || 0; return a || dr ? `${l} ${a}${dr ? ' (+' + dr + ' ' + trans('draft') + ')' : ''}` : ''; };
+                    const docsTxt = [cnt('ci', trans('CI')), cnt('si', trans('SI')), cnt('cn', trans('CN'))].filter(Boolean).join(' · ');
+                    const cu = r.customs && r.customs.status ? String(r.customs.status).toLowerCase() : '';
+                    const cuDone = cu === 'cleared';
+                    const cuTxt = cuDone ? trans('Customs cleared') : (cu ? trans('Customs') + ': ' + S.esc(cu) : trans('Customs not started'));
+                    const done = pg && pg.total && pg.done + pg.skipped >= pg.total;
+                    const upd = r.updated ? (r.updated.days === 0 ? trans('Updated today') : `${trans('Updated')} ${r.updated.days}d ${trans('ago')}`) : '';
+                    const acts = pg && open ? `<span class="jl-acts"><button type="button" class="jl-lnk job-trk-edit">${trans('Update')}</button>${pg.next
+                        ? `<button type="button" class="jl-lnk job-trk-skip" title="${trans('Skip this step (not needed for this job)')}">${trans('Skip')}</button>`
+                        : `<button type="button" class="jl-lnk jl-lnk-ok job-complete"><i class="bi bi-check2-circle"></i> ${trans('Complete job')}</button>`}</span>` : '';
+                    const menu = r.company_id ? `<div class="dropdown"><a class="btn jl-ib" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="${trans('More')}"><i class="bi bi-three-dots-vertical"></i></a><ul class="dropdown-menu dropdown-menu-end"></ul></div>` : '';
+                    const edit = editable && r.company_id ? `<a href="#" class="jl-ib jl-edit" title="${trans('Edit')}" aria-label="${trans('Edit')}"><i class="bi bi-pencil-square"></i></a>` : '';
+
+                    if (style === 'tracker') {
+                        const tone = {accent: ['#e7efff', '#1d4ed8'], warning: ['#fdf0d5', '#b45309'], success: ['#e4f6ea', '#15803d']}[
+                            r.status === 2 || r.status === '2' || hs === 'arrived' ? 'success' : (r.atd ? 'accent' : 'warning')];
+                        return `<div class="jt-card ${hs === 'delayed' ? 'jl-late' : ''}">
+                            <div class="jt-top">
+                                <div class="jt-id"><span class="jt-ic" style="background:${tone[0]};color:${tone[1]}"><i class="bi ${ic}"></i></span>
+                                    <div><div><a href="#" class="jl-no job-no-link">${S.esc(d) || '—'}</a>${tags}${cargoTxt ? `<span class="jl-tag">${cargoTxt}</span>` : ''}</div>
+                                    <div class="jl-sub"><i class="bi bi-person"></i> ${S.esc(r.customer_name) || '—'}${r.owner ? ' · ' + trans('Sales') + ' ' + S.esc(r.owner) : ''} · ${trans('Job Date')} ${S.esc(r.posted_at) || ''}</div></div></div>
+                                <div class="jt-r">${etaBadge ? `<span class="jt-eta ${etaTone}"><i class="bi bi-clock-history"></i>${etaBadge}</span>` : ''}${pill(r.status, r)}<a href="#" class="jl-ib job-no-link" title="${trans('View')}" aria-label="${trans('View')}"><i class="bi bi-eye"></i></a>${edit}${menu}</div>
+                            </div>
+                            <div class="jt-route">
+                                <div class="jt-city"><small>${trans('FROM')}</small><b>${S.flag(r.pol_cc)}${S.esc(r.route_from) || '?'}</b><span>${r.etd ? 'ETD ' + S.esc(r.etd) : ''}</span></div>
+                                <div class="jt-steps" title="${tip}">${stepper(pg) || '<div class="jl-sub">' + trans('No stage confirmed yet') + '</div>'}</div>
+                                <div class="jt-city end"><small>${trans('TO')}</small><b>${S.flag(r.pod_cc)}${S.esc(r.route_to) || '?'}</b><span>${etaDate ? 'ETA ' + S.esc(etaDate) : ''}</span></div>
+                            </div>
+                            <div class="jt-bot">
+                                <div class="jt-mt"><small>${trans('Billed')}</small><b>${billed}</b></div><div class="jt-mt"><small>${trans('Cost')}</small><b>${cost}</b></div>
+                                <div class="jt-mt"><small>${trans('Profit')}</small><b class="${m.profit < 0 ? 'jl-bad' : (m.invoiced > 0 ? 'jl-ok' : '')}">${profit}${margin ? ' · ' + margin : ''}</b></div><div class="jt-mt"><small>${trans('Due')}</small><b class="${m.due > 0 ? 'jl-warn' : (m.invoiced > 0 ? 'jl-ok' : '')}">${due}</b></div>
+                                <div class="jt-info"><span><i class="bi bi-truck-front"></i>${S.esc(r.carrier) || '—'}</span>${refLine ? `<span><i class="bi bi-upc-scan"></i>${refLine}</span>` : ''}<span class="${cuDone ? 'jl-ok' : ''}"><i class="bi bi-shield-check"></i>${cuTxt}</span><span><i class="bi bi-paperclip"></i>${r.documents_count || 0} ${trans('documents')}</span>${free ? `<span>${free}</span>` : ''}${acts}</div>
+                            </div>
+                        </div>`;
+                    }
+
+                    // default: row with more data
+                    return `<div class="jr-card ${hs === 'delayed' ? 'jl-late' : (hs === 'soon' ? 'jl-soon' : '')}">
+                        <div class="jr-row">
+                            <div class="jr-z"><div><a href="#" class="jl-no job-no-link">${S.esc(d) || '—'}</a> ${pill(r.status, r)}</div><div class="jl-sub">${tags ? tags + ' ' : ''}${cargoTxt}</div><div class="jl-sub">${quote}</div></div>
+                            <div class="jr-z"><div class="jl-route"><b>${S.flag(r.pol_cc)}${S.esc(r.route_from) || '?'}</b><span class="jl-ln"><i class="bi ${ic}"></i></span><b>${S.flag(r.pod_cc)}${S.esc(r.route_to) || '?'}</b></div>
+                                <div class="jl-bar" title="${tip}"><i style="width:${pct}%;background:${barCol}"></i></div>
+                                <div class="jl-sub">${r.etd ? 'ETD ' + S.esc(r.etd) + ' · ' : ''}${S.esc(r.carrier) || '—'}</div>${refLine ? `<div class="jl-sub">${refLine}</div>` : ''}</div>
+                            <div class="jr-z"><div class="jl-cust"><span class="jl-av">${S.esc(initials(r.customer_name))}</span><span class="fw-medium">${S.esc(r.customer_name) || '—'}</span></div>
+                                ${r.owner ? `<div class="jl-sub">${trans('Sales')}: ${S.esc(r.owner)}</div>` : ''}<div class="jl-sub">${trans('Job Date')} ${S.esc(r.posted_at) || ''}</div></div>
+                            <div class="jr-z"><div>${etaDate ? S.esc(etaDate) : '<span class="text-muted">—</span>'}</div>${etaBadge ? `<div class="jl-sub ${etaTone}">${etaBadge}</div>` : ''}
+                                ${r.delivery ? `<div class="jl-sub ${r.delivery_late ? 'jl-bad' : ''}">${trans('Delivery')} ${S.esc(r.delivery)}</div>` : ''}${free ? `<div class="jl-sub">${free}</div>` : ''}</div>
+                            <div class="jr-z jr-mny"><div class="jr-kv"><span>${trans('Billed')}</span><span>${billed}</span></div><div class="jr-kv"><span>${trans('Cost')}</span><span>${cost}</span></div>
+                                <div class="jr-kv"><span>${trans('Profit')}</span><span class="${m.profit < 0 ? 'jl-bad' : (m.invoiced > 0 ? 'jl-ok' : '')}">${profit}${margin ? ' <small>' + margin + '</small>' : ''}</span></div>
+                                <div class="jr-kv"><span>${trans('Due')}</span><span class="${m.due > 0 ? 'jl-warn' : (m.invoiced > 0 ? 'jl-ok' : '')}">${due}</span></div></div>
+                            <div class="jr-act">${edit}${menu}</div>
+                        </div>
+                        <div class="jr-facts">
+                            <span class="${cuDone ? 'jl-ok' : ''}"><i class="bi bi-shield-check"></i>${cuTxt}</span>
+                            ${r.billing === 'none' && open ? `<span class="jl-warn"><i class="bi bi-exclamation-triangle"></i>${trans('Not invoiced')}</span>` : ''}
+                            ${docsTxt ? `<span><i class="bi bi-receipt"></i>${docsTxt}</span>` : ''}
+                            <span><i class="bi bi-paperclip"></i>${r.documents_count || 0} ${trans('documents')}</span>
+                            ${pg && pg.total ? `<span class="${done ? 'jl-ok' : ''}"><i class="bi bi-list-check"></i>${done ? trans('All stages done') : trans('Stages') + ' ' + pg.done + ' ' + trans('of') + ' ' + pg.total}${pg.next && !done ? ' · ' + trans('Next') + ': ' + trans(pg.next) : ''}</span>` : ''}
+                            ${acts}<span class="jr-upd">${upd}</span>
+                        </div>
+                    </div>`;
+                }}];
+            },
             columns() {
+                if (window.JOB_LONG_CARDS) return JOB.list.smart.cardColumns(window.JOB_CARD_STYLE || 'row');
                 const S = JOB.list.smart;
                 const statusDot = (st) => {
                     const m = {1: ['#2563eb', 'Open'], 2: ['#16a34a', 'Completed'], 3: ['#dc2626', 'Cancelled'], 4: ['#6b7280', 'Trashed'],
@@ -791,14 +947,14 @@ JOB = {
                             </div>
                             <div>
                             <div class="jc-route">
-                                <div class="jc-city text-end">${S.esc(r.route_from) || '?'}</div>
+                                <div class="jc-city text-end">${S.flag(r.pol_cc)}${S.esc(r.route_from) || '?'}</div>
                                 <div class="jc-line">
                                     <div class="cell-secondary fw-semibold text-dark">${S.esc(label)}</div>
                                     <div class="jc-rail"><i class="bi ${ic} jc-ico"></i></div>
                                     <div class="cell-secondary">${bits.join(' · ') || S.esc(cargo.commodity) || ''}</div>
                                     <div class="mt-1">${services}</div>
                                 </div>
-                                <div class="jc-city">${S.esc(r.route_to) || '?'}</div>
+                                <div class="jc-city">${S.flag(r.pod_cc)}${S.esc(r.route_to) || '?'}</div>
                             </div>
                                 ${refs(r.refs)}
                             </div>

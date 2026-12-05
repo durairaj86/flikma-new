@@ -19,6 +19,8 @@ class CustomerStatement extends Component
     public string $endDate = '';
     public string $search = '';
     public string|int $customerId = '';
+    /** On-screen ledger filter: all | invoice | credit_note | payment | other (print, PDF, Excel and email keep the full statement) */
+    public string $type = 'all';
     public ?string $currency = null;
     public ?float $currency_rate = null;
     public array $customers = [];
@@ -35,9 +37,8 @@ class CustomerStatement extends Component
         $requestedCustomerId = request()->query('customer');
         if ($requestedCustomerId && collect($this->customers)->contains('id', (int) $requestedCustomerId)) {
             $this->customerId = (string) $requestedCustomerId;
-        } elseif (count($this->customers) > 0 && !$this->customerId) {
-            $this->customerId = (string)$this->customers[0]['id'];
         }
+        // no customer is preselected: the page asks the user to choose one (a deep link from a customer still opens that one)
     }
 
     public function loadCustomers()
@@ -107,6 +108,13 @@ class CustomerStatement extends Component
         $this->customerId = $value ? (string) decodeId((string) $value) : '';
     }
 
+    public function updatedType($value)
+    {
+        if (!in_array($value, ['all', 'invoice', 'credit_note', 'payment', 'other'], true)) {
+            $this->type = 'all';
+        }
+    }
+
     public function applyFilter()
     {
         // Triggers re-render with current filter values
@@ -117,10 +125,9 @@ class CustomerStatement extends Component
         $this->startDate = now()->subMonth(3)->startOfMonth()->format('Y-m-d');
         $this->endDate = now()->format('Y-m-d');
         $this->search = '';
+        $this->type = 'all';
         $this->loadCustomers();
-        if (count($this->customers) > 0) {
-            $this->customerId = $this->customers[0]['id'];
-        }
+        $this->customerId = '';
 
         $this->dispatch('statement-dates-reset', startDate: $this->startDate, endDate: $this->endDate,
             customer: $this->customerId ? encodeId((int) $this->customerId) : '');
@@ -168,6 +175,49 @@ class CustomerStatement extends Component
         return [new CustomerStatementReportExport($data['transactions'], $summary), $filename];
     }
 
+    /**
+     * Facts shown above the ledger: what is open and how old it is (base currency, by the invoice's due date),
+     * the advance the customer holds, and the last collection. Same "unpaid" test as the customer list.
+     */
+    private function insight(int $customerId): array
+    {
+        $companyId = companyId();
+        $today = now()->startOfDay();
+        $open = DB::table('customer_invoices')->where('company_id', $companyId)->where('customer_id', $customerId)
+            ->where('status', \App\Enums\CustomerInvoiceEnum::APPROVED->value)->whereNull('deleted_at')
+            ->whereColumn('paid_amount', '<', 'grand_total')
+            ->get(['due_at', 'grand_total', 'paid_amount', 'base_grand_total']);
+
+        $buckets = ['current' => 0.0, 'd30' => 0.0, 'd60' => 0.0, 'd90' => 0.0, 'over90' => 0.0];
+        $overdue = 0.0;
+        foreach ($open as $i) {
+            $gt = (float) $i->grand_total;
+            $amount = $gt > 0 ? ($gt - (float) $i->paid_amount) * (float) $i->base_grand_total / $gt : 0.0;
+            $days = $i->due_at ? (int) \Illuminate\Support\Carbon::parse($i->due_at)->startOfDay()->diffInDays($today, false) : 0;
+            $key = $days <= 0 ? 'current' : ($days <= 30 ? 'd30' : ($days <= 60 ? 'd60' : ($days <= 90 ? 'd90' : 'over90')));
+            $buckets[$key] += $amount;
+            if ($days > 0) {
+                $overdue += $amount;
+            }
+        }
+
+        $collections = DB::table('collections')->where('company_id', $companyId)->where('customer_id', $customerId)->whereNull('deleted_at')
+            ->where('status', \App\Enums\CollectionEnum::APPROVED->value);
+        $last = (clone $collections)->orderByDesc('collection_date')->orderByDesc('id')->first(['row_no', 'collection_date', 'currency', 'grand_total']);
+        $advance = (float) (clone $collections)->selectRaw('COALESCE(SUM(advance_amount - advance_used), 0) n')->value('n');
+
+        return [
+            'open_count' => $open->count(),
+            'overdue'    => round($overdue, 2),
+            'buckets'    => array_map(fn ($v) => round($v, 2), $buckets),
+            'advance'    => max(round($advance, 2), 0),
+            'last_collection' => $last ? [
+                'no' => $last->row_no, 'currency' => $last->currency, 'amount' => round((float) $last->grand_total, 2),
+                'date' => $last->collection_date ? \Illuminate\Support\Carbon::parse($last->collection_date)->format('d-m-Y') : null,
+            ] : null,
+        ];
+    }
+
     protected function buildStatement(): array
     {
         $selectedCustomer = null;
@@ -193,7 +243,14 @@ class CustomerStatement extends Component
                         $customerData->city_en     ?? null,
                         $customerData->country_en  ?? null,
                     ])) ?: 'N/A',
+                    'contact_person' => $customerData->contact_person ?? '',
+                    'currency'       => $customerData->currency ?? '',
+                    'vat_number'     => $customerData->vat_number ?? '',
+                    'credit_limit'   => (float) ($customerData->credit_limit ?? 0),
+                    'credit_days'    => (int) ($customerData->credit_days ?? 0),
+                    'salesperson'    => optional($customerData->salesperson)->name,
                 ];
+                $selectedCustomer->insight = $this->insight((int) $customerData->id);
 
                 $companyId = companyId();
                 $baseCurrency = optional(authUserCompany())->base_currency ?: 'SAR';
@@ -262,6 +319,10 @@ class CustomerStatement extends Component
     public function render()
     {
         $data = $this->buildStatement();
+        $ledger = $this->type === 'all' ? $data['transactions']
+            : array_values(array_filter($data['transactions'], fn ($t) => $this->type === 'other'
+                ? !in_array($t->type, ['invoice', 'credit_note', 'payment'], true)
+                : $t->type === $this->type));
 
         return view('livewire.report.finance.customer-statement', [
             'company'         => authUserCompany(),
@@ -272,6 +333,10 @@ class CustomerStatement extends Component
             'totalCredit'     => $data['totalCredit'],
             'closingBalance'  => $data['closingBalance'],
             'transactions'    => $data['transactions'],
+            'ledger'          => $ledger,
+            'ledgerDebit'     => (float) collect($ledger)->sum('debit'),
+            'ledgerCredit'    => (float) collect($ledger)->sum('credit'),
+            'typeFilter'      => $this->type,
         ]);
     }
 }

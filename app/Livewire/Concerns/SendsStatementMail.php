@@ -70,11 +70,19 @@ trait SendsStatementMail
         }
 
         $addresses = $emails($to);
-        app(EmailQueueService::class)->enqueue(implode(',', $addresses), trim($subject), 'emails.generic',
+        $service = app(EmailQueueService::class);
+        $email = $service->enqueue(implode(',', $addresses), trim($subject), 'emails.generic',
             ['title' => trim($subject), 'body' => (string) $message],
             ['type' => $party['type'], 'cc' => implode(',', $emails($cc)) ?: null, 'attachments' => $attachments]);
         $this->mailPdf = null;
 
-        return ['ok' => true, 'message' => __('The statement is queued and will be sent to :to.', ['to' => implode(', ', $addresses)])];
+        // Send it now, so the user sees the result; the queue (emails:process) retries it when the mail server says no.
+        // Waiting for the scheduler left the email "pending" for good wherever no cron runs.
+        if ($service->sendNow($email)) {
+            return ['ok' => true, 'message' => __('The statement was sent to :to.', ['to' => implode(', ', $addresses)])];
+        }
+        $reason = (string) $email->fresh()->error_message;
+
+        return ['ok' => false, 'message' => __('The email could not be sent now. It stays in the queue and will be tried again.') . ($reason !== '' ? ' ' . Str::limit($reason, 160) : '')];
     }
 }

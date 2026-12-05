@@ -18,10 +18,75 @@
         <style>
             .job-title { display: none; }
             body:not(.has-top-header) .job-title { display: block; }
-            #listTabs .status-btn:not(.active) { background: #f1f3f5; color: #495057; }
-            #listTabs .status-btn:not(.active) > span:first-child > i { color: var(--bs-warning) !important; }
-            #listTabs .status-btn.active { background: rgb(13, 110, 253) !important; color: #fff !important; }
-            #listTabs .status-btn.active > span:first-child > i { color: #fff !important; }
+            /* Job cards (/operation/jobs rows, /operation/jobs/tracker): the table row becomes one card */
+            .jl-mode #dataTable tbody td { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+            .jl-mode #dataTable tbody td:last-child { display: none; }   /* the row menu is inside the card */
+            .jl-mode #dataTable { border-spacing: 0 12px; }
+            .jr-card, .jt-card { position: relative; background: #fff; font-size: .8rem; color: #1f2937; }
+            .jr-card:has(.dropdown-menu.show), .jt-card:has(.dropdown-menu.show) { z-index: 6; }
+            .jl-no { font-size: .9rem; font-weight: 700; color: #1d4ed8; text-decoration: none; }
+            .jl-tag { display: inline-block; background: #f6f7f9; border: 1px solid #e3e6ec; border-radius: 6px; padding: 0 .45rem; font-size: .7rem; color: #6b7280; line-height: 1.3rem; margin: 0 .25rem .15rem 0; white-space: nowrap; }
+            .jl-sub { font-size: .72rem; color: #6b7280; margin-top: .2rem; }
+            .jl-ok { color: #15803d !important; } .jl-warn { color: #b45309 !important; } .jl-bad { color: #b91c1c !important; font-weight: 600; }
+            .jl-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .6rem; border-radius: 999px; font-size: .72rem; white-space: nowrap; }
+            .jl-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+            .jl-pill.jl-accent { background: #e7efff; color: #1d4ed8; } .jl-pill.jl-success { background: #e4f6ea; color: #15803d; } .jl-pill.jl-warning { background: #fdf0d5; color: #b45309; }
+            .jl-pill.jl-danger { background: #fde8e8; color: #b91c1c; } .jl-pill.jl-muted { background: #eceef1; color: #4b5563; }
+            .jl-ib { width: 26px; height: 26px; border: 1px solid #e3e6ec; border-radius: 7px; background: #fff; color: #6b7280; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; font-size: .85rem; }
+            .jl-ib:hover { background: #f3f4f6; color: #111827; }
+            .jl-ib.btn { padding: 0; line-height: 1; }
+            .jl-ib.btn:hover { border-color: #e3e6ec; }
+            .jl-flag { width: 18px; height: 13.5px; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .14); margin-right: .4rem; vertical-align: -1px; }
+            .jt-city b .jl-flag { width: 22px; height: 16.5px; }
+            .jl-cust { display: flex; align-items: center; gap: .45rem; }
+            .jl-av { width: 22px; height: 22px; border-radius: 50%; background: #e7efff; color: #1d4ed8; font-size: .6rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+            .jl-route { display: flex; align-items: center; gap: .5rem; }
+            .jl-route b { font-weight: 600; }
+            .jl-route .jl-ln { flex: 1; position: relative; min-width: 36px; border-top: 1px dashed #c9ced6; }
+            .jl-route .jl-ln i { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); background: #fff; padding: 0 .3rem; color: #6b7280; }
+            .jl-bar { height: 4px; border-radius: 2px; background: #eceef1; margin: .5rem 0 .3rem; overflow: hidden; }
+            .jl-bar i { display: block; height: 4px; border-radius: 2px; }
+            .jl-lnk { border: 0; background: transparent; padding: 0; color: #1d4ed8; font-size: .72rem; text-decoration: underline; }
+            .jl-lnk-ok { color: #15803d; }
+            .jl-acts { display: inline-flex; gap: .6rem; }
+
+            /* Rows (default): accent bar, six zones, a facts line */
+            .jr-card { border: 1px solid #e5e7eb; border-radius: 12px; overflow: visible; }
+            .jr-card.jl-late { border-color: #f1b0b0; } .jr-card.jl-soon { border-color: #f1d28a; }
+            .jr-row { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) 62px; gap: 1rem; align-items: start; padding: .8rem .85rem .65rem; }
+            @media (max-width: 1200px) { .jr-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+            .jr-act { display: flex; gap: .35rem; justify-content: flex-end; }
+            .jr-kv { display: flex; justify-content: space-between; gap: .5rem; font-size: .76rem; }
+            .jr-kv > span:first-child { color: #6b7280; } .jr-kv small { color: #6b7280; }
+            .jr-facts { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2rem; padding: .45rem .85rem .5rem; border-top: 1px solid #e5e7eb; background: #f8f9fb; border-radius: 0 0 12px 12px; font-size: .72rem; color: #6b7280; }
+            .jr-facts span { display: inline-flex; align-items: center; gap: .35rem; }
+            .jr-facts .jl-acts { margin-left: .25rem; } .jr-facts .jr-upd { margin-left: auto; }
+
+            /* Tracker: icon tile, a stepper of the key tracking stages, four money tiles */
+            .jt-card { border: 0; border-radius: 16px; box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 2px 10px rgba(16, 24, 40, .07); padding: 1rem 1.1rem .85rem; }
+            .jt-card.jl-late { box-shadow: 0 0 0 1px #f1b0b0, 0 2px 10px rgba(16, 24, 40, .07); }
+            .jt-top { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
+            .jt-id { display: flex; gap: .75rem; align-items: center; }
+            .jt-ic { width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+            .jt-r { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+            .jt-eta { display: inline-flex; align-items: center; gap: .35rem; font-size: .76rem; font-weight: 600; padding: .15rem .6rem; border-radius: 8px; background: #f3f4f6; color: #6b7280; }
+            .jt-eta.jl-warn { background: #fdf0d5; } .jt-eta.jl-ok { background: #e4f6ea; } .jt-eta.jl-bad { background: #fde8e8; font-weight: 600; }
+            .jt-route { display: grid; grid-template-columns: 110px minmax(0, 1fr) 110px; gap: .9rem; align-items: start; margin: 1rem 0 .85rem; }
+            .jt-city { display: flex; flex-direction: column; gap: 1px; } .jt-city.end { text-align: right; }
+            .jt-city small { font-size: .62rem; letter-spacing: .06em; color: #9ca3af; } .jt-city b { font-size: 1.05rem; } .jt-city span { font-size: .72rem; color: #6b7280; }
+            .jt-steps { display: flex; padding-top: 4px; }
+            .jt-st { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; gap: 2px; }
+            .jt-st:not(:first-child)::before { content: ''; position: absolute; top: 10px; right: 50%; width: 100%; height: 3px; background: #e5e7eb; }
+            .jt-st.done:not(:first-child)::before, .jt-st.cur:not(:first-child)::before { background: #16a34a; }
+            .jt-dot { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #d1d5db; z-index: 1; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: .62rem; }
+            .jt-st.done .jt-dot { background: #16a34a; border-color: #16a34a; }
+            .jt-st.cur .jt-dot { border-color: #2563eb; box-shadow: 0 0 0 4px #dbe7ff; }
+            .jt-st.skip .jt-dot { border-style: dashed; }
+            .jt-st b { font-size: .72rem; font-weight: 600; margin-top: 3px; } .jt-st small { font-size: .68rem; color: #6b7280; } .jt-st.todo b, .jt-st.skip b { color: #9ca3af; }
+            .jt-bot { display: grid; grid-template-columns: repeat(4, minmax(0, .7fr)) minmax(0, 2.4fr); gap: .6rem; align-items: stretch; border-top: 1px solid #e5e7eb; padding-top: .75rem; }
+            .jt-mt { background: #f6f7f9; border-radius: 10px; padding: .4rem .65rem; display: flex; flex-direction: column; } .jt-mt small { font-size: .68rem; color: #6b7280; } .jt-mt b { font-size: .82rem; }
+            .jt-info { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; justify-content: flex-end; font-size: .72rem; color: #6b7280; } .jt-info span { display: inline-flex; gap: .35rem; align-items: center; }
+            @media (max-width: 1100px) { .jt-bot { grid-template-columns: repeat(4, 1fr); } .jt-info { grid-column: 1 / -1; justify-content: flex-start; } }
         </style>
         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap pt-2 pb-0">
             <div class="d-flex align-items-center gap-2 job-title">
@@ -29,6 +94,17 @@
                 @stack('page-title-action')
             </div>
             <div class="d-flex align-items-center gap-2 ms-auto">
+                @if($fixedColumns ?? false)
+                    {{-- the same list in three looks: rows with more data (default), tracker cards, compact cards --}}
+                    @php
+                        $look = ($longCards ?? false) ? ($cardStyle ?? 'row') : 'compact';
+                    @endphp
+                    <div class="btn-group btn-group-sm jl-switch" role="group" aria-label="{{ __('View') }}">
+                        <a href="{{ url('/operation/jobs') }}" class="btn btn-outline-secondary {{ $look === 'row' ? 'active' : '' }}"><i class="bi bi-list-ul me-1"></i>{{ __('Rows') }}</a>
+                        <a href="{{ url('/operation/jobs/tracker') }}" class="btn btn-outline-secondary {{ $look === 'tracker' ? 'active' : '' }}"><i class="bi bi-diagram-3 me-1"></i>{{ __('Tracker') }}</a>
+                        <a href="{{ url('/operation/jobs/compact') }}" class="btn btn-outline-secondary {{ $look === 'compact' ? 'active' : '' }}"><i class="bi bi-grid-3x2-gap me-1"></i>{{ __('Compact') }}</a>
+                    </div>
+                @endif
                 <button class="btn btn-primary rounded-pill px-4" id="new">{{ __('New Job') }}</button>
             </div>
         </div>
@@ -360,7 +436,7 @@
         </div>
         @endif
 
-        <div class="shadow bdr-r-10 py-3 flex-grow-1 {{ ($fixedColumns ?? false) ? 'jc-mode' : '' }}">
+        <div class="shadow bdr-r-10 py-3 flex-grow-1 {{ ($fixedColumns ?? false) ? 'jc-mode' : '' }} {{ ($longCards ?? false) ? 'jl-mode' : '' }}">
             <!-- Search & New -->
             <div class="d-flex justify-content-between px-3 flex-shrink-0">
                 @if($fixedColumns ?? false)
@@ -668,5 +744,5 @@
     </div>
     @endunless
     @include('modules.job._video')
-    <script>window.JOB_FIXED_COLUMNS = {{ ($fixedColumns ?? false) ? 'true' : 'false' }};</script>
+    <script>window.JOB_FIXED_COLUMNS = {{ ($fixedColumns ?? false) ? 'true' : 'false' }}; window.JOB_LONG_CARDS = {{ ($longCards ?? false) ? 'true' : 'false' }}; window.JOB_CARD_STYLE = '{{ $cardStyle ?? '' }}';</script>
 </x-app-layout>

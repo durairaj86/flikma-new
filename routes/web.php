@@ -127,6 +127,8 @@ Route::middleware(['auth', 'verified', 'module.permission'])->group(function () 
     Route::post('/supplier/import/upload', [\App\Http\Controllers\Import\PartyImportController::class, 'upload'])->defaults('kind', 'supplier');
     Route::post('/supplier/import/preview', [\App\Http\Controllers\Import\PartyImportController::class, 'preview'])->defaults('kind', 'supplier');
     Route::post('/supplier/import', [\App\Http\Controllers\Import\PartyImportController::class, 'import'])->defaults('kind', 'supplier');
+    Route::get('supplier/{id}/advance-detail', [\App\Http\Controllers\Supplier\SupplierController::class, 'advanceDetail'])->whereNumber('id');
+    Route::get('supplier/{id}/due-detail', [\App\Http\Controllers\Supplier\SupplierController::class, 'dueDetail'])->whereNumber('id');
     Route::get('/supplier/create', [\App\Http\Controllers\Supplier\SupplierController::class, 'modal']);
     Route::post('/supplier/create', [\App\Http\Controllers\Supplier\SupplierController::class, 'store']);
     Route::get('/supplier/{id}/create', [\App\Http\Controllers\Supplier\SupplierController::class, 'edit']);

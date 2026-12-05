@@ -17,43 +17,127 @@ use Yajra\DataTables\Facades\DataTables;
 
 class ProspectController extends Controller
 {
+    /**
+     * Open follow-ups (CRM activities with a follow-up date, not done) of a prospect and of the enquiries and quotations
+     * made for it: the same ones the pipeline board shows. Raw SQL as a correlated subquery of the prospects list.
+     */
+    private function followUpScope(): string
+    {
+        $company = (int) companyId();
+
+        return "crm_activities.company_id = $company AND crm_activities.deleted_at IS NULL AND crm_activities.follow_up_at IS NOT NULL "
+            . "AND crm_activities.follow_up_done_at IS NULL AND ("
+            . "(crm_activities.subject_type = 'prospect' AND crm_activities.subject_id = prospects.id) "
+            . "OR (crm_activities.subject_type = 'enquiry' AND crm_activities.subject_id IN (SELECT e.id FROM enquiries e WHERE e.prospect_id = prospects.id AND e.deleted_at IS NULL)) "
+            . "OR (crm_activities.subject_type = 'quotation' AND crm_activities.subject_id IN (SELECT q.id FROM quotations q WHERE q.prospect_id = prospects.id AND q.deleted_at IS NULL)))";
+    }
+
     public function fetchAllRows(Request $request): \Illuminate\Http\JsonResponse
     {
+        $company = (int) companyId();
+        $scope = $this->followUpScope();
+
         $rows = Prospect::select(
             'id',
             'row_no',
             'name',
+            'company_name',
+            'contact_person',
             'email',
             'phone',
+            'city',
+            'country',
+            'source',
+            'status',
+            'customer_id',
+            'route',
+            'service_id',
+            'approx_volume',
+            'incoterm',
+            'lost_reason_id',
             'salesperson_id',
             'created_at',
             'company_id'
-        )->with('salesperson:id,name');
+        )->with('salesperson:id,name')
+            ->selectSub(fn ($q) => $q->from('enquiries')->whereColumn('enquiries.prospect_id', 'prospects.id')->whereNull('enquiries.deleted_at')->where('enquiries.company_id', $company)->selectRaw('COUNT(*)'), 'enquiries_count')
+            ->selectSub(fn ($q) => $q->from('quotations')->whereColumn('quotations.prospect_id', 'prospects.id')->whereNull('quotations.deleted_at')->where('quotations.company_id', $company)->selectRaw('COUNT(*)'), 'quotations_count')
+            ->selectSub(fn ($q) => $q->from('crm_activities')->whereRaw($scope)->selectRaw('MIN(crm_activities.follow_up_at)'), 'next_follow_up')
+            ->selectSub(fn ($q) => $q->from('crm_activities')->whereRaw($scope)->orderBy('crm_activities.follow_up_at')->limit(1)->select('crm_activities.follow_up_note'), 'follow_up_note')
+            ->orderByDesc('id');
 
-        if ($request->filled('salesperson_id')) {
-            $rows->where('salesperson_id', (int) $request->salesperson_id);
-        }
-        if ($request->filled('joined_from')) {
-            $rows->whereDate('created_at', '>=', formDate($request->joined_from));
-        }
-        if ($request->filled('joined_to')) {
-            $rows->whereDate('created_at', '<=', formDate($request->joined_to));
+        // the salesperson / created-date filters of the list
+        $applyFilters = function ($q) use ($request) {
+            if ($request->filled('salesperson_id')) {
+                $q->where('salesperson_id', (int) $request->salesperson_id);
+            }
+            if ($request->filled('joined_from')) {
+                $q->whereDate('created_at', '>=', formDate($request->joined_from));
+            }
+            if ($request->filled('joined_to')) {
+                $q->whereDate('created_at', '<=', formDate($request->joined_to));
+            }
+        };
+        $applyFilters($rows);
+
+        // counts per status for the tabs
+        $counts = Prospect::query()->tap($applyFilters)->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+        $allCounts = ['all' => (int) $counts->sum()];
+        foreach (['new', 'contacted', 'qualified', 'lost'] as $st) {
+            $allCounts[$st] = (int) ($counts[$st] ?? 0);
         }
 
-        // Normalize counts for all statuses (so missing ones appear as 0)
-        $allCounts = ['all' => $rows->count()];
+        $tab = strtolower((string) $request->tab);
+        if (in_array($tab, ['new', 'contacted', 'qualified', 'lost'], true)) {
+            $rows->where('status', $tab);
+        }
+
+        // tiles above the list
+        $now = \App\Models\Crm\CrmActivity::localNowNaive();
+        $followUps = Prospect::query()->selectSub(fn ($q) => $q->from('crm_activities')->whereRaw($scope)->selectRaw('MIN(crm_activities.follow_up_at)'), 'next_at')
+            ->get()->pluck('next_at')->filter();
+        $weekAgo = now()->subDays(7)->startOfDay();
+        $summary = [
+            'total' => Prospect::count(),
+            'new_week' => Prospect::where('created_at', '>=', $weekAgo)->count(),
+            'new_week_mail' => Prospect::where('created_at', '>=', $weekAgo)->where('source', 'Auto mail detect')->count(),
+            'follow_ups' => $followUps->filter(fn ($d) => Carbon::parse($d)->lt($now->copy()->endOfDay()))->count(),
+            'overdue' => $followUps->filter(fn ($d) => Carbon::parse($d)->lt($now->copy()->startOfDay()))->count(),
+            'quoted' => Prospect::whereExists(fn ($q) => $q->from('quotations')->whereColumn('quotations.prospect_id', 'prospects.id')->whereNull('quotations.deleted_at'))->count(),
+        ];
+
+        $services = services();
 
         return DataTables::eloquent($rows)
             ->addIndexColumn()
+            // computed subselect aliases are not real columns, so they can't be in the search WHERE clause
+            ->filterColumn('enquiries_count', fn () => null)
+            ->filterColumn('quotations_count', fn () => null)
+            ->filterColumn('next_follow_up', fn () => null)
+            ->filterColumn('follow_up_note', fn () => null)
+            // the Prospect / Contact columns show several fields each, so a search matches any of them
+            ->filterColumn('name', fn ($q, $k) => $q->where(fn ($w) => $w->where('name', 'like', "%{$k}%")->orWhere('company_name', 'like', "%{$k}%")->orWhere('row_no', 'like', "%{$k}%")))
+            ->filterColumn('email', fn ($q, $k) => $q->where(fn ($w) => $w->where('email', 'like', "%{$k}%")->orWhere('phone', 'like', "%{$k}%")->orWhere('contact_person', 'like', "%{$k}%")))
             ->setRowAttr([
                 'data-id' => fn($model) => $model->id,
                 'data-name' => fn($model) => htmlspecialchars($model->name, ENT_QUOTES, 'UTF-8'),
                 'class' => 'row-item',
                 'id' => fn($model) => 'prospect-' . strtolower($model->row_no ?? $model->id),
             ])
+            ->addColumn('service_name', fn ($m) => $m->service_id ? __($services[$m->service_id] ?? '') : '')
+            ->addColumn('age_days', fn ($m) => (int) Carbon::parse($m->created_at)->startOfDay()->diffInDays(now()->startOfDay()))
+            ->addColumn('follow_up_state', function ($m) use ($now) {
+                if (!$m->next_follow_up) {
+                    return null;
+                }
+                $d = Carbon::parse($m->next_follow_up);
+
+                return $d->lt($now->copy()->startOfDay()) ? 'overdue' : ($d->isToday() ? 'today' : 'later');
+            })
+            ->editColumn('next_follow_up', fn ($m) => $m->next_follow_up ? Carbon::parse($m->next_follow_up)->format('d-m-Y H:i') : null)
             ->editColumn('created_at', fn($model) => Carbon::parse($model->created_at)->format('d-m-Y'))
             ->with([
                 'statusCounts' => $allCounts,  // ✅ send to DataTables response
+                'summary' => $summary,
             ])
             ->toJson();
     }

@@ -27,12 +27,14 @@ class SupplierController extends Controller
                 ->whereColumn('supplier_invoices.supplier_id', 'suppliers.id')
                 ->where('status', \App\Enums\SupplierInvoiceEnum::APPROVED->value)
                 ->whereColumn('paid_amount', '<', 'grand_total')
+                ->whereNull('deleted_at')
                 ->where('company_id', companyId());
         };
 
         $rows = Supplier::select(
             'id',
             'name_en',
+            'name_ar',
             'row_no',
             'email',
             'contact_person',
@@ -105,6 +107,10 @@ class SupplierController extends Controller
             ->addIndexColumn()
             // due_amount / overdue_count are computed subselect aliases, not real columns,
             // so they can't appear in the search WHERE clause.
+            // the Supplier / Contact columns show several fields each, so a search matches any of them
+            ->filterColumn('name_en', fn($q, $k) => $q->where(fn($w) => $w->where('name_en', 'like', "%{$k}%")->orWhere('name_ar', 'like', "%{$k}%")->orWhere('row_no', 'like', "%{$k}%")))
+            ->filterColumn('contact_person', fn($q, $k) => $q->where(fn($w) => $w->where('contact_person', 'like', "%{$k}%")->orWhere('email', 'like', "%{$k}%")->orWhere('phone', 'like', "%{$k}%")))
+            ->filterColumn('country', fn($q, $k) => $q->where(fn($w) => $w->where('country', 'like', "%{$k}%")->orWhere('city_en', 'like', "%{$k}%")->orWhere('currency', 'like', "%{$k}%")))
             ->filterColumn('due_amount', fn() => null)
             ->filterColumn('overdue_count', fn() => null)
             ->filterColumn('advance_held', fn() => null)
@@ -121,10 +127,109 @@ class SupplierController extends Controller
             })
             ->editColumn('created_at', fn($model) => Carbon::parse($model->created_at)->format('d-m-Y'))
             ->rawColumns(['business_type'])
+            ->addColumn('is_registered', fn($model) => $model->business_type == 'registered')
             ->with([
                 'statusCounts' => $allCounts,  // ✅ send to DataTables response
+                'summary' => $this->summary(),
             ])
             ->toJson();
+    }
+
+    /**
+     * Totals for the tiles above the list, in the company base currency: what is owed, what is overdue and
+     * what was paid in advance. Counts only active suppliers.
+     */
+    private function summary(): array
+    {
+        $company = (int) companyId();
+        $active = SupplierStatusEnum::CONFIRMED->value;
+        $open = fn() => DB::table('supplier_invoices as i')
+            ->join('suppliers as s', 's.id', '=', 'i.supplier_id')
+            ->where('i.company_id', $company)->where('s.company_id', $company)
+            ->where('s.status', $active)->whereNull('s.deleted_at')->whereNull('i.deleted_at')
+            ->where('i.status', \App\Enums\SupplierInvoiceEnum::APPROVED->value)
+            ->whereColumn('i.paid_amount', '<', 'i.grand_total');
+
+        // same test as the list rows (paid < total); the unpaid part is turned into base currency by the bill's own rate
+        $unpaidBase = '(i.grand_total - i.paid_amount) * i.base_grand_total / NULLIF(i.grand_total, 0)';
+        $opening = (float) Supplier::where('status', $active)
+            ->selectRaw('COALESCE(SUM(' . \App\Services\Finance\OpeningSettlement::outstandingSql('supplier', 'suppliers') . '), 0) as t')
+            ->value('t');
+        $payable = (float) $open()->sum(DB::raw($unpaidBase));
+        $overdue = $open()->where('i.due_at', '<', now());
+
+        $advanceQuery = Supplier::query()->select('suppliers.id')->where('status', $active)
+            ->selectSub(function ($query) {
+                $query->from('payments as p')->whereColumn('p.supplier_id', 'suppliers.id')->whereNull('p.deleted_at')
+                    ->where('p.company_id', companyId())->where('p.status', \App\Enums\PaymentEnum::APPROVED->value)
+                    ->selectRaw('GREATEST(COALESCE(SUM(p.advance_amount - p.advance_used), 0), 0)');
+            }, 'advance_held');
+        $advance = (float) DB::query()->fromSub($advanceQuery, 't')->selectRaw('COALESCE(SUM(advance_held), 0) as u')->value('u');
+
+        return [
+            'payable' => round($payable + $opening, 2),
+            'overdue' => round((float) (clone $overdue)->sum(DB::raw($unpaidBase)), 2),
+            'overdue_suppliers' => (int) (clone $overdue)->distinct()->count('i.supplier_id'),
+            'advance' => round($advance, 2),
+            'currency' => DB::table('companies')->where('id', $company)->value('base_currency') ?: 'SAR',
+        ];
+    }
+
+    /** The unpaid bills (and opening balance) behind a supplier's Due amount, for the side drawer of the list. */
+    public function dueDetail($id)
+    {
+        $supplier = Supplier::select('id', 'name_en', 'row_no', 'currency')->findOrFail($id);
+        $rows = DB::table('supplier_invoices')
+            ->where('supplier_id', $supplier->id)->where('status', \App\Enums\SupplierInvoiceEnum::APPROVED->value)
+            ->whereColumn('paid_amount', '<', 'grand_total')->whereNull('deleted_at')->where('company_id', companyId())
+            ->orderBy('due_at')->get(['id', 'row_no', 'job_no', 'invoice_date', 'due_at', 'currency', 'grand_total', 'paid_amount']);
+        $today = now()->startOfDay();
+        $invoices = $rows->map(function ($r) use ($today) {
+            $due = $r->due_at ? Carbon::parse($r->due_at)->startOfDay() : null;
+            return [
+                'id' => $r->id, 'row_no' => $r->row_no, 'job_no' => $r->job_no,
+                'invoice_date' => $r->invoice_date ? Carbon::parse($r->invoice_date)->format('d-m-Y') : null,
+                'due_at' => $due ? $due->format('d-m-Y') : null,
+                'currency' => $r->currency, 'total' => round((float) $r->grand_total, 2), 'paid' => round((float) $r->paid_amount, 2),
+                'balance' => round((float) $r->grand_total - (float) $r->paid_amount, 2),
+                'overdue_days' => $due && $due->lt($today) ? $due->diffInDays($today) : 0,
+            ];
+        })->values();
+        // the opening balance still owed is part of the Due figure too (no due date, so never "overdue")
+        $ob = \App\Services\Finance\OpeningSettlement::outstanding('supplier', (int) $supplier->id);
+        if ($ob > 0.004) {
+            $invoices->push(['id' => null, 'row_no' => __('Opening Balance'), 'job_no' => null, 'invoice_date' => null, 'due_at' => null,
+                'currency' => app(\App\Services\Finance\OpeningBalanceService::class)->baseCurrency(),
+                'total' => round(\App\Services\Finance\OpeningSettlement::total('supplier', (int) $supplier->id), 2),
+                'paid' => round(\App\Services\Finance\OpeningSettlement::amount('supplier', (int) $supplier->id), 2), 'balance' => $ob, 'overdue_days' => 0]);
+        }
+        return response()->json([
+            'supplier' => $supplier->name_en, 'code' => $supplier->row_no,
+            'total_due' => round($invoices->sum('balance'), 2), 'overdue' => $invoices->where('overdue_days', '>', 0)->count(),
+            'invoices' => $invoices,
+        ]);
+    }
+
+    /** The advance paid to a supplier: approved payments that went beyond the bills, what was used from them, and what is left. */
+    public function advanceDetail($id)
+    {
+        $supplier = Supplier::select('id', 'name_en', 'row_no')->findOrFail($id);
+        $docs = DB::table('payments')->where('supplier_id', $supplier->id)->where('company_id', companyId())->whereNull('deleted_at')
+            ->where('status', \App\Enums\PaymentEnum::APPROVED->value)
+            ->where(fn ($q) => $q->where('advance_amount', '>', 0)->orWhere('advance_used', '>', 0))
+            ->orderBy('id')->get(['id', 'row_no', 'payment_date', 'currency', 'advance_amount', 'advance_used']);
+        $payments = $docs->map(fn ($d) => [
+            'id' => $d->id, 'row_no' => $d->row_no,
+            'date' => $d->payment_date ? Carbon::parse($d->payment_date)->format('d-m-Y') : null,
+            'currency' => $d->currency, 'advance' => round((float) $d->advance_amount, 2), 'used' => round((float) $d->advance_used, 2),
+            'balance' => round((float) $d->advance_amount - (float) $d->advance_used, 2),
+        ])->values();
+        return response()->json([
+            'supplier' => $supplier->name_en, 'code' => $supplier->row_no,
+            'paid' => round($payments->sum('advance'), 2), 'used' => round($payments->sum('used'), 2),
+            'balance' => max(round($payments->sum('balance'), 2), 0),
+            'payments' => $payments,
+        ]);
     }
 
     public function modal(): \Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View
@@ -210,7 +315,6 @@ class SupplierController extends Controller
         $supplier->name_en = $validated['name_en'];
         $supplier->name_ar = $validated['name_ar'];
         $supplier->currency = $validated['currency'];
-        $supplier->allow_multi_currency = $request->boolean('allow_multi_currency') ? 1 : 0;   // documents may be in another currency (the default stays this one)
         $supplier->business_type = $validated['business_type'];
         $supplier->cr_number = $validated['cr_number'] ?? null;
         $supplier->vat_number = $validated['vat_number'] ?? null;

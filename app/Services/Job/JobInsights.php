@@ -73,6 +73,9 @@ class JobInsights
             'next' => $next['label'] ?? null,
             'current' => $last['label'] ?? null,
             'segments' => array_map(fn($s) => $s['actual'] ? 'done' : ($s['skipped'] ? 'skip' : 'todo'), $steps),
+            // the stages with their confirmed dates (the tracker card on the job list shows the key ones)
+            'steps' => array_map(fn($s) => ['code' => $s['code'], 'label' => $s['label'], 'skipped' => (bool) $s['skipped'],
+                'date' => $s['actual'] ? Carbon::parse($s['actual'])->translatedFormat('d M') : null], $steps),
         ];
     }
 

@@ -67,30 +67,9 @@ class CustomerController extends Controller
             ->selectSub(function ($query) use ($dueInvoiceQuery) {
                 $dueInvoiceQuery($query);
                 $query->where('due_at', '<', now())->selectRaw('COUNT(*)');
-            }, 'overdue_count')
-            // Money the customer is owed back: on an approved invoice that was settled for more than it was worth, the
-            // part that came from credit notes is "customer credit", the rest (cash received beyond the invoice) is "advance".
-            ->selectSub(function ($query) {
-                $query->from('customer_invoices as ci')
-                    ->whereColumn('ci.customer_id', 'customers.id')
-                    ->where('ci.status', \App\Enums\CustomerInvoiceEnum::APPROVED->value)
-                    ->whereNull('ci.deleted_at')->where('ci.company_id', companyId())
-                    ->selectRaw('COALESCE(SUM(LEAST(GREATEST(ci.paid_amount - ci.grand_total, 0), COALESCE((SELECT SUM(cn.grand_total) FROM credit_notes cn WHERE cn.invoice_id = ci.id AND cn.status = 2 AND cn.deleted_at IS NULL), 0))), 0)');
-            }, 'credit_amount')
-            ->selectSub(function ($query) {
-                $query->from('customer_invoices as ci')
-                    ->whereColumn('ci.customer_id', 'customers.id')
-                    ->where('ci.status', \App\Enums\CustomerInvoiceEnum::APPROVED->value)
-                    ->whereNull('ci.deleted_at')->where('ci.company_id', companyId())
-                    ->selectRaw('COALESCE(SUM(GREATEST(ci.paid_amount - ci.grand_total, 0) - LEAST(GREATEST(ci.paid_amount - ci.grand_total, 0), COALESCE((SELECT SUM(cn.grand_total) FROM credit_notes cn WHERE cn.invoice_id = ci.id AND cn.status = 2 AND cn.deleted_at IS NULL), 0))), 0)');
-            }, 'advance_amount')
-            // advance kept from collections that received more than the ticked invoices (less what was used or refunded)
-            ->selectSub(function ($query) {
-                $query->from('collections as c')->whereColumn('c.customer_id', 'customers.id')->whereNull('c.deleted_at')
-                    ->where('c.company_id', companyId())->where('c.status', \App\Enums\CollectionEnum::APPROVED->value)
-                    ->selectRaw('GREATEST(COALESCE(SUM(c.advance_amount - c.advance_used), 0), 0)');
-            }, 'advance_held')
-            ->orderBy('name_en');
+            }, 'overdue_count');
+        $this->unusedColumns($rows);
+        $rows->orderBy('name_en');
 
         if (strtolower((string) $request->tab) === 'overdue') {
             // Confirmed customers holding at least one approved, unpaid invoice past its due date.
@@ -137,6 +116,9 @@ class CustomerController extends Controller
             // so they can't appear in the search WHERE clause.
             // the Location / Currency column: a search matches the city, the country or the currency
             ->filterColumn('country', fn($q, $k) => $q->where(fn($w) => $w->where('country', 'like', "%{$k}%")->orWhere('city_en', 'like', "%{$k}%")->orWhere('currency', 'like', "%{$k}%")))
+            // the Customer / Contact columns show several fields each, so a search matches any of them
+            ->filterColumn('name_en', fn($q, $k) => $q->where(fn($w) => $w->where('name_en', 'like', "%{$k}%")->orWhere('name_ar', 'like', "%{$k}%")->orWhere('row_no', 'like', "%{$k}%")))
+            ->filterColumn('contact_person', fn($q, $k) => $q->where(fn($w) => $w->where('contact_person', 'like', "%{$k}%")->orWhere('email', 'like', "%{$k}%")->orWhere('phone', 'like', "%{$k}%")))
             ->filterColumn('due_amount', fn() => null)
             ->filterColumn('overdue_count', fn() => null)
             ->filterColumn('credit_amount', fn() => null)
@@ -151,10 +133,80 @@ class CustomerController extends Controller
             ->editColumn('business_type', fn($model) => $model->business_type == 'registered' ? ('Registered <br>' . $model->vat_number) : 'Un-registered')
             ->editColumn('created_at', fn($model) => Carbon::parse($model->created_at)->format('d-m-Y'))
             ->rawColumns(['business_type'])
+            ->addColumn('is_registered', fn($model) => $model->business_type == 'registered')
             ->with([
                 'statusCounts' => $allCounts,  // ✅ send to DataTables response
+                'summary' => $this->summary(),
             ])
             ->toJson();
+    }
+
+    /**
+     * Credit / advance columns of a customer query: money the customer is owed back, shown as "Unused" in the list
+     * and summed in the list summary tiles.
+     */
+    private function unusedColumns($query): void
+    {
+        $query
+            // Money the customer is owed back: on an approved invoice that was settled for more than it was worth, the
+            // part that came from credit notes is "customer credit", the rest (cash received beyond the invoice) is "advance".
+            ->selectSub(function ($query) {
+                $query->from('customer_invoices as ci')
+                    ->whereColumn('ci.customer_id', 'customers.id')
+                    ->where('ci.status', \App\Enums\CustomerInvoiceEnum::APPROVED->value)
+                    ->whereNull('ci.deleted_at')->where('ci.company_id', companyId())
+                    ->selectRaw('COALESCE(SUM(LEAST(GREATEST(ci.paid_amount - ci.grand_total, 0), COALESCE((SELECT SUM(cn.grand_total) FROM credit_notes cn WHERE cn.invoice_id = ci.id AND cn.status = 2 AND cn.deleted_at IS NULL), 0))), 0)');
+            }, 'credit_amount')
+            ->selectSub(function ($query) {
+                $query->from('customer_invoices as ci')
+                    ->whereColumn('ci.customer_id', 'customers.id')
+                    ->where('ci.status', \App\Enums\CustomerInvoiceEnum::APPROVED->value)
+                    ->whereNull('ci.deleted_at')->where('ci.company_id', companyId())
+                    ->selectRaw('COALESCE(SUM(GREATEST(ci.paid_amount - ci.grand_total, 0) - LEAST(GREATEST(ci.paid_amount - ci.grand_total, 0), COALESCE((SELECT SUM(cn.grand_total) FROM credit_notes cn WHERE cn.invoice_id = ci.id AND cn.status = 2 AND cn.deleted_at IS NULL), 0))), 0)');
+            }, 'advance_amount')
+            // advance kept from collections that received more than the ticked invoices (less what was used or refunded)
+            ->selectSub(function ($query) {
+                $query->from('collections as c')->whereColumn('c.customer_id', 'customers.id')->whereNull('c.deleted_at')
+                    ->where('c.company_id', companyId())->where('c.status', \App\Enums\CollectionEnum::APPROVED->value)
+                    ->selectRaw('GREATEST(COALESCE(SUM(c.advance_amount - c.advance_used), 0), 0)');
+            }, 'advance_held');
+    }
+
+    /**
+     * Totals for the tiles above the list, in the company base currency: what is owed, what is overdue and
+     * what customers hold unused. Counts only active customers.
+     */
+    private function summary(): array
+    {
+        $company = (int) companyId();
+        $active = CustomerStatusEnum::CONFIRMED->value;
+        $open = fn() => DB::table('customer_invoices as i')
+            ->join('customers as c', 'c.id', '=', 'i.customer_id')
+            ->where('i.company_id', $company)->where('c.company_id', $company)
+            ->where('c.status', $active)->whereNull('c.deleted_at')->whereNull('i.deleted_at')
+            ->where('i.status', \App\Enums\CustomerInvoiceEnum::APPROVED->value)
+            ->whereColumn('i.paid_amount', '<', 'i.grand_total');
+
+        // same test as the list rows (paid < total); the unpaid part is turned into base currency by the bill's own rate
+        $unpaidBase = '(i.grand_total - i.paid_amount) * i.base_grand_total / NULLIF(i.grand_total, 0)';
+        $opening = (float) Customer::where('status', $active)
+            ->selectRaw('COALESCE(SUM(' . \App\Services\Finance\OpeningSettlement::outstandingSql('customer', 'customers') . '), 0) as t')
+            ->value('t');
+        $receivable = (float) $open()->sum(DB::raw($unpaidBase));
+        $overdue = $open()->where('i.due_at', '<', now());
+
+        $unusedQuery = Customer::query()->select('customers.id')->where('status', $active);
+        $this->unusedColumns($unusedQuery);
+        $unused = (float) DB::query()->fromSub($unusedQuery, 't')
+            ->selectRaw('COALESCE(SUM(credit_amount + advance_amount + advance_held), 0) as u')->value('u');
+
+        return [
+            'receivable' => round($receivable + $opening, 2),
+            'overdue' => round((float) (clone $overdue)->sum(DB::raw($unpaidBase)), 2),
+            'overdue_customers' => (int) (clone $overdue)->distinct()->count('i.customer_id'),
+            'unused' => round($unused, 2),
+            'currency' => DB::table('companies')->where('id', $company)->value('base_currency') ?: 'SAR',
+        ];
     }
 
     public function modal(): \Illuminate\Contracts\View\Factory|\Illuminate\Contracts\View\View

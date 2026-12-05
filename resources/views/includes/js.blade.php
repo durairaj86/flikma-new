@@ -32,7 +32,7 @@
         'Transfer Voucher', 'New Transfer', 'Edit Transfer', 'Error updating status', 'Deleted', 'Submitted to ZATCA', 'Cost Sheet', 'General', 'Failed to load cost sheet details.',
         'Cost sheets will be hidden. Existing ones are kept and nothing in your accounts changes. Invoices made from a cost sheet keep their lines locked.',
         'Select all', 'Select', 'Approve selected', 'Clear', ':n selected', 'Approve :n documents? Each one is checked and posted like a single Approve.', 'Approve', 'Not approved', 'Server error',
-        'Opening Balance', 'New Refund', 'New Advance', 'Excess kept as advance', 'Use advance', 'Revoke advance', 'Today this locks everything up to', 'On', 'it moves up to', 'Enter the months to keep open, from 0 to 24.', 'Failed to save.', 'Taken from the customer advance', 'Taken from the supplier advance', 'Total received does not match the chosen invoices', 'Total paid does not match the chosen invoices',
+        'Opening Balance', 'New Refund', 'New Advance', 'Excess kept as advance', 'Use advance', 'Revoke advance', 'Today this locks everything up to', 'View', 'Quote', 'ETA', 'Last', 'Stage', 'No stage confirmed yet', 'Edit', 'More', 'Job', 'pending', 'need attention', 'In transit', 'Pending', 'Job No', 'Origin', 'Destination', 'Status', 'Sales', 'FROM', 'TO', 'Billed', 'Paid', 'draft', 'CI', 'SI', 'CN', 'Booked', 'Departed', 'Arrival', 'Delivered', 'Customs', 'Customs cleared', 'Customs not started', 'Arrives in', 'days', 'Updated today', 'Rows', 'Tracker', 'No quote', 'invoice', 'invoices', 'billed', 'No cost yet', 'documents', 'Stages', 'of', 'done', 'All stages done', 'days left', 'days late', 'Arrives today', 'On', 'it moves up to', 'Enter the months to keep open, from 0 to 24.', 'Failed to save.', 'Taken from the customer advance', 'Taken from the supplier advance', 'Total received does not match the chosen invoices', 'Total paid does not match the chosen invoices',
         'Auto', 'Also logged by the system', 'New Action', ':n days ago', 'Jobs', 'Log', 'No contact yet', 'RFQs', 'Suggested', 'Suggested from the score', 'Touches', 'today',
         'User Rights', 'in draft payment', 'Draft payments are taken off in the Payment form', 'Part paid', 'Paid', 'Unpaid',
         'Other currency: collect it in a separate collection', 'Other currency: pay it in a separate payment',
@@ -220,6 +220,7 @@
         'Notified',
         'On Hold',
         'On Time',
+        'No limit', 'Over limit', 'Converted', 'Quoted', 'Enquiry', 'Enquiries', 'Quotations', 'No enquiry yet', 'Not set', 'Today', 'days ago', 'from mail', 'overdue', 'of prospects', 'New', 'Contacted', 'Qualified', 'Lost', 'Registered', 'Un-registered', 'customers', 'suppliers', 'Show the unpaid bills', 'days overdue', 'No advance paid.', 'Paid in advance', 'Advance left', 'Payment', 'Used',
         'On time',
         'Origin',
         'Origin (POL)',
@@ -524,6 +525,7 @@
 <script type="text/javascript" src="{{ asset('js/startup.js?v='.appVersion()) }}" defer></script>
 <script src="{{ asset('js/number-input.js') }}?v={{ appVersion() }}"></script>
 <script src="{{ asset('js/keyboard.js') }}?v={{ appVersion() }}"></script>
+<script src="{{ asset('js/period-filter.js') }}?v={{ appVersion() }}"></script>
 <script src="{{ asset('js/sidebar-search.js') }}?v={{ appVersion() }}"></script>
 <script src="{{ asset('js/crm-shared.js') }}?v={{ appVersion() }}"></script>
 <script src="{{ asset('js/input-lengths.js') }}?v={{ appVersion() }}"></script>

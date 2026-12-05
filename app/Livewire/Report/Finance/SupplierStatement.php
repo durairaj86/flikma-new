@@ -17,6 +17,8 @@ class SupplierStatement extends Component
     public $endDate;
     public $search = '';
     public $supplierId;
+    /** On-screen ledger filter: all | invoice | debit_note | payment | other (print, PDF, Excel and email keep the full statement) */
+    public string $type = 'all';
     public $suppliers = [];
 
     // AP account ID in chart of accounts
@@ -33,9 +35,8 @@ class SupplierStatement extends Component
         $requested = request()->query('supplier');
         if ($requested && collect($this->suppliers)->contains('id', (int) $requested)) {
             $this->supplierId = (string) $requested;
-        } elseif (count($this->suppliers) > 0 && !$this->supplierId) {
-            $this->supplierId = (string) $this->suppliers[0]['id'];
         }
+        // no supplier is preselected: the page asks the user to choose one (a deep link from a supplier still opens that one)
     }
 
     public function loadSuppliers()
@@ -65,6 +66,13 @@ class SupplierStatement extends Component
         $this->supplierId = $value ? (string) decodeId((string) $value) : '';
     }
 
+    public function updatedType($value)
+    {
+        if (!in_array($value, ['all', 'invoice', 'debit_note', 'payment', 'other'], true)) {
+            $this->type = 'all';
+        }
+    }
+
     public function applyFilter()
     {
         // date fields are wire:model.live — triggers re-render automatically
@@ -75,11 +83,9 @@ class SupplierStatement extends Component
         $this->startDate  = now()->subMonth(3)->startOfMonth()->format('Y-m-d');
         $this->endDate    = now()->format('Y-m-d');
         $this->search     = '';
-        $this->supplierId = null;
+        $this->supplierId = '';
+        $this->type = 'all';
         $this->loadSuppliers();
-        if (count($this->suppliers) > 0) {
-            $this->supplierId = (string)$this->suppliers[0]['id'];
-        }
 
         $this->dispatch('statement-dates-reset', startDate: $this->startDate, endDate: $this->endDate,
             supplier: $this->supplierId ? encodeId((int) $this->supplierId) : '');
@@ -169,6 +175,60 @@ class SupplierStatement extends Component
         };
     }
 
+    /**
+     * Facts shown above the ledger: what is open and how old it is (company currency, by the bill's due date), the advance
+     * paid to the supplier, and the last payment. Same "unpaid" test as the supplier list.
+     */
+    private function insight(int $supplierId): array
+    {
+        $companyId = companyId();
+        $today = now()->startOfDay();
+        $open = DB::table('supplier_invoices')->where('company_id', $companyId)->where('supplier_id', $supplierId)
+            ->where('status', \App\Enums\SupplierInvoiceEnum::APPROVED->value)->whereNull('deleted_at')
+            ->whereColumn('paid_amount', '<', 'grand_total')
+            ->get(['due_at', 'grand_total', 'paid_amount', 'base_grand_total']);
+
+        $buckets = ['current' => 0.0, 'd30' => 0.0, 'd60' => 0.0, 'd90' => 0.0, 'over90' => 0.0];
+        $overdue = 0.0;
+        foreach ($open as $i) {
+            $gt = (float) $i->grand_total;
+            $amount = $gt > 0 ? ($gt - (float) $i->paid_amount) * (float) $i->base_grand_total / $gt : 0.0;
+            $days = $i->due_at ? (int) Carbon::parse($i->due_at)->startOfDay()->diffInDays($today, false) : 0;
+            $key = $days <= 0 ? 'current' : ($days <= 30 ? 'd30' : ($days <= 60 ? 'd60' : ($days <= 90 ? 'd90' : 'over90')));
+            $buckets[$key] += $amount;
+            if ($days > 0) {
+                $overdue += $amount;
+            }
+        }
+
+        $payments = DB::table('payments')->where('company_id', $companyId)->where('supplier_id', $supplierId)->whereNull('deleted_at')
+            ->where('status', \App\Enums\PaymentEnum::APPROVED->value);
+        $last = (clone $payments)->orderByDesc('payment_date')->orderByDesc('id')->first(['row_no', 'payment_date', 'currency', 'grand_total']);
+        $advance = (float) (clone $payments)->selectRaw('COALESCE(SUM(advance_amount - advance_used), 0) n')->value('n');
+
+        return [
+            'open_count' => $open->count(),
+            'overdue'    => round($overdue, 2),
+            'buckets'    => array_map(fn ($v) => round($v, 2), $buckets),
+            'advance'    => max(round($advance, 2), 0),
+            'last_payment' => $last ? [
+                'no' => $last->row_no, 'currency' => $last->currency, 'amount' => round((float) $last->grand_total, 2),
+                'date' => $last->payment_date ? Carbon::parse($last->payment_date)->format('d-m-Y') : null,
+            ] : null,
+        ];
+    }
+
+    /** The ledger filter group of a voucher type. */
+    private function typeGroup(?string $voucherType): string
+    {
+        return match ($voucherType) {
+            'SI' => 'invoice',
+            'DN' => 'debit_note',
+            'PV' => 'payment',
+            default => 'other',
+        };
+    }
+
     /* ─────────────────────────────── data ─────────────────────────────── */
 
     private function getStatementData(): array
@@ -189,7 +249,7 @@ class SupplierStatement extends Component
         $companyId = auth()->user()->company_id ?? 1;
 
         $supplier = Supplier::where('id', $this->supplierId)
-            ->select('id', 'row_no', 'name_en', 'company_id', 'email', 'phone', 'currency')
+            ->select('id', 'row_no', 'name_en', 'company_id', 'email', 'phone', 'currency', 'contact_person', 'vat_number', 'credit_limit', 'credit_days', 'address1_en', 'city_en')
             ->first();
 
         if (!$supplier) {
@@ -246,6 +306,8 @@ class SupplierStatement extends Component
         $paidAmount     = $transactions->sum('base_debit');
         $closingBalance = $openingBalance + $invoicedAmount - $paidAmount;
 
+        $supplier->insight = $this->insight((int) $supplier->id);
+
         return [
             'supplier'       => $supplier,
             'openingBalance' => $openingBalance,
@@ -259,9 +321,15 @@ class SupplierStatement extends Component
     public function render()
     {
         $data = $this->getStatementData();
+        $ledger = $this->type === 'all' ? $data['transactions']->values()
+            : $data['transactions']->filter(fn ($t) => $this->typeGroup($t->voucher_type) === $this->type)->values();
 
         return view('livewire.report.finance.supplier-statement', array_merge([
             'company' => authUserCompany(),
+            'ledger'       => $ledger,
+            'ledgerCredit' => (float) $ledger->sum('base_credit'),
+            'ledgerDebit'  => (float) $ledger->sum('base_debit'),
+            'typeFilter'   => $this->type,
         ], $data));
     }
 }

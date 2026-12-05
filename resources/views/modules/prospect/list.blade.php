@@ -5,11 +5,26 @@
     <!-- Main Content -->
     <style>
         /* Selected tab uses the same blue as the Customers "Active" tab, with a white icon. */
-        #listTabs .status-btn[id="all"].active { background: rgb(13, 110, 253) !important; color: #fff !important; }
+        #listTabs .status-btn.active { background: rgb(13, 110, 253) !important; color: #fff !important; }
+        #listTabs .status-btn.active .status-count { color: #fff !important; }
         #listTabs .status-btn.active > span:first-child > i { color: #fff !important; }
     </style>
     <main class="gmail-content bg-white px-3">
         <style>
+            .pr-kpi{border:1px solid #e9ecef;border-radius:10px;padding:12px 16px;background:#fff;height:100%}
+            .pr-kpi small{color:#6c757d;font-size:12px}
+            .pr-kpi .v{font-size:20px;font-weight:600;line-height:1.3}
+            #listTabs .status-btn:not(.active){background:#f1f3f5;color:#495057}
+            #listTabs .status-btn:not(.active) > span:first-child > i{color:var(--bs-warning) !important}
+            #dataTable thead th{background-color:#f8f9fa !important;color:#6c757d;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e9ecef;padding:.65rem .5rem;font-size:12.5px;letter-spacing:.02em;white-space:normal}
+            #dataTable tbody td{padding:.8rem .5rem;vertical-align:top;border-bottom:1px solid #f1f3f5;white-space:normal;word-break:break-word}
+            #dataTable thead th.pr-hl-h{background:#eef2ff !important;color:#3b4bb8}
+            #dataTable tbody td.pr-hl{background:#fafbff}
+            .pr-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12.5px;flex:none}
+            .pr-sub{font-size:12px;color:#6c757d}
+            .pr-code{margin-inline-start:8px;background:#f1f3f5;border-radius:4px;padding:0 6px;font-size:11px;color:#495057}
+            .pr-badge{font-size:11px;border-radius:99px;padding:2px 8px;display:inline-block}
+            .pr-table-wrap{overflow-x:auto}
             .pro-title { display: none; }
             body:not(.has-top-header) .pro-title { display: block; }
             /* Table header sits flush at the top of the card; the chips row only takes space when filters are applied. */
@@ -23,28 +38,28 @@
                 <button class="btn btn-primary rounded-pill px-4" id="new">{{ __('New Prospect') }}</button>
             </div>
         </div>
+        <!-- Summary -->
+        <div class="row g-3 pt-3" id="prospectSummary">
+            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('Total prospects') }}</small><div class="v" id="sumTotal">0</div></div></div>
+            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('New this week') }}</small><div class="v" id="sumNew">0</div><small id="sumNewMail">&nbsp;</small></div></div>
+            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('Follow-ups due') }}</small><div class="v text-danger" id="sumDue">0</div><small id="sumOverdue">&nbsp;</small></div></div>
+            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('Quoted') }}</small><div class="v text-success" id="sumQuoted">0</div><small id="sumQuotedPct">&nbsp;</small></div></div>
+        </div>
         <!-- Tabs -->
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
             <div class="align-items-center flex-shrink-0">
                 <div class="gap-4">
                     <ul class="nav align-items-center" id="listTabs" role="tablist"
                         aria-label="Navigation 13">
-                        <li class="nav-item me-2">
-                            <button
-                                class="nav-link px-3 py-2 d-flex align-items-center justify-content-between active status-btn"
-                                data-bs-toggle="tab" data-bs-target="#tab-basic" type="button" id="all">
-                                <span><i class="bi bi-person-lines-fill me-1"></i> {{ __('Prospect') }} -</span>
-                                <span class="status-count ms-2" id="allCount">0</span>
-                            </button>
-                        </li>
-                        {{--<li class="nav-item me-2">
-                            <button
-                                class="nav-link py-2 d-flex align-items-center justify-content-between active status-btn"
-                                data-bs-toggle="tab" data-bs-target="#tab-basic" type="button" id="confirmed">
-                                <span><i class="bi bi-check-circle text-success me-1"></i> Confirmed -</span>
-                                <span class="status-count ms-2" id="confirmedCount">0</span>
-                            </button>
-                        </li>--}}
+                        @foreach(['all' => ['bi-people', __('All')], 'new' => ['bi-stars', __('New')], 'contacted' => ['bi-telephone', __('Contacted')], 'qualified' => ['bi-check2-circle', __('Qualified')], 'lost' => ['bi-x-circle', __('Lost')]] as $key => [$icon, $label])
+                            <li class="nav-item me-2">
+                                <button class="nav-link px-3 py-2 d-flex align-items-center justify-content-between status-btn {{ $key === 'all' ? 'active' : '' }}"
+                                        data-bs-toggle="tab" data-bs-target="#tab-basic" type="button" id="{{ $key }}Tab">
+                                    <span><i class="bi {{ $icon }} me-1"></i> {{ $label }} -</span>
+                                    <span class="status-count ms-2" id="{{ $key }}Count">0</span>
+                                </button>
+                            </li>
+                        @endforeach
                     </ul>
                 </div>
             </div>
@@ -99,20 +114,22 @@
 
             <!-- Table with scroll -->
             <div class="flex-grow-1">
-                <table class="table align-middle dataTable" id="dataTable" data-title="Prospect" data-model-size="smd" data-min-height="min-height:0;">
-                    <thead class="table-light sticky-top bg-white">
+                <div class="pr-table-wrap">
+                <table class="table align-middle custom-table mb-0" id="dataTable" data-title="Prospect" data-model-size="smd" data-min-height="min-height:0;">
+                    <thead>
                     <tr>
-                        <th>#</th>
-                        <th>{{ __('Prospect') }}</th>
-                        <th>{{ __('Email') }}</th>
-                        <th>{{ __('Phone') }}</th>
-                        <th>{{ __('Salesperson') }}</th>
-                        <th>{{ __('Created') }}</th>
-                        <th class="text-center">{{ __('Actions') }}</th>
+                        <th class="ps-3">{{ __('Prospect') }}</th>
+                        <th>{{ __('Contact') }}</th>
+                        <th>{{ __('Requirement') }}</th>
+                        <th class="pr-hl-h">{{ __('Pipeline') }}</th>
+                        <th class="pr-hl-h">{{ __('Next follow-up') }}</th>
+                        <th>{{ __('Salesperson') }} / {{ __('Created') }}</th>
+                        <th class="text-center pe-3">{{ __('Actions') }}</th>
                     </tr>
                     </thead>
                     <tbody></tbody>
                 </table>
+                </div>
             </div>
         </div>
     </main>

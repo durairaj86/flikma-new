@@ -452,6 +452,8 @@ class JobController extends Controller
                 if (in_array($mode, ['fcl', 'lcl'])) {
                     $ids = LogisticActivity::activities()->filter(fn($a) => stripos($a->name, $mode) !== false)->pluck('id');
                     $query->whereIn('activity_id', $ids->all() ?: [0]);
+                } elseif ($mode === 'sea') {
+                    $query->whereRaw("LOWER(shipment_mode) IN ('sea','ocean')");
                 } elseif ($mode === 'air') {
                     $query->whereRaw("LOWER(shipment_mode) = 'air'");
                 } elseif ($mode === 'road') {
@@ -515,7 +517,7 @@ class JobController extends Controller
             // unqualified column names above (pol, pod, customer_id, ...), so a
             // leftJoin here would make those ambiguous.
             DB::raw('(SELECT quotations.row_no FROM quotations WHERE quotations.id = jobs.quotation_id) AS linked_quotation_no'),
-        )->with('customer:id,name_en,name_ar,email,phone', 'invoices', 'milestones', 'containers:id,job_id,container_number,container_no,discharged_at,returned_at,free_days', 'clearance:id,job_id,clearance_status,clearance_date,updated_at')->withCount('containers')
+        )->with('customer:id,name_en,name_ar,email,phone', 'invoices', 'milestones', 'containers:id,job_id,container_number,container_no,discharged_at,returned_at,free_days', 'clearance:id,job_id,clearance_status,clearance_date,updated_at')->withCount(['containers', 'documents'])
             ->where('jobs.status', JobEnum::fromName($request->tab))
             ->tap($applyFilters)
             ->when(($filter['sort'] ?? '') === 'eta', fn($q) => $q->orderByRaw("(jobs.eta IS NULL OR jobs.eta = '') asc")->orderBy('jobs.eta'))
@@ -615,6 +617,9 @@ class JobController extends Controller
             })
             ->addColumn('route_from', fn($m) => $m->pol_name ?: $m->pol)
             ->addColumn('route_to', fn($m) => $m->pod_name ?: $m->pod)
+            // country of the POL / POD, for the flag next to each city (App\Services\Job\PortCountry)
+            ->addColumn('pol_cc', fn($m) => \App\Services\Job\PortCountry::iso($m->pol))
+            ->addColumn('pod_cc', fn($m) => \App\Services\Job\PortCountry::iso($m->pod))
             ->addColumn('invoices', fn($model) => [
                 'draft'    => $model->invoices->where('status', 1)->count(),
                 'approved' => $model->invoices->where('status', 3)->count(),

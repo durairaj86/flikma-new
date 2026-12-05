@@ -52,7 +52,11 @@ Route::namespace('operations')->prefix('operation')->group(function () {
     Route::post('/customs/{id}/status/{status}', [\App\Http\Controllers\Job\CustomsController::class, 'updateStatus']);
     Route::get('/customs/{id}/overview', [\App\Http\Controllers\Job\CustomsController::class, 'overview']);
 
-    Route::view('/jobs', 'modules.job.list', ['fixedColumns' => true])->name('jobs');
+    // The job list in three looks (same filters, tabs, search and row actions): rows with more data (default), tracker cards, compact cards.
+    Route::view('/jobs', 'modules.job.list', ['fixedColumns' => true, 'longCards' => true, 'cardStyle' => 'row'])->name('jobs');
+    Route::view('/jobs/tracker', 'modules.job.list', ['fixedColumns' => true, 'longCards' => true, 'cardStyle' => 'tracker'])->name('jobs.tracker');
+    Route::view('/jobs/compact', 'modules.job.list', ['fixedColumns' => true])->name('jobs.compact');
+    Route::redirect('/jobs/cards', '/operation/jobs');   // the address of the long cards while they were a separate page
     // Same list where each user can choose and arrange the columns.
     Route::view('/jobs/new', 'modules.job.list', ['fixedColumns' => false])->name('jobs.custom');
     Route::post('/job/data', [\App\Http\Controllers\Job\JobController::class, 'fetchAllRows'])->name('jobs.data');

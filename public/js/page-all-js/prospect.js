@@ -68,9 +68,24 @@ PROSPECT = {
                 refresh();
             });
         },
+        esc(v) { return $('<div>').text(v == null ? '' : v).html(); },
+        cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); },
+        // Tiles above the list: totals come with every data response
+        setSummary(json) {
+            const sm = json.summary || {};
+            $('#sumTotal').text(sm.total || 0);
+            $('#sumNew').text(sm.new_week || 0);
+            $('#sumNewMail').html(sm.new_week_mail ? PROSPECT.list.esc(trans('from mail')) + ' ' + sm.new_week_mail : '&nbsp;');
+            $('#sumDue').text(sm.follow_ups || 0);
+            $('#sumOverdue').html(sm.overdue ? sm.overdue + ' ' + PROSPECT.list.esc(trans('overdue')) : '&nbsp;');
+            $('#sumQuoted').text(sm.quoted || 0);
+            $('#sumQuotedPct').html(sm.total ? Math.round((sm.quoted || 0) / sm.total * 100) + '% ' + PROSPECT.list.esc(trans('of prospects')) : '&nbsp;');
+        },
         dataTable(activeTab = null) {
             GLOBAL_FN.destroyDataTable();
             activeTab = (activeTab && (typeof activeTab !== 'object')) ? activeTab : $("#listTabs").find('li button.active').attr('id');
+            // the tab buttons are id="{status}Tab" (a plain id="new" would clash with the New Prospect button)
+            activeTab = String(activeTab || 'all').replace(/Tab$/, '');
             let table = $('#dataTable').DataTable({
                 processing: false,
                 serverSide: true,
@@ -78,7 +93,7 @@ PROSPECT = {
                 lengthChange: false,
                 pageLength: 25,
                 dom: 'rt<"row mt-2"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7 d-flex justify-content-end"p>>',
-                order: [[1, 'desc']],
+                order: [],
                 ajax: {
                     url: GLOBAL_FN.buildUrl(PROSPECT.baseUrl + '/data'),
                     type: 'POST',
@@ -92,33 +107,83 @@ PROSPECT = {
                         // Remove loader rows when data arrives
                         $('#dataTable tbody').find('.loading-row').remove();
                         GLOBAL_FN.setStatusCounts(json.statusCounts);
+                        PROSPECT.list.setSummary(json);
                         return json.data;
                     }
                 },
                 columnDefs: [
-                    {targets: [0], searchable: false},
-                    {targets: [0], orderable: false},
-                    /*{targets: [1], class: 'hide', visible: false},*/
+                    {targets: [2, 3, 4, 5, 6], searchable: false},
+                    {targets: [1, 2, 3, 4, 5, 6], orderable: false},
                 ],
                 columns: [
-                    {data: 'DT_RowIndex', class: 'hide-tooltip fav-index'},
                     {
-                        data: 'name', render: function (data, type, row) {
-                            return row.name;
+                        // name, company and code with an avatar
+                        data: 'name', class: 'ps-3', render: function (data, type, row) {
+                            const esc = PROSPECT.list.esc;
+                            const initials = (row.name || '?').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('').toUpperCase();
+                            const tones = ['bg-primary-subtle text-primary', 'bg-success-subtle text-success', 'bg-warning-subtle text-warning-emphasis', 'bg-info-subtle text-info-emphasis', 'bg-danger-subtle text-danger'];
+                            const tone = tones[(parseInt(row.id) || 0) % tones.length];
+                            return '<div class="d-flex gap-2 align-items-center"><div class="pr-av ' + tone + '">' + esc(initials) + '</div><div>'
+                                + '<div class="fw-bold text-dark">' + esc(row.name) + '</div>'
+                                + '<div class="pr-sub">' + (row.company_name ? esc(row.company_name) : '') + (row.row_no ? '<span class="pr-code">' + esc(row.row_no) + '</span>' : '') + '</div></div></div>';
                         }
                     },
                     {
+                        // contact person, phone, email
                         data: 'email', render: function (data, type, row) {
-                            return row.email;
+                            const esc = PROSPECT.list.esc;
+                            return '<div class="fw-medium">' + (row.contact_person ? esc(row.contact_person) : '<span class="text-muted">—</span>') + '</div>'
+                                + (row.phone ? '<div class="pr-sub"><i class="bi bi-telephone me-1"></i>' + esc(row.phone) + '</div>' : '')
+                                + (row.email ? '<div class="pr-sub"><i class="bi bi-envelope me-1"></i>' + esc(row.email) + '</div>' : '');
                         }
                     },
                     {
-                        data: 'phone', render: function (data, type, row) {
-                            return row.phone;
+                        // what the prospect wants: route, service, volume, incoterm, and where it came from
+                        data: 'route', render: function (data, type, row) {
+                            const esc = PROSPECT.list.esc;
+                            const facts = [row.service_name, row.approx_volume, row.incoterm].filter(Boolean).map(esc).join(' · ');
+                            const place = [row.city, row.country].filter(Boolean).join(', ');
+                            if (!row.route && !facts && !place && !row.source) return '<span class="text-muted">—</span>';
+                            return (row.route ? '<div>' + esc(row.route) + '</div>' : '')
+                                + (facts ? '<div class="pr-sub">' + facts + '</div>' : '')
+                                + (place ? '<div class="pr-sub"><i class="bi bi-geo-alt me-1"></i>' + esc(place) + '</div>' : '')
+                                + (row.source ? '<span class="pr-badge bg-light text-secondary border mt-1">' + esc(row.source) + '</span>' : '');
                         }
                     },
-                    {data: 'salesperson.name'},
-                    {data: 'created_at', name: 'created_at'},
+                    {
+                        // where it stands: lost / converted / quoted / enquiry, else the prospect's own status
+                        data: 'status', class: 'pr-hl', render: function (data, type, row) {
+                            const q = parseInt(row.quotations_count) || 0, e = parseInt(row.enquiries_count) || 0;
+                            let tone = 'bg-light text-secondary border', label = trans(PROSPECT.list.cap(row.status));
+                            if (row.status === 'lost') { tone = 'bg-danger-subtle text-danger'; label = trans('Lost'); }
+                            else if (row.customer_id) { tone = 'bg-success-subtle text-success'; label = trans('Converted'); }
+                            else if (q > 0) { tone = 'bg-success-subtle text-success'; label = trans('Quoted'); }
+                            else if (e > 0) { tone = 'bg-warning-subtle text-warning-emphasis'; label = trans('Enquiry'); }
+                            else if (row.status === 'qualified') { tone = 'bg-primary-subtle text-primary'; }
+                            else if (row.status === 'contacted') { tone = 'bg-info-subtle text-info-emphasis'; }
+                            return '<span class="pr-badge ' + tone + '">' + label + '</span>'
+                                + '<div class="pr-sub mt-1">' + (e || q ? trans('Enquiries') + ': ' + e + ' · ' + trans('Quotations') + ': ' + q : trans('No enquiry yet')) + '</div>';
+                        }
+                    },
+                    {
+                        // next open follow-up (own, or on its enquiries and quotations)
+                        data: 'next_follow_up', class: 'pr-hl', render: function (data, type, row) {
+                            const esc = PROSPECT.list.esc;
+                            if (!row.next_follow_up) return '<span class="text-muted">' + trans('Not set') + '</span>';
+                            const tone = row.follow_up_state === 'overdue' ? 'text-danger' : (row.follow_up_state === 'today' ? 'text-warning' : 'text-dark');
+                            return '<div class="fw-semibold ' + tone + '">' + esc(row.next_follow_up) + '</div>'
+                                + (row.follow_up_note ? '<div class="pr-sub">' + esc(row.follow_up_note) + '</div>' : '')
+                                + (row.follow_up_state === 'overdue' ? '<span class="pr-badge bg-danger-subtle text-danger mt-1">' + trans('Overdue') + '</span>'
+                                    : (row.follow_up_state === 'today' ? '<span class="pr-badge bg-warning-subtle text-warning-emphasis mt-1">' + trans('Today') + '</span>' : ''));
+                        }
+                    },
+                    {
+                        data: 'salesperson.name', defaultContent: '', render: function (data, type, row) {
+                            const days = parseInt(row.age_days) || 0;
+                            return '<div>' + (data ? PROSPECT.list.esc(data) : '<span class="text-muted">—</span>') + '</div>'
+                                + '<div class="pr-sub">' + (row.created_at ?? '') + ' · ' + (days === 0 ? trans('Today') : days + ' ' + trans('days ago')) + '</div>';
+                        }
+                    },
                     // Actions column
                     GLOBAL_FN.dataTable.optionButton()
 

@@ -8,6 +8,8 @@
         <style>
             .rpt-title { display: none; }
             body:not(.has-top-header) .rpt-title { display: block; }
+            .cs-date-col { width: 120px; }
+            .cs-date-col input { font-size: .875rem; }
         </style>
         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap pt-2 pb-2 d-print-none">
             <div class="rpt-title">
@@ -43,6 +45,10 @@
                                             placeholder="{{ __('All Customers') }}"></x-common.customers>
                     </div>
                     <div class="col-lg-2 col-md-4" wire:ignore>
+                        <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('Period') }}</label>
+                        <x-common.period from="cbs-start-date" to="cbs-end-date" />
+                    </div>
+                    <div class="col-6 col-md-auto cs-date-col" wire:ignore>
                         <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('From Date') }}</label>
                         <input type="hidden" id="cbs-start-date-hidden" wire:model="startDate" value="{{ $startDate }}" />
                         <input type="text" id="cbs-start-date"
@@ -50,7 +56,7 @@
                                placeholder="dd-mm-yyyy"
                                value="{{ $startDate }}" />
                     </div>
-                    <div class="col-lg-2 col-md-4" wire:ignore>
+                    <div class="col-6 col-md-auto cs-date-col" wire:ignore>
                         <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('To Date') }}</label>
                         <input type="hidden" id="cbs-end-date-hidden" wire:model="endDate" value="{{ $endDate }}" />
                         <input type="text" id="cbs-end-date"
@@ -58,24 +64,20 @@
                                placeholder="dd-mm-yyyy"
                                value="{{ $endDate }}" />
                     </div>
-                    <div class="col-lg-12 col-xl-6 col-xxl-5">
-                        <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
-                            <button type="button" class="btn btn-pr fw-bold py-2 shadow-sm"
-                                    wire:click="applyFilter" wire:loading.attr="disabled">
-                                <i class="bi bi-filter-left me-2"></i>
-                                <span wire:loading.remove>{{ __('Generate') }}</span>
-                                <span wire:loading><span class="spinner-border spinner-border-sm me-1"></span>{{ __('Loading...') }}</span>
-                            </button>
-<button type="button" class="btn btn-outline-secondary border-0 bg-light py-2 px-3"
-                                    wire:click="resetFilter">
-                                <i class="bi bi-arrow-counterclockwise"></i>
-                            </button>
-                        </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-pr fw-bold py-2 shadow-sm"
+                                wire:click="applyFilter" wire:loading.attr="disabled">
+                            <i class="bi bi-filter-left me-2"></i>
+                            <span wire:loading.remove>{{ __('Generate') }}</span>
+                            <span wire:loading><span class="spinner-border spinner-border-sm me-1"></span>{{ __('Loading...') }}</span>
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
 
+        <x-common.loading-skeleton />
+        <div class="cs-content">
         {{-- Summary Cards --}}
         @if(count($rows) > 0)
         <div class="row g-3 mb-4 d-print-none">
@@ -152,14 +154,16 @@
                         <th class="text-end border-0">{{ __('Invoiced') }} <span class="fw-normal text-muted">({{ $currency }})</span></th>
                         <th class="text-end border-0">{{ __('Received / Adjusted') }} <span class="fw-normal text-muted">({{ $currency }})</span></th>
                         <th class="text-end border-0">{{ __('Closing Balance') }} <span class="fw-normal text-muted">({{ $currency }})</span></th>
-                        <th class="text-end pe-4 border-0">{{ __('Overall Overdue Balance') }} <span class="fw-normal text-muted">({{ $currency }})</span></th>
+                        <th class="text-end border-0">{{ __('Overall Overdue Balance') }} <span class="fw-normal text-muted">({{ $currency }})</span></th>
+                        <th class="border-0">{{ __('Credit Limit') }}</th>
+                        <th class="pe-4 border-0">{{ __('Last payment') }}</th>
                     </tr>
                     </thead>
                     <tbody class="border-top-0">
                     @forelse($rows as $row)
                         <tr wire:key="cbs-{{ $row['customer']->id }}">
                             <td class="ps-4">
-                                <span class="fw-bold text-dark">{{ $row['customer']->name_en }}</span>
+                                <a href="{{ url('reports/customer-statement') }}?customer={{ $row['customer']->id }}" class="fw-bold text-dark text-decoration-none" title="{{ __('Open statement') }}">{{ $row['customer']->name_en }}</a>
                                 <div class="text-muted" style="font-size:0.7rem;">{{ $row['customer']->row_no }}</div>
                             </td>
                             <td class="text-end tabular-nums">
@@ -177,10 +181,20 @@
                             <td class="text-end pe-4 tabular-nums fw-bold {{ $row['overdue'] > 0 ? 'text-danger' : 'text-muted' }}">
                                 {{ $row['overdue'] > 0 ? number_format($row['overdue'], 2) : '—' }}
                             </td>
+                            <td class="small">
+                                @if($row['credit_limit'] > 0)
+                                    @php $usedPct = round(max($row['closing'], 0) / $row['credit_limit'] * 100); @endphp
+                                    <span class="tabular-nums">{{ number_format($row['credit_limit'], 2) }}</span>
+                                    <span class="{{ $usedPct > 100 ? 'text-danger fw-bold' : 'text-muted' }}">· {{ $usedPct }}% {{ __('used') }}</span>
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
+                            </td>
+                            <td class="small pe-4 {{ $row['last_payment'] ? '' : 'text-muted' }}">{{ $row['last_payment'] ?? '—' }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-5 text-muted">
+                            <td colspan="8" class="text-center py-5 text-muted">
                                 <div class="bg-light rounded-circle p-4 d-inline-block mb-3">
                                     <i class="bi bi-wallet2 h2 text-muted"></i>
                                 </div>
@@ -197,12 +211,14 @@
                         <td class="text-end tabular-nums text-primary">{{ number_format($totals['invoiced'], 2) }}</td>
                         <td class="text-end tabular-nums text-success">{{ number_format($totals['received'], 2) }}</td>
                         <td class="text-end tabular-nums {{ $totals['closing'] >= 0 ? 'text-dark' : 'text-danger' }}">{{ number_format($totals['closing'], 2) }}</td>
-                        <td class="text-end pe-4 tabular-nums text-danger">{{ number_format($totals['overdue'], 2) }}</td>
+                        <td class="text-end tabular-nums text-danger">{{ number_format($totals['overdue'], 2) }}</td>
+                        <td></td><td class="pe-4"></td>
                     </tr>
                     </tfoot>
                     @endif
                 </table>
             </div>
+        </div>
         </div>
 
         {{-- Bank-statement style layout: used for Print and PDF export only --}}

@@ -5,6 +5,10 @@
 <div class="aging-wrapper min-vh-100 bg-light pb-4">
     <div class="container-fluid px-3">
         <style>
+        .ag-stat { background: #f8faff; border-radius: .6rem; padding: .5rem .75rem; display: flex; flex-direction: column; height: 100%; }
+        .ag-stat span { font-size: .7rem; color: #6c757d; text-transform: uppercase; font-weight: 600; }
+        .ag-stat small { font-size: .72rem; color: #6c757d; }
+        .ag-stat-main { background: #e0f2fe; }
             .rpt-title { display: none; }
             body:not(.has-top-header) .rpt-title { display: block; }
         </style>
@@ -15,18 +19,18 @@
             </div>
             <div class="btn-group shadow-sm ms-auto position-relative">
                                 <button class="btn btn-white border border-end-0" onclick="window.print()">
-                                    <i class="bi bi-printer me-2"></i>{{ __('Print') }}
+                                <i class="bi bi-printer me-2"></i>{{ __('Print') }}
                                 </button>
                                 <div class="btn-group position-relative" x-data="{ open: false, pos: '', toggle() { this.open = !this.open; if (this.open) { const r = this.$refs.btn.getBoundingClientRect(); this.pos = 'position:fixed;left:auto;bottom:auto;right:' + (window.innerWidth - r.right) + 'px;top:' + (r.bottom + 4) + 'px;'; } } }" @click.outside="open = false" @keydown.escape.window="open = false" @scroll.window="open = false" @resize.window="open = false">
-                                    <button type="button" class="btn btn-white border dropdown-toggle" x-ref="btn" @click="toggle()" :aria-expanded="open">
-                                        <i class="bi bi-download me-2"></i>{{ __('Export') }}
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow" :class="{ show: open }" x-cloak :style="pos" @click="open = false">
-                                        <li><a class="dropdown-item py-2" href="#" onclick="sasExportPdf(event)"><i class="bi bi-file-pdf text-danger me-2"></i>{{ __('PDF Document') }}</a></li>
-                                        <li><a class="dropdown-item py-2" href="#" wire:click.prevent="exportExcel"><i class="bi bi-file-excel text-success me-2"></i>{{ __('Excel Sheet') }}</a></li>
-                                    </ul>
+                                <button type="button" class="btn btn-white border dropdown-toggle" x-ref="btn" @click="toggle()" :aria-expanded="open">
+                                <i class="bi bi-download me-2"></i>{{ __('Export') }}
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end border-0 shadow" :class="{ show: open }" x-cloak :style="pos" @click="open = false">
+                                <li><a class="dropdown-item py-2" href="#" onclick="sasExportPdf(event)"><i class="bi bi-file-pdf text-danger me-2"></i>{{ __('PDF Document') }}</a></li>
+                                <li><a class="dropdown-item py-2" href="#" wire:click.prevent="exportExcel"><i class="bi bi-file-excel text-success me-2"></i>{{ __('Excel Sheet') }}</a></li>
+                                </ul>
                                 </div>
-                            </div>
+                                </div>
         </div>
 
         @php
@@ -82,30 +86,37 @@
                             @endforeach
                         </select>
                     </div>
-
                 </div>
             </div>
         </div>
 
-        {{-- Summary Cards --}}
-        <div class="row g-3 mb-4 d-print-none">
-            @foreach($bucketDefs as $i => $def)
-                <div class="col-md col-6" wire:key="sum-card-{{ $def['key'] }}">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body text-center py-3">
-                            <div class="small text-muted fw-bold text-uppercase mb-1">{{ $def['label'] }}</div>
-                            <div class="fw-bold tabular-nums" style="color: {{ $bucketColor($i) }};">{{ number_format($totals[$def['key']], 2) }}</div>
-                        </div>
-                    </div>
+        <x-common.loading-skeleton />
+        <div class="cs-content">
+        {{-- Summary: key figures, aging buckets and bar in one card --}}
+        <div class="card border-0 shadow-sm mb-4 d-print-none">
+            <div class="card-body p-4">
+                <div class="small text-uppercase text-muted fw-bold mb-2">{{ __('As of') }} {{ \Carbon\Carbon::parse($asOfDate)->translatedFormat('d M Y') }} · {{ $currency }}</div>
+                <div class="row g-2">
+                    <div class="col-6 col-md-3"><div class="ag-stat"><span>{{ __('Suppliers') }}</span><b class="tabular-nums">{{ $totals['suppliers'] }}</b><small>{{ __('with a balance') }}</small></div></div>
+                    <div class="col-6 col-md-3"><div class="ag-stat ag-stat-main"><span>{{ __('Total Outstanding') }}</span><b class="tabular-nums text-supplier fs-5">{{ number_format($totals['grand_total'], 2) }}</b><small>&nbsp;</small></div></div>
+                    <div class="col-6 col-md-3"><div class="ag-stat"><span>{{ __('Overdue') }}</span><b class="tabular-nums {{ $totals['overdue'] > 0 ? 'text-danger' : '' }}">{{ number_format($totals['overdue'], 2) }}</b><small>{{ $totals['grand_total'] > 0 ? round($totals['overdue'] / $totals['grand_total'] * 100) : 0 }}% {{ __('of outstanding') }}</small></div></div>
+                    <div class="col-6 col-md-3"><div class="ag-stat"><span>{{ __('Suppliers overdue') }}</span><b class="tabular-nums {{ $totals['overdue_suppliers'] > 0 ? 'text-danger' : '' }}">{{ $totals['overdue_suppliers'] }}</b><small>{{ __('of') }} {{ $totals['suppliers'] }}</small></div></div>
                 </div>
-            @endforeach
-            <div class="col-md col-6">
-                <div class="card border-0 shadow-sm h-100 border-start border-3 border-supplier">
-                    <div class="card-body text-center py-3">
-                        <div class="small text-muted fw-bold text-uppercase mb-1">{{ __('Total Due') }}</div>
-                        <div class="fw-bold tabular-nums text-supplier fs-5">{{ number_format($totals['grand_total'], 2) }}</div>
-                    </div>
+                <div class="row g-2 mt-1">
+                    @foreach($bucketDefs as $i => $def)
+                        <div class="col" wire:key="sum-card-{{ $def['key'] }}"><div class="ag-stat"><span>{{ $def['label'] }}</span><b class="tabular-nums" style="color: {{ $bucketColor($i) }};">{{ number_format($totals[$def['key']], 2) }}</b></div></div>
+                    @endforeach
                 </div>
+                @if($totals['grand_total'] > 0)
+                    @php $gt = $totals['grand_total']; @endphp
+                    <div class="progress mt-3" style="height: 8px; border-radius: 4px;">
+                        @foreach($bucketDefs as $i => $def)
+                            @if($totals[$def['key']] > 0)
+                                <div class="progress-bar" style="width: {{ round($totals[$def['key']] / $gt * 100, 1) }}%; background: {{ $bucketColor($i) }};" wire:key="bar-{{ $def['key'] }}"></div>
+                            @endif
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </div>
 
@@ -128,25 +139,39 @@
                         @foreach($bucketDefs as $def)
                             <th class="text-end border-0" wire:key="th-{{ $def['key'] }}">{{ $def['short'] }}</th>
                         @endforeach
-                        <th class="text-end pe-4 border-0">{{ __('Total') }}</th>
+                        <th class="text-end border-0">{{ __('Total') }}</th>
+                        <th class="text-end border-0">{{ __('Overdue') }}</th>
+                        <th class="pe-4 border-0">{{ __('Credit Limit') }}</th>
                     </tr>
                     </thead>
                     <tbody>
-                    @forelse($suppliers as $supp)
-                        <tr wire:key="supp-row-{{ $supp['supplier_id'] }}">
-                            <td class="ps-4"><div class="fw-medium">{{ $supp['supplier_name'] }}</div><div class="small text-muted">{{ $supp['supplier_code'] }}</div></td>
+                    @forelse($suppliers as $cust)
+                        <tr wire:key="cust-row-{{ $cust['supplier_id'] }}">
+                            <td class="ps-4"><a href="{{ url('reports/supplier-aging') }}?supplier={{ $cust['supplier_id'] }}" class="fw-medium text-dark text-decoration-none" title="{{ __('Open aging detail') }}">{{ $cust['supplier_name'] }}</a><div class="small text-muted">{{ $cust['supplier_code'] }} · {{ __('Open invoices') }}: {{ $cust['open_count'] }}</div></td>
                             @foreach($bucketDefs as $i => $def)
-                                <td class="text-end tabular-nums" style="color: {{ $bucketColor($i) }};" wire:key="cell-{{ $supp['supplier_id'] }}-{{ $def['key'] }}">
-                                    {{ $supp[$def['key']] > 0 ? number_format($supp[$def['key']], 2) : '—' }}
+                                <td class="text-end tabular-nums" style="color: {{ $bucketColor($i) }};" wire:key="cell-{{ $cust['supplier_id'] }}-{{ $def['key'] }}">
+                                    {{ abs($cust[$def['key']]) >= 0.005 ? number_format($cust[$def['key']], 2) : '—' }}
                                 </td>
                             @endforeach
-                            <td class="text-end pe-4 fw-bold tabular-nums text-supplier">
-                                {{ number_format($supp['total'], 2) }}
+                            <td class="text-end fw-bold tabular-nums text-supplier">
+                                {{ number_format($cust['total'], 2) }}
+                            </td>
+                            <td class="text-end tabular-nums {{ $cust['overdue'] > 0 ? 'text-danger fw-medium' : 'text-muted' }}">
+                                {{ $cust['overdue'] > 0 ? number_format($cust['overdue'], 2) : '—' }}
+                                @if($cust['oldest_days'] > 0)<div class="x-small text-danger">{{ $cust['oldest_days'] }}{{ __('d overdue') }}</div>@endif
+                            </td>
+                            <td class="small pe-4">
+                                @if($cust['credit_limit'] > 0)
+                                    <span class="tabular-nums">{{ number_format($cust['credit_limit'], 2) }}</span>
+                                    <div class="{{ $cust['used_pct'] > 100 ? 'text-danger fw-bold' : 'text-muted' }}">{{ $cust['used_pct'] }}% {{ __('used') }}</div>
+                                @else
+                                    <span class="text-muted">—</span>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ 2 + count($bucketDefs) }}" class="text-center py-5 text-muted small">
+                            <td colspan="{{ 4 + count($bucketDefs) }}" class="text-center py-5 text-muted small">
                                 <i class="bi bi-inbox h3 d-block mb-2"></i>
                                 {{ __('No suppliers with outstanding invoices found.') }}
                             </td>
@@ -159,15 +184,19 @@
                         @foreach($bucketDefs as $i => $def)
                             <td class="text-end tabular-nums" style="color: {{ $bucketColor($i) }};" wire:key="tf-{{ $def['key'] }}">{{ number_format($totals[$def['key']], 2) }}</td>
                         @endforeach
-                        <td class="text-end pe-4 text-supplier fs-6 tabular-nums">{{ number_format($totals['grand_total'], 2) }}</td>
+                        <td class="text-end text-supplier fs-6 tabular-nums">{{ number_format($totals['grand_total'], 2) }}</td>
+                        <td class="text-end tabular-nums text-danger">{{ number_format($totals['overdue'], 2) }}</td>
+                        <td class="pe-4"></td>
                     </tr>
                     </tfoot>
                 </table>
             </div>
         </div>
 
+        </div>
+
         {{-- Bank-statement style layout: used for Print and PDF export only --}}
-        <div id="supplier-aging-summary-print" class="stmt-print d-none d-print-block"
+        <div id="aging-summary-print" class="stmt-print d-none d-print-block"
              data-pdf-filename="SupplierAgingSummary-{{ $asOfDate }}.pdf">
 
             <table class="stmt-meta">
@@ -183,10 +212,10 @@
                         @endif
                     </td>
                     <td class="text-end">
-                        <div class="stmt-title">{{ __('SUPPLIER AGING SUMMARY') }}</div>
+                        <div class="stmt-title">{{ __('CUSTOMER AGING SUMMARY') }}</div>
                         <div class="stmt-sub">{{ __('As of') }}: {{ \Carbon\Carbon::parse($asOfDate)->translatedFormat('d M Y') }}</div>
                         <div class="stmt-sub">{{ __('Aging') }}: {{ $agingInterval }}-{{ __('day buckets') }} &times; {{ $agingColumns }} · {{ __('Based on') }}: {{ $this->agingBasisLabel() }}</div>
-                        <div class="stmt-sub">{{ __('Generated') }}: {{ now()->translatedFormat('d M Y H:i') }} &nbsp;|&nbsp; {{ __('Currency') }}: SAR</div>
+                        <div class="stmt-sub">{{ __('Generated') }}: {{ now()->translatedFormat('d M Y H:i') }} &nbsp;|&nbsp; {{ __('Currency') }}: {{ $currency }}</div>
                     </td>
                 </tr>
             </table>
@@ -202,13 +231,13 @@
                 </tr>
                 </thead>
                 <tbody>
-                @forelse($suppliers as $supp)
+                @forelse($suppliers as $cust)
                     <tr>
-                        <td>{{ $supp['supplier_name'] }}<br><span style="font-size:10px;color:#6b7280;">{{ $supp['supplier_code'] }}</span></td>
+                        <td>{{ $cust['supplier_name'] }}<br><span style="font-size:10px;color:#6b7280;">{{ $cust['supplier_code'] }}</span></td>
                         @foreach($bucketDefs as $def)
-                            <td class="text-end">{{ $supp[$def['key']] > 0 ? number_format($supp[$def['key']], 2) : '' }}</td>
+                            <td class="text-end">{{ abs($cust[$def['key']]) >= 0.005 ? number_format($cust[$def['key']], 2) : '' }}</td>
                         @endforeach
-                        <td class="text-end stmt-strong">{{ number_format($supp['total'], 2) }}</td>
+                        <td class="text-end stmt-strong">{{ number_format($cust['total'], 2) }}</td>
                     </tr>
                 @empty
                     <tr>
@@ -237,9 +266,6 @@
     @script
     <script>
         (function () {
-            // Supplier picker: shared tom-select component, wire:ignore'd so Livewire commits can't wipe it.
-            var supEl = document.getElementById('saa-supplier');
-            if (supEl && !supEl.tomselect) { initTomSelectForm($('#saa-supplier-wrap')); }
             function initFlatpickr() {
                 var el = document.getElementById('sas-as-of-date');
                 if (!el || el._flatpickr) return;
@@ -263,7 +289,7 @@
 
             window.sasExportPdf = function (e) {
                 e.preventDefault();
-                var area = document.getElementById('supplier-aging-summary-print');
+                var area = document.getElementById('aging-summary-print');
                 if (!area) return;
                 var clone = area.cloneNode(true);
                 clone.classList.remove('d-none');
@@ -290,6 +316,10 @@
     @include('includes.report-print-css', ['orientation' => 'portrait'])
 
     <style>
+        .ag-stat { background: #fff8f1; border-radius: .6rem; padding: .5rem .75rem; display: flex; flex-direction: column; height: 100%; }
+        .ag-stat span { font-size: .7rem; color: #6c757d; text-transform: uppercase; font-weight: 600; }
+        .ag-stat small { font-size: .72rem; color: #6c757d; }
+        .ag-stat-main { background: #ffedd5; }
         :root {
             --supplier-primary: #d97706;
             --supplier-dark: #92400e;
@@ -313,4 +343,14 @@
             .container-fluid { padding: 0 !important; }
         }
     </style>
+
+    @script
+    <script>
+        // Supplier picker: shared tom-select component, wire:ignore'd so Livewire commits can't wipe it.
+        (function () {
+            var el = document.getElementById('saa-supplier');
+            if (el && !el.tomselect) { initTomSelectForm($('#saa-supplier-wrap')); }
+        })();
+    </script>
+    @endscript
 </div>

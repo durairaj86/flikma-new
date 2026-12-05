@@ -14,6 +14,21 @@
     </style>
     <main class="gmail-content bg-white px-3">
         <style>
+            .cl-kpi{border:1px solid #e9ecef;border-radius:10px;padding:12px 16px;background:#fff;height:100%}
+            .cl-kpi small{color:#6c757d;font-size:12px}
+            .cl-kpi .v{font-size:20px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+            #dataTable tbody td{vertical-align:top;padding:.8rem .5rem;border-bottom:1px solid #f1f3f5;white-space:normal;word-break:break-word}
+            #dataTable thead th{white-space:normal;padding-inline:.5rem}
+            #dataTable thead th.cl-hl-h{background:#eef2ff !important;color:#3b4bb8}
+            #dataTable tbody td.cl-hl{background:#fafbff}
+            .cl-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12.5px;flex:none}
+            .cl-sub{font-size:12px;color:#6c757d}
+            .cl-code{margin-inline-start:8px;background:#f1f3f5;border-radius:4px;padding:0 6px;font-size:11px;color:#495057}
+            .cl-badge{font-size:11px;border-radius:99px;padding:2px 8px;display:inline-block}
+            .cl-bar{height:5px;border-radius:3px;background:#e9ecef;overflow:hidden;margin:5px 0 3px;min-width:80px}
+            .cl-bar i{display:block;height:100%}
+            .cl-money{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+            .cl-table-wrap{overflow-x:auto}
             .sup-title { display: none; }
             body:not(.has-top-header) .sup-title { display: block; }
             /* Table header sits flush at the top of the card; the chips row only takes space when filters are applied. */
@@ -29,6 +44,13 @@
                 <button class="btn btn-primary rounded-pill px-4" id="new">{{ __('New Supplier') }}</button>
                 <a class="btn btn-icon-search rounded-circle" href="/suppliers/import" title="{{ __('Import') }}" aria-label="{{ __('Import') }}"><i class="bi bi-upload"></i></a>
             </div>
+        </div>
+        <!-- Summary -->
+        <div class="row g-3 pt-3" id="supplierSummary">
+            <div class="col-6 col-lg-3"><div class="cl-kpi"><small>{{ __('Active suppliers') }}</small><div class="v" id="sumActive">0</div></div></div>
+            <div class="col-6 col-lg-3"><div class="cl-kpi"><small>{{ __('Total payable') }}</small><div class="v" id="sumPayable">0.00</div></div></div>
+            <div class="col-6 col-lg-3"><div class="cl-kpi"><small>{{ __('Overdue') }}</small><div class="v text-danger" id="sumOverdue">0.00</div><small id="sumOverdueSup"></small></div></div>
+            <div class="col-6 col-lg-3"><div class="cl-kpi"><small>{{ __('Advance paid') }}</small><div class="v text-success" id="sumAdvance">0.00</div></div></div>
         </div>
         <!-- Tabs -->
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
@@ -110,27 +132,26 @@
 
             <!-- Table with scroll -->
             <div class="flex-grow-1">
-                <table class="table align-middle dataTable" id="dataTable" data-title="Supplier" data-model-size="md" data-min-height="min-height:51vh;">
-                    <thead class="table-light bg-white">
+                <div class="cl-table-wrap">
+                <table class="table align-middle custom-table mb-0" id="dataTable" data-title="Supplier" data-model-size="md" data-min-height="min-height:51vh;">
+                    <thead>
                     <tr>
-                        <th style="width: 10px">#</th>
-                        <th>{{ __('Supplier') }}</th>
-                        <th>{{ __('Contact Person') }}</th>
+                        <th class="ps-3">{{ __('Supplier') }}</th>
                         <th>{{ __('Contact') }}</th>
-                        <th>{{ __('Location') }}</th>
-                        <th>{{ __('Currency') }}</th>
-                        <th>{{ __('VAT #') }}</th>
-                        <th>{{ __('Credit') }}</th>
-                        <th>{{ __('Due') }}</th>
-                        <th>{{ __('Advance') }}</th>
+                        <th>{{ __('Location') }} / {{ __('Currency') }}</th>
+                        <th>{{ __('Tax') }}</th>
+                        <th class="cl-hl-h">{{ __('Credit Limit') }}</th>
+                        <th class="cl-hl-h text-end">{{ __('Due') }}</th>
+                        <th class="cl-hl-h text-end">{{ __('Advance') }}</th>
                         <th>{{ __('Joined') }}</th>
-                        <th></th>
+                        <th class="text-center pe-3">{{ __('Actions') }}</th>
                     </tr>
                     </thead>
                     <tbody>
 
                     </tbody>
                 </table>
+                </div>
             </div>
             <!--end::Row-->
         </div>

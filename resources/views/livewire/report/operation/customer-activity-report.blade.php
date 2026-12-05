@@ -8,6 +8,8 @@
         <style>
             .rpt-title { display: none; }
             body:not(.has-top-header) .rpt-title { display: block; }
+            .cs-date-col { width: 120px; }
+            .cs-date-col input { font-size: .875rem; }
         </style>
         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap pt-2 pb-2 d-print-none">
             <div class="rpt-title">
@@ -42,7 +44,11 @@
                                             all-label="{{ __('All Customers') }}"
                                             placeholder="{{ __('All Customers') }}"></x-common.customers>
                     </div>
-                    <div class="col-lg-2 col-md-4">
+                    <div class="col-lg-2 col-md-4" wire:ignore>
+                        <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('Period') }}</label>
+                        <x-common.period from="car-start-date" to="car-end-date" />
+                    </div>
+                    <div class="col-6 col-md-auto cs-date-col">
                         <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('From Date') }}</label>
                         <input type="hidden" id="car-start-date-hidden" wire:model="startDate" value="{{ $startDate }}" />
                         <input type="text" id="car-start-date"
@@ -50,7 +56,7 @@
                                placeholder="dd-mm-yyyy"
                                value="{{ $startDate }}" />
                     </div>
-                    <div class="col-lg-2 col-md-4">
+                    <div class="col-6 col-md-auto cs-date-col">
                         <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('To Date') }}</label>
                         <input type="hidden" id="car-end-date-hidden" wire:model="endDate" value="{{ $endDate }}" />
                         <input type="text" id="car-end-date"
@@ -58,24 +64,20 @@
                                placeholder="dd-mm-yyyy"
                                value="{{ $endDate }}" />
                     </div>
-                    <div class="col-lg-12 col-xl-6 col-xxl-5">
-                        <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
-                            <button type="button" class="btn btn-pr fw-bold py-2 shadow-sm"
-                                    wire:click="applyFilter" wire:loading.attr="disabled">
-                                <i class="bi bi-filter-left me-2"></i>
-                                <span wire:loading.remove>{{ __('Generate') }}</span>
-                                <span wire:loading><span class="spinner-border spinner-border-sm me-1"></span>{{ __('Loading...') }}</span>
-                            </button>
-<button type="button" class="btn btn-outline-secondary border-0 bg-light py-2 px-3"
-                                    wire:click="resetFilter">
-                                <i class="bi bi-arrow-counterclockwise"></i>
-                            </button>
-                        </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-pr fw-bold py-2 shadow-sm"
+                                wire:click="applyFilter" wire:loading.attr="disabled">
+                            <i class="bi bi-filter-left me-2"></i>
+                            <span wire:loading.remove>{{ __('Generate') }}</span>
+                            <span wire:loading><span class="spinner-border spinner-border-sm me-1"></span>{{ __('Loading...') }}</span>
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
 
+        <x-common.loading-skeleton />
+        <div class="cs-content">
         {{-- Summary Cards --}}
         @if($totals['total_customers'] > 0)
         <div class="row g-3 mb-4 d-print-none">
@@ -208,6 +210,7 @@
                 </table>
             </div>
         </div>
+        </div>
 
         {{-- Bank-statement style layout: used for Print and PDF export only --}}
         <div id="car-print" class="stmt-print d-none d-print-block"
@@ -233,7 +236,7 @@
                     <th class="text-end">{{ __('Jobs') }}</th>
                     <th class="text-end">{{ __('Active') }}</th>
                     <th class="text-end">{{ __('Completed') }}</th>
-                    <th class="text-end">{{ __('Draft') }}</th>
+                    <th class="text-end">{{ __('Cancelled') }}</th>
                     <th class="text-end">{{ __('Revenue') }}</th>
                     <th class="text-end">{{ __('Cost') }}</th>
                     <th class="text-end">{{ __('Profit / Loss') }}</th>
@@ -247,7 +250,7 @@
                         <td class="text-end">{{ $row['job_count'] }}</td>
                         <td class="text-end">{{ $row['active'] }}</td>
                         <td class="text-end">{{ $row['completed'] }}</td>
-                        <td class="text-end">{{ $row['draft'] }}</td>
+                        <td class="text-end">{{ $row['cancelled'] }}</td>
                         <td class="text-end">{{ number_format($row['revenue'], 2) }}</td>
                         <td class="text-end">{{ number_format($row['cost'], 2) }}</td>
                         <td class="text-end">{{ number_format($row['profit'], 2) }}</td>

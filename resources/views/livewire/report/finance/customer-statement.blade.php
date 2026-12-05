@@ -48,7 +48,11 @@
                                             :customers="\App\Models\Customer\Customer::whereIn('status', [3, 4])->orderBy('name_en')->get()"
                                             placeholder="{{ __('Select a customer...') }}"></x-common.customers>
                     </div>
-                    <div class="col-lg-2 col-md-4">
+                    <div class="col-lg-2 col-md-4" wire:ignore>
+                        <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('Period') }}</label>
+                        <x-common.period from="cs-start-date" to="cs-end-date" />
+                    </div>
+                    <div class="col-6 col-md-auto cs-date-col">
                         <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('From Date') }}</label>
                         <div wire:ignore>
                             <input type="text" id="cs-start-date"
@@ -57,7 +61,7 @@
                                    value="{{ $startDate }}" />
                         </div>
                     </div>
-                    <div class="col-lg-2 col-md-4">
+                    <div class="col-6 col-md-auto cs-date-col">
                         <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('To Date') }}</label>
                         <div wire:ignore>
                             <input type="text" id="cs-end-date"
@@ -66,172 +70,207 @@
                                    value="{{ $endDate }}" />
                         </div>
                     </div>
-                    <div class="col-lg-12 col-xl-6 col-xxl-5">
-                        <div class="d-flex flex-wrap gap-2 justify-content-end">
-                            <button type="button" class="btn btn-primary fw-bold py-2 shadow-sm" onclick="csApplyFilter()" wire:loading.attr="disabled">
-                                <i class="bi bi-filter-left me-2"></i>
-                                <span wire:loading.remove>{{ __('Generate') }}</span>
-                                <span wire:loading><span class="spinner-border spinner-border-sm me-1"></span>{{ __('Loading...') }}</span>
-                            </button>
-
-                            {{-- Print/Export sit beside Generate rather than in the shell header,
-                                 because wire:click only binds inside the Livewire root. --}}
-                            <button type="button" class="btn btn-outline-secondary border-0 bg-light py-2 px-3" wire:click="resetFilter">
-                                <i class="bi bi-arrow-counterclockwise"></i>
-                            </button>
-                        </div>
+                    <div class="col-lg-2 col-md-4" id="cs-type-wrap" wire:ignore>
+                        <label class="form-label small fw-bold text-uppercase text-muted ls-1">{{ __('Transaction Type') }}</label>
+                        <select id="cs-type" class="tom-select avoid-filter">
+                            @foreach(['all' => __('All'), 'invoice' => __('Invoices'), 'credit_note' => __('Credit Notes'), 'payment' => __('Payments Received'), 'other' => __('Opening / Journal / Other')] as $val => $label)
+                                <option value="{{ $val }}" @selected($typeFilter === $val)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-primary fw-bold py-2 shadow-sm" onclick="csApplyFilter()" wire:loading.attr="disabled">
+                            <i class="bi bi-filter-left me-2"></i>
+                            <span wire:loading.remove>{{ __('Generate') }}</span>
+                            <span wire:loading><span class="spinner-border spinner-border-sm me-1"></span>{{ __('Loading...') }}</span>
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
 
+        {{-- Facebook-style placeholder shown only in the content area while Generate / customer change / reset runs (switched on by the script below: at once, and held for at least 100 ms) --}}
+        <div class="cs-skel d-print-none" role="status" aria-live="polite" aria-label="{{ __('Loading...') }}">
+            <div class="cs-card mb-4">
+                <div class="d-flex gap-4 mb-4">
+                    <div class="cs-sk cs-sk-sq"></div>
+                    <div class="flex-grow-1 pt-2"><div class="cs-sk cs-sk-bar mb-3"></div><div class="cs-sk cs-sk-bar" style="width:78%"></div></div>
+                </div>
+                <div class="cs-sk cs-sk-bar mb-3"></div><div class="cs-sk cs-sk-bar mb-3"></div><div class="cs-sk cs-sk-bar"></div>
+            </div>
+            <div class="cs-card">
+                @for($i = 0; $i < 7; $i++)<div class="cs-sk cs-sk-bar {{ $i < 6 ? 'mb-3' : '' }}"></div>@endfor
+            </div>
+        </div>
+        <div class="cs-content">
         @if($selectedCustomer)
-            <div class="row g-4 d-print-none" id="statement-area">
-                <div class="col-xl-3">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body p-4">
-                            <div class="text-center mb-4">
-                                <div class="avatar-ui mx-auto mb-3">{{ substr($selectedCustomer->name, 0, 1) }}</div>
-                                <h5 class="fw-bold mb-0">{{ $selectedCustomer->name }}</h5>
-                                <code class="text-primary small fw-bold">{{ $selectedCustomer->code }}</code>
-                            </div>
-
-                            @if($selectedCustomer->email || $selectedCustomer->phone || $selectedCustomer->address !== 'N/A')
-                                <div class="mb-3 pb-3 border-bottom border-light">
-                                    @if($selectedCustomer->email)
-                                        <div class="d-flex align-items-center gap-2 small text-muted mb-1">
-                                            <i class="bi bi-envelope text-primary"></i>
-                                            <span>{{ $selectedCustomer->email }}</span>
+            <div class="d-print-none" id="statement-area">
+                {{-- Customer strip: who, the period figures, credit, and what is open (replaces the left column so the ledger gets the full width) --}}
+                @php
+                    $ins = $selectedCustomer->insight;
+                    $cur = $company->base_currency ?? 'SAR';
+                    $limit = $selectedCustomer->credit_limit;
+                    $usedPct = $limit > 0 ? round(max($closingBalance, 0) / $limit * 100) : 0;
+                @endphp
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <div class="row g-4 align-items-start">
+                            <div class="col-xl-4">
+                                <div class="d-flex gap-3 align-items-start">
+                                    <div class="avatar-ui flex-shrink-0">{{ mb_substr($selectedCustomer->name, 0, 1) }}</div>
+                                    <div class="min-w-0">
+                                        <h5 class="fw-bold mb-0">{{ $selectedCustomer->name }}</h5>
+                                        <code class="text-primary small fw-bold">{{ $selectedCustomer->code }}</code>
+                                        @if($selectedCustomer->contact_person)
+                                            <div class="small fw-medium mt-2">{{ $selectedCustomer->contact_person }}</div>
+                                        @endif
+                                        @if($selectedCustomer->email)
+                                            <div class="d-flex align-items-center gap-2 small text-muted"><i class="bi bi-envelope text-primary"></i><span>{{ $selectedCustomer->email }}</span></div>
+                                        @endif
+                                        @if($selectedCustomer->phone)
+                                            <div class="d-flex align-items-center gap-2 small text-muted"><i class="bi bi-telephone text-primary"></i><span>{{ $selectedCustomer->phone }}</span></div>
+                                        @endif
+                                        @if($selectedCustomer->address !== 'N/A')
+                                            <div class="d-flex align-items-center gap-2 small text-muted"><i class="bi bi-geo-alt text-primary"></i><span>{{ $selectedCustomer->address }}</span></div>
+                                        @endif
+                                        <div class="d-flex flex-wrap gap-2 mt-2">
+                                            @if($selectedCustomer->currency)<span class="badge bg-light text-secondary border fw-normal">{{ $selectedCustomer->currency }}</span>@endif
+                                            @if($selectedCustomer->vat_number)<span class="badge bg-light text-secondary border fw-normal">{{ __('VAT #') }} {{ $selectedCustomer->vat_number }}</span>@endif
+                                            @if($selectedCustomer->salesperson)<span class="badge bg-light text-secondary border fw-normal"><i class="bi bi-person me-1"></i>{{ $selectedCustomer->salesperson }}</span>@endif
                                         </div>
-                                    @endif
-                                    @if($selectedCustomer->phone)
-                                        <div class="d-flex align-items-center gap-2 small text-muted mb-1">
-                                            <i class="bi bi-telephone text-primary"></i>
-                                            <span>{{ $selectedCustomer->phone }}</span>
-                                        </div>
-                                    @endif
-                                    @if($selectedCustomer->address !== 'N/A')
-                                        <div class="d-flex align-items-center gap-2 small text-muted">
-                                            <i class="bi bi-geo-alt text-primary"></i>
-                                            <span>{{ $selectedCustomer->address }}</span>
-                                        </div>
-                                    @endif
-                                </div>
-                            @endif
-
-                            <div class="space-y-3 py-3 border-bottom border-light">
-                                <div class="d-flex justify-content-between">
-                                    <span class="small text-muted">{{ __('Opening:') }}</span>
-                                    <span class="small fw-bold text-dark">{{ number_format($openingBalance, 2) }}</span>
-                                </div>
-                                <div class="d-flex justify-content-between">
-                                    <span class="small text-muted">{{ __('Debits (+):') }}</span>
-                                    <span class="small fw-bold text-danger">{{ number_format($totalDebit, 2) }}</span>
-                                </div>
-                                <div class="d-flex justify-content-between">
-                                    <span class="small text-muted">{{ __('Credits (-):') }}</span>
-                                    <span class="small fw-bold text-success">{{ number_format($totalCredit, 2) }}</span>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="mt-4 text-center">
-                                <label class="small text-uppercase text-muted d-block mb-1 fw-bold">{{ __('Current Balance') }}</label>
-                                <h3 class="fw-bold text-primary mb-0 tabular-nums">
-                                    <small class="h6">{{ $company->base_currency ?? 'SAR' }}</small> {{ number_format($closingBalance, 2) }}
-                                </h3>
+                            <div class="col-md-6 col-xl-4">
+                                <div class="row g-2 text-center">
+                                    <div class="col-6"><div class="cs-stat"><span>{{ __('Opening:') }}</span><b class="tabular-nums">{{ number_format($openingBalance, 2) }}</b></div></div>
+                                    <div class="col-6"><div class="cs-stat"><span>{{ __('Debits (+):') }}</span><b class="tabular-nums text-danger">{{ number_format($totalDebit, 2) }}</b></div></div>
+                                    <div class="col-6"><div class="cs-stat"><span>{{ __('Credits (-):') }}</span><b class="tabular-nums text-success">{{ number_format($totalCredit, 2) }}</b></div></div>
+                                    <div class="col-6"><div class="cs-stat cs-stat-main"><span>{{ __('Current Balance') }} ({{ $cur }})</span><b class="tabular-nums text-primary fs-5">{{ number_format($closingBalance, 2) }}</b></div></div>
+                                </div>
                             </div>
-                            @include('livewire.report.finance._statement-actions', ['kind' => 'customer', 'partyId' => $selectedCustomer->id,
-                                'partyName' => $selectedCustomer->name, 'partyEmail' => $selectedCustomer->email, 'printArea' => 'statement-print',
-                                'balance' => $closingBalance, 'periodFrom' => $startDate, 'periodTo' => $endDate])
+
+                            <div class="col-md-6 col-xl-4">
+                                <div class="small text-muted text-uppercase fw-bold mb-1">{{ __('Credit Limit') }}</div>
+                                @if($limit > 0)
+                                    <div class="d-flex justify-content-between"><b class="tabular-nums">{{ number_format($limit, 2) }}</b><span class="small {{ $usedPct > 100 ? 'text-danger fw-bold' : 'text-muted' }}">{{ $usedPct }}% {{ __('used') }}</span></div>
+                                    <div class="cs-bar"><i class="{{ $usedPct > 100 ? 'bg-danger' : ($usedPct >= 80 ? 'bg-warning' : 'bg-primary') }}" style="width: {{ min($usedPct, 100) }}%"></i></div>
+                                @else
+                                    <div class="text-muted">{{ __('No limit') }}</div>
+                                @endif
+                                @if($selectedCustomer->credit_days)<div class="small text-muted">{{ $selectedCustomer->credit_days }} {{ __('Days') }}</div>@endif
+                                <div class="d-flex justify-content-between small mt-2"><span class="text-muted">{{ __('Overdue') }}</span><b class="tabular-nums {{ $ins['overdue'] > 0 ? 'text-danger' : '' }}">{{ number_format($ins['overdue'], 2) }}</b></div>
+                                <div class="d-flex justify-content-between small"><span class="text-muted">{{ __('Unused Amount') }}</span><b class="tabular-nums {{ $ins['advance'] > 0 ? 'text-success' : '' }}">{{ number_format($ins['advance'], 2) }}</b></div>
+                                <div class="d-flex justify-content-between small">
+                                    <span class="text-muted">{{ __('Last payment') }}</span>
+                                    <b>@if($ins['last_collection']){{ $ins['last_collection']['date'] }} &middot; {{ number_format($ins['last_collection']['amount'], 2) }}@else — @endif</b>
+                                </div>
+                            </div>
                         </div>
+
+                        <div class="border-top mt-4 pt-3">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                <div class="small text-muted text-uppercase fw-bold">{{ __('Open invoices by age') }} <span class="fw-normal">({{ $ins['open_count'] }} {{ __('invoices') }})</span></div>
+                            </div>
+                            <div class="row g-2 text-center">
+                                @foreach(['current' => __('Not due'), 'd30' => '1-30 '.__('days'), 'd60' => '31-60 '.__('days'), 'd90' => '61-90 '.__('days'), 'over90' => '90+ '.__('days')] as $k => $label)
+                                    <div class="col"><div class="cs-stat"><span>{{ $label }}</span><b class="tabular-nums {{ $k !== 'current' && $ins['buckets'][$k] > 0 ? 'text-danger' : '' }}">{{ number_format($ins['buckets'][$k], 2) }}</b></div></div>
+                                @endforeach
+                            </div>
+                        </div>
+                        @include('livewire.report.finance._statement-actions', ['kind' => 'customer', 'partyId' => $selectedCustomer->id,
+                            'partyName' => $selectedCustomer->name, 'partyEmail' => $selectedCustomer->email, 'printArea' => 'statement-print',
+                            'balance' => $closingBalance, 'periodFrom' => $startDate, 'periodTo' => $endDate])
                     </div>
                 </div>
 
-                <div class="col-xl-9">
-                    <div class="card border-0 shadow-sm overflow-hidden">
-                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                            <h6 class="mb-0 fw-bold flex-grow-1"><i class="bi bi-journal-text me-2 text-primary"></i>{{ __('Transaction Ledger') }}</h6>
-                            <div class="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
-                                <span class="badge bg-light text-dark border px-3 py-2">
-                                    {{ __('Period') }}: {{ \Carbon\Carbon::parse($startDate)->format('d-m-Y') }} &mdash; {{ \Carbon\Carbon::parse($endDate)->format('d-m-Y') }}
-                                </span>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">{{ __('Currency') }}: {{ $company->base_currency ?? 'SAR' }}</span>
-                            </div>
-                        </div>
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead>
-                                <tr class="bg-light text-muted small text-uppercase fw-bold ls-1">
-                                    <th class="ps-4 border-0">{{ __('Date') }}</th>
-                                    <th class="border-0">{{ __('Reference') }}</th>
-                                    <th class="border-0">{{ __('Description') }}</th>
-                                    <th class="border-0">{{ __('FCY Amount') }}</th>
-                                    <th class="text-end border-0">{{ __('Debit') }}</th>
-                                    <th class="text-end border-0">{{ __('Credit') }}</th>
-                                    <th class="text-end pe-4 border-0">{{ __('Balance') }}</th>
-                                </tr>
-                                </thead>
-                                <tbody class="border-top-0">
-                                <tr class="bg-light-blue fw-bold">
-                                    <td class="ps-4 py-3" colspan="3">{{ __('Balance Brought Forward') }}</td>
-                                    <td class="text-end"></td>
-                                    <td class="text-end"></td>
-                                    <td class="text-end"></td>
-                                    <td class="text-end pe-4 tabular-nums">{{ number_format($openingBalance, 2) }}</td>
-                                </tr>
-
-                                @php $running = $openingBalance; @endphp
-                                @forelse($transactions as $txn)
-                                    @php $running += (float)$txn->debit - (float)$txn->credit; @endphp
-                                    <tr wire:key="txn-{{ $loop->index }}">
-                                        <td class="text-nowrap ps-4 small text-muted">
-                                            {{ $txn->display_date }}
-                                            @if(($txn->days_overdue ?? 0) > 0)
-                                                <span class="d-block text-danger x-small fw-bold">{{ __('Overdue') }} {{ $txn->days_overdue }} {{ __(Str::plural('day', $txn->days_overdue)) }}</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <span class="fw-medium d-block">{{ $txn->reference }}</span>
-                                            <span class="x-small text-muted uppercase">{{ __(Str::headline($txn->type)) }}</span>
-                                        </td>
-                                        <td class="small">{{ __($txn->description) }}</td>
-                                        <td class="small">
-                                            @if($txn->fcy_amount !== null)
-                                                <span class="fw-medium d-block">{{ $txn->currency }} {{ number_format($txn->fcy_amount, 2) }}</span>
-                                                <span class="x-small text-muted">{{ $company->base_currency ?? 'SAR' }} {{ number_format($txn->currency_rate, 4) }}</span>
-                                            @else
-                                                <span class="text-muted">—</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-end tabular-nums">{{ (float)$txn->debit > 0 ? number_format((float)$txn->debit, 2) : '—' }}</td>
-                                        <td class="text-end tabular-nums text-danger">{{ (float)$txn->credit > 0 ? number_format((float)$txn->credit, 2) : '—' }}</td>
-                                        <td class="text-end pe-4 fw-bold tabular-nums">{{ number_format($running, 2) }}</td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="7" class="text-center py-4 text-muted small italic">{{ __('No transactions found for the selected period.') }}</td>
-                                    </tr>
-                                @endforelse
-                                </tbody>
-                                <tfoot class="bg-light border-top-2">
-                                <tr class="fw-bold">
-                                    <td colspan="3" class="ps-4 py-3">{{ __('Closing Totals') }}</td>
-                                    <td class="text-end"></td>
-                                    <td class="text-end tabular-nums text-dark">{{ number_format($totalDebit, 2) }}</td>
-                                    <td class="text-end tabular-nums text-danger">{{ number_format($totalCredit, 2) }}</td>
-                                    <td class="text-end pe-4 text-primary fs-5 tabular-nums">{{ number_format($closingBalance, 2) }}</td>
-                                </tr>
-                                </tfoot>
-                            </table>
+                <div class="card border-0 shadow-sm overflow-hidden">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h6 class="mb-0 fw-bold flex-grow-1"><i class="bi bi-journal-text me-2 text-primary"></i>{{ __('Transaction Ledger') }}</h6>
+                        <div class="d-flex align-items-center gap-2 ms-auto flex-shrink-0">
+                            <span class="badge bg-light text-dark border px-3 py-2">
+                                {{ __('Period') }}: @if($startDate === '2000-01-01' && $endDate === '2099-12-31'){{ __('All transactions') }}@else{{ \Carbon\Carbon::parse($startDate)->format('d-m-Y') }} &mdash; {{ \Carbon\Carbon::parse($endDate)->format('d-m-Y') }}@endif
+                            </span>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">{{ __('Currency') }}: {{ $company->base_currency ?? 'SAR' }}</span>
+                            @if($typeFilter !== 'all')
+                                <span class="badge bg-warning-subtle text-warning-emphasis border px-3 py-2" title="{{ __('Print, PDF, Excel and email always carry the full statement.') }}"><i class="bi bi-funnel me-1"></i>{{ ['invoice' => __('Invoices'), 'credit_note' => __('Credit Notes'), 'payment' => __('Payments Received'), 'other' => __('Opening / Journal / Other')][$typeFilter] ?? '' }}</span>
+                            @endif
                         </div>
                     </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                            <tr class="bg-light text-muted small text-uppercase fw-bold ls-1">
+                                <th class="ps-4 border-0">{{ __('Date') }}</th>
+                                <th class="border-0">{{ __('Reference') }}</th>
+                                <th class="border-0">{{ __('Description') }}</th>
+                                <th class="border-0">{{ __('FCY Amount') }}</th>
+                                <th class="text-end border-0">{{ __('Debit') }}</th>
+                                <th class="text-end border-0">{{ __('Credit') }}</th>
+                                <th class="text-end pe-4 border-0">{{ __('Balance') }}</th>
+                            </tr>
+                            </thead>
+                            <tbody class="border-top-0">
+                            <tr class="bg-light-blue fw-bold">
+                                <td class="ps-4 py-3" colspan="3">{{ __('Balance Brought Forward') }}</td>
+                                <td class="text-end"></td>
+                                <td class="text-end"></td>
+                                <td class="text-end"></td>
+                                <td class="text-end pe-4 tabular-nums">{{ number_format($openingBalance, 2) }}</td>
+                            </tr>
 
-                    <div class="mt-4 p-3 bg-white border rounded shadow-sm">
-                        <div class="row text-center text-muted x-small">
-                            <div class="col-md-4">{{ __('Prepared By') }}: _________________</div>
-                            <div class="col-md-4">{{ __('Verified By') }}: _________________</div>
-                            <div class="col-md-4">{{ __('Customer Signature') }}: _________________</div>
-                        </div>
+                            @php $running = $openingBalance; $filtered = $typeFilter !== 'all'; @endphp
+                            @forelse($ledger as $txn)
+                                @php $running += (float)$txn->debit - (float)$txn->credit; @endphp
+                                <tr wire:key="txn-{{ $loop->index }}">
+                                    <td class="text-nowrap ps-4 small text-muted">
+                                        {{ $txn->display_date }}
+                                        @if(($txn->days_overdue ?? 0) > 0)
+                                            <span class="d-block text-danger x-small fw-bold">{{ __('Overdue') }} {{ $txn->days_overdue }} {{ __(Str::plural('day', $txn->days_overdue)) }}</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <span class="fw-medium d-block">{{ $txn->reference }}</span>
+                                        <span class="x-small text-muted uppercase">{{ __(Str::headline($txn->type)) }}</span>
+                                    </td>
+                                    <td class="small">{{ __($txn->description) }}</td>
+                                    <td class="small">
+                                        @if($txn->fcy_amount !== null)
+                                            <span class="fw-medium d-block">{{ $txn->currency }} {{ number_format($txn->fcy_amount, 2) }}</span>
+                                            <span class="x-small text-muted">{{ $company->base_currency ?? 'SAR' }} {{ number_format($txn->currency_rate, 4) }}</span>
+                                        @else
+                                            <span class="text-muted">—</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end tabular-nums">{{ (float)$txn->debit > 0 ? number_format((float)$txn->debit, 2) : '—' }}</td>
+                                    <td class="text-end tabular-nums text-danger">{{ (float)$txn->credit > 0 ? number_format((float)$txn->credit, 2) : '—' }}</td>
+                                    <td class="text-end pe-4 fw-bold tabular-nums">{{ $filtered ? '—' : number_format($running, 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted small italic">{{ __('No transactions found for the selected period.') }}</td>
+                                </tr>
+                            @endforelse
+                            </tbody>
+                            <tfoot class="bg-light border-top-2">
+                            <tr class="fw-bold">
+                                <td colspan="3" class="ps-4 py-3">{{ $filtered ? __('Totals of the listed entries') : __('Closing Totals') }}</td>
+                                <td class="text-end"></td>
+                                <td class="text-end tabular-nums text-dark">{{ number_format($ledgerDebit, 2) }}</td>
+                                <td class="text-end tabular-nums text-danger">{{ number_format($ledgerCredit, 2) }}</td>
+                                <td class="text-end pe-4 text-primary fs-5 tabular-nums">{{ $filtered ? '—' : number_format($closingBalance, 2) }}</td>
+                            </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mt-4 p-3 bg-white border rounded shadow-sm">
+                    <div class="row text-center text-muted x-small">
+                        <div class="col-md-4">{{ __('Prepared By') }}: _________________</div>
+                        <div class="col-md-4">{{ __('Verified By') }}: _________________</div>
+                        <div class="col-md-4">{{ __('Customer Signature') }}: _________________</div>
                     </div>
                 </div>
             </div>
@@ -242,7 +281,7 @@
 
                 <div class="stmt-head">
                     <div class="stmt-title">{{ __('STATEMENT OF ACCOUNT') }}</div>
-                    <div class="stmt-period">{{ __('Period') }}: {{ \Carbon\Carbon::parse($startDate)->format('d-m-Y') }} {{ __('to') }} {{ \Carbon\Carbon::parse($endDate)->format('d-m-Y') }}</div>
+                    <div class="stmt-period">{{ __('Period') }}: @if($startDate === '2000-01-01' && $endDate === '2099-12-31'){{ __('All transactions') }}@else{{ \Carbon\Carbon::parse($startDate)->format('d-m-Y') }} {{ __('to') }} {{ \Carbon\Carbon::parse($endDate)->format('d-m-Y') }}@endif</div>
                     <div class="stmt-period">{{ __('Currency') }}: {{ $company->base_currency ?? 'SAR' }} &nbsp;|&nbsp; {{ __('Generated') }}: {{ now()->format('d-m-Y H:i') }}</div>
                 </div>
 
@@ -359,6 +398,7 @@
                 </div>
             </div>
         @endif
+        </div>
     </div>
 
     @script
@@ -389,8 +429,28 @@
 
             // Customer picker: shared tom-select component. Its wrapper is wire:ignore'd so Livewire
             // commits can't wipe it; the native <select> still fires change -> wire:model.
+            if (window.initPeriodFilters) window.initPeriodFilters();
+            var csType = document.getElementById('cs-type');
+            if (csType && !csType.tomselect) { initTomSelectForm($('#cs-type-wrap')); }
             var csCust = document.getElementById('cs-customer');
             if (csCust && !csCust.tomselect) { initTomSelectForm($('#cs-customer-wrap')); }
+
+            // Loader: shown the moment a filter request starts and kept for at least 100 ms, so even a fast reload is seen.
+            // Email and Excel keep the statement on screen. One hook per page load (this script runs again on each navigation).
+            if (!window.__csLoaderHook) {
+                window.__csLoaderHook = true;
+                Livewire.hook('commit', function (ctx) {
+                    var calls = (ctx.commit.calls || []).map(function (c) { return c.method; });
+                    if (calls.indexOf('exportExcel') > -1 || calls.indexOf('sendStatementMail') > -1) return;
+                    var started = Date.now();
+                    document.body.classList.add('cs-busy');
+                    var done = function () {
+                        setTimeout(function () { document.body.classList.remove('cs-busy'); }, Math.max(0, 100 - (Date.now() - started)));
+                    };
+                    ctx.succeed(done);
+                    ctx.fail(done);
+                });
+            }
 
             // Generate: push whatever is in the pickers, then run the filter in one request.
             window.csApplyFilter = function () {
@@ -398,6 +458,8 @@
                 var e = document.getElementById('cs-end-date');
                 if (s && s.value) $wire.set('startDate', s.value, false);
                 if (e && e.value) $wire.set('endDate', e.value, false);
+                var t = document.getElementById('cs-type');
+                if (t) $wire.set('type', t.value, false);
                 $wire.call('applyFilter');
             };
 
@@ -408,6 +470,9 @@
                 if (s && s._flatpickr) s._flatpickr.setDate(event.startDate, false);
                 if (e && e._flatpickr) e._flatpickr.setDate(event.endDate, false);
                 if (csCust && csCust.tomselect) { csCust.tomselect.setValue(event.customer || '', true); }
+                if (csType && csType.tomselect) { csType.tomselect.setValue('all', true); }
+                var ps = document.getElementById('period-cs-start-date');
+                if (ps && ps.tomselect) { ps.tomselect.setValue('custom', true); ['cs-start-date', 'cs-end-date'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.disabled = false; if (el._flatpickr && el._flatpickr.altInput) el._flatpickr.altInput.disabled = false; } }); }
             });
 
             window.csExportPdf = function (e) {
@@ -464,6 +529,22 @@
         .tabular-nums { font-variant-numeric: tabular-nums; }
         .bg-light-blue { background-color: #f8faff; }
         .space-y-3 > * + * { margin-top: 0.75rem; }
+        .cs-date-col { width: 120px; }
+        .cs-date-col input { font-size: .875rem; }
+        .cs-skel { display: none; }
+        body.cs-busy .cs-skel { display: block; }
+        body.cs-busy .cs-content { display: none; }
+        .cs-card { background: #fff; border-radius: .6rem; padding: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+        .cs-sk { background: linear-gradient(90deg, #ececec 25%, #dedede 50%, #ececec 75%); background-size: 300% 100%; animation: cs-shimmer 1.4s linear infinite; }
+        .cs-sk-sq { width: 107px; height: 107px; flex: none; }
+        .cs-sk-bar { height: 22px; }
+        @keyframes cs-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+        .cs-stat { background: #f8faff; border-radius: .6rem; padding: .5rem .75rem; display: flex; flex-direction: column; }
+        .cs-stat span { font-size: .72rem; color: #6c757d; text-transform: uppercase; font-weight: 600; }
+        .cs-stat-main { background: #e0f2fe; }
+        .cs-bar { height: 6px; border-radius: 3px; background: #e9ecef; overflow: hidden; margin: .3rem 0; }
+        .cs-bar i { display: block; height: 100%; }
+        #statement-area .d-grid { grid-template-columns: repeat(auto-fit, minmax(170px, max-content)); justify-content: end; }
 
         .card { border-radius: 1rem; }
         .form-control:focus, .form-select:focus {

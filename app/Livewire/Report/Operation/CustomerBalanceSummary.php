@@ -112,6 +112,12 @@ class CustomerBalanceSummary extends Component
                 }
             });
 
+        // last approved collection date of each customer
+        $lastPaid = DB::table('collections')->where('company_id', $companyId)->whereNull('deleted_at')
+            ->where('status', \App\Enums\CollectionEnum::APPROVED->value)
+            ->when(!empty($this->customerId), fn ($q) => $q->where('customer_id', $this->customerId))
+            ->groupBy('customer_id')->selectRaw('customer_id, MAX(collection_date) AS last_date')->pluck('last_date', 'customer_id');
+
         foreach ($customers as $customer) {
             $m = $sums->get($customer->id);
             $opening  = round((float) ($m->opening ?? 0), 2);
@@ -133,6 +139,8 @@ class CustomerBalanceSummary extends Component
                 'received' => $received,
                 'closing'  => $closing,
                 'overdue'  => $overdue,
+                'credit_limit' => (float) ($customer->credit_limit ?? 0),
+                'last_payment' => isset($lastPaid[$customer->id]) ? Carbon::parse($lastPaid[$customer->id])->format('d-m-Y') : null,
             ];
 
             $totals['opening']  += $opening;
