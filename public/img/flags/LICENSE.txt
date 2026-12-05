@@ -1,0 +1,2 @@
+Country flags in this folder come from the flag-icons project (https://github.com/lipis/flag-icons), version 7.2.3, 4x3 set, MIT license.
+Copyright (c) 2013 Panayiotis Lipiridis
