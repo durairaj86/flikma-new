@@ -243,12 +243,21 @@ CUSTOMER = {
         // Tiles above the list: totals come with every data response
         setSummary(json) {
             const sm = json.summary || {};
-            const cur = sm.currency ? ' <small class="text-muted fw-normal">' + CUSTOMER.list.esc(sm.currency) + '</small>' : '';
+            // the currency goes in the label (a long amount then fits on one line of the small card)
+            ['#sumReceivable', '#sumOverdue', '#sumUnused'].forEach(function (id) {
+                const $l = $(id).closest('.cl-body').find('.cl-lbl');
+                if (!$l.data('base')) $l.data('base', $l.text());
+                const isOverdue = id === '#sumOverdue';
+                // left: the title; right end: how many (overdue card) and the currency
+                const left = $l.data('base') + (isOverdue ? ' ' + trans('customers') : '');
+                const count = isOverdue && sm.overdue_customers ? ' <b class="cl-chip">' + sm.overdue_customers + '</b>' : '';
+                // the count sits next to the word it counts; only the currency goes to the right end
+                $l.html('<span>' + $('<span>').text(left).html() + count + '</span><span class="cl-r">' + (sm.currency ? '<span>' + $('<span>').text(sm.currency).html() + '</span>' : '') + '</span>');
+            });
             $('#sumActive').text((json.statusCounts && json.statusCounts.CONFIRMED) || 0);
-            $('#sumReceivable').html(amountFormat(sm.receivable || 0) + cur);
-            $('#sumOverdue').html(amountFormat(sm.overdue || 0) + cur);
-            $('#sumOverdueCust').text(sm.overdue_customers ? trans('customers') + ': ' + sm.overdue_customers : '');
-            $('#sumUnused').html(amountFormat(sm.unused || 0) + cur);
+            $('#sumReceivable').text(amountFormat(sm.receivable || 0));
+            $('#sumOverdue').text(amountFormat(sm.overdue || 0));
+            $('#sumUnused').text(amountFormat(sm.unused || 0));
         },
         // Side drawer for the amounts of the list: Due (unpaid invoices) and Unused Amount (advance + customer credit)
         sideDrawer(title, subtitle, html) {

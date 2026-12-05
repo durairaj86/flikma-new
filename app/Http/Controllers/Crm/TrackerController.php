@@ -28,10 +28,21 @@ class TrackerController extends Controller
     public function data(Request $request): \Illuminate\Http\JsonResponse
     {
         $rows = $this->filtered($request);
+        // the status tabs count the lines of every status under the other filters (not under the status one)
+        $byStatus = $this->filtered($request, false)->countBy('status')->all();
+        $costed = $rows->filter(fn($r) => $r['margin'] !== null);
+        $contacted = $rows->filter(fn($r) => $r['days_since'] !== null);
         $counts = [
             'lines' => $rows->count(),
             'stale' => $rows->where('stale', true)->count(),
             'overdue' => $rows->where('next_overdue', true)->count(),
+            'attention' => $rows->filter(fn($r) => $r['stale'] || $r['next_overdue'])->count(),
+            'never' => $rows->where('last_action', null)->count(),
+            'selling' => amountFormat($rows->sum('selling')),
+            'margin' => $costed->isNotEmpty() ? amountFormat($costed->sum('margin')) : null,
+            'avg_days' => $contacted->isNotEmpty() ? (int) round($contacted->avg('days_since')) : null,
+            'rank_a' => $rows->where('rank', 'A')->count(),
+            'ranks' => collect(array_keys(CrmSettings::RANKS))->mapWithKeys(fn($r) => [$r => $rows->where('rank', $r)->count()])->all(),
         ];
 
         return DataTables::collection($rows)
@@ -48,7 +59,7 @@ class TrackerController extends Controller
             ->editColumn('next_at', fn($r) => $r['next_at'] ? date('d-m-Y', strtotime($r['next_at'])) : null)
             ->addColumn('selling_fmt', fn($r) => $r['selling'] !== null ? amountFormat($r['selling']) : null)
             ->addColumn('margin_fmt', fn($r) => $r['margin'] !== null ? amountFormat($r['margin']) : null)
-            ->with(['counts' => $counts, 'stale_days' => CrmSettings::get('stale_days')])
+            ->with(['counts' => $counts, 'by_status' => $byStatus, 'stale_days' => CrmSettings::get('stale_days')])
             ->toJson();
     }
 
@@ -82,7 +93,7 @@ class TrackerController extends Controller
     }
 
     /** Lines the user may see, narrowed by the filters (salesperson, rank, status, "needs attention", search). */
-    private function filtered(Request $request): Collection
+    private function filtered(Request $request, bool $withStatus = true): Collection
     {
         $own = SalesScope::ownSalespersonIds();
         $picked = $request->filled('salesperson_id') ? (int) $request->input('salesperson_id') : null;
@@ -97,7 +108,7 @@ class TrackerController extends Controller
             ->when($show === 'open', fn($c) => $c->reject(fn($r) => in_array($r['status'], ['Lost', 'Inactive'], true)))
             ->when($show === 'attention', fn($c) => $c->filter(fn($r) => $r['stale'] || $r['next_overdue']))
             ->when($request->filled('rank'), fn($c) => $c->where('rank', $request->input('rank')))
-            ->when($request->filled('status'), fn($c) => $c->where('status', $request->input('status')))
+            ->when($withStatus && $request->filled('status'), fn($c) => $c->where('status', $request->input('status')))
             ->when($term !== '', fn($c) => $c->filter(fn($r) => str_contains(mb_strtolower(implode(' ', [$r['name'], $r['no'], $r['contact'], $r['phone'], $r['email'], $r['route'], $r['location']])), $term)))
             ->sortBy([['stale', 'desc'], ['next_overdue', 'desc'], ['score', 'desc']])
             ->values();

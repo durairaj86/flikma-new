@@ -254,7 +254,7 @@ function convert($amount, $currency = 'ريال سعودي')
 
 function appVersion(): string
 {
-    return "1.0.794";
+    return "1.0.809";
 }
 
 function toArabicNumber($number)

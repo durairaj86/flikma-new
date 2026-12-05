@@ -23,15 +23,38 @@ class CrmActivityController extends Controller
     {
         $tab = $request->input('tab', 'overdue');
         $today = CrmActivity::localNowNaive()->startOfDay();
+        $types = array_keys(CrmActivity::SUBJECTS);
         $base = CrmActivity::query()->whereNotNull('follow_up_at')
             ->when($request->input('owner', 'mine') === 'mine', fn($q) => $q->where('assigned_to', auth()->id()))
-            ->when($request->filled('action'), fn($q) => $q->where('action_id', (int) $request->input('action')));
+            ->when($request->filled('action'), fn($q) => $q->where('action_id', (int) $request->input('action')))
+            ->when(in_array($request->input('type'), $types, true), fn($q) => $q->where('subject_type', $request->input('type')));
 
         $counts = [
             'overdue' => (clone $base)->whereNull('follow_up_done_at')->where('follow_up_at', '<', $today)->count(),
             'today' => (clone $base)->whereNull('follow_up_done_at')->whereDate('follow_up_at', $today)->count(),
             'upcoming' => (clone $base)->whereNull('follow_up_done_at')->where('follow_up_at', '>=', $today->copy()->addDay())->count(),
             'done' => (clone $base)->whereNotNull('follow_up_done_at')->count(),
+        ];
+
+        // tiles above the list (same owner / action / type filters)
+        $oldest = (clone $base)->whereNull('follow_up_done_at')->where('follow_up_at', '<', $today)->min('follow_up_at');
+        $done30 = (clone $base)->whereNotNull('follow_up_done_at')->where('follow_up_done_at', '>=', $today->copy()->subDays(30));
+        $done30Count = (clone $done30)->count();
+        $onTime = (clone $done30)->whereRaw('follow_up_done_at < DATE_ADD(DATE(follow_up_at), INTERVAL 1 DAY)')->count();
+        $summary = [
+            'overdue' => $counts['overdue'],
+            'oldest_days' => $oldest ? (int) Carbon::parse($oldest)->startOfDay()->diffInDays($today) : 0,
+            'today' => $counts['today'],
+            'next7' => (clone $base)->whereNull('follow_up_done_at')->where('follow_up_at', '>=', $today->copy()->addDay())->where('follow_up_at', '<=', $today->copy()->addDays(7)->endOfDay())->count(),
+            'upcoming' => $counts['upcoming'],
+            // open follow-ups due on each of the next 7 days (today first), for the little bar chart on the card
+            'week' => collect(range(0, 6))->map(function ($i) use ($base, $today) {
+                $day = $today->copy()->addDays($i);
+
+                return ['label' => $day->translatedFormat('D'), 'n' => (clone $base)->whereNull('follow_up_done_at')->whereDate('follow_up_at', $day)->count()];
+            })->all(),
+            'done30' => $done30Count,
+            'on_time_pct' => $done30Count ? (int) round($onTime * 100 / $done30Count) : null,
         ];
 
         $rows = (clone $base)->with(['assignee:id,name', 'action:id,name,category'])
@@ -43,7 +66,23 @@ class CrmActivityController extends Controller
             default => $rows->whereNull('follow_up_done_at')->where('follow_up_at', '<', $today),
         };
 
-        $names = [];
+        // who or what the follow-up is about, looked up once per record: name, number, contact and one line of context
+        $cache = [];
+        $route = fn($pol, $pod) => ($pol || $pod) ? trim(($pol ?: '?') . ' → ' . ($pod ?: '?')) : null;
+        $subject = function (string $type, int $id) use (&$cache, $route) {
+            return $cache[$type . ':' . $id] ??= match ($type) {
+                'prospect' => ($p = \App\Models\Prospect\Prospect::find($id)) ? ['no' => $p->row_no, 'name' => $p->name, 'phone' => $p->phone, 'email' => $p->email,
+                    'meta' => $p->company_name ?: __(ucfirst((string) $p->status))] : null,
+                'customer' => ($c = \App\Models\Customer\Customer::find($id)) ? ['no' => $c->row_no, 'name' => $c->name_en, 'phone' => $c->phone, 'email' => $c->email,
+                    'meta' => $c->contact_person] : null,
+                'enquiry' => ($e = \App\Models\Enquiry\Enquiry::with(['customer:id,name_en', 'prospect:id,name'])->find($id)) ? ['no' => $e->row_no,
+                    'name' => $e->customer->name_en ?? $e->prospect->name ?? null, 'phone' => null, 'email' => null, 'meta' => $route($e->pol, $e->pod)] : null,
+                'quotation' => ($q = \App\Models\Quotation\Quotation::with(['customer:id,name_en', 'prospect:id,name'])->find($id)) ? ['no' => $q->row_no,
+                    'name' => $q->customer->name_en ?? $q->prospect->name ?? null, 'phone' => null, 'email' => null,
+                    'meta' => trim(($route($q->pol, $q->pod) ?: '') . ((float) $q->grand_total > 0 ? ' · ' . $q->currency . ' ' . number_format((float) $q->grand_total, 2) : ''), ' ·') ?: null] : null,
+                default => null,
+            };
+        };
 
         return DataTables::eloquent($rows)
             ->addIndexColumn()
@@ -59,27 +98,30 @@ class CrmActivityController extends Controller
                     $query->where('notes', 'like', "%{$term}%");
                 }
             })
-            ->addColumn('subject', function ($row) use (&$names) {
-                $names[$row->subject_type] ??= [];
-                if (!array_key_exists($row->subject_id, $names[$row->subject_type])) {
-                    $names[$row->subject_type] += CrmActivity::describeSubjects($row->subject_type, [$row->subject_id]) + [$row->subject_id => null];
-                }
-                $s = $names[$row->subject_type][$row->subject_id];
+            ->addColumn('subject', function ($row) use ($subject) {
+                $s = $subject($row->subject_type, (int) $row->subject_id);
 
                 return [
+                    'type' => $row->subject_type,
                     'kind' => CrmActivity::subjectLabel($row->subject_type),
                     'no' => $s['no'] ?? null,
                     'name' => $s['name'] ?? __('(deleted)'),
+                    'phone' => $s['phone'] ?? null,
+                    'email' => $s['email'] ?? null,
+                    'meta' => $s['meta'] ?? null,
                 ];
             })
             ->addColumn('action_name', fn($row) => $row->actionLabel())
             ->addColumn('action_style', fn($row) => CrmAction::badgeStyle($row->action->category ?? null))
+            ->addColumn('done', fn($row) => (bool) $row->follow_up_done_at)
+            // days until it is due: negative = late
+            ->addColumn('due_in', fn($row) => (int) $today->diffInDays($row->follow_up_at->copy()->startOfDay(), false))
             ->editColumn('follow_up_at', fn($row) => $row->follow_up_at?->format('d-m-Y H:i'))
             ->addColumn('overdue_days', fn($row) => !$row->follow_up_done_at && $row->follow_up_at < $today ? (int) $row->follow_up_at->copy()->startOfDay()->diffInDays($today) : 0)
             ->editColumn('follow_up_done_at', fn($row) => $row->follow_up_done_at?->format('d-m-Y H:i'))
             ->editColumn('activity_at', fn($row) => $row->activity_at?->format('d-m-Y H:i'))
             ->addColumn('assignee_name', fn($row) => $row->assignee->name ?? '')
-            ->with(['statusCounts' => $counts])
+            ->with(['statusCounts' => $counts, 'summary' => $summary])
             ->toJson();
     }
 
