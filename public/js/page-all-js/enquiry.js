@@ -621,15 +621,22 @@ ENQUIRY = {
     const num = v => parseFloat(String(v).replace(/,/g, '')) || 0;
     function recalc() {
         const base = $('#crForm').data('base');
-        let total = 0;
+        let total = 0, fxMissing = false;
         $('#crLines .cr-line').each(function () {
             const $r = $(this);
-            if ($r.find('.cr-cur').val() === base) $r.find('.cr-ex').val(1).prop('readonly', true); else $r.find('.cr-ex').prop('readonly', false);
+            if ($r.find('.cr-cur').val() === base) $r.find('.cr-ex').val(1).prop('readonly', true).removeClass('is-invalid');
+            else {
+                $r.find('.cr-ex').prop('readonly', false);
+                const bad = num($r.find('.cr-ex').val()) === 1;
+                $r.find('.cr-ex').toggleClass('is-invalid', bad);
+                fxMissing = fxMissing || bad;
+            }
             const amt = num($r.find('.cr-rate').val()) * (num($r.find('.cr-qty').val()) || 1) * (num($r.find('.cr-ex').val()) || 1);
             $r.find('.cr-amt').text(amt.toFixed(2));
             total += amt;
         });
         $('#crTotal').text(total.toFixed(2));
+        $('#crFxHint').toggle(fxMissing);
     }
 
     $doc.off('shown.bs.tab.cr', '#enquiry-rates-tab').on('shown.bs.tab.cr', '#enquiry-rates-tab', load);
@@ -663,6 +670,8 @@ ENQUIRY = {
 
     // modal form
     $doc.on('input.cr change.cr', '#crLines input, #crLines select', recalc);
+    // picking a name from the master replaces the name read from the email
+    $doc.on('change.cr', '#crLines .cr-desc', function () { if (this.value) $(this).closest('td').find('.cr-orig, .cr-orig-note').remove(); });
     $doc.on('click.cr', '#crAddLine', function () {
         const $row = $('#crLineTpl .cr-line').clone();
         $row.find('select').addClass('tom-select');
@@ -677,10 +686,13 @@ ENQUIRY = {
     });
     $doc.on('submit.cr', '#crForm', function (e) {
         e.preventDefault();
+        recalc();
+        const $bad = $('#crLines .cr-ex.is-invalid');
+        if ($bad.length) { $('#crError').text($('#crFxHint').text()); $bad.first().trigger('focus'); return; }
         const $f = $(this), data = $f.serializeArray().filter(x => x.name);
         $('#crLines .cr-line').each(function (i) {
             const $r = $(this);
-            data.push({name: 'lines[' + i + '][description]', value: $r.find('.cr-desc').val()}, {name: 'lines[' + i + '][currency]', value: $r.find('.cr-cur').val()},
+            data.push({name: 'lines[' + i + '][description]', value: $r.find('.cr-desc').val() || $r.find('.cr-orig').val() || ''}, {name: 'lines[' + i + '][currency]', value: $r.find('.cr-cur').val()},
                 {name: 'lines[' + i + '][ex_rate]', value: $r.find('.cr-ex').val()}, {name: 'lines[' + i + '][rate]', value: $r.find('.cr-rate').val()},
                 {name: 'lines[' + i + '][qty]', value: $r.find('.cr-qty').val()});
         });

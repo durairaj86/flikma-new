@@ -3,13 +3,14 @@
 namespace App\Models\Enquiry;
 
 use App\Traits\CompanyScopeTrait;
+use App\Traits\Log\LogHistoryTrait;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** One carrier's offer on an enquiry: internal buying cost, compared before the quotation. See the create migration. */
 class EnquiryCarrierRate extends Model
 {
-    use CompanyScopeTrait, SoftDeletes;
+    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
 
     protected $fillable = [
         'enquiry_id', 'carrier', 'contact', 'mode', 'origin', 'destination', 'equipment', 'transit_days', 'frequency',
@@ -23,6 +24,12 @@ class EnquiryCarrierRate extends Model
     public const CONFIRMED = 'confirmed';
 
     /** Read from an agent's email and not yet confirmed by a person: not compared, not selectable. */
+    /** The change log (LogHistoryTrait) names a record by this. */
+    public function getNameAttribute(): ?string
+    {
+        return $this->carrier;
+    }
+
     public function isPending(): bool
     {
         return $this->status === self::PENDING;

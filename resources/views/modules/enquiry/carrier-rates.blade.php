@@ -95,5 +95,19 @@
             </tbody>
         </table>
     </div>
+    @if($history->isNotEmpty())
+        <div class="mt-4">
+            <div class="fw-semibold small text-uppercase text-muted mb-2"><i class="bi bi-clock-history me-1"></i>{{ __('History') }}</div>
+            <ul class="list-unstyled small mb-0">
+                @foreach($history as $h)
+                    <li class="py-1 border-bottom">
+                        <span class="text-muted">{{ $h['at']?->format('d-m-Y H:i') }}</span> · {{ $h['by'] }} ·
+                        <b>{{ ['created' => __('Added'), 'updated' => __('Changed'), 'deleted' => __('Deleted')][$h['action']] ?? $h['action'] }}</b> {{ $h['carrier'] }}
+                        @if($h['changes'])<span class="d-block text-muted">{{ $h['changes'] }}</span>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <p class="small text-muted mt-3 mb-0"><i class="bi bi-lock me-1"></i>{{ __('Internal only: carrier costs are never shown on the quotation print, email or accept page. Costs are in :c.', ['c' => $cur]) }}</p>
 </div>

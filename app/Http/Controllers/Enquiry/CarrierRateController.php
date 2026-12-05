@@ -31,7 +31,23 @@ class CarrierRateController extends Controller
         $locked = \App\Models\Quotation\Quotation::where('enquiry_id', $enquiry->id)
             ->whereIn('status', [\App\Enums\QuotationEnum::ACCEPTED->value, \App\Enums\QuotationEnum::CONVERTED->value])->exists();
 
-        return view('modules.enquiry.carrier-rates', compact('enquiry', 'rates', 'summary', 'locked'));
+        // who changed what on these rates (the change log), newest first
+        $labels = ['carrier' => __('Carrier'), 'cost_total' => __('Cost'), 'is_selected' => __('Selected'), 'status' => __('Status'), 'valid_until' => __('Valid until'),
+            'transit_days' => __('Transit'), 'mode' => __('Mode'), 'origin' => __('Origin'), 'destination' => __('Destination'), 'note' => __('Note')];
+        $history = \App\Models\Log\LogHistory::where('loggable_type', EnquiryCarrierRate::class)
+            ->whereIn('loggable_id', EnquiryCarrierRate::withTrashed()->where('enquiry_id', $enquiry->id)->pluck('id'))
+            ->orderByDesc('id')->limit(30)->get()->map(function ($log) use ($labels) {
+                $changes = collect($log->changes['new'] ?? [])->only(array_keys($labels))->map(function ($new, $key) use ($log, $labels) {
+                    $old = $log->changes['old'][$key] ?? null;
+                    $fmt = fn ($v) => $key === 'is_selected' ? ($v ? __('Yes') : __('No')) : ((string) $v === '' ? '—' : ($key === 'cost_total' ? number_format((float) $v, 2) : (string) $v));
+
+                    return $labels[$key] . ': ' . $fmt($old) . ' → ' . $fmt($new);
+                })->values()->implode('; ');
+
+                return ['at' => $log->created_at, 'by' => $log->user_id['name'] ?? '', 'action' => $log->action, 'carrier' => $log->loggable_name, 'changes' => $changes];
+            });
+
+        return view('modules.enquiry.carrier-rates', compact('enquiry', 'rates', 'summary', 'locked', 'history'));
     }
 
     public function show($enquiryId, $id = null)
@@ -68,6 +84,16 @@ class CarrierRateController extends Controller
         ], ['lines.required' => __('Add at least one charge line.')]);
 
         $base = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
+        // a line in another currency needs its real exchange rate: 1 (or none) would count that currency as the company currency
+        foreach ($data['lines'] as $i => $l) {
+            $filled = trim((string) ($l['description'] ?? '')) !== '' || (float) ($l['rate'] ?? 0) != 0.0;
+            $cur = strtoupper($l['currency'] ?? $base);
+            if ($filled && $cur !== $base && ((float) ($l['ex_rate'] ?? 0) <= 0 || (float) $l['ex_rate'] == 1.0)) {
+                $msg = __('Enter the exchange rate for :cur (line :n).', ['cur' => $cur, 'n' => $i + 1]);
+
+                return response()->json(['message' => $msg, 'errors' => ['lines' => [$msg]]], 422);
+            }
+        }
         [$lines, $freight, $other] = EnquiryCarrierRate::totalLines($data['lines'], $base);
         if (!$lines) {
             return response()->json(['message' => __('Add at least one charge line.'), 'errors' => ['lines' => [__('Add at least one charge line.')]]], 422);
@@ -101,7 +127,8 @@ class CarrierRateController extends Controller
             return response()->json(['status' => 'error', 'message' => __('This rate has expired. Update its validity first.')], 422);
         }
         DB::transaction(function () use ($rate) {
-            EnquiryCarrierRate::where('enquiry_id', $rate->enquiry_id)->update(['is_selected' => false]);
+            // one by one, so each change is written to the change log
+            EnquiryCarrierRate::where('enquiry_id', $rate->enquiry_id)->where('is_selected', true)->get()->each->update(['is_selected' => false]);
             $rate->update(['is_selected' => true]);
         });
 
