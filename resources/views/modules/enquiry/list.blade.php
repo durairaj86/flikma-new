@@ -22,6 +22,8 @@
         #dataTable tbody td{vertical-align:top;padding:.8rem .5rem;border-bottom:1px solid #f1f3f5;white-space:normal;word-break:break-word}
         #dataTable tbody td.enq-hl{background:#fafbff}
         .enq-sub{font-size:12px;color:#6c757d}
+        /* enquiry created automatically from an email */
+        .enq-auto{display:inline-block;font-size:9px;font-weight:600;line-height:1.2;border-radius:4px;padding:0 4px;background:#e0f2fe;color:#075985;border:1px solid #bae6fd;vertical-align:1px;white-space:nowrap}
         /* agent rates waiting for confirmation */
         .enq-newrate{display:inline-block;max-width:100%;font-size:11px;font-weight:600;line-height:1.25;border-radius:8px;padding:2px 8px;background:#fff1d6;color:#9a5b00;border:1px solid #f1d28a;cursor:pointer}
         .enq-newrate:hover,.enq-newrate:focus{background:#ffe4b0;outline:0}

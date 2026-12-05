@@ -259,7 +259,7 @@ class EnquiryController extends Controller
             DB::raw("(SELECT COUNT(*) FROM enquiry_carrier_rates r WHERE r.enquiry_id = enquiries.id AND r.status = 'pending' AND r.deleted_at IS NULL) AS pending_rates"),
             // the next open follow-up on this enquiry (CRM), for the "Follow-up overdue" note
             DB::raw("(SELECT MIN(a.follow_up_at) FROM crm_activities a WHERE a.subject_type = 'enquiry' AND a.subject_id = enquiries.id AND a.company_id = enquiries.company_id AND a.deleted_at IS NULL AND a.follow_up_at IS NOT NULL AND a.follow_up_done_at IS NULL) AS next_follow_up"),
-        )->with(['customer:id,name_en,name_ar,email,phone,row_no,contact_person', 'prospect:id,name,email,phone,row_no,contact_person', 'activity:id,name', 'salesperson:id,name'])
+        )->selectRaw("EXISTS(SELECT 1 FROM mail_messages mm WHERE mm.company_id = enquiries.company_id AND mm.related_type = ? AND mm.related_id = enquiries.id AND mm.detected_type = 'enquiry') AS is_auto", [Enquiry::class])->with(['customer:id,name_en,name_ar,email,phone,row_no,contact_person', 'prospect:id,name,email,phone,row_no,contact_person', 'activity:id,name', 'salesperson:id,name'])
             ->when($agentRatesTab, $hasPendingRates, fn ($q) => $q->where('status', EnquiryEnum::fromName($request->input('tab') ?: 'pending')))
             ->tap($applyFilters)
             ->orderbyDesc('unique_row_no');
@@ -575,7 +575,11 @@ class EnquiryController extends Controller
         $people = \Illuminate\Support\Facades\DB::table('users')->where('company_id', companyId())
             ->whereIn('id', array_filter([$enquiry->salesperson_id, $enquiry->handled_by]))->pluck('name', 'id');
 
-        return view('modules.enquiry.view-overview-drawer', compact('enquiry', 'quotationNo', 'jobNo', 'quotationId', 'jobId', 'timeline', 'activity', 'history', 'people'));
+        // made by Auto Mail Detect from an email: show which email, so it is clear this enquiry was not typed in
+        $autoMail = \Illuminate\Support\Facades\DB::table('mail_messages')->where('company_id', companyId())->where('related_type', Enquiry::class)
+            ->where('related_id', $enquiry->id)->where('detected_type', 'enquiry')->first(['from_name', 'from_email', 'subject', 'received_at']);
+
+        return view('modules.enquiry.view-overview-drawer', compact('enquiry', 'quotationNo', 'jobNo', 'quotationId', 'jobId', 'timeline', 'activity', 'history', 'people', 'autoMail'));
     }
 
     public function print($id)

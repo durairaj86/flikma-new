@@ -56,6 +56,13 @@
 <div class="tab-pane fade show active" id="enquiryGeneralTab" role="tabpanel">
 
 @php($enqStatus = \App\Enums\EnquiryEnum::tryFrom($enquiry->status)?->label() ?? '-')
+@if($autoMail)
+    <div class="small text-info-emphasis bg-info-subtle rounded px-2 py-1 mb-2 d-flex gap-2 align-items-center" style="font-size:11.5px"
+         title="{{ __('Subject') }}: {{ $autoMail->subject }}">
+        <i class="bi bi-robot"></i>
+        <span class="text-truncate"><b>{{ __('Auto created from an email') }}</b> &middot; {{ $autoMail->from_name ?: $autoMail->from_email }}@if($autoMail->received_at) &middot; {{ \Illuminate\Support\Carbon::parse($autoMail->received_at)->format('d-m-Y H:i') }}@endif</span>
+    </div>
+@endif
 <div class="enq-strip">
     <div><small>{{ __('Enquiry No') }}</small><b>{{ $enquiry->row_no }}</b></div>
     <div><small>{{ __('Status') }}</small><b>{{ $enqStatus }}</b></div>

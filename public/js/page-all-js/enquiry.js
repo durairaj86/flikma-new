@@ -212,6 +212,8 @@ ENQUIRY = {
                         render: function (data, type, row) {
                             const esc = v => $('<div>').text(v == null ? '' : v).html();
                             let html = `<span class="fw-semibold text-primary enquiry-no-link" style="cursor:pointer;">${esc(data)}</span>`;
+                            // made by Auto Mail Detect from an email, not typed in
+                            if (Number(row.is_auto) === 1) html += ` <span class="enq-auto" title="${esc(trans('Created automatically from an email'))}"><i class="bi bi-robot me-1"></i>${esc(trans('Auto'))}</span>`;
                             if (row.reference_no) html += `<div class="enq-sub">${esc(trans('Ref'))}: ${esc(row.reference_no)}</div>`;
                             if (row.linked_quotation_no) html += `<div class="enq-sub">${esc(trans('Quote'))}: ${esc(row.linked_quotation_no)}</div>`;
                             // agent rates read from emails and not confirmed yet: the row is highlighted, the badge opens the Carrier rates tab
