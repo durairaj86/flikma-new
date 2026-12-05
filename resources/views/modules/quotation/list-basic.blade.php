@@ -205,13 +205,15 @@
                     <span class="small text-muted">{{ __('entries') }}</span>
                 </div>
             </div>
-            <div class="flex-grow-1">
+            <div class="flex-grow-1 table-responsive">
                 <table class="table align-middle list-head" id="basicQuotationTable" data-empty-noun="{{ __('quotations') }}">
                     <thead class="table-light sticky-top">
                     <tr>
                         <th>{{ __('Quote No') }}</th>
                         <th>{{ __('Client') }}</th>
+                        <th>{{ __('Services') }}</th>
                         <th class="qt-hl">{{ __('Route') }}</th>
+                        <th>{{ __('Cargo') }}</th>
                         <th class="qt-hl text-end">{{ __('Amount') }}</th>
                         <th class="qt-hl">{{ __('Dates') }}</th>
                         <th>{{ __('Salesperson') }}</th>
@@ -277,16 +279,31 @@
                 if (!data) return dash;
                 const kind = row.client_type === 'customer' ? {{ Illuminate\Support\Js::from(__('Customer')) }} : (row.client_type === 'prospect' ? {{ Illuminate\Support\Js::from(__('Prospect')) }} : '');
                 const tone = row.client_type === 'customer' ? 'bg-success-subtle text-success-emphasis' : 'bg-info-subtle text-info-emphasis';
-                return `<div class="fw-semibold">${esc(data)}</div><span class="qt-sub">${row.client_code ? esc(row.client_code) + ' ' : ''}${kind ? `<span class="badge rounded-pill ${tone}">${esc(kind)}</span>` : ''}</span>`;
+                return `<div class="fw-semibold">${esc(data)}</div><span class="qt-sub">${row.client_code ? esc(row.client_code) + ' ' : ''}${kind ? `<span class="badge rounded-pill ${tone}">${esc(kind)}</span>` : ''}</span>${row.shipper ? `<span class="qt-sub">{{ __('Shipper') }}: ${esc(row.shipper)}</span>` : ''}`;
             }
 
             function renderRoute(data, type, row) {
                 if (type !== 'display') return `${row.pol ?? ''} ${row.pod ?? ''}`;
                 const mode = String(row.shipment_mode || '').toLowerCase();
                 const tag = mode ? `<span class="qt-mode">${esc(mode === 'air' ? 'AIR' : mode === 'sea' ? 'SEA' : mode.toUpperCase())}</span>` : '';
-                const sub = [row.activity_name, row.incoterm].filter(Boolean).map(esc).join(' · ');
+                const sub = [row.activity_name, row.incoterm, row.carrier, [row.vessel_name, row.voyage_no].filter(Boolean).join(' ')].filter(Boolean).map(esc).join(' · ');
                 const port = v => v ? `<span title="${esc(v)}">${esc(String(v).split(' - ')[0])}</span>` : '—';
                 return `<div class="fw-medium text-nowrap">${tag}${port(row.pol)} &rarr; ${port(row.pod)}</div>${sub ? `<span class="qt-sub">${sub}</span>` : ''}`;
+            }
+
+            function renderCargo(data, type, row) {
+                if (type !== 'display') return row.commodity ?? '';
+                const n = v => (v !== null && v !== undefined && v !== '' && Number(v) !== 0) ? Number(v) : null;
+                const size = [n(row.gross_weight) ? n(row.gross_weight) + ' ' + (row.weight_unit || '') : '', n(row.volume) ? n(row.volume) + ' ' + (row.volume_unit || '') : '',
+                    n(row.no_of_containers) ? n(row.no_of_containers) + ' × ' + (row.container_type || '') : '', n(row.no_of_pcs) ? n(row.no_of_pcs) + ' {{ __('pcs') }}' : ''].map(v => v.trim()).filter(Boolean).map(esc).join(' · ');
+                if (!row.commodity && !size) return dash;
+                return `<div>${row.commodity ? esc(row.commodity) : ''}</div>${size ? `<span class="qt-sub">${size}</span>` : ''}`;
+            }
+
+            function renderPeople(data, type, row) {
+                if (type !== 'display') return data ?? '';
+                const created = row.created_at ? String(row.created_at).substring(0, 10).split('-').reverse().join('-') : '';
+                return `<div>${data ? esc(data) : dash}</div>${row.prepared_by ? `<span class="qt-sub">{{ __('Prepared by') }} ${esc(row.prepared_by)}</span>` : ''}${created ? `<span class="qt-sub">{{ __('Created') }} ${esc(created)}</span>` : ''}`;
             }
 
             function renderAmount(data, type, row) {
@@ -403,10 +420,12 @@
                     columns: [
                         {data: 'row_no', render: renderRowNo, defaultContent: ''},
                         {data: 'client_name', render: renderClient, defaultContent: ''},
+                        {data: 'services', render: (d, t) => t === 'display' ? (renderServices(d) ? esc(renderServices(d)) : dash) : (d ?? ''), defaultContent: ''},
                         {data: null, className: 'qt-hl', render: renderRoute, defaultContent: ''},
+                        {data: null, render: renderCargo, defaultContent: ''},
                         {data: 'amount', className: 'qt-hl text-end', render: renderAmount, defaultContent: ''},
                         {data: 'posted_at', className: 'qt-hl', render: renderDates, defaultContent: ''},
-                        {data: 'salesperson_name', render: (d, t) => t === 'display' ? (d ? esc(d) : dash) : (d ?? ''), defaultContent: ''},
+                        {data: 'salesperson_name', render: renderPeople, defaultContent: ''},
                         {data: null, orderable: false, searchable: false, render: renderActions, defaultContent: ''},
                     ],
                 });
