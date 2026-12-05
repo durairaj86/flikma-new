@@ -132,7 +132,7 @@
         <div class="row g-3">
             {{-- PIPELINE BY STATUS / RANK / SERVICE --}}
             @foreach([[__('Pipeline by status'), $byStatus, __('Status')], [__('By rank'), $byRank, __('Rank')], [__('By pricing executive (handled by)'), $byHandler, __('Handled By')], [__('By service type'), $byService, __('Service Type')]] as [$title, $rows, $first])
-                <div class="col-xl-6">
+                <div class="col-12 col-xxl-6">
                     <div class="cd-card">
                         <h6>{{ $title }}</h6>
                         <div class="table-responsive">
@@ -167,7 +167,7 @@
             @endforeach
 
             {{-- CONVERSION --}}
-            <div class="col-xl-6">
+            <div class="col-12 col-xxl-6">
                 <div class="cd-card">
                     <h6>{{ __('Conversion — RFQ to Quote to Confirmed') }}</h6>
                     <div class="table-responsive">
