@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Http\Controllers\Enquiry;
+
+use App\Http\Controllers\Controller;
+use App\Models\Enquiry\Enquiry;
+use App\Models\Enquiry\EnquiryCarrierRate;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/** Carrier rates on an enquiry: internal buying costs compared before the quotation; the selected one feeds the quotation. */
+class CarrierRateController extends Controller
+{
+    public function index($enquiryId)
+    {
+        $enquiry = Enquiry::findOrFail($enquiryId);
+        // rates read from an agent's email wait on top until a person confirms them; only confirmed rates are compared
+        $rates = EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->orderByRaw("status = 'pending' desc")->orderByDesc('is_selected')->orderBy('cost_total')->get();
+        $confirmed = $rates->reject->isPending();
+        $valid = $confirmed->reject->isExpired();
+        $summary = [
+            'count' => $confirmed->count(),
+            'pending' => $rates->count() - $confirmed->count(),
+            'lowest' => $valid->sortBy('cost_total')->first(),
+            'fastest' => $valid->whereNotNull('transit_days')->sortBy('transit_days')->first(),
+            'selected' => $confirmed->firstWhere('is_selected', true),
+            'currency' => optional(authUserCompany())->base_currency ?: 'SAR',
+            'selling' => (float) ($enquiry->approx_selling ?? 0),
+        ];
+        // the quotation made from this enquiry (a confirmed one keeps its own price), if any
+        $locked = \App\Models\Quotation\Quotation::where('enquiry_id', $enquiry->id)
+            ->whereIn('status', [\App\Enums\QuotationEnum::ACCEPTED->value, \App\Enums\QuotationEnum::CONVERTED->value])->exists();
+
+        return view('modules.enquiry.carrier-rates', compact('enquiry', 'rates', 'summary', 'locked'));
+    }
+
+    public function show($enquiryId, $id = null)
+    {
+        $enquiry = Enquiry::findOrFail($enquiryId);
+        $rate = $id ? EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->findOrFail($id) : new EnquiryCarrierRate([
+            'mode' => $enquiry->shipment_mode, 'origin' => $enquiry->pol, 'destination' => $enquiry->pod,
+        ]);
+
+        return view('modules.enquiry.carrier-rate-form', compact('enquiry', 'rate'));
+    }
+
+    public function store(Request $request, $enquiryId, $id = null)
+    {
+        $enquiry = Enquiry::findOrFail($enquiryId);
+        $data = $request->validate([
+            'carrier' => 'required|string|max:100',
+            'contact' => 'nullable|string|max:100',
+            'mode' => 'nullable|in:sea,air,land',
+            'origin' => 'nullable|string|max:150',
+            'destination' => 'nullable|string|max:150',
+            'equipment' => 'nullable|string|max:100',
+            'transit_days' => 'nullable|integer|min:0|max:999',
+            'frequency' => 'nullable|string|max:50',
+            'valid_until' => 'nullable|date_format:d-m-Y',
+            'source' => 'nullable|string|max:50',
+            'note' => 'nullable|string|max:255',
+            'lines' => 'required|array|min:1',
+            'lines.*.description' => 'nullable|string|max:100',
+            'lines.*.currency' => 'nullable|string|max:3',
+            'lines.*.ex_rate' => 'nullable|numeric|min:0',
+            'lines.*.rate' => 'nullable|numeric|min:0',
+            'lines.*.qty' => 'nullable|numeric|min:0',
+        ], ['lines.required' => __('Add at least one charge line.')]);
+
+        $base = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
+        [$lines, $freight, $other] = EnquiryCarrierRate::totalLines($data['lines'], $base);
+        if (!$lines) {
+            return response()->json(['message' => __('Add at least one charge line.'), 'errors' => ['lines' => [__('Add at least one charge line.')]]], 422);
+        }
+
+        $rate = $id ? EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->findOrFail($id) : new EnquiryCarrierRate(['enquiry_id' => $enquiry->id, 'created_by' => auth()->id()]);
+        if (!$rate->exists) {
+            $rate->company_id = companyId();
+        }
+        $rate->fill([
+            'carrier' => $data['carrier'], 'contact' => $data['contact'] ?? null, 'mode' => $data['mode'] ?? null,
+            'origin' => $data['origin'] ?? null, 'destination' => $data['destination'] ?? null, 'equipment' => $data['equipment'] ?? null,
+            'transit_days' => $data['transit_days'] ?? null, 'frequency' => $data['frequency'] ?? null,
+            'valid_until' => !empty($data['valid_until']) ? \Carbon\Carbon::createFromFormat('d-m-Y', $data['valid_until'])->toDateString() : null,
+            'source' => $data['source'] ?? null, 'note' => $data['note'] ?? null,
+            'lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2),
+        ]);
+        $rate->save();
+
+        return response()->json(['status' => 'success', 'message' => __('Carrier rate saved.')]);
+    }
+
+    /** Mark this rate as the one the quotation uses (only one per enquiry); expired rates cannot be selected. */
+    public function select($id)
+    {
+        $rate = EnquiryCarrierRate::findOrFail($id);
+        if ($rate->isPending()) {
+            return response()->json(['status' => 'error', 'message' => __('Confirm this rate first: it was read from an email.')], 422);
+        }
+        if ($rate->isExpired()) {
+            return response()->json(['status' => 'error', 'message' => __('This rate has expired. Update its validity first.')], 422);
+        }
+        DB::transaction(function () use ($rate) {
+            EnquiryCarrierRate::where('enquiry_id', $rate->enquiry_id)->update(['is_selected' => false]);
+            $rate->update(['is_selected' => true]);
+        });
+
+        return response()->json(['status' => 'success', 'message' => __('Carrier selected.')]);
+    }
+
+    /** A person checked a rate read from an email: from now on it is a normal rate (compared, selectable). */
+    public function confirm($id)
+    {
+        $rate = EnquiryCarrierRate::findOrFail($id);
+        if ($rate->isPending()) {
+            $rate->update(['status' => EnquiryCarrierRate::CONFIRMED, 'confirmed_by' => auth()->id(), 'confirmed_at' => now()]);
+        }
+
+        return response()->json(['status' => 'success', 'message' => __('Carrier rate confirmed.')]);
+    }
+
+    public function destroy($id)
+    {
+        $rate = EnquiryCarrierRate::findOrFail($id);
+        if (\App\Models\Quotation\Quotation::where('carrier_rate_id', $rate->id)->exists()) {
+            return response()->json(['status' => 'error', 'message' => __('A quotation was made from this rate, so it cannot be deleted.')], 422);
+        }
+        $rate->delete();
+
+        return response()->json(['status' => 'success', 'message' => __('Carrier rate deleted.')]);
+    }
+}
