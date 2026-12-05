@@ -27,9 +27,25 @@ class CostSheetController extends Controller
         abort_unless(CostSheet::enabled(), 404);
         $tab = array_key_exists($request->query('tab'), self::TABS) ? $request->query('tab') : 'all';
         $q = trim((string) $request->query('q', ''));
+        // the filter panel (date range of the cost sheet, customer, job, margin)
+        $filters = [
+            'from' => trim((string) $request->query('from', '')),
+            'to' => trim((string) $request->query('to', '')),
+            'customer' => (int) $request->query('customer', 0) ?: '',
+            'job' => (int) $request->query('job', 0) ?: '',
+            'margin' => in_array($request->query('margin'), ['profit', 'loss'], true) ? $request->query('margin') : '',
+        ];
+        $from = $filters['from'] !== '' ? $this->parseDate($filters['from']) : null;
+        $to = $filters['to'] !== '' ? $this->parseDate($filters['to']) : null;
         $base = fn () => CostSheet::query()->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('row_no', 'like', "%$q%")
             ->orWhereHas('job', fn ($j) => $j->where('row_no', 'like', "%$q%")->orWhereHas('customer', fn ($c) => $c->where('name_en', 'like', "%$q%")))
-            ->orWhereHas('invoice', fn ($i) => $i->where('row_no', 'like', "%$q%"))));
+            ->orWhereHas('invoice', fn ($i) => $i->where('row_no', 'like', "%$q%"))))
+            ->when($from, fn ($w) => $w->whereDate('cost_sheet_date', '>=', $from))
+            ->when($to, fn ($w) => $w->whereDate('cost_sheet_date', '<=', $to))
+            ->when($filters['job'], fn ($w) => $w->where('job_id', $filters['job']))
+            ->when($filters['customer'], fn ($w) => $w->whereHas('job', fn ($j) => $j->where('customer_id', $filters['customer'])))
+            ->when($filters['margin'] === 'loss', fn ($w) => $w->whereRaw('sale_total - cost_total < 0'))
+            ->when($filters['margin'] === 'profit', fn ($w) => $w->whereRaw('sale_total - cost_total >= 0'));
         $sheets = $base()->with(['job:id,row_no,customer_id,status,job_date,posted_at', 'job.customer:id,name_en,row_no', 'invoice:id,row_no,status'])
             ->when($tab === 'open', fn ($w) => $w->where('status', CostSheet::OPEN))
             ->when($tab === 'invoiced', fn ($w) => $w->where('status', CostSheet::INVOICED))
@@ -40,7 +56,33 @@ class CostSheetController extends Controller
             'invoiced' => $base()->where('status', CostSheet::INVOICED)->count(),
         ];
 
-        return view('modules.finance.cost_sheet.list', compact('sheets', 'counts', 'tab', 'q'));
+        // figures for the cards above the list (all tabs, with the search applied)
+        $sum = $base()->selectRaw('COALESCE(SUM(sale_total), 0) AS sale, COALESCE(SUM(cost_total), 0) AS cost, COALESCE(SUM(CASE WHEN status = ? THEN sale_total ELSE 0 END), 0) AS open_sale, COALESCE(SUM(CASE WHEN status = ? THEN cost_total ELSE 0 END), 0) AS open_cost', [CostSheet::OPEN, CostSheet::OPEN])->first();
+        $totals = [
+            'sale' => (float) $sum->sale, 'cost' => (float) $sum->cost, 'margin' => (float) $sum->sale - (float) $sum->cost,
+            'open_sale' => (float) $sum->open_sale, 'open_cost' => (float) $sum->open_cost,
+        ];
+
+        // choices of the panel: only customers and jobs that have a cost sheet
+        $sheetJobs = CostSheet::query()->pluck('job_id');
+        $jobs = Job::whereIn('id', $sheetJobs)->orderByDesc('id')->get(['id', 'row_no', 'customer_id']);
+        $customers = \App\Models\Customer\Customer::whereIn('id', $jobs->pluck('customer_id')->filter()->unique())->orderBy('name_en')->get(['id', 'name_en']);
+        $activeFilters = count(array_filter($filters, fn ($v) => $v !== ''));
+
+        return view('modules.finance.cost_sheet.list', compact('sheets', 'counts', 'tab', 'q', 'totals', 'filters', 'jobs', 'customers', 'activeFilters'));
+    }
+
+    /** A date typed in the filter panel (d-m-Y, or already Y-m-d); null when it is not a date. */
+    private function parseDate(string $value): ?string
+    {
+        foreach (['d-m-Y', 'Y-m-d'] as $format) {
+            $d = \DateTime::createFromFormat('!' . $format, $value);
+            if ($d && $d->format($format) === $value) {
+                return $d->format('Y-m-d');
+            }
+        }
+
+        return null;
     }
 
     /** New Cost Sheet: the sheet itself, with the job chosen in its Job box (open or completed jobs that have no cost sheet yet). */

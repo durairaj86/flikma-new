@@ -2228,3 +2228,19 @@ li:has(> a.no-access[data-denied-href]), li:has(> .dropdown-item.no-access) {
 /* Every popup opens at the top with the same gap, as the global modal does: a Bootstrap "centered" dialog (statement email,
    videos, guides, confirmations ...) is kept at the top instead of the middle of the screen. */
 .modal-dialog.modal-dialog-centered { align-items: flex-start; }
+
+/* Shared list header, the same as the Customer list: put class "list-head" on the table (#dataTable or #costSheets).
+   The ID selectors beat each page's own "#dataTable thead th" rules. */
+#dataTable.list-head thead th, #costSheets.list-head thead th {
+    background-color: #f8f9fa !important;
+    color: #6c757d;
+    font-weight: 600;
+    text-transform: uppercase;
+    border-bottom: 1px solid #e9ecef;
+    padding: 0.65rem 0.5rem;
+    font-size: 12px;
+    letter-spacing: .01em;
+    white-space: nowrap;
+}
+#dataTable.list-head thead th:first-child, #costSheets.list-head thead th:first-child { border-top-left-radius: 8px; }
+#dataTable.list-head thead th:last-child, #costSheets.list-head thead th:last-child { border-top-right-radius: 8px; }
