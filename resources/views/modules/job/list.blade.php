@@ -55,6 +55,11 @@
             .jr-card.jl-late { border-color: #f1b0b0; } .jr-card.jl-soon { border-color: #f1d28a; }
             .jr-row { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) 62px; gap: 1rem; align-items: start; padding: .8rem .85rem .65rem; }
             @media (max-width: 1200px) { .jr-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+            .jl-mode #dataTable thead th.jr-hd { padding: 0 1px !important; border: 0 !important; background: transparent !important; }
+            .jl-mode #dataTable thead th:last-child { display: none; }
+            .jr-hd-row { padding: .4rem .85rem .1rem !important; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; align-items: center !important; }
+            .jl-mode.jc-mode #dataTable thead:has(.jr-hd) { display: table-header-group; }   /* the compact look hides every thead */
+            @media (max-width: 1200px) { .jl-mode.jc-mode #dataTable thead:has(.jr-hd) { display: none; } }
             .jr-act { display: flex; gap: .35rem; justify-content: flex-end; }
             .jr-kv { display: flex; justify-content: space-between; gap: .5rem; font-size: .76rem; }
             .jr-kv > span:first-child { color: #6b7280; } .jr-kv small { color: #6b7280; }

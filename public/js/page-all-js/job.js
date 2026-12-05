@@ -720,7 +720,10 @@ JOB = {
                 return `<img class="jl-flag" src="/img/flags/${cc.toLowerCase()}.svg" alt="${name}" title="${name}" onerror="this.remove()">`;
             },
             // One card per job; the card holds everything, the second column is the row menu.
-            thead: () => '<th></th><th style="min-width:50px;"></th>',
+            // Rows look: one header strip on the same six-zone grid as the card (.jr-row), so each zone is named; other looks keep it empty.
+            thead: () => (window.JOB_LONG_CARDS && (window.JOB_CARD_STYLE || 'row') === 'row')
+                ? `<th class="jr-hd"><div class="jr-row jr-hd-row"><div>${trans('Job No')}</div><div>${trans('Route / Carrier')}</div><div>${trans('Customer')}</div><div>${trans('ETA / Delivery')}</div><div>${trans('Financials')}</div><div></div></div></th><th></th>`
+                : '<th></th><th style="min-width:50px;"></th>',
             health(h) {
                 if (!h) return '';
                 const map = {

@@ -6866,5 +6866,7 @@
     "AI: agent rate": "الذكاء الاصطناعي: سعر وكيل",
     "Auto-fetched carrier rate for :no": "سعر ناقل مستخرج تلقائياً للطلب :no",
     "From email": "من البريد الإلكتروني",
-    "check the exchange rates": "تحقق من أسعار الصرف"
+    "check the exchange rates": "تحقق من أسعار الصرف",
+    "Route / Carrier": "المسار / الناقل",
+    "ETA / Delivery": "الوصول المتوقع / التسليم"
 }
