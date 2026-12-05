@@ -37,7 +37,14 @@
                 <h4 class="fw-bold text-dark mb-0">@yield('page-title')</h4>
                 @stack('page-title-action')
             </div>
-            <div class="d-flex align-items-center gap-2 ms-auto">
+            <style>
+                /* header buttons: one main action (the app's primary violet), the other quiet; flat, square corners, sharp text (as in the drawers) */
+                .ci-hdr .hb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 16px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; font-size: 13px; font-weight: 500; letter-spacing: 0; line-height: 1; box-shadow: none; white-space: nowrap; transition: background .15s; }
+                .ci-hdr .hb:hover { background: #f3f4f6; }
+                .ci-hdr .hb.hb-main { background: #6366f1; border-color: #6366f1; color: #fff; }
+                .ci-hdr .hb.hb-main:hover { background: #4f46e5; border-color: #4f46e5; }
+            </style>
+            <div class="d-flex align-items-center gap-2 ms-auto ci-hdr">
                 <span id="ciList" class="d-none" data-loader-id="{{ $job_id ?? 'list' }}" data-cost-sheet="{{ \App\Models\Job\CostSheet::enabled() ? 1 : 0 }}"></span>
                 @if(userCan('finances', 'create'))
                 {{-- The old "New Customer Invoice" modal is replaced by the cost / sale (GP) form: this one button (id="new", also used by the
@@ -45,14 +52,15 @@
                 <button type="button" class="btn btn-outline-primary rounded-pill px-4" id="newGp" ...>Invoice with Cost (GP)</button> --}}
                 @if(\App\Models\Job\CostSheet::enabled())
                     {{-- cost sheet on: a job invoice is made from the cost sheet; New Customer Invoice is the general invoice (no job), for users with that right --}}
+                    @php($showNewInvoice = empty($job_id) && userCanExplicit('finances.general-invoices', 'create'))
                     @if(userCan('finances.cost-sheets', 'create'))
-                        <button class="btn btn-outline-primary rounded-pill px-4" id="newCostSheet" data-job-id="{{ !empty($job_id) ? decodeId($job_id) : '' }}">{{ empty($job_id) ? __('New Cost Sheet') : __('Cost Sheet') }}</button>
+                        <button class="hb {{ $showNewInvoice ? '' : 'hb-main' }}" id="newCostSheet" data-job-id="{{ !empty($job_id) ? decodeId($job_id) : '' }}">{{ empty($job_id) ? __('New Cost Sheet') : __('Cost Sheet') }}</button>
                     @endif
-                    @if(empty($job_id) && userCanExplicit('finances.general-invoices', 'create'))
-                        <button class="btn btn-primary rounded-pill px-4" id="new" data-loader-id="list" data-job-id="">{{ __('New Customer Invoice') }}</button>
+                    @if($showNewInvoice)
+                        <button class="hb hb-main" id="new" data-loader-id="list" data-job-id="">{{ __('New Customer Invoice') }}</button>
                     @endif
                 @else
-                    <button class="btn btn-primary rounded-pill px-4" id="new" data-loader-id="{{ $job_id ?? 'list' }}" data-job-id="{{ !empty($job_id) ? encodeId($job_id) : '' }}">{{ __('New Customer Invoice') }}</button>
+                    <button class="hb hb-main" id="new" data-loader-id="{{ $job_id ?? 'list' }}" data-job-id="{{ !empty($job_id) ? encodeId($job_id) : '' }}">{{ __('New Customer Invoice') }}</button>
                 @endif
                 @endif
             </div>

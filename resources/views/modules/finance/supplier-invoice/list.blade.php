@@ -32,7 +32,7 @@
                 @stack('page-title-action')
             </div>
             <div class="d-flex align-items-center gap-2 ms-auto">
-                <button class="btn btn-primary rounded-pill px-4" id="new" data-loader-id="{{ $job_id ?? 'list' }}">{{ __('New Supplier Invoice') }}</button>
+                <button class="hb hb-main" id="new" data-loader-id="{{ $job_id ?? 'list' }}">{{ __('New Supplier Invoice') }}</button>
             </div>
         </div>
 

@@ -110,7 +110,7 @@
                     @stack('page-title-action')
                 </div>
                 <div class="d-flex align-items-center gap-2 ms-auto">
-                    <button class="btn btn-primary rounded-pill px-4" id="new">{{ __('New Debit Note') }}</button>
+                    <button class="hb hb-main" id="new">{{ __('New Debit Note') }}</button>
                 </div>
             </div>
 

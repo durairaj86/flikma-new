@@ -68,16 +68,16 @@
     .customer-drawer .dh-ico { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: #6366f1; color: #fff; font-size: 1.15rem; box-shadow: 0 4px 10px rgba(99, 102, 241, .35); }
     .customer-drawer .dh-sub { display: inline-block; margin-top: 2px; padding: 0 10px; border-radius: 999px; background: #e0e3ff; color: #4338ca; font-weight: 700; font-size: .72rem; letter-spacing: .03em; }
     .customer-drawer .dh-sub:empty { display: none; }
-    .customer-drawer .da-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 16px; font-size: .8rem; font-weight: 700; transition: transform .1s, box-shadow .15s, background .15s; }
-    .customer-drawer .da-btn:hover { transform: translateY(-1px); }
-    .customer-drawer .da-accept { background: #10b981; color: #fff; box-shadow: 0 4px 10px rgba(16, 185, 129, .3); }
-    .customer-drawer .da-accept:hover { background: #059669; }
-    .customer-drawer .da-cancel { background: #fee2e2; color: #b91c1c; }
-    .customer-drawer .da-cancel:hover { background: #fecaca; }
-    .customer-drawer .da-soft { background: #eef0ff; color: #4338ca; }
-    .customer-drawer .da-soft:hover { background: #e0e3ff; }
-    .customer-drawer .da-icon { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #4b5563; box-shadow: 0 1px 3px rgba(45, 58, 79, .18); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
-    .customer-drawer .da-icon:hover { background: #6366f1; color: #fff; }
+    /* header buttons: one main action (the app's primary violet), the rest quiet; flat, square corners, sharp text (same as the enquiry drawer) */
+    .customer-drawer .da-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px; font-size: 13px; font-weight: 500; letter-spacing: 0; line-height: 1; box-shadow: none; white-space: nowrap; transition: background .15s; }
+    .customer-drawer .da-btn i { font-size: 15px; }
+    .customer-drawer .da-accept { background: #6366f1; border-color: #6366f1; color: #fff; }
+    .customer-drawer .da-accept:hover { background: #4f46e5; border-color: #4f46e5; }
+    .customer-drawer .da-soft, .customer-drawer .da-cancel { background: #fff; border-color: #d1d5db; color: #111827; }
+    .customer-drawer .da-soft:hover, .customer-drawer .da-cancel:hover { background: #f3f4f6; }
+    .customer-drawer .da-cancel i { color: #dc2626; }
+    .customer-drawer .da-icon { width: 34px; height: 34px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; box-shadow: none; display: inline-flex; align-items: center; justify-content: center; transition: background .15s; }
+    .customer-drawer .da-icon:hover { background: #f3f4f6; color: #111827; }
 
     .customer-drawer .nav-tabs .nav-link {
         border: none;

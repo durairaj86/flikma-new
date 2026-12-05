@@ -1,4 +1,11 @@
         <style>
+            /* cost sheet buttons: one main action (the app's primary violet), the rest quiet; flat, square corners, sharp text (as in the enquiry / quotation drawers) */
+            #cin-head-buttons .cs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; font-size: 13px; font-weight: 500; letter-spacing: 0; line-height: 1; box-shadow: none; white-space: nowrap; transition: background .15s; }
+            #cin-head-buttons .cs-btn:hover { background: #f3f4f6; }
+            #cin-head-buttons .cs-btn i { font-size: 15px; }
+            #cin-head-buttons .cs-btn.cs-main { background: #6366f1; border-color: #6366f1; color: #fff; }
+            #cin-head-buttons .cs-btn.cs-main:hover { background: #4f46e5; border-color: #4f46e5; }
+            #cin-head-buttons .cs-btn.cs-stop i { color: #dc2626; }
             /* the page is white all the way down, not just as tall as its content */
             .content-scroll-area:has(#cinForm) { background: #fff; }
             .cin-quick { position: relative; }
@@ -111,11 +118,11 @@
                     </div>
                     <div id="cin-head-buttons">
                         <div class="d-flex justify-content-end gap-2">
-                            <button type="button" class="btn btn-outline-secondary" id="btn-cancel"><i class="bi bi-x-circle me-1"></i> {{ empty($canEdit) ? __('Close') : __('Cancel') }}</button>
+                            <button type="button" class="cs-btn cs-stop" id="btn-cancel"><i class="bi bi-x-circle"></i> {{ empty($canEdit) ? __('Close') : __('Cancel') }}</button>
                             @if(!empty($canEdit))
-                                <button type="button" class="btn btn-primary" id="cinSave"><i class="bi bi-save me-1"></i> {{ __('Save Cost Sheet') }}</button>
+                                <button type="button" class="cs-btn {{ empty($canInvoice) ? 'cs-main' : '' }}" id="cinSave"><i class="bi bi-save"></i> {{ __('Save Cost Sheet') }}</button>
                                 @if(!empty($canInvoice))
-                                    <button type="button" class="btn btn-success" id="csInvoice"><i class="bi bi-receipt me-1"></i> {{ __('Create Final Invoice') }}</button>
+                                    <button type="button" class="cs-btn cs-main" id="csInvoice" title="{{ __('Create the final invoice from this cost sheet') }}"><i class="bi bi-receipt"></i> {{ __('Create Final Invoice') }}</button>
                                 @endif
                             @endif
                         </div>

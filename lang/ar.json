@@ -6889,5 +6889,6 @@
     "Accept this enquiry. Then you can convert it to a quotation.": "قبول هذا الطلب. بعدها يمكنك تحويله إلى عرض سعر.",
     "Create a quotation from this enquiry.": "إنشاء عرض سعر من هذا الطلب.",
     "Reject and close this enquiry.": "رفض هذا الطلب وإغلاقه.",
-    "Print this enquiry": "طباعة هذا الطلب"
+    "Print this enquiry": "طباعة هذا الطلب",
+    "Create the final invoice from this cost sheet": "إنشاء الفاتورة النهائية من ورقة التكلفة"
 }
