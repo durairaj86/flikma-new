@@ -6878,5 +6878,7 @@
     "You received :rates for :enquiries.": "استلمت :rates لـ :enquiries.",
     ":n agent rate|:n agent rates": "{1} سعر وكيل واحد|{2} سعرا وكيل|[3,10] :n أسعار وكلاء|[11,*] :n سعر وكيل",
     ":m enquiry|:m enquiries": "{1} طلب واحد|{2} طلبين|[3,10] :m طلبات|[11,*] :m طلباً",
-    ":n rate|:n rates": "{1} سعر واحد|{2} سعران|[3,10] :n أسعار|[11,*] :n سعراً"
+    ":n rate|:n rates": "{1} سعر واحد|{2} سعران|[3,10] :n أسعار|[11,*] :n سعراً",
+    "AI Received Rate": "أسعار مستلمة بالذكاء الاصطناعي",
+    "Enquiries that have an agent rate read from an email, waiting for your confirmation": "طلبات لها سعر وكيل تمت قراءته من بريد إلكتروني وينتظر تأكيدك"
 }

@@ -220,6 +220,11 @@ class EnquiryController extends Controller
             });
         };
 
+        // "AI Received Rate" tab: enquiries (of any status) that have an agent rate read from an email and not confirmed yet
+        $hasPendingRates = fn ($q) => $q->whereExists(fn ($sub) => $sub->select(DB::raw(1))->from('enquiry_carrier_rates as r')
+            ->whereColumn('r.enquiry_id', 'enquiries.id')->where('r.status', 'pending')->whereNull('r.deleted_at'));
+        $agentRatesTab = $request->input('tab') === 'agentrates';
+
         $rows = Enquiry::select(
             'id',
             'row_no',
@@ -255,7 +260,7 @@ class EnquiryController extends Controller
             // the next open follow-up on this enquiry (CRM), for the "Follow-up overdue" note
             DB::raw("(SELECT MIN(a.follow_up_at) FROM crm_activities a WHERE a.subject_type = 'enquiry' AND a.subject_id = enquiries.id AND a.company_id = enquiries.company_id AND a.deleted_at IS NULL AND a.follow_up_at IS NOT NULL AND a.follow_up_done_at IS NULL) AS next_follow_up"),
         )->with(['customer:id,name_en,name_ar,email,phone,row_no,contact_person', 'prospect:id,name,email,phone,row_no,contact_person', 'activity:id,name', 'salesperson:id,name'])
-            ->where('status', EnquiryEnum::fromName($request->input('tab') ?: 'pending'))
+            ->when($agentRatesTab, $hasPendingRates, fn ($q) => $q->where('status', EnquiryEnum::fromName($request->input('tab') ?: 'pending')))
             ->tap($applyFilters)
             ->orderbyDesc('unique_row_no');
 
@@ -271,6 +276,8 @@ class EnquiryController extends Controller
         foreach (EnquiryEnum::cases() as $status) {
             $allCounts[$status->name] = $statusCounts[$status->value] ?? 0;
         }
+
+        $allCounts['AGENTRATES'] = Enquiry::query()->tap($hasPendingRates)->tap($applyFilters)->count();
 
         $today = Carbon::today();
 
