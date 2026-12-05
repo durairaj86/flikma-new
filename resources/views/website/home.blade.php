@@ -1,7 +1,7 @@
 @extends('website.layout')
 
-@section('title', 'Flikma — AI Logistics Software for Freight Forwarders | ZATCA Phase 2 Ready')
-@section('meta_description', 'Flikma is the AI logistics ERP for freight forwarders and 3PLs in Saudi Arabia. Run enquiries, jobs, bills of lading, AI-scanned expenses and ZATCA Phase 2 e-invoicing from one cloud platform. No warehouse module — pure logistics.')
+@section('title', 'Flikma — Freight Forwarding Software with ZATCA Phase 2 e-invoicing')
+@section('meta_description', 'Flikma is cloud software for freight forwarders in Saudi Arabia. Run enquiries, quotations, jobs, bills of lading, invoices, collections and payroll in one system, with ZATCA Phase 2 e-invoicing built in and supplier invoices read for you to confirm.')
 @section('meta_keywords', 'logistics software Saudi Arabia, freight forwarding software, 3PL ERP GCC, ZATCA Phase 2 e-invoicing, AI document scanning, AI expense capture, logistics software Bahrain, freight software Dubai')
 
 @section('content')
@@ -168,7 +168,7 @@
 
         <div class="container position-relative text-center" style="z-index:1;">
             <div class="vision-badge mb-4 anim-hero d-inline-flex">
-                <i class="bi bi-stars"></i> ZATCA Phase 2 Ready &middot; Saudi Vision 2030
+                <i class="bi bi-stars"></i> ZATCA Phase 2 e-invoicing built in
             </div>
 
             <h1 class="hero-title mb-4 anim-hero delay-1">
@@ -178,8 +178,8 @@
 
             <p class="anim-hero delay-2 mx-auto mb-5" style="font-size:1.08rem;line-height:1.75;color:var(--ink-muted);max-width:660px;">
                 Enquiries, jobs, bills of lading, invoices, collections and payroll &mdash; one cloud platform
-                for freight forwarders across Saudi Arabia, Bahrain, the UAE and Jordan. AI reads your documents,
-                ZATCA clearance is automatic, and every number is live.
+                for freight forwarders in Saudi Arabia. ZATCA Phase 2 e-invoicing is built in, supplier invoices
+                are read for you to confirm, and every figure comes from the same ledger.
             </p>
 
             <div class="d-flex flex-wrap justify-content-center gap-3 mb-4 anim-hero delay-3">
@@ -187,13 +187,7 @@
                 <a href="{{ url('/contact') }}" class="btn-hero-outline">Book a Live Demo <i class="bi bi-calendar-check"></i></a>
             </div>
 
-            <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 anim-hero delay-4">
-                <div class="d-flex">
-                    <span class="trust-avatar">RS</span><span class="trust-avatar">AK</span>
-                    <span class="trust-avatar">MA</span><span class="trust-avatar">FH</span>
-                </div>
-                <small class="text-ink-ghost">Trusted by freight forwarders across <strong class="text-dark">Saudi Arabia, Bahrain, UAE &amp; Jordan</strong></small>
-            </div>
+            <div class="anim-hero delay-4"><small class="text-ink-ghost">The screen below shows example data, not a real company.</small></div>
         </div>
 
         <!-- Full-bleed product shot -->
@@ -204,7 +198,7 @@
                         <span class="dot" style="background:#ff5f57;"></span>
                         <span class="dot" style="background:#ffbd2e;"></span>
                         <span class="dot" style="background:#28c840;"></span>
-                        <span class="app-url">app.flikma.com/operations</span>
+                        <span class="app-url">Sample screen · example data</span>
                     </div>
 
                     <div class="app-body">
@@ -227,7 +221,7 @@
                             <div class="kpi">
                                 <div class="kpi-label">AI documents parsed</div>
                                 <div class="kpi-val">3,806</div>
-                                <div class="kpi-delta up"><i class="bi bi-stars"></i> Zero retyping</div>
+                                <div class="kpi-delta up"><i class="bi bi-stars"></i> You confirm</div>
                             </div>
                         </div>
 
@@ -276,20 +270,20 @@
         <div class="container py-5">
             <div class="row text-center g-4">
                 <div class="col-6 col-lg-3">
-                    <div class="stat-val"><span>99.9%</span></div>
-                    <div class="stat-label">ZATCA clearance success rate</div>
+                    <div class="stat-val">One</div>
+                    <div class="stat-label">job file from enquiry to invoice</div>
                 </div>
                 <div class="col-6 col-lg-3">
-                    <div class="stat-val">6 <span>sec</span></div>
-                    <div class="stat-label">Average document scan &amp; field extraction</div>
+                    <div class="stat-val">Phase 2</div>
+                    <div class="stat-label">ZATCA e-invoicing, built in</div>
                 </div>
                 <div class="col-6 col-lg-3">
-                    <div class="stat-val">70<span>%</span></div>
-                    <div class="stat-label">Less time spent typing supplier bills</div>
+                    <div class="stat-val">2</div>
+                    <div class="stat-label">languages: English and Arabic</div>
                 </div>
                 <div class="col-6 col-lg-3">
-                    <div class="stat-val">4</div>
-                    <div class="stat-label">GCC Countries</div>
+                    <div class="stat-val">You</div>
+                    <div class="stat-label">confirm every document the AI reads</div>
                 </div>
             </div>
         </div>
@@ -301,8 +295,8 @@
             <div class="section-head text-center mb-5 reveal">
                 <div class="section-label">AI That Reads Your Paperwork</div>
                 <h2>Stop retyping documents. Flikma reads them.</h2>
-                <p>Forwarders live on paperwork. Supplier bills, customs entries, delivery orders and receipts pile up every single day.
-                   Flikma's AI reads them the moment they land and structures them straight into your books.</p>
+                <p>Supplier bills and receipts pile up every day. Flikma's AI reads them and fills in the form,
+                   and you check each field before it is saved.</p>
             </div>
 
             <div class="row g-4 align-items-stretch">
@@ -312,9 +306,9 @@
                             <span class="ai-pill"><i class="bi bi-stars"></i> AI Document Scanning</span>
                             <h3 class="mt-3 mb-3" style="font-size:1.6rem;font-weight:800;">Upload once. The form fills itself.</h3>
                             <p class="mb-4" style="color:var(--ink-muted);font-size:.98rem;line-height:1.75;">
-                                Drop in a supplier invoice, airway bill, sea waybill or bill of lading. Flikma extracts the
-                                invoice number, dates, vendor, line items, totals and VAT number, then maps them onto the
-                                right GL accounts and the right logistics service codes.
+                                Drop in a supplier invoice as a PDF or photo. Flikma reads the invoice number, dates,
+                                vendor, line items, totals and VAT number, and suggests the account and charge description
+                                from your own lists. You check it, then save.
                             </p>
 
                             <div class="scan-doc">
@@ -350,8 +344,8 @@
                                     <h5 class="feat-title mb-1">AI Expense Capture</h5>
                                     <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.65;">
                                         Photograph a fuel receipt, a courier charge or a customs fee. AI reads the vendor,
-                                        the amount and the VAT, then posts it to the correct expense head with the
-                                        receipt attached. No timesheets of manual entry.
+                                        the amount and the VAT and suggests the expense head. You confirm it, and the
+                                        receipt stays attached.
                                     </p>
                                 </div>
                             </div>
@@ -361,10 +355,10 @@
                             <div class="d-flex align-items-start gap-3">
                                 <div class="feat-icon-box" style="background:rgba(79,70,229,.09);color:var(--indigo);"><i class="bi bi-diagram-3"></i></div>
                                 <div>
-                                    <h5 class="feat-title mb-1">Reads more than invoices</h5>
+                                    <h5 class="feat-title mb-1">Invoices and receipts</h5>
                                     <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.65;">
-                                        Airway bills, sea waybills, bills of lading, customs declarations and packing lists
-                                        are all parsable — including multi-page tables and handwriting on delivery notes.
+                                        Supplier invoices as PDF or photo, and expense receipts. The reader fills in the form
+                                        and you check it before anything is posted.
                                     </p>
                                 </div>
                             </div>
@@ -387,8 +381,7 @@
                             <div class="d-flex align-items-center gap-3">
                                 <span class="float-dot"><i class="bi bi-shield-lock"></i></span>
                                 <p class="mb-0" style="font-size:.82rem;color:rgba(255,255,255,.6);line-height:1.6;">
-                                    Documents are processed in an isolated queue and never used to train shared models.
-                                    Your freight data stays yours.
+                                    A person checks every field before anything is posted to your books.
                                 </p>
                             </div>
                         </div>
@@ -516,9 +509,8 @@
                         ZATCA Phase 2 is not an add-on. It is the backbone.
                     </h2>
                     <p class="mb-4" style="color:rgba(255,255,255,.55);line-height:1.75;">
-                        Most forwarders bolt e-invoicing onto an accounting package and fight it. In Flikma, compliance
-                        is wired through the customer, the invoice and the ledger &mdash; so the right document is
-                        produced automatically, every time.
+                        In Flikma, e-invoicing is part of the invoice itself. The invoice type follows the
+                        customer's VAT registration, and the signing, QR code and submission happen from the same screen.
                     </p>
 
                     <ul class="dark-check list-unstyled mb-0">
@@ -552,8 +544,8 @@
                             </div>
                             <div class="col-6">
                                 <div class="stat-chip h-100" style="padding:1rem;">
-                                    <div class="chip-value" style="color:var(--blue);font-size:1.35rem;">&lt; 2s</div>
-                                    <div class="chip-label" style="font-size:.72rem;">Gateway Response</div>
+                                    <div class="chip-value" style="color:var(--blue);font-size:1.35rem;">QR</div>
+                                    <div class="chip-label" style="font-size:.72rem;">On every invoice</div>
                                 </div>
                             </div>
                         </div>
@@ -584,9 +576,8 @@
         <div class="container">
             <div class="section-head text-center mb-5 reveal">
                 <div class="section-label">Why Forwarders Switch</div>
-                <h2>Built by people who ran freight, not by people who read about it</h2>
-                <p>The reference site we love gets praise for its accounting. Forwarders get praise for the paperwork,
-                   the jobs and the paperwork again. Flikma was built for that second thing.</p>
+                <h2>Built around the shipment, not the ledger</h2>
+                <p>The job file is the record. Every charge, document and ledger entry hangs off it, so there is one place to look when a figure does not add up.</p>
             </div>
 
             <div class="row g-4">
@@ -613,10 +604,10 @@
                 <div class="col-md-6 col-lg-4 reveal">
                     <div class="feat-card p-4 h-100">
                         <div class="feat-icon-box mb-3" style="background:rgba(58,107,255,.09);color:var(--blue);"><i class="bi bi-buildings"></i></div>
-                        <h5 class="feat-title mb-2">Multi-company, multi-branch</h5>
+                        <h5 class="feat-title mb-2">More than one company</h5>
                         <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                            Run a Riyadh entity, a Bahrain entity and a Dubai entity from one login with
-                            consolidated reporting, separate VAT registrations and clean intercompany handling.
+                            Run more than one company from one login. Each company keeps its own VAT number,
+                            ledger and users.
                         </p>
                     </div>
                 </div>
@@ -633,20 +624,19 @@
                 <div class="col-md-6 col-lg-4 reveal">
                     <div class="feat-card p-4 h-100">
                         <div class="feat-icon-box mb-3" style="background:rgba(124,58,237,.09);color:var(--violet);"><i class="bi bi-clock-history"></i></div>
-                        <h5 class="feat-title mb-2">Month-end in days, not weeks</h5>
+                        <h5 class="feat-title mb-2">Live trial balance and aging</h5>
                         <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                            Live trial balance, aging and tax positions. When the month closes there is nothing
-                            left to reconstruct.
+                            Every module posts to one ledger, so the trial balance, aging and tax reports are
+                            current whenever you open them.
                         </p>
                     </div>
                 </div>
                 <div class="col-md-6 col-lg-4 reveal">
                     <div class="feat-card p-4 h-100">
                         <div class="feat-icon-box mb-3" style="background:rgba(244,185,66,.14);color:#b4801a;"><i class="bi bi-flag"></i></div>
-                        <h5 class="feat-title mb-2">Vision 2030 ready</h2>
+                        <h5 class="feat-title mb-2">ZATCA and VAT built in</h5>
                         <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                            Digitised customs, electronic invoices and a growing logistics sector. Flikma is
-                            positioned for where the Kingdom's trade paperwork is heading.
+                            E-invoices, VAT reports and Arabic documents are part of the product, not add-ons.
                         </p>
                     </div>
                 </div>
@@ -663,9 +653,9 @@
         <div class="container">
             <div class="section-head text-center mb-5 reveal">
                 <div class="section-label">Pricing</div>
-                <h2>Priced per forwarder, not per employee</h2>
-                <p>Unlimited users on every plan. You pay for the operation you run, and the price includes
-                   ZATCA Phase 2 and the AI document scanning.</p>
+                <h2>Priced per company, not per employee</h2>
+                <p>Starter allows 2 users; every paid plan has unlimited users. ZATCA Phase 2 is included on every plan,
+                   and each plan has a monthly allowance of AI document scans.</p>
             </div>
 
             <div class="row g-4 align-items-stretch">
@@ -703,13 +693,13 @@
                     <div class="pricing-card featured d-flex flex-column">
                         <span class="popular-chip">Most Popular</span>
                         <div class="plan-name mb-1">Professional</div>
-                        <div class="plan-desc mb-3">For multi-branch and multi-entity groups.</div>
+                        <div class="plan-desc mb-3">For groups with several companies.</div>
                         <div class="plan-price">799 <small>SAR / mo</small></div>
                         <ul class="plan-feats">
                             <li><i class="bi bi-check2"></i> Unlimited companies &amp; users</li>
                             <li><i class="bi bi-check2"></i> Unlimited AI document scans</li>
-                            <li><i class="bi bi-check2"></i> Full ZATCA + consolidated reporting</li>
-                            <li><i class="bi bi-check2"></i> API access &amp; priority support</li>
+                            <li><i class="bi bi-check2"></i> Full ZATCA Phase 2</li>
+                            <li><i class="bi bi-check2"></i> Priority support</li>
                         </ul>
                         <a href="{{ route('register') }}" class="btn-emerald text-center mt-auto mt-4 w-100">Start Free</a>
                     </div>
@@ -721,9 +711,8 @@
                         <div class="plan-desc mb-3">For groups with bespoke integration needs.</div>
                         <div class="plan-price" style="font-size:1.9rem;">Custom</div>
                         <ul class="plan-feats">
-                            <li><i class="bi bi-check2"></i> Private cloud or on-premise</li>
-                            <li><i class="bi bi-check2"></i> Custom AI model tuning</li>
-                            <li><i class="bi bi-check2"></i> SSO, audit logs, SLA</li>
+                            <li><i class="bi bi-check2"></i> Everything in Professional</li>
+                            <li><i class="bi bi-check2"></i> Custom development, scoped per project</li>
                             <li><i class="bi bi-check2"></i> Named implementation lead</li>
                         </ul>
                         <a href="{{ url('/contact') }}" class="btn-ghost-light text-center mt-auto mt-4 w-100">Contact Sales</a>

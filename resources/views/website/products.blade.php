@@ -1,8 +1,8 @@
 @extends('website.layout')
 
-@section('title', 'Products — Flikma Logistics ERP for Saudi Arabia, Bahrain & UAE')
-@section('meta_description', 'Flikma products: Operations, Finance, Compliance and Payroll for freight forwarders and 3PLs in Saudi Arabia, Bahrain and the UAE — one shared platform, switch on only what you need.')
-@section('meta_keywords', 'logistics ERP modules Saudi Arabia, freight operations software Bahrain, finance module logistics UAE, ZATCA compliance software, payroll software logistics GCC')
+@section('title', 'Products — Flikma Freight Forwarding Software')
+@section('meta_description', 'Flikma products: Operations, Finance, Compliance and Payroll for freight forwarders in Saudi Arabia, on one shared platform.')
+@section('meta_keywords', 'logistics ERP modules Saudi Arabia, freight operations software, ZATCA compliance software, payroll software for logistics')
 
 @section('content')
 
@@ -22,9 +22,8 @@
                     <div class="hero-pill mb-3"><i class="bi bi-boxes"></i> Products</div>
                     <h1 class="mb-3">One platform. Four connected products.</h1>
                     <p class="mb-0 mx-auto" style="max-width:620px;">
-                        Switch on what you need today and add more as you grow. Every product runs on the
-                        same customers, the same jobs and the same chart of accounts &mdash; no re-keying,
-                        no exports, no reconciliation.
+                        Every product runs on the same customers, the same jobs and the same chart of accounts,
+                        so nothing is typed or exported twice.
                     </p>
                 </div>
             </div>
@@ -160,9 +159,8 @@
                         </span>
                         <h3 class="fw-bold mb-2" style="font-size:1.1rem;">AI document scanning</h3>
                         <p class="mb-0" style="color:var(--ink-muted);font-size:.9rem;line-height:1.7;">
-                            Photograph or upload a bill of lading, delivery order, airway bill or POD and Flikma
-                            extracts the carrier, reference, dates, ports and totals, then proposes the matching
-                            job record. Your team confirms instead of retyping.
+                            Upload a supplier invoice as a PDF or photo and Flikma reads the invoice number, dates,
+                            supplier, line items, totals and VAT number. Your team checks the result instead of retyping.
                         </p>
                     </div>
                 </div>
@@ -173,9 +171,8 @@
                         </span>
                         <h3 class="fw-bold mb-2" style="font-size:1.1rem;">AI expenses</h3>
                         <p class="mb-0" style="color:var(--ink-muted);font-size:.9rem;line-height:1.7;">
-                            Submit a driver expense or supplier receipt and Flikma categorises it, maps it to the
-                            right shipment cost line, checks it against your approval rules and posts the
-                            journal &mdash; including the ZATCA handling for the resulting invoice.
+                            Photograph an expense receipt and Flikma reads the vendor, amount and VAT and suggests the
+                            expense head. A person confirms it before it is posted.
                         </p>
                     </div>
                 </div>
@@ -191,8 +188,8 @@
                 All four products. No module tax.
             </h2>
             <p class="mx-auto mb-4" style="color:rgba(255,255,255,.66);max-width:560px;font-size:1rem;line-height:1.75;">
-                Pricing is based on your team size, not on how many modules you switch on. Every plan includes
-                ZATCA Phase 2, the AI layer, Arabic and English, and unlimited customers and carriers.
+                Pricing depends on the number of companies, not on which modules you use. Every plan includes
+                ZATCA Phase 2 and Arabic and English. AI document scans have a monthly allowance on each plan.
             </p>
             <div class="d-flex flex-wrap justify-content-center gap-3">
                 <a href="{{ url('/pricing') }}" class="btn-hero-primary">View pricing <i class="bi bi-arrow-right ms-1"></i></a>

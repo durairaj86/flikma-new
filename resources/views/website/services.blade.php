@@ -1,8 +1,8 @@
 @extends('website.layout')
 
 @section('title', 'Services — Implementation, Migration & Training for Logistics ERP | Flikma')
-@section('meta_description', 'Flikma services for freight forwarders: implementation and onboarding, data migration from legacy systems, staff training, custom development, ZATCA onboarding and ongoing support across Saudi Arabia, Bahrain and the UAE.')
-@section('meta_keywords', 'logistics software implementation Saudi Arabia, freight forwarding ERP data migration, ZATCA onboarding service, logistics software training Bahrain, ERP custom development GCC, freight forwarding software support UAE')
+@section('meta_description', 'Flikma services for freight forwarders: implementation and onboarding, data migration from legacy systems, staff training, custom development, ZATCA onboarding and ongoing support.')
+@section('meta_keywords', 'logistics software implementation Saudi Arabia, freight forwarding ERP data migration, ZATCA onboarding service, logistics software training Bahrain, ERP custom development GCC')
 
 @section('content')
 
@@ -52,10 +52,10 @@
                 </div>
                 <div class="col-lg-5">
                     <div class="row g-3">
-                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--emerald-dim);">2&ndash;3</div><div class="chip-label">Weeks to go-live</div></div></div>
-                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--blue);">100%</div><div class="chip-label">On-site training</div></div></div>
-                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--indigo);">4</div><div class="chip-label">GCC countries served</div></div></div>
-                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--violet);">24h</div><div class="chip-label">Support response</div></div></div>
+                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--emerald-dim);">6</div><div class="chip-label">Ways we can help</div></div></div>
+                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--blue);">AR · EN</div><div class="chip-label">Training languages</div></div></div>
+                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--indigo);">Fixed</div><div class="chip-label">Scope, quoted per project</div></div></div>
+                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--violet);">Free</div><div class="chip-label">Guides with every plan</div></div></div>
                     </div>
                 </div>
             </div>
@@ -137,7 +137,6 @@
                             &mdash; scoped, estimated and delivered against a fixed scope.
                         </p>
                         <ul class="bullet-list">
-                            <li><i class="bi bi-check2"></i>API and webhook integrations</li>
                             <li><i class="bi bi-check2"></i>Custom print formats and documents</li>
                             <li><i class="bi bi-check2"></i>Carrier and EDI connectivity</li>
                             <li><i class="bi bi-check2"></i>Custom reports and dashboards</li>
@@ -173,10 +172,9 @@
                             have to think about the software.
                         </p>
                         <ul class="bullet-list">
-                            <li><i class="bi bi-check2"></i>24-hour response on paid plans</li>
+                            <li><i class="bi bi-check2"></i>Support during Gulf business hours</li>
                             <li><i class="bi bi-check2"></i>Named account manager</li>
                             <li><i class="bi bi-check2"></i>Quarterly health reviews</li>
-                            <li><i class="bi bi-check2"></i>Backup, monitoring and uptime reporting</li>
                         </ul>
                     </div>
                 </div>
@@ -322,7 +320,7 @@
                             <li><i class="bi bi-check2"></i>Named account manager</li>
                             <li><i class="bi bi-check2"></i>Custom development sprints</li>
                             <li><i class="bi bi-check2"></i>Quarterly business reviews</li>
-                            <li><i class="bi bi-check2"></i>Priority 4-hour response SLA</li>
+                            <li><i class="bi bi-check2"></i>Priority support</li>
                         </ul>
                         <a href="{{ url('/contact') }}" class="btn-ghost-light text-center mt-auto">Contact Sales</a>
                     </div>
@@ -365,9 +363,8 @@
                             <i class="bi" :class="open === 1 ? 'bi-dash-circle text-emerald' : 'bi-plus-circle text-ink-ghost'"></i>
                         </button>
                         <div class="faq-answer" :class="open === 1 && 'open'">
-                            <p>Almost certainly. We have migrated customers off legacy freight ERPs, generic
-                               accounting packages and long-lived Excel workbooks. If you can export it as CSV or
-                               SQL, we can load it. If you cannot, we will tell you what we need.</p>
+                            <p>Usually. If you can export your data as CSV or Excel, we can load customers,
+                               suppliers, open jobs and balances. If you cannot, we will tell you what we need.</p>
                         </div>
                     </div>
 
@@ -377,8 +374,7 @@
                             <i class="bi" :class="open === 2 ? 'bi-dash-circle text-emerald' : 'bi-plus-circle text-ink-ghost'"></i>
                         </button>
                         <div class="faq-answer" :class="open === 2 && 'open'">
-                            <p>Yes. Training is available in Arabic and English, on-site in Riyadh, Manama or Dubai
-                               or remotely. The software itself is bilingual throughout, including printed invoices
+                            <p>Yes. Training is available in Arabic and English, on-site or remotely. The software itself is bilingual throughout, including printed invoices
                                and bills of lading.</p>
                         </div>
                     </div>
@@ -389,9 +385,8 @@
                             <i class="bi" :class="open === 3 ? 'bi-dash-circle text-emerald' : 'bi-plus-circle text-ink-ghost'"></i>
                         </button>
                         <div class="faq-answer" :class="open === 3 && 'open'">
-                            <p>Within the Gulf we can usually have an implementation lead with you within a week of
-                               agreeing scope. Remote configuration can start the same day, which is usually the
-                               faster route for anything outside configuration and training.</p>
+                            <p>We agree the start date when we scope the project. Remote configuration is
+                               usually the quicker way to begin; on-site visits are for training.</p>
                         </div>
                     </div>
                 </div>

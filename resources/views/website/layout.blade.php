@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>@yield('title', 'Flikma — AI Logistics &amp; Freight Forwarding Software for Saudi Arabia')</title>
-    <meta name="description" content="@yield('meta_description', 'Flikma is AI-powered logistics software for freight forwarders and 3PLs in Saudi Arabia, Bahrain and Dubai. Manage enquiries, jobs, bills of lading, expenses, ZATCA Phase 2 e-invoicing and scanned supplier documents in one cloud ERP.')">
-    <meta name="keywords" content="@yield('meta_keywords', 'logistics software Saudi Arabia, freight forwarding software Bahrain, logistics ERP Dubai, e-invoicing Jordan JoFotara, 3PL software GCC, ZATCA Phase 2 e-invoicing software, AI document scanning, OCR supplier invoices, freight management software')">
+    <title>@yield('title', 'Flikma — Freight Forwarding Software for Saudi Arabia')</title>
+    <meta name="description" content="@yield('meta_description', 'Flikma is cloud software for freight forwarders in Saudi Arabia. Manage enquiries, quotations, jobs, bills of lading, invoices, expenses and payroll, with ZATCA Phase 2 e-invoicing built in.')">
+    <meta name="keywords" content="@yield('meta_keywords', 'logistics software Saudi Arabia, freight forwarding software, ZATCA Phase 2 e-invoicing software, supplier invoice scanning, freight management software')">
     <link rel="canonical" href="{{ url()->current() }}">
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:title" content="@yield('title', 'Flikma — AI Logistics &amp; Freight Forwarding Software for Saudi Arabia')">
-    <meta property="og:description" content="@yield('meta_description', 'AI-powered logistics software for freight forwarders and 3PLs in Saudi Arabia, Bahrain and Dubai.')">
+    <meta property="og:title" content="@yield('title', 'Flikma — Freight Forwarding Software for Saudi Arabia')">
+    <meta property="og:description" content="@yield('meta_description', 'Cloud software for freight forwarders in Saudi Arabia, with ZATCA Phase 2 e-invoicing built in.')">
     <meta property="og:image" content="{{ url('/img/logo.png') }}">
     <meta name="twitter:card" content="summary_large_image">
 
@@ -27,13 +27,13 @@
             "name": "Flikma",
             "url": "{{ url('/') }}",
             "logo": "{{ url('/img/logo.png') }}",
-            "description": "AI-powered cloud ERP for freight forwarding, third-party logistics and ZATCA Phase 2 e-invoicing across the GCC.",
+            "description": "Cloud software for freight forwarding, with ZATCA Phase 2 e-invoicing built in.",
             "address": {
                 "@@type": "PostalAddress",
                 "addressLocality": "Riyadh",
                 "addressCountry": "SA"
             },
-            "areaServed": ["SA", "BH", "AE"],
+            "areaServed": ["SA"],
             "contactPoint": {
                 "@@type": "ContactPoint",
                 "telephone": "+966595555343",
@@ -48,7 +48,7 @@
             "name": "Flikma",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
-            "description": "AI logistics and freight forwarding ERP with ZATCA Phase 2 e-invoicing, AI expense capture and document scanning.",
+            "description": "Freight forwarding software with ZATCA Phase 2 e-invoicing, expense capture and supplier invoice reading.",
             "offers": {
                 "@@type": "Offer",
                 "price": "0",
@@ -404,7 +404,6 @@
                     <ul class="dropdown-menu shadow border-0">
                         <li><a class="dropdown-item" href="{{ url('/why-flikma') }}#comparison"><i class="bi bi-columns-gap" style="color:var(--ink-ghost);"></i>Switching to Flikma</a></li>
                         <li><a class="dropdown-item" href="{{ url('/why-flikma') }}#security"><i class="bi bi-shield-lock" style="color:var(--emerald);"></i>Security &amp; Data</a></li>
-                        <li><a class="dropdown-item" href="{{ url('/why-flikma') }}#results"><i class="bi bi-graph-up-arrow" style="color:var(--blue);"></i>Customer Results</a></li>
                     </ul>
                 </li>
                 <li class="nav-item">
@@ -446,7 +445,7 @@
                     <img src="{{ asset('img/logos/Flikma_logo.svg') }}" alt="Flikma" width="130" class="d-block">
                 </a>
                 <p style="font-size:.85rem;color:rgba(255,255,255,.35);max-width:280px;line-height:1.65;">
-                    AI-powered cloud ERP for freight forwarding and 3PL — with ZATCA Phase 2 e-invoicing, AI expense capture and document scanning built in. Aligned with Saudi Vision 2030.
+                    Cloud software for freight forwarding, with ZATCA Phase 2 e-invoicing built in and AI reading of supplier invoices and receipts.
                 </p>
                 <div class="d-flex gap-3 mt-3">
                     <a href="#" aria-label="LinkedIn" style="color:rgba(255,255,255,.45);font-size:1.05rem;"><i class="bi bi-linkedin"></i></a>
@@ -464,7 +463,6 @@
                     <li class="mb-2"><a href="{{ url('/features') }}#ai" style="font-size:.85rem;color:rgba(255,255,255,.45);">AI Document Scanning</a></li>
                     <li class="mb-2"><a href="{{ url('/features') }}#expenses" style="font-size:.85rem;color:rgba(255,255,255,.45);">AI Expense Capture</a></li>
                     <li class="mb-2"><a href="{{ url('/features') }}#zatca" style="font-size:.85rem;color:rgba(255,255,255,.45);">ZATCA Phase 2</a></li>
-                    <li class="mb-2"><a href="{{ url('/features') }}#integrations" style="font-size:.85rem;color:rgba(255,255,255,.45);">Integrations</a></li>
                 </ul>
             </div>
 
@@ -501,7 +499,7 @@
         </div>
 
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-center pt-4 gap-2">
-            <span style="font-size:.8rem;color:rgba(255,255,255,.25);">&copy; {{ date('Y') }} Flikma. All rights reserved. Built for Saudi Vision 2030.</span>
+            <span style="font-size:.8rem;color:rgba(255,255,255,.25);">&copy; {{ date('Y') }} Flikma. All rights reserved.</span>
             <div class="d-flex gap-3">
                 <a href="{{ url('/about') }}" style="font-size:.8rem;color:rgba(255,255,255,.3);">About</a>
                 <a href="{{ url('/contact') }}" style="font-size:.8rem;color:rgba(255,255,255,.3);">Contact</a>

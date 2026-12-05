@@ -27,7 +27,7 @@
             ],
             'AI &amp; Automation' => [
                 ['id' => 'ai',         'icon' => 'bi-stars',         'title' => 'AI Document Scanning', 'body' => 'Upload a supplier invoice and let AI extract the header, line items, VAT number and totals. Review before it posts. Never posts to the ledger automatically.'],
-                ['id' => 'expenses',   'icon' => 'bi-wallet2',       'title' => 'AI Expense Capture', 'body' => 'Photograph a receipt, let AI identify the vendor and the expense head, allocate it to a job if it belongs to one, and post it.'],
+                ['id' => 'expenses',   'icon' => 'bi-wallet2',       'title' => 'AI Expense Capture', 'body' => 'Photograph a receipt, let AI read the vendor, amount and VAT and suggest the expense head, allocate it to a job if it belongs to one, then check and post it.'],
             ],
             'Compliance &amp; HR' => [
                 ['id' => 'zatca',      'icon' => 'bi-shield-check',  'title' => 'ZATCA Phase 2 Onboarding', 'body' => 'From CSR generation to a verified first clearance. Run the steps in order — the gateway will reject anything out of sequence.'],
@@ -262,8 +262,8 @@
                             <li><span><strong>Mark it won and convert to a job</strong> &mdash; charges, containers and packages carry across, nothing is retyped.</span></li>
                         </ol>
                         <div class="doc-tip">
-                            <strong>Tip:</strong> Record why you lost a lost quotation. After a few months Flikma will
-                            show you the lanes and rates where you are consistently uncompetitive.
+                            <strong>Tip:</strong> When a quotation is cancelled, Flikma asks for the reason. Review those reasons
+                            now and then to see where you are losing deals.
                         </div>
                     </section>
 
@@ -439,7 +439,7 @@
                             <li><span><strong>Record attendance</strong> on the monthly calendar, so overtime and absences are visible.</span></li>
                             <li><span><strong>Add employee loans</strong> with a deduction schedule that Flikma applies automatically.</span></li>
                             <li><span><strong>Run monthly payroll</strong>, review the totals, and approve.</span></li>
-                            <li><span><strong>Export for payment</strong> in a WPS-ready format for Saudi payroll, and the equivalent file for Bahrain and the UAE.</span></li>
+                            <li><span><strong>Export for payment</strong> in a WPS-ready format for Saudi payroll.</span></li>
                             <li><span><strong>Post to the ledger</strong> so the cost lands in the trial balance in the same period.</span></li>
                         </ol>
                     </section>
@@ -612,7 +612,7 @@
                 <h2 class="mb-3">Cannot find what you need?</h2>
                 <p class="mb-4" style="font-size:1.02rem;">
                     Documentation only goes so far. Our team will walk your specific process with you &mdash;
-                    on-site in Riyadh, Manama or Dubai, or remotely.
+                    on-site or remotely.
                 </p>
                 <div class="d-flex flex-wrap gap-3 justify-content-center">
                     <a href="{{ url('/contact') }}" class="btn-hero-primary">Contact Support <i class="bi bi-arrow-right"></i></a>

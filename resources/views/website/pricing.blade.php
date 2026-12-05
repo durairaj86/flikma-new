@@ -1,7 +1,7 @@
 @extends('website.layout')
 
 @section('title', 'Pricing — Plans for Every Freight Forwarder | Flikma')
-@section('meta_description', 'Transparent Flikma pricing in SAR or USD, monthly or annual. Starter is free forever. Every plan includes ZATCA Phase 2 e-invoicing and unlimited users — you pay for your operation, not your headcount.')
+@section('meta_description', 'Transparent Flikma pricing in SAR or USD, monthly or annual. Starter is free forever. Every plan includes ZATCA Phase 2 e-invoicing; paid plans have unlimited users.')
 @section('meta_keywords', 'logistics software pricing Saudi Arabia, freight forwarding ERP cost, ZATCA invoicing software pricing, logistics software price Bahrain, freight software subscription UAE, 3PL software pricing GCC')
 
 @section('content')
@@ -62,10 +62,10 @@
         <div class="container">
             <div class="mx-auto" style="max-width:700px;">
                 <div class="hero-pill mb-3"><i class="bi bi-cash-stack"></i> Pricing</div>
-                <h1 class="mb-3">Priced per forwarder, not per employee</h1>
+                <h1 class="mb-3">Priced per company, not per employee</h1>
                 <p class="mb-4">
-                    Unlimited users on every plan. You pay for the operation you run &mdash; and ZATCA Phase 2
-                    plus the AI document scanning are included, not bolted on as an upgrade.
+                    Starter allows 2 users; every paid plan has unlimited users. ZATCA Phase 2 is included on every plan,
+                    and each plan has a monthly allowance of AI document scans.
                 </p>
 
                 <div class="d-flex flex-wrap gap-3 justify-content-center align-items-center">
@@ -138,7 +138,7 @@
                     <span class="popular-chip">Most Popular</span>
                     <div class="plan-card featured">
                         <div class="plan-name mb-1">Professional</div>
-                        <div class="plan-desc mb-3">For multi-branch and multi-entity groups.</div>
+                        <div class="plan-desc mb-3">For groups with several companies.</div>
                         <div class="plan-price mb-1">
                             <span x-show="!isUsd"><span x-text="isYearly ? '666' : '799'"></span> <small>SAR / mo</small></span>
                             <span x-show="isUsd" x-cloak><span x-text="isYearly ? '178' : '213'"></span> <small>USD / mo</small></span>
@@ -151,8 +151,6 @@
                             <li><i class="bi bi-check2"></i> <strong>Unlimited companies</strong>, unlimited users</li>
                             <li><i class="bi bi-check2"></i> <strong>Unlimited AI document scans</strong></li>
                             <li><i class="bi bi-check2"></i> Unlimited AI expense capture</li>
-                            <li><i class="bi bi-check2"></i> Consolidated group reporting</li>
-                            <li><i class="bi bi-check2"></i> API access &amp; webhooks</li>
                             <li><i class="bi bi-check2"></i> Priority support</li>
                         </ul>
                         <a href="{{ route('register') }}" class="btn-emerald text-center mt-auto mt-4 w-100">Start Free</a>
@@ -168,9 +166,7 @@
                         <div class="small mb-3" style="color:var(--ink-ghost);min-height:1.4rem;">annual agreement</div>
                         <ul class="plan-feats">
                             <li><i class="bi bi-check2"></i> Everything in Professional</li>
-                            <li><i class="bi bi-check2"></i> Private cloud or on-premise</li>
-                            <li><i class="bi bi-check2"></i> Custom AI model tuning</li>
-                            <li><i class="bi bi-check2"></i> SSO, audit logs, 2FA</li>
+                            <li><i class="bi bi-check2"></i> Audit logs</li>
                             <li><i class="bi bi-check2"></i> Custom development sprints</li>
                             <li><i class="bi bi-check2"></i> Named implementation lead</li>
                         </ul>
@@ -183,7 +179,7 @@
             <div class="row g-3 justify-content-center mt-5 pt-4 reveal" style="border-top:1px solid var(--line);">
                 <div class="col-6 col-md-3"><div class="trust-item"><i class="bi bi-credit-card-2-front"></i> No credit card to start</div></div>
                 <div class="col-6 col-md-3"><div class="trust-item"><i class="bi bi-arrow-counterclockwise"></i> Cancel any time</div></div>
-                <div class="col-6 col-md-3"><div class="trust-item"><i class="bi bi-people"></i> Unlimited users, always</div></div>
+                <div class="col-6 col-md-3"><div class="trust-item"><i class="bi bi-people"></i> Unlimited users on paid plans</div></div>
                 <div class="col-6 col-md-3"><div class="trust-item"><i class="bi bi-shield-check"></i> ZATCA in every plan</div></div>
             </div>
         </div>
@@ -241,11 +237,6 @@
                     <div><i class="bi bi-dash-circle no"></i></div><div><i class="bi bi-check-circle-fill yes"></i></div>
                     <div class="hl"><i class="bi bi-check-circle-fill yes"></i></div><div><i class="bi bi-check-circle-fill yes"></i></div>
                 </div>
-                <div class="comp-row">
-                    <div>Custom AI model tuning</div>
-                    <div><i class="bi bi-dash-circle no"></i></div><div><i class="bi bi-dash-circle no"></i></div>
-                    <div class="hl"><i class="bi bi-dash-circle no"></i></div><div><i class="bi bi-check-circle-fill yes"></i></div>
-                </div>
 
                 <div class="comp-cat">Finance &amp; Compliance</div>
                 <div class="comp-row">
@@ -270,27 +261,8 @@
                     <div><i class="bi bi-dash-circle no"></i></div><div><i class="bi bi-check-circle-fill yes"></i></div>
                     <div class="hl"><i class="bi bi-check-circle-fill yes"></i></div><div><i class="bi bi-check-circle-fill yes"></i></div>
                 </div>
-                <div class="comp-row">
-                    <div>API access &amp; webhooks</div>
-                    <div><i class="bi bi-dash-circle no"></i></div><div><i class="bi bi-dash-circle no"></i></div>
-                    <div class="hl"><i class="bi bi-check-circle-fill yes"></i></div><div><i class="bi bi-check-circle-fill yes"></i></div>
-                </div>
-                <div class="comp-row">
-                    <div>SSO / SAML &amp; mandatory 2FA</div>
-                    <div><i class="bi bi-dash-circle no"></i></div><div><i class="bi bi-dash-circle no"></i></div>
-                    <div class="hl"><i class="bi bi-dash-circle no"></i></div><div><i class="bi bi-check-circle-fill yes"></i></div>
-                </div>
-                <div class="comp-row">
-                    <div>On-premise deployment</div>
-                    <div><i class="bi bi-dash-circle no"></i></div><div><i class="bi bi-dash-circle no"></i></div>
-                    <div class="hl"><i class="bi bi-dash-circle no"></i></div><div><i class="bi bi-check-circle-fill yes"></i></div>
-                </div>
 
                 <div class="comp-cat">Support</div>
-                <div class="comp-row">
-                    <div>Support response target</div>
-                    <div>3 business days</div><div>1 business day</div><div class="hl">4 hours</div><div>4 hours + named lead</div>
-                </div>
                 <div class="comp-row">
                     <div>Implementation services</div>
                     <div>Guided</div><div>Assisted</div><div class="hl">Assisted</div><div>Managed</div>
@@ -341,9 +313,9 @@
                             <div class="d-flex gap-3 p-3 h-100" style="background:var(--ink-panel);border-radius:16px;">
                                 <i class="bi bi-arrow-repeat" style="font-size:1.5rem;color:var(--emerald);"></i>
                                 <div>
-                                    <h6 class="fw-bold mb-1" style="color:#fff;font-size:.95rem;">Backups &amp; Updates</h6>
+                                    <h6 class="fw-bold mb-1" style="color:#fff;font-size:.95rem;">Updates</h6>
                                     <p class="mb-0" style="font-size:.8rem;color:rgba(255,255,255,.5);line-height:1.6;">
-                                        Nightly backups, monitoring and product updates at no extra cost.
+                                        Product updates at no extra cost.
                                     </p>
                                 </div>
                             </div>
@@ -354,7 +326,7 @@
                                 <div>
                                     <h6 class="fw-bold mb-1" style="color:#fff;font-size:.95rem;">Support</h6>
                                     <p class="mb-0" style="font-size:.8rem;color:rgba(255,255,255,.5);line-height:1.6;">
-                                        You are never left without an answer, whatever plan you are on.
+                                        Every plan includes the guides and email support.
                                     </p>
                                 </div>
                             </div>
@@ -395,7 +367,7 @@
                         <div class="faq-answer" :class="open === 1 && 'open'">
                             <p>Because software that charges per head discourages you from giving everyone an
                                account &mdash; and a forwarding office that runs on shared logins has no audit
-                               trail at all. Unlimited users is both fairer and safer.</p>
+                               trail at all. That is why every paid plan has unlimited users.</p>
                         </div>
                     </div>
 
@@ -413,13 +385,12 @@
 
                     <div class="faq-item reveal">
                         <button class="faq-q" @click="open = open === 3 ? null : 3">
-                            <span>Can we pay in USD or through a Bahrain / UAE entity?</span>
+                            <span>Can we pay in USD?</span>
                             <i class="bi" :class="open === 3 ? 'bi-dash-circle text-emerald' : 'bi-plus-circle text-ink-ghost'"></i>
                         </button>
                         <div class="faq-answer" :class="open === 3 && 'open'">
-                            <p>Yes. We invoice in SAR or USD, and we can contract through a Saudi, Bahraini or
-                               Emirati entity. Multi-entity customers with several VAT registrations should
-                               talk to us &mdash; consolidated billing is usually simpler for them.</p>
+                            <p>Prices are shown in SAR and USD. If you need a different invoicing arrangement,
+                               talk to us before you subscribe.</p>
                         </div>
                     </div>
 

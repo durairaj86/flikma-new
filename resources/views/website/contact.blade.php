@@ -1,8 +1,8 @@
 @extends('website.layout')
 
-@section('title', 'Contact Us — Book a Flikma Demo | Saudi Arabia, Bahrain & UAE')
-@section('meta_description', 'Request a live Flikma demo or get in touch. Our freight forwarding software team responds within one business day. Offices in Riyadh, Manama and Dubai.')
-@section('meta_keywords', 'contact logistics software Saudi Arabia, request demo freight forwarding ERP, logistics software Bahrain contact, logistics ERP UAE demo, Flikma contact')
+@section('title', 'Contact Us — Book a Flikma Demo')
+@section('meta_description', 'Request a live Flikma demo or get in touch. Our freight forwarding software team replies within one business day. Office in Riyadh, Saudi Arabia.')
+@section('meta_keywords', 'contact logistics software Saudi Arabia, request demo freight forwarding ERP, Flikma contact')
 
 @section('content')
 
@@ -41,7 +41,7 @@
                 <div class="col-lg-5">
                     <div class="section-label mb-3">Reach Us</div>
                     <h2 class="mb-4" style="font-size:clamp(1.5rem,2.6vw,2rem);font-weight:800;line-height:1.15;">
-                        Three offices, one team
+                        Get in touch
                     </h2>
 
                     <div class="d-flex flex-column gap-3 mb-4">
@@ -71,9 +71,9 @@
                             <div class="d-flex align-items-start gap-3">
                                 <div class="info-icon"><i class="bi bi-geo-alt"></i></div>
                                 <div>
-                                    <div style="font-size:.7rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-ghost);">Offices</div>
-                                    <div class="fw-semibold" style="font-size:.9rem;">Riyadh &middot; Manama &middot; Dubai</div>
-                                    <div style="font-size:.75rem;color:var(--ink-ghost);">Headquarters in Riyadh, Saudi Arabia</div>
+                                    <div style="font-size:.7rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-ghost);">Office</div>
+                                    <div class="fw-semibold" style="font-size:.9rem;">Riyadh, Saudi Arabia</div>
+                                    <div style="font-size:.75rem;color:var(--ink-ghost);">Headquarters</div>
                                 </div>
                             </div>
                         </div>
@@ -208,62 +208,7 @@
     </section>
 
     <!-- ════════════════ OFFICES ════════════════ -->
-    <section class="fk-section bg-white">
-        <div class="container">
-            <div class="section-head text-center mb-5 reveal">
-                <div class="section-label">Our Offices</div>
-                <h2>Where to find us</h2>
-            </div>
-
-            <div class="row g-4">
-                <div class="col-md-4 reveal">
-                    <div style="border:1.5px solid var(--line);border-radius:18px;background:#fff;padding:1.75rem;height:100%;">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <span class="feat-icon-box" style="background:var(--emerald);color:var(--ink);"><i class="bi bi-geo-alt"></i></span>
-                            <div>
-                                <h5 class="mb-0 fw-bold" style="font-size:1.05rem;">Riyadh</h5>
-                                <div style="font-size:.72rem;color:var(--emerald-dim);font-weight:600;">Headquarters</div>
-                            </div>
-                        </div>
-                        <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                            Engineering and customer operations. The team that builds and supports Flikma
-                            across the region.
-                        </p>
-                    </div>
-                </div>
-                <div class="col-md-4 reveal">
-                    <div style="border:1.5px solid var(--line);border-radius:18px;background:#fff;padding:1.75rem;height:100%;">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <span class="feat-icon-box" style="background:var(--blue);color:#fff;"><i class="bi bi-geo-alt"></i></span>
-                            <div>
-                                <h5 class="mb-0 fw-bold" style="font-size:1.05rem;">Manama</h5>
-                                <div style="font-size:.72rem;color:var(--blue);font-weight:600;">Bahrain</div>
-                            </div>
-                        </div>
-                        <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                            Customer operations for Bahraini forwarders, including ZATCA-equivalent
-                            invoicing and GCC corridor support.
-                        </p>
-                    </div>
-                </div>
-                <div class="col-md-4 reveal">
-                    <div style="border:1.5px solid var(--line);border-radius:18px;background:#fff;padding:1.75rem;height:100%;">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <span class="feat-icon-box" style="background:var(--violet);color:#fff;"><i class="bi bi-geo-alt"></i></span>
-                            <div>
-                                <h5 class="mb-0 fw-bold" style="font-size:1.05rem;">Dubai</h5>
-                                <div style="font-size:.72rem;color:var(--violet);font-weight:600;">United Arab Emirates</div>
-                            </div>
-                        </div>
-                        <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                            Customer operations for Emirati forwarders, with on-site implementation and
-                            training available across the Emirates.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+    
 
     <!-- ════════════════ FAQ ════════════════ -->
     <section class="fk-section">
@@ -317,10 +262,9 @@
                             <i class="bi" :class="open === 3 ? 'bi-dash-circle text-emerald' : 'bi-plus-circle text-ink-ghost'"></i>
                         </button>
                         <div class="faq-answer" :class="open === 3 && 'open'">
-                            <p>Flikma is built for Saudi, Bahraini and Emirati operations and for the corridors
-                               between them. It will run elsewhere, but the ZATCA pipeline and the local tax
-                               handling are specific to the GCC &mdash; if you are outside it, talk to us first so
-                               we can be straight about the fit.</p>
+                            <p>Flikma is built for Saudi Arabia: the ZATCA pipeline and the VAT handling are
+                               Saudi-specific. If you operate elsewhere, talk to us first so we can be straight
+                               about the fit.</p>
                         </div>
                     </div>
                 </div>

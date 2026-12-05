@@ -1,7 +1,7 @@
 @extends('website.layout')
 
-@section('title', 'About Flikma — Saudi Logistics Software for Vision 2030')
-@section('meta_description', 'Flikma builds AI-powered logistics software for freight forwarders across Saudi Arabia, Bahrain and the UAE. Learn about our story, our mission, our values and how we support Saudi Vision 2030 and the digital logistics economy.')
+@section('title', 'About Flikma — Freight Forwarding Software from Riyadh')
+@section('meta_description', 'Flikma is freight forwarding software from Riyadh: enquiries, jobs, bills of lading, invoicing, payroll and ZATCA Phase 2 e-invoicing in one system. Learn what we build and the rules we follow.')
 @section('meta_keywords', 'Flikma about, Saudi logistics software company, Saudi Vision 2030 logistics software, freight forwarding software Saudi Arabia, GCC logistics technology, Saudi logistics ERP')
 
 @section('content')
@@ -29,11 +29,10 @@
             <div class="row align-items-center g-5">
                 <div class="col-lg-7">
                     <div class="hero-pill mb-3"><i class="bi bi-buildings"></i> About Flikma</div>
-                    <h1 class="mb-3">We build logistics software for the Kingdom's trade.</h1>
+                    <h1 class="mb-3">We build software for freight forwarders.</h1>
                     <p class="mb-4" style="max-width:580px;">
-                        Flikma is a Saudi software company serving freight forwarders and 3PLs across the GCC.
-                        We exist because the software on the market was written by accountants, and freight
-                        forwarding is not an accounting problem.
+                        Flikma is freight forwarding software from Riyadh. It is built around the shipment, because
+                        freight forwarding is not an accounting problem, and a ledger should follow the job.
                     </p>
                     <div class="d-flex flex-wrap gap-3">
                         <a href="{{ url('/contact') }}" class="btn-hero-primary">Get in Touch <i class="bi bi-arrow-right"></i></a>
@@ -43,9 +42,9 @@
                 <div class="col-lg-5">
                     <div class="row g-3">
                         <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--emerald-dim);">Riyadh</div><div class="chip-label">Headquarters</div></div></div>
-                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--blue);">GCC</div><div class="chip-label">Operating region</div></div></div>
-                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--indigo);">3</div><div class="chip-label">Countries live</div></div></div>
-                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--violet);">2030</div><div class="chip-label">Vision aligned</div></div></div>
+                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--blue);">EN · AR</div><div class="chip-label">Interface and documents</div></div></div>
+                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--indigo);">Phase 2</div><div class="chip-label">ZATCA e-invoicing</div></div></div>
+                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--violet);">9</div><div class="chip-label">Modules</div></div></div>
                     </div>
                 </div>
             </div>
@@ -59,29 +58,23 @@
                 <div class="col-lg-6">
                     <div class="section-label">Our Story</div>
                     <h2 class="mt-2 mb-4" style="font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;line-height:1.15;">
-                        Started by people who were tired of retyping the same documents twice
+                        Why we built Flikma
                     </h2>
                     <p style="color:var(--ink-muted);line-height:1.8;">
-                        The team behind Flikma came out of the forwarding industry. Not from enterprise software,
-                        not from a bank &mdash; from freight offices in Riyadh and Dubai, watching operations staff
-                        spend their days copying data between a quoting spreadsheet, a carrier portal and an
-                        accounting package that had never heard of a bill of lading.
+                        In a forwarding office the work moves from a quoting spreadsheet to a carrier portal to an
+                        accounting package, and every move means typing the same details again.
                     </p>
                     <p style="color:var(--ink-muted);line-height:1.8;">
-                        The insight was simple and slightly uncomfortable: the bottleneck in freight forwarding is
-                        not the trucks, the ships or the planes. It is the paperwork, and specifically the act of
-                        a human being transcribing a document that already exists in a perfectly legible form.
+                        Much of that work is copying a document that already exists in a readable form.
+                        Flikma keeps one job file instead, and can read supplier invoices so that you check them
+                        rather than type them.
                     </p>
                     <p style="color:var(--ink-muted);line-height:1.8;">
-                        So we built the system around the shipment instead of around the ledger, and we made
-                        document interpretation a first-class capability rather than an experimental feature.
-                        Saudi Arabia made the timing right &mdash; ZATCA Phase 2 arrived and turned compliance
-                        from a spreadsheet exercise into a hard requirement that every forwarder had to meet.
+                        The system is built around the shipment, not the ledger. ZATCA Phase 2 e-invoicing is part
+                        of the invoice, because every Saudi forwarder has to meet it.
                     </p>
                     <p class="mb-0" style="color:var(--ink-muted);line-height:1.8;">
-                        Today Flikma runs freight operations and finance for logistics companies in Saudi Arabia,
-                        Bahrain, the UAE and Jordan. We are still deliberately a logistics product, and we are still
-                        allergic to features our customers do not need.
+                        Flikma is deliberately a logistics product. It has no warehouse module.
                     </p>
                 </div>
 
@@ -90,20 +83,20 @@
                         <div class="tl-item">
                             <span class="tl-dot">01</span>
                             <div>
-                                <h5 class="feat-title mb-1" style="font-size:1.02rem;">The frustration</h5>
+                                <h5 class="feat-title mb-1" style="font-size:1.02rem;">The problem</h5>
                                 <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                    Forwarders in the GCC running three systems that did not talk to each other,
-                                    and staff retyping carrier invoices at the end of every week.
+                                    Quotes in a spreadsheet, jobs in another tool, invoices in an accounting
+                                    package, and the same details typed in each.
                                 </p>
                             </div>
                         </div>
                         <div class="tl-item">
                             <span class="tl-dot">02</span>
                             <div>
-                                <h5 class="feat-title mb-1" style="font-size:1.02rem;">The first release</h5>
+                                <h5 class="feat-title mb-1" style="font-size:1.02rem;">One job file</h5>
                                 <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                    A freight ERP with the job file at the centre &mdash; enquiry, quotation, job,
-                                    bill of lading, invoice, collection &mdash; and a real double-entry ledger behind it.
+                                    Enquiry, quotation, job, bill of lading, invoice and collection, with a
+                                    double-entry ledger behind it.
                                 </p>
                             </div>
                         </div>
@@ -112,28 +105,28 @@
                             <div>
                                 <h5 class="feat-title mb-1" style="font-size:1.02rem;">ZATCA Phase 2</h5>
                                 <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                    Not bolted on &mdash; built into the invoice pipeline with UBL 2.1 signing,
-                                    QR stamping and real-time clearance. Included on every plan, including free.
+                                    Built into the invoice: UBL 2.1 XML, signing, QR code and submission to the
+                                    Fatoora gateway.
                                 </p>
                             </div>
                         </div>
                         <div class="tl-item">
                             <span class="tl-dot">04</span>
                             <div>
-                                <h5 class="feat-title mb-1" style="font-size:1.02rem;">The AI layer</h5>
+                                <h5 class="feat-title mb-1" style="font-size:1.02rem;">AI reading</h5>
                                 <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                    Document scanning and AI expense capture shipped &mdash; removing the
-                                    transcription step that started all of this.
+                                    Supplier invoices and expense receipts are read and pre-filled.
+                                    A person confirms before anything is posted.
                                 </p>
                             </div>
                         </div>
                         <div class="tl-item">
                             <span class="tl-dot dim">05</span>
                             <div>
-                                <h5 class="feat-title mb-1" style="font-size:1.02rem;">Where we are now</h5>
+                                <h5 class="feat-title mb-1" style="font-size:1.02rem;">Today</h5>
                                 <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                    Live across Saudi Arabia, Bahrain, the UAE and Jordan &mdash; and still a logistics
-                                    product, still deliberately without a warehouse module.
+                                    Operations, finance, payroll and reports in one system. Still a logistics
+                                    product, still without a warehouse module.
                                 </p>
                             </div>
                         </div>
@@ -143,78 +136,7 @@
         </div>
     </section>
 
-    <!-- ════════════════ MISSION & VISION 2030 ════════════════ -->
-    <section class="fk-section bg-ink">
-        <div class="container">
-            <div class="row g-5">
-                <div class="col-lg-5">
-                    <div class="section-label">Mission &amp; Vision 2030</div>
-                    <h2 class="mt-2 mb-4" style="color:#fff;font-size:clamp(1.6rem,3vw,2.2rem);font-weight:800;line-height:1.15;">
-                    Digitised trade runs on better software
-                    </h2>
-                    <p class="mb-4" style="color:rgba(255,255,255,.55);line-height:1.8;">
-                        Saudi Vision 2030 is not a slogan our customers have to be sold on. It is the context
-                        they already operate in: electronic invoices mandated by ZATCA, electronic customs
-                        declarations, a logistics sector being formalised and expanded, and a Vision 2030 ambition
-                        to make the Kingdom a regional logistics hub.
-                    </p>
-                    <p class="mb-0" style="color:rgba(255,255,255,.55);line-height:1.8;">
-                        Software is infrastructure. If the paperwork is slow, the trade is slow. Our mission is to
-                        make the administrative layer of GCC logistics fast, accurate and invisible &mdash; so
-                        the freight itself can move.
-                    </p>
-                </div>
-
-                <div class="col-lg-7">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="pillar-card">
-                                <i class="bi bi-file-earmark-check" style="font-size:1.5rem;color:var(--emerald);"></i>
-                                <h5 class="fw-bold mt-3 mb-2" style="color:#fff;font-size:1rem;">Digital Invoicing</h5>
-                                <p class="mb-0" style="font-size:.82rem;color:rgba(255,255,255,.5);line-height:1.65;">
-                                    Supporting the Kingdom's shift to mandatory electronic invoicing, with
-                                    compliant clearance that is a by-product of normal operation rather than a
-                                    separate project.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="pillar-card">
-                                <i class="bi bi-box-arrow-in-down" style="font-size:1.5rem;color:var(--emerald);"></i>
-                                <h5 class="fw-bold mt-3 mb-2" style="color:#fff;font-size:1rem;">Digital Customs</h5>
-                                <p class="mb-0" style="font-size:.82rem;color:rgba(255,255,255,.5);line-height:1.65;">
-                                    Positioned for fully electronic customs declarations, producing clean
-                                    structured data from the job file rather than re-keying declarations by hand.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="pillar-card">
-                                <i class="bi bi-globe-americas" style="font-size:1.5rem;color:var(--emerald);"></i>
-                                <h5 class="fw-bold mt-3 mb-2" style="color:#fff;font-size:1rem;">Regional Hub</h5>
-                                <p class="mb-0" style="font-size:.82rem;color:rgba(255,255,255,.5);line-height:1.65;">
-                                    Built for the corridors that matter: Saudi&ndash;Bahrain, Saudi&ndash;UAE and
-                                    the Red Sea &rarr; Gulf lanes, with multi-entity support across the region.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="pillar-card">
-                                <i class="bi bi-lightning-charge" style="font-size:1.5rem;color:var(--emerald);"></i>
-                                <h5 class="fw-bold mt-3 mb-2" style="color:#fff;font-size:1rem;">Private Sector</h5>
-                                <p class="mb-0" style="font-size:.82rem;color:rgba(255,255,255,.5);line-height:1.65;">
-                                    Enabling Saudi logistics SMEs to compete regionally on accuracy and speed
-                                    rather than on manual effort.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ════════════════ VALUES ════════════════ -->
+<!-- ════════════════ VALUES ════════════════ -->
     <section class="fk-section">
         <div class="container">
             <div class="section-head text-center mb-5 reveal">
@@ -278,14 +200,11 @@
                         Built here, supported here
                     </h2>
                     <p class="mb-4" style="color:var(--ink-muted);line-height:1.75;">
-                        We are a regional company serving a regional market. That means support during your
-                        business hours, in your language, by people who understand a bill of lading.
+                        Support runs during Gulf business hours, in Arabic or English.
                     </p>
                     <ul class="bullet-list mb-0">
-                        <li><i class="bi bi-geo-alt-fill"></i><span><strong>Riyadh, Saudi Arabia</strong> &mdash; headquarters and engineering</span></li>
-                        <li><i class="bi bi-geo-alt-fill"></i><span><strong>Manama, Bahrain</strong> &mdash; customer operations</span></li>
-                        <li><i class="bi bi-geo-alt-fill"></i><span><strong>Dubai, UAE</strong> &mdash; customer operations</span></li>
-                        <li><i class="bi bi-clock-fill"></i><span><strong>Gulf business hours</strong> &mdash; Sunday to Thursday, with 24-hour response on paid plans</span></li>
+                        <li><i class="bi bi-geo-alt-fill"></i><span><strong>Riyadh, Saudi Arabia</strong> &mdash; headquarters</span></li>
+                        <li><i class="bi bi-clock-fill"></i><span><strong>Gulf business hours</strong> &mdash; Sunday to Thursday</span></li>
                     </ul>
                 </div>
 
@@ -299,20 +218,6 @@
                                         <div>
                                             <div class="fw-bold" style="font-size:.95rem;">Riyadh, Saudi Arabia</div>
                                             <div style="font-size:.75rem;color:var(--ink-ghost);">Headquarters &middot; Engineering</div>
-                                        </div>
-                                    </div>
-                                    <div class="d-flex align-items-center gap-3">
-                                        <span class="feat-icon-box" style="background:var(--blue);color:#fff;"><i class="bi bi-geo-alt"></i></span>
-                                        <div>
-                                            <div class="fw-bold" style="font-size:.95rem;">Manama, Bahrain</div>
-                                            <div style="font-size:.75rem;color:var(--ink-ghost);">Customer Operations</div>
-                                        </div>
-                                    </div>
-                                    <div class="d-flex align-items-center gap-3">
-                                        <span class="feat-icon-box" style="background:var(--violet);color:#fff;"><i class="bi bi-geo-alt"></i></span>
-                                        <div>
-                                            <div class="fw-bold" style="font-size:.95rem;">Dubai, UAE</div>
-                                            <div style="font-size:.75rem;color:var(--ink-ghost);">Customer Operations</div>
                                         </div>
                                     </div>
                                 </div>

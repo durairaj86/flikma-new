@@ -1,7 +1,7 @@
 @extends('website.layout')
 
 @section('title', 'Why Flikma — Built for Freight Forwarders, Not Adapted From Accounting')
-@section('meta_description', 'Why logistics companies switch to Flikma: purpose-built freight forwarding ERP with AI document scanning, AI expense capture, ZATCA Phase 2 and multi-entity support. See the comparison, the security model and the results.')
+@section('meta_description', 'Why logistics companies switch to Flikma: purpose-built freight forwarding ERP with supplier invoice reading, expense capture, ZATCA Phase 2 and support for more than one company. See the comparison and the security controls.')
 @section('meta_keywords', 'freight forwarding ERP comparison, logistics software review, why switch logistics software, freight forwarding software Saudi Arabia, ZATCA compliant logistics software, AI logistics software')
 
 @section('content')
@@ -97,8 +97,8 @@
                         <h4 class="feat-title mb-2" style="font-size:1.2rem;">Software should do the typing</h4>
                         <p class="small mb-0" style="color:var(--ink-muted);line-height:1.75;">
                             Humans should verify, not transcribe. Every document entering your business has
-                            been transcribed by someone, at some point, usually twice. AI removes that step
-                            entirely and leaves the human judgement where it is actually valuable.
+                            been transcribed by someone, at some point, usually twice. The AI reads the
+                            document and fills in the form; a person checks it, and that is where the judgement belongs.
                         </p>
                     </div>
                 </div>
@@ -120,7 +120,7 @@
                         <div class="feat-icon-box mb-3" style="background:rgba(6,182,212,.09);color:var(--cyan);"><i class="bi bi-bullseye"></i></div>
                         <h4 class="feat-title mb-2" style="font-size:1.2rem;">Do not sell what you do not need</h4>
                         <p class="small mb-0" style="color:var(--ink-muted);line-height:1.75;">
-                            Flikma has no warehouse module, because most of our customers do not run one and
+                            Flikma has no warehouse module, because many forwarders do not run one and
                             paying for put-away logic you never touch is a tax on your business. We would
                             rather be a precise fit than a bloated one.
                         </p>
@@ -183,8 +183,8 @@
                     <div class="theirs"><i class="bi bi-dash-circle"></i> Third-party tool or Word</div>
                 </div>
                 <div class="vs-body">
-                    <div class="label">Multi-entity across the GCC</div>
-                    <div class="ours"><i class="bi bi-check-circle-fill"></i> Built in, consolidated</div>
+                    <div class="label">More than one company</div>
+                    <div class="ours"><i class="bi bi-check-circle-fill"></i> Built in: one login, separate ledgers</div>
                     <div class="theirs"><i class="bi bi-dash-circle"></i> Separate databases or add-ons</div>
                 </div>
                 <div class="vs-body">
@@ -197,114 +197,17 @@
                     <div class="ours"><i class="bi bi-dash-circle"></i> Deliberately not included</div>
                     <div class="theirs"><i class="bi bi-check-circle-fill"></i> Often bundled, often unused</div>
                 </div>
-                <div class="vs-body">
-                    <div class="label">Typical time to first cleared invoice</div>
-                    <div class="ours"><i class="bi bi-check-circle-fill"></i> 2&ndash;3 weeks</div>
-                    <div class="theirs"><i class="bi bi-dash-circle"></i> 2&ndash;6 months</div>
-                </div>
+                
             </div>
 
             <p class="text-center mt-3 mb-0 small text-ink-ghost reveal">
-                The "typical alternative" column reflects the feedback of forwarders who came to us from other systems.
-                Your mileage will vary &mdash; that is what the
-                <a href="{{ url('/contact') }}" class="text-emerald fw-semibold">demo</a> is for.
+                The "typical alternative" column is a general description, not a comparison with one named product.
+                See it for yourself at a <a href="{{ url('/contact') }}" class="text-emerald fw-semibold">demo</a>.
             </p>
         </div>
     </section>
 
-    <!-- ════════════════ RESULTS ════════════════ -->
-    <section id="results" class="fk-section">
-        <div class="container">
-            <div class="section-head text-center mb-5 reveal">
-                <div class="section-label">Customer Results</div>
-                <h2>What changes in the first ninety days</h2>
-                <p>Aggregate figures reported by customers after their first full quarter on Flikma.
-                   Individual results vary by volume and process.</p>
-            </div>
-
-            <div class="row g-3 mb-5">
-                <div class="col-6 col-lg-3 reveal">
-                    <div class="stat-chip h-100">
-                        <div class="chip-value" style="color:var(--emerald-dim);">70%</div>
-                        <div class="chip-label">Less time on supplier bill entry</div>
-                    </div>
-                </div>
-                <div class="col-6 col-lg-3 reveal">
-                    <div class="stat-chip h-100">
-                        <div class="chip-value" style="color:var(--blue);">18 hrs</div>
-                        <div class="chip-label">Saved per invoice on admin</div>
-                    </div>
-                </div>
-                <div class="col-6 col-lg-3 reveal">
-                    <div class="stat-chip h-100">
-                        <div class="chip-value" style="color:var(--indigo);">100%</div>
-                        <div class="chip-label">ZATCA clearance first time</div>
-                    </div>
-                </div>
-                <div class="col-6 col-lg-3 reveal">
-                    <div class="stat-chip h-100">
-                        <div class="chip-value" style="color:var(--violet);">3 wks</div>
-                        <div class="chip-label">Average time to go-live</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row g-4">
-                <div class="col-lg-4 reveal">
-                    <div class="feat-card p-4 h-100" style="padding:2rem 1.75rem;">
-                        <div class="d-flex align-items-center gap-2 mb-3">
-                            <span class="trust-avatar" style="margin-left:0;">RK</span>
-                            <div style="line-height:1.2;">
-                                <div style="font-weight:700;font-size:.85rem;">Operations Manager</div>
-                                <div style="font-size:.72rem;color:var(--ink-ghost);">Freight forwarder, Riyadh</div>
-                            </div>
-                        </div>
-                        <i class="bi bi-quote" style="font-size:1.6rem;color:var(--emerald);opacity:.4;"></i>
-                        <p class="small mb-0" style="color:var(--ink-muted);line-height:1.8;">
-                            "The scan feature paid for itself in the first month. Our admin used to spend two
-                            full days a week typing carrier invoices. Now she reviews them."
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 reveal">
-                    <div class="feat-card p-4 h-100" style="padding:2rem 1.75rem;">
-                        <div class="d-flex align-items-center gap-2 mb-3">
-                            <span class="trust-avatar" style="margin-left:0;">AM</span>
-                            <div style="line-height:1.2;">
-                                <div style="font-weight:700;font-size:.85rem;">Finance Director</div>
-                                <div style="font-size:.72rem;color:var(--ink-ghost);">Logistics group, Bahrain</div>
-                            </div>
-                        </div>
-                        <i class="bi bi-quote" style="font-size:1.6rem;color:var(--emerald);opacity:.4;"></i>
-                        <p class="small mb-0" style="color:var(--ink-muted);line-height:1.8;">
-                            "Month-end used to take nine days. The last close took two, and I did not have to
-                            rebuild a single spreadsheet to get there."
-                        </p>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 reveal">
-                    <div class="feat-card p-4 h-100" style="padding:2rem 1.75rem;">
-                        <div class="d-flex align-items-center gap-2 mb-3">
-                            <span class="trust-avatar" style="margin-left:0;">SD</span>
-                            <div style="line-height:1.2;">
-                                <div style="font-weight:700;font-size:.85rem;">Managing Director</div>
-                                <div style="font-size:.72rem;color:var(--ink-ghost);">Freight forwarder, Dubai</div>
-                            </div>
-                        </div>
-                        <i class="bi bi-quote" style="font-size:1.6rem;color:var(--emerald);opacity:.4;"></i>
-                        <p class="small mb-0" style="color:var(--ink-muted);line-height:1.8;">
-                            "I can see the margin on a job while it is still moving, not when it is finished.
-                            That one change has altered how we price."
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ════════════════ SECURITY ════════════════ -->
+<!-- ════════════════ SECURITY ════════════════ -->
     <section id="security" class="fk-section bg-ink">
         <div class="container">
             <div class="row g-5 align-items-center">
@@ -315,15 +218,12 @@
                     </h2>
                     <p class="mb-4" style="color:rgba(255,255,255,.55);line-height:1.75;">
                         A forwarder's data reveals your customers, your carriers, your rates and your margins.
-                        Losing it, or leaking it, is an existential event. These are the controls we run.
+                        These are the controls that are in the product today.
                     </p>
                     <ul class="dark-check list-unstyled mb-0">
                         <li><i class="bi bi-shield-lock-fill"></i><span><strong style="color:#fff;">Tenant isolation</strong> &mdash; every company gets a scoped data layer; one tenant can never read another's records</span></li>
                         <li><i class="bi bi-shield-lock-fill"></i><span><strong style="color:#fff;">Role-based permissions</strong> at module level, enforced server-side on every request</span></li>
                         <li><i class="bi bi-shield-lock-fill"></i><span><strong style="color:#fff;">Full activity logging</strong> &mdash; every change is attributable and time-stamped</span></li>
-                        <li><i class="bi bi-shield-lock-fill"></i><span><strong style="color:#fff;">Two-factor authentication</strong> and optional SSO on Enterprise</span></li>
-                        <li><i class="bi bi-shield-lock-fill"></i><span><strong style="color:#fff;">Document isolation</strong> &mdash; scanned files processed in a separate queue, never used to train shared models</span></li>
-                        <li><i class="bi bi-shield-lock-fill"></i><span><strong style="color:#fff;">Backups and recovery</strong> with monitored uptime and restore testing</span></li>
                     </ul>
                 </div>
 
@@ -331,30 +231,9 @@
                     <div class="row g-3">
                         <div class="col-6">
                             <div class="h-100 p-4 rounded-4" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);">
-                                <i class="bi bi-building-lock" style="font-size:1.6rem;color:var(--emerald);"></i>
-                                <h6 class="fw-bold mt-3 mb-1" style="color:#fff;font-size:.95rem;">Private Cloud</h6>
-                                <p class="mb-0" style="font-size:.78rem;color:rgba(255,255,255,.45);line-height:1.6;">Dedicated tenancy in a Saudi-region data centre.</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="h-100 p-4 rounded-4" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);">
-                                <i class="bi bi-hdd-network" style="font-size:1.6rem;color:var(--emerald);"></i>
-                                <h6 class="fw-bold mt-3 mb-1" style="color:#fff;font-size:.95rem;">On-Premise</h6>
-                                <p class="mb-0" style="font-size:.78rem;color:rgba(255,255,255,.45);line-height:1.6;">Available on Enterprise for regulated customers.</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="h-100 p-4 rounded-4" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);">
                                 <i class="bi bi-journal-check" style="font-size:1.6rem;color:var(--emerald);"></i>
                                 <h6 class="fw-bold mt-3 mb-1" style="color:#fff;font-size:.95rem;">Audit Logs</h6>
-                                <p class="mb-0" style="font-size:.78rem;color:rgba(255,255,255,.45);line-height:1.6;">Exportable history for internal and external audit.</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="h-100 p-4 rounded-4" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);">
-                                <i class="bi bi-key" style="font-size:1.6rem;color:var(--emerald);"></i>
-                                <h6 class="fw-bold mt-3 mb-1" style="color:#fff;font-size:.95rem;">SSO &amp; 2FA</h6>
-                                <p class="mb-0" style="font-size:.78rem;color:rgba(255,255,255,.45);line-height:1.6;">SAML single sign-on and mandatory 2FA on Enterprise.</p>
+                                <p class="mb-0" style="font-size:.78rem;color:rgba(255,255,255,.45);line-height:1.6;">Every change is recorded with who made it and when.</p>
                             </div>
                         </div>
                     </div>
@@ -388,26 +267,7 @@
                 </div>
                 <div class="col-lg-6">
                     <div class="panel reveal" style="border:1.5px solid var(--line);border-radius:18px;background:var(--surface);padding:2rem;">
-                        <div class="row text-center g-3">
-                            <div class="col-4">
-                                <div style="font-size:1.9rem;font-weight:800;color:var(--emerald-dim);">2&ndash;3</div>
-                                <div style="font-size:.76rem;color:var(--ink-ghost);">Weeks to live</div>
-                            </div>
-                            <div class="col-4">
-                                <div style="font-size:1.9rem;font-weight:800;color:var(--blue);">1</div>
-                                <div style="font-size:.76rem;color:var(--ink-ghost);">Month in parallel</div>
-                            </div>
-                            <div class="col-4">
-                                <div style="font-size:1.9rem;font-weight:800;color:var(--indigo);">0</div>
-                                <div style="font-size:.76rem;color:var(--ink-ghost);">Data lost</div>
-                            </div>
-                        </div>
-                        <div class="text-center mt-4 pt-3" style="border-top:1px solid var(--line);">
-                            <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.7;">
-                                Most forwarders tell us the migration was the least stressful part of the project.
-                                The nervous part before it is completely normal.
-                            </p>
-                        </div>
+                        <p class="mb-0" style="color:var(--ink-muted);line-height:1.7;">Tell us which system you use today and what you need to bring across. We will tell you what the move involves and what it does not.</p>
                     </div>
                 </div>
             </div>
