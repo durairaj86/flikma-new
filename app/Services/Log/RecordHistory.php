@@ -57,6 +57,8 @@ class RecordHistory
                 $title = __('Created');
             } elseif ($log->action === 'deleted') {
                 $title = __('Deleted');
+            } elseif ($log->action === 'restored') {
+                $title = __('Restored');
             } else {
                 $statusChanged = $status && array_key_exists('status', $new);
                 $title = $statusChanged ? ($status($new['status']) ?? __('Status changed')) : __('Updated');

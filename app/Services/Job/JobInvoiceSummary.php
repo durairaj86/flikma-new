@@ -46,6 +46,12 @@ class JobInvoiceSummary
             $m = \App\Services\Job\JobFinancials::collect($job)['summary'];
             $data['money'] = ['invoiced' => round($m['invoiced'], 2), 'credits' => round($m['credits'], 2), 'cost' => round($m['cost'], 2),
                 'collected' => round($m['collected'], 2), 'profit' => round($m['profit'], 2), 'due' => round($m['outstanding'], 2)];
+            // the cost still to come (provisional costs waiting, or the expected cost from the cost sheet / quotation): the estimated profit
+            $est = \App\Services\Job\JobCostEstimate::forJob($jobId, (float) $m['cost']);
+            if ($est['extra'] > 0) {
+                $data['money'] += ['est' => 1, 'est_cost' => round($m['cost'] + $est['extra'], 2), 'est_profit' => round($m['profit'] - $est['extra'], 2),
+                    'est_kind' => $est['kind'], 'est_note' => $est['note']];
+            }
         }
         DB::table('jobs')->where('id', $jobId)->update(['invoice_json' => json_encode($data)]);
     }

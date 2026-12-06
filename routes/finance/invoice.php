@@ -41,6 +41,15 @@ Route::namespace('finance')->prefix('invoice')->group(function () {
         Route::post('/ai/save-description', [App\Http\Controllers\Finance\AiAssistController::class, 'saveScannedDescription'])->name('invoices.supplier.ai.save-description');
         Route::post('/ai/save-supplier', [App\Http\Controllers\Finance\AiAssistController::class, 'saveScannedSupplier'])->name('invoices.supplier.ai.save-supplier');
     });
+    // Provisional cost: the expected supplier cost of a job before the supplier's invoice arrives (replaced by itself when it is approved)
+    Route::prefix('provisional-cost')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Finance\ProvisionalCostController::class, 'index'])->name('invoices.provisional-cost');
+        Route::post('/data', [\App\Http\Controllers\Finance\ProvisionalCostController::class, 'data']);
+        Route::get('/form/{id?}', [\App\Http\Controllers\Finance\ProvisionalCostController::class, 'form'])->whereNumber('id');
+        Route::post('/save/{id?}', [\App\Http\Controllers\Finance\ProvisionalCostController::class, 'save'])->whereNumber('id');
+        Route::post('/{id}/cancel', [\App\Http\Controllers\Finance\ProvisionalCostController::class, 'cancel'])->whereNumber('id');
+        Route::get('/{id}/history', [\App\Http\Controllers\Finance\ProvisionalCostController::class, 'history'])->whereNumber('id');
+    });
     Route::prefix('customer')->group(function () {
         Route::view('/', 'modules.finance.customer-invoice.list')->name('invoices.customer');
         Route::get('/list/{job_id}', [CustomerInvoiceController::class, 'listBasedOnJob'])->name('invoices.customer-with-job');

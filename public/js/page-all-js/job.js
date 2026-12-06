@@ -803,10 +803,14 @@ JOB = {
                     const free = dt ? (dt.state === 'detention' ? `<span class="jl-bad">${trans('In detention')} · ${dt.over}d</span>` : `<span class="${dt.state === 'ending' ? 'jl-warn' : 'jl-ok'}">${dt.left}d ${trans('free left')}</span>`) : '';
                     // money
                     const m = r.money || {};
-                    const margin = m.invoiced > 0 ? Math.round(m.profit / m.invoiced * 100) + '%' : '';
+                    const margin = m.invoiced > 0 ? Math.round((m.est ? m.est_profit : m.profit) / m.invoiced * 100) + '%' : '';
                     const billed = m.invoiced > 0 ? money(m.invoiced) : trans('Not invoiced');
-                    const cost = m.cost > 0 ? money(m.cost) : trans('No cost yet');
-                    const profit = m.invoiced > 0 || m.cost > 0 ? money(m.profit) : '-';
+                    // an expected cost still to come (provisional cost waiting, or cost sheet / quotation): the estimated cost and profit
+                    const est = !!m.est;
+                    const estTip = est ? (m.est_kind === 'provisional' ? trans('Provisional cost') + ' ' + (m.est_note || '') : (m.est_kind === 'cost_sheet' ? trans('Cost sheet') : trans('Quotation')) + ' ' + (m.est_note || '')) : '';
+                    const estChip = est ? ` <span class="jr-chip jr-amb" style="margin:0" title="${S.esc(estTip)}">${trans('estimated')}</span>` : '';
+                    const cost = (est ? money(m.est_cost) + estChip : (m.cost > 0 ? money(m.cost) : trans('No cost yet')));
+                    const profit = est ? money(m.est_profit) + estChip : (m.invoiced > 0 || m.cost > 0 ? money(m.profit) : '-');
                     const due = m.invoiced > 0 ? (m.due > 0 ? money(m.due) : '✓ ' + trans('Paid')) : '-';
                     // facts
                     const inv = r.invoice_json || {};
@@ -858,8 +862,8 @@ JOB = {
                         eta: () => `${dateRow(trans('ETD'), r.etd)}${dateRow(trans('ETA'), etaDate)}${dateRow(trans('Delivery'), r.delivery, r.delivery_late)}<div>${etaChips}${free ? `<span class="jr-chip jr-gry">${free}</span>` : ''}</div>`,
                         finance_amount: () => `
                                 <div class="jr-kv"><span>${trans('Billed')}</span>${m.invoiced > 0 ? `<b>${money(m.invoiced)}</b>` : `<span class="jr-chip jr-amb" style="margin:0">${trans('Not invoiced')}</span>`}</div>
-                                <div class="jr-kv"><span>${trans('Cost')}</span><span class="${m.cost > 0 ? '' : 'jr-dim'}">${cost}</span></div>
-                                <div class="jr-kv"><span>${trans('Profit')}</span><span class="${m.profit < 0 ? 'jl-bad' : (m.invoiced > 0 ? 'jl-ok' : 'jr-dim')}">${profit}${margin ? ` <span class="jr-chip ${m.profit < 0 ? 'jr-red' : 'jr-grn'}" style="margin:0">${margin}</span>` : ''}</span></div>
+                                <div class="jr-kv"><span>${trans('Cost')}</span><span class="${(m.cost > 0 || est) ? '' : 'jr-dim'}">${cost}</span></div>
+                                <div class="jr-kv"><span>${trans('Profit')}</span><span class="${(est ? m.est_profit : m.profit) < 0 ? 'jl-bad' : (m.invoiced > 0 ? 'jl-ok' : 'jr-dim')}">${profit}${margin ? ` <span class="jr-chip ${m.profit < 0 ? 'jr-red' : 'jr-grn'}" style="margin:0">${margin}</span>` : ''}</span></div>
                                 ${m.invoiced > 0 ? `<div class="jr-pbar"><i style="width:${paidPct}%"></i></div><div class="jr-leg"><span>${trans('Paid')} ${paidPct}%</span><span class="${m.due > 0 ? 'jl-warn' : 'jl-ok'}">${m.due > 0 ? trans('Due') + ' ' + money(m.due) : '✓ ' + trans('Paid in full')}</span></div>` : `<div class="jr-leg"><span>${trans('Nothing billed yet')}</span></div>`}`,
                         finance_count: () => `${cnt2(trans('Customer Invoice'), 'ci')}${cnt2(trans('Supplier Invoice'), 'si')}${cnt2(trans('Credit Note'), 'cn')}`,
                         stages: () => pg && pg.total ? `<div class="jr-kv"><span>${trans('Stages')}</span><b>${pg.done} ${trans('of')} ${pg.total}</b></div><div class="jr-pbar"><i style="width:${pct}%;background:#2563eb"></i></div>

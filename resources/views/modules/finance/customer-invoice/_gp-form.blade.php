@@ -405,6 +405,25 @@
                 const taxes = @json($taxes);
                 const baseCur = (typeof baseCurrency !== 'undefined' && baseCurrency) ? baseCurrency : 'SAR';
                 let quoteData = null;
+                // a quotation / supplier invoice already on the sheet is not offered again (its lines would be added twice)
+                const usedSource = (type, id) => $$('.cin-row', body).some(tr => $('.src-type', tr).value === type && String($('.src-id', tr).value) === String(id));
+                const pickOpt = (kind, i) => {
+                    const billed = x => x.billed_in.length ? ' · {{ __('billed in') }} ' + x.billed_in.join(', ') : '';
+                    const customer = $('#cinCustomerName').value;
+                    if (kind === 'q') { const q = quoteData.quotations[i]; return {value: 'q:' + i, optgroup: 'q', text: q.row_no, subtext: `${fmt(q.total)} ${q.currency ?? ''}${customer ? ' · ' + customer : ''}${billed(q)}`}; }
+                    const b = quoteData.bills[i];
+                    return {value: 'b:' + i, optgroup: 'b', text: b.row_no, subtext: `${fmt(b.grand_total)} ${b.currency ?? ''}${b.supplier ? ' · ' + b.supplier : ''}${billed(b)}`};
+                };
+                const syncPick = () => {
+                    const pick = $('#cinPick')?.tomselect;
+                    if (!pick || !quoteData) return;
+                    [['q', quoteData.quotations, 'quotation'], ['b', quoteData.bills, 'supplier_invoice']].forEach(([k, list, type]) => list.forEach((x, i) => {
+                        const v = k + ':' + i, used = usedSource(type, x.id);
+                        if (used && pick.options[v]) pick.removeOption(v);
+                        if (!used && !pick.options[v]) pick.addOption(pickOpt(k, i));
+                    }));
+                    pick.refreshOptions(false);
+                };
                 const COST_SHEET = @json((bool) $cs);
                 const LINES_LOCKED = @json((bool) $linesLocked);
                 const billed = tr => !COST_SHEET || $('.bill', tr)?.checked;
@@ -524,7 +543,7 @@
                 body.addEventListener('click', e => {
                     const tr = e.target.closest('.cin-row');
                     if (!tr) return;
-                    if (e.target.closest('.rm') && !LINES_LOCKED) { if ($$('.cin-row', body).length > 1) { tr.remove(); calc(); } }
+                    if (e.target.closest('.rm') && !LINES_LOCKED) { if ($$('.cin-row', body).length > 1) { tr.remove(); calc(); syncPick(); } }
                 });
                 // Enter in a price/qty box moves to the next field; Enter on the last price adds a line
                 body.addEventListener('keydown', e => {
@@ -594,8 +613,8 @@
                             const customer = $('#cinCustomerName').value;
                             if (j.quotations.length) pick.addOptionGroup('q', {value: 'q', label: '{{ __('Quotation') }} ({{ __('fills the sale side') }})'});
                             if (j.bills.length) pick.addOptionGroup('b', {value: 'b', label: '{{ __('Supplier Invoice') }} ({{ __('fills the cost side') }})'});
-                            j.quotations.forEach((q, i) => pick.addOption({value: 'q:' + i, optgroup: 'q', text: q.row_no, subtext: `${fmt(q.total)} ${q.currency ?? ''}${customer ? ' · ' + customer : ''}${billed(q)}`}));
-                            j.bills.forEach((b, i) => pick.addOption({value: 'b:' + i, optgroup: 'b', text: b.row_no, subtext: `${fmt(b.grand_total)} ${b.currency ?? ''}${b.supplier ? ' · ' + b.supplier : ''}${billed(b)}`}));
+                            j.quotations.forEach((q, i) => { if (!usedSource('quotation', q.id)) pick.addOption(pickOpt('q', i)); });
+                            j.bills.forEach((b, i) => { if (!usedSource('supplier_invoice', b.id)) pick.addOption(pickOpt('b', i)); });
                             pick.refreshOptions(false);
                             // how many are still to bill (not yet on a customer invoice)
                             const open = list => list.filter(x => !x.billed_in.length).length;
@@ -648,6 +667,7 @@
                     const r = rate();
                     if (k === 'q') {
                         const q = quoteData.quotations[i];
+                        if (usedSource('quotation', q.id)) { if (window.toastr) toastr.warning('{{ __('This quotation is already on the sheet.') }}', '', {positionClass: 'toast-bottom-center'}); setSel(this, ''); syncPick(); return; }
                         q.lines.forEach(l => addRow({
                             description_id: l.description_id, unit_id: l.unit_id, comment: l.comment, tax: l.tax_code,
                             s_qty: l.quantity, s_price: +(l.unit_price_local / r).toFixed(4),
@@ -655,6 +675,7 @@
                         }));
                     } else {
                         const b = quoteData.bills[i];
+                        if (usedSource('supplier_invoice', b.id)) { if (window.toastr) toastr.warning('{{ __('This supplier invoice is already on the sheet.') }}', '', {positionClass: 'toast-bottom-center'}); setSel(this, ''); syncPick(); return; }
                         // cost lines: the cost goes to the Cost side; add your price on the Sale side
                         b.lines.forEach(l => addRow({
                             description_id: l.description_id, unit_id: l.unit_id, comment: l.comment, c_tax: l.tax_code,
@@ -663,6 +684,7 @@
                         }));
                     }
                     setSel(this, '');
+                    syncPick();
                 });
 
                 // errors are shown like on every other page: the toast at the bottom (the red fields carry the detail)

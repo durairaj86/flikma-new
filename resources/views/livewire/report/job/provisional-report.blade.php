@@ -248,6 +248,7 @@
                             </td>
                             <td class="text-end tabular-nums fw-bold {{ $row['profit_loss'] >= 0 ? 'text-success' : 'text-danger' }}">
                                 {{ number_format($row['profit_loss'], 2) }}
+                                @if(!empty($row['estimated']))<div><span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold" style="font-size:.65rem;" title="{{ __('Includes a cost still to come') }}{{ !empty($row['estimate_note']) ? ': ' . $row['estimate_note'] : '' }}">{{ __('estimated') }}</span></div>@endif
                             </td>
                             <td style="min-width:110px;">
                                 @php
@@ -383,6 +384,7 @@
                             </td>
                             <td class="text-end tabular-nums fw-bold {{ $row['profit_loss'] >= 0 ? 'text-success' : 'text-danger' }}">
                                 {{ number_format($row['profit_loss'], 2) }}
+                                @if(!empty($row['estimated']))<div><span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-semibold" style="font-size:.65rem;" title="{{ __('Includes a cost still to come') }}{{ !empty($row['estimate_note']) ? ': ' . $row['estimate_note'] : '' }}">{{ __('estimated') }}</span></div>@endif
                             </td>
                             <td style="min-width:110px;">
                                 @php
@@ -430,6 +432,7 @@
                                                                 'Provisional Sale' => 'bg-light text-muted border',
                                                                 'Actual Sale' => 'bg-primary-subtle text-primary border-primary-subtle',
                                                                 'Provisional Cost' => 'bg-light text-muted border',
+                                                                'Estimated Cost' => 'bg-warning-subtle text-warning-emphasis border-warning-subtle',
                                                                 'Actual Cost' => 'bg-danger-subtle text-danger border-danger-subtle',
                                                                 default => 'bg-light text-muted border',
                                                             };

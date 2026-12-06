@@ -285,6 +285,12 @@
                                 <p>{{ __('Supplier Invoice') }}</p>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a href="/invoice/provisional-cost"
+                               class="nav-link {{ $submenu == 'provisional-cost' ? 'active' : '' }}">
+                                <p>{{ __('Provisional Cost') }}</p>
+                            </a>
+                        </li>
                         @if(\App\Models\Job\CostSheet::enabled())
                             {{-- Settings › Finance › Cost sheet on: the customer invoice is made from the job's cost sheet --}}
                             <li class="nav-item">

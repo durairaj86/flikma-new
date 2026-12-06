@@ -14,6 +14,17 @@ use App\Traits\CompanyScopeTrait;
 class SupplierInvoice extends Model
 {
     use CompanyScopeTrait, LogHistoryTrait;
+
+    protected static function booted(): void
+    {
+        // an approved supplier invoice replaces the provisional costs waiting for the same job and supplier (see ProvisionalCost::closeFor)
+        static::saved(function (self $invoice) {
+            if ((int) $invoice->status === \App\Enums\SupplierInvoiceEnum::APPROVED->value && ($invoice->wasChanged('status') || $invoice->wasRecentlyCreated || $invoice->wasChanged('job_id'))) {
+                \App\Models\Finance\ProvisionalCost::closeFor($invoice);
+            }
+        });
+    }
+
     public function supplierInvoiceSubs(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(SupplierInvoiceSub::class);

@@ -106,11 +106,15 @@ class ProvisionalReport extends Component
                     $actualSales = (float) ($ledgerActuals[$job->id]['income'] ?? 0);
                     $actualCost = (float) ($ledgerActuals[$job->id]['cost'] ?? 0);
                 }
+                // the cost still to come: provisional costs waiting, or the expected cost of the cost sheet / quotation (see JobCostEstimate)
+                $est = \App\Services\Job\JobCostEstimate::forJob((int) $job->id, $actualCost > 0 ? $actualCost : $provisionalCost);
 
                 if (!isset($groups[$activity])) {
                     $groups[$activity] = [
                         'activity'          => $activity,
                         'job_count'         => 0,
+                        'expense_prov'      => 0,
+                        'estimate_extra'    => 0,
                         'provisional_cost'  => 0,
                         'actual_cost'       => 0,
                         'provisional_sales' => 0,
@@ -119,7 +123,9 @@ class ProvisionalReport extends Component
                 }
 
                 $groups[$activity]['job_count']++;
-                $groups[$activity]['provisional_cost']  += $provisionalCost;
+                $groups[$activity]['expense_prov']      += $provisionalCost;
+                $groups[$activity]['estimate_extra']    += $est['extra'];
+                $groups[$activity]['provisional_cost']  += $provisionalCost + $est['extra'];
                 $groups[$activity]['actual_cost']        += $actualCost;
                 $groups[$activity]['provisional_sales']  += $provisionalSales;
                 $groups[$activity]['actual_sales']       += $actualSales;
@@ -127,11 +133,12 @@ class ProvisionalReport extends Component
 
             foreach ($groups as $key => $g) {
                 $salesForCalc = $g['actual_sales'] > 0 ? $g['actual_sales'] : $g['provisional_sales'];
-                $costForCalc  = $g['actual_cost']  > 0 ? $g['actual_cost']  : $g['provisional_cost'];
+                $costForCalc  = ($g['actual_cost'] > 0 ? $g['actual_cost'] : $g['expense_prov']) + $g['estimate_extra'];
                 $profitLoss   = $salesForCalc - $costForCalc;
                 $margin       = $salesForCalc > 0 ? ($profitLoss / $salesForCalc) * 100 : 0;
 
                 $rows[] = [
+                    'estimated'         => $g['estimate_extra'] > 0,
                     'activity'          => $g['activity'],
                     'job_count'         => $g['job_count'],
                     'provisional_cost'  => $g['provisional_cost'],
@@ -172,7 +179,10 @@ class ProvisionalReport extends Component
                 }
 
                 $salesForCalc = $actualSales > 0 ? $actualSales : $provisionalSales;
-                $costForCalc  = $actualCost  > 0 ? $actualCost  : $provisionalCost;
+                // real cost (or the provisional expenses when there is none) plus the cost still to come
+                $est = \App\Services\Job\JobCostEstimate::forJob((int) $job->id, $actualCost > 0 ? $actualCost : $provisionalCost);
+                $costForCalc  = ($actualCost > 0 ? $actualCost : $provisionalCost) + $est['extra'];
+                $provisionalCost += $est['extra'];
                 $profitLoss   = $salesForCalc - $costForCalc;
                 $margin       = $salesForCalc > 0 ? ($profitLoss / $salesForCalc) * 100 : 0;
 
@@ -215,8 +225,16 @@ class ProvisionalReport extends Component
                     }
                 }
 
+                // the cost still to come, named by its source (provisional cost numbers, cost sheet or quotation)
+                if ($est['extra'] > 0) {
+                    $details[] = ['type' => 'Estimated Cost', 'row_no' => ($est['kind'] === 'provisional' ? '' : ($est['kind'] === 'cost_sheet' ? __('Cost sheet') : __('Quotation')) . ' ') . $est['note'],
+                        'date' => null, 'amount' => (float) $est['extra']];
+                }
+
                 $rows[] = [
                     'job'               => $job,
+                    'estimated'         => $est['extra'] > 0,
+                    'estimate_note'     => $est['extra'] > 0 ? $est['note'] : null,
                     'provisional_cost'  => $provisionalCost,
                     'actual_cost'       => $actualCost,
                     'provisional_sales' => $provisionalSales,

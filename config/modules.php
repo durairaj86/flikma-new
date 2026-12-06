@@ -95,6 +95,7 @@ return [
             'supplier-invoices' => ['label' => 'Supplier Invoices', 'prefixes' => ['invoice/supplier'], 'status_enum' => SupplierInvoiceEnum::class],
             'customer-invoices' => ['label' => 'Customer Invoices', 'prefixes' => ['invoice/customer'], 'status_enum' => CustomerInvoiceEnum::class],
             // only used when Settings › Finance › Cost sheet is on
+            'provisional-costs' => ['label' => 'Provisional Costs', 'prefixes' => ['invoice/provisional-cost'], 'actions' => ['view', 'create', 'edit', 'delete']],
             'cost-sheets' => ['label' => 'Cost Sheets', 'prefixes' => ['invoice/cost-sheets'], 'actions' => ['view', 'create', 'edit', 'delete']],
             'credit-notes' => ['label' => 'Credit Notes', 'prefixes' => ['adjustment/credit-note'], 'status_enum' => CreditNoteEnum::class],
             'debit-notes' => ['label' => 'Debit Notes', 'prefixes' => ['adjustment/debit-note'], 'status_enum' => DebitNoteEnum::class],
