@@ -64,23 +64,17 @@
             </div>
         </div>
 
-        {{-- Report period info bar --}}
-        <div class="d-flex align-items-center justify-content-between mb-3 px-1 d-print-none">
-            <div class="small text-muted">
-                <i class="bi bi-calendar3 me-1"></i>
-                {{ __('As of') }} <strong class="text-dark">{{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}</strong>
-            </div>
-            <div class="small text-muted">
-                {{ __('Generated:') }} {{ now()->translatedFormat('d M Y, H:i') }}
-            </div>
-        </div>
-
         {{-- Table card --}}
         <div class="card border-0 shadow-sm overflow-hidden">
             <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center d-print-none">
-                <h6 class="mb-0 fw-bold flex-grow-1">
-                    <i class="bi bi-list-columns me-2 text-tb"></i>{{ __('Account Balances') }}
-                </h6>
+                <div class="d-flex align-items-baseline flex-wrap gap-x-3 column-gap-3 flex-grow-1">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="bi bi-list-columns me-2 text-tb"></i>{{ __('Account Balances') }}
+                    </h6>
+                    {{-- the report's date and when it was made, right next to the title --}}
+                    <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ __('As of') }} <strong class="text-dark">{{ \Carbon\Carbon::parse($endDate)->translatedFormat('d M Y') }}</strong></span>
+                    <span class="small text-muted">{{ __('Generated:') }} {{ now()->translatedFormat('d M Y, H:i') }}</span>
+                </div>
                 <span class="badge bg-tb-subtle text-tb border border-tb-subtle px-3 py-2 ms-auto flex-shrink-0">
                     <i class="bi bi-currency-exchange me-1"></i>{{ __('Currency:') }} SAR
                 </span>

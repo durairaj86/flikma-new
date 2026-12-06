@@ -82,16 +82,16 @@
     .doc-ui .dhero-stat small { display: block; font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; opacity: .75; font-weight: 600; }
     .doc-ui .dhero-stat b { font-size: .98rem; font-weight: 700; }
     .doc-ui .dhero-stat.total { background: #fff; color: #4338ca; }
-    .doc-ui .da-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 16px; font-size: .8rem; font-weight: 700; transition: transform .1s, background .15s; white-space: nowrap; }
-    .doc-ui .da-btn:hover { transform: translateY(-1px); }
-    .doc-ui .da-accept { background: #10b981; color: #fff; box-shadow: 0 4px 10px rgba(16, 185, 129, .3); }
-    .doc-ui .da-accept:hover { background: #059669; }
-    .doc-ui .da-cancel { background: #fee2e2; color: #b91c1c; }
-    .doc-ui .da-cancel:hover { background: #fecaca; }
-    .doc-ui .da-soft { background: #eef0ff; color: #4338ca; }
-    .doc-ui .da-soft:hover { background: #e0e3ff; }
-    .doc-ui .da-icon { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #4b5563; box-shadow: 0 1px 3px rgba(45, 58, 79, .18); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
-    .doc-ui .da-icon:hover { background: #6366f1; color: #fff; }
+    /* header buttons: one main action (the app's primary violet), the rest quiet; flat, 8px corners, same as the quotation and enquiry drawers */
+    .doc-ui .da-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px; font-size: 13px; font-weight: 500; letter-spacing: 0; line-height: 1; box-shadow: none; white-space: nowrap; transition: background .15s; }
+    .doc-ui .da-btn i { font-size: 15px; }
+    .doc-ui .da-accept { background: #6366f1; border-color: #6366f1; color: #fff; }
+    .doc-ui .da-accept:hover { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    .doc-ui .da-soft, .doc-ui .da-cancel { background: #fff; border-color: #d1d5db; color: #111827; }
+    .doc-ui .da-soft:hover, .doc-ui .da-cancel:hover { background: #f3f4f6; color: #111827; }
+    .doc-ui .da-cancel i { color: #dc2626; }
+    .doc-ui .da-icon { width: 34px; height: 34px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; box-shadow: none; display: inline-flex; align-items: center; justify-content: center; transition: background .15s; }
+    .doc-ui .da-icon:hover { background: #f3f4f6; color: #111827; }
     .doc-ui .dh-status { margin-inline-start: .4rem; vertical-align: middle; }
     .doc-ui .entry-voucher h6 { flex-wrap: wrap; }
     .doc-ui .entry-voucher h6 .entry-date { font-weight: 500; color: #6b7280; font-size: .8rem; }

@@ -86,7 +86,7 @@ DOCUMENT_CENTER = {
         },
         templates: {
             doc: (row) => `<div class="cell-primary doc-title">${row.title ?? ''}</div><div class="cell-secondary"><i class="bi bi-paperclip me-1"></i>${row.file_name ?? ''}</div>`,
-            owner: (row) => `<div class="cell-primary">${row.owner_label?.type ?? ''}</div><div class="cell-secondary">${row.owner_label?.name ?? '—'}</div>`,
+            owner: (row) => `<div class="cell-primary">${row.owner_label?.type ?? ''}</div><div class="cell-secondary ${row.owner_label?.deleted ? 'text-danger' : ''}">${row.owner_label?.name ?? '—'}</div>`,
             type: (row) => `<span class="badge bg-light text-dark border">${row.type_label ?? '—'}</span>`,
             expiry: (row) => {
                 if (!row.expiry_f) return '<div class="cell-secondary">' + trans('No expiry') + '</div>';

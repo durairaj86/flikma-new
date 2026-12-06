@@ -117,7 +117,8 @@ class DocumentCenterController extends Controller
                 $o = $k ? self::OWNERS[$k] : null;
                 $name = $m->documentable ? ($m->documentable->{$o[2] ?? 'row_no'} ?? $m->documentable->row_no ?? $m->documentable->invoice_no ?? null) : null;
 
-                return ['type' => __($o[1] ?? Str::headline(class_basename((string) $m->documentable_type))), 'name' => $name];
+                // the record it belonged to was deleted: say so instead of an empty dash
+                return ['type' => __($o[1] ?? Str::headline(class_basename((string) $m->documentable_type))), 'name' => $name ?? ($m->documentable ? null : __('Record deleted')), 'deleted' => !$m->documentable];
             })
             ->addColumn('type_label', fn($m) => isset(self::TYPES[$m->doc_type]) ? __(self::TYPES[$m->doc_type]) : ($m->doc_type ? __(Str::headline($m->doc_type)) : null))
             ->addColumn('expiry_f', fn($m) => $m->expiry_date?->format('d-m-Y'))
