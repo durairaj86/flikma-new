@@ -8,6 +8,7 @@ use App\Models\Master\Salesperson\Salesperson;
 use App\Traits\Log\LogHistoryTrait;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ use App\Traits\CompanyScopeTrait;
 
 class Customer extends Model
 {
-    use CompanyScopeTrait, LogHistoryTrait;
+    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
 
     /*use LogHistoryTrait;*/
     // Allow mass assignment for these fields

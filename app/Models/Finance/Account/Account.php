@@ -5,13 +5,14 @@ namespace App\Models\Finance\Account;
 use App\Models\BaseModel;
 use App\Traits\CompanyScopeWithNullTrait;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Traits\CompanyOrGlobalScopeTrait;
 
 class Account extends BaseModel
 {
-    use CompanyOrGlobalScopeTrait, CompanyScopeWithNullTrait;
+    use CompanyOrGlobalScopeTrait, CompanyScopeWithNullTrait, SoftDeletes;
     protected $fillable = [
         'name', 'code', 'type', 'parent_id', 'account_number',
         'is_grouped', 'is_last', 'is_level', 'is_active'

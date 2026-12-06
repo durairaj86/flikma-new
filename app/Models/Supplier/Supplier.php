@@ -6,6 +6,7 @@ use App\Enums\SupplierStatusEnum;
 use App\Models\BaseModel;
 use App\Models\Master\Company;
 use App\Traits\Log\LogHistoryTrait;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -14,7 +15,7 @@ use App\Traits\CompanyScopeTrait;
 
 class Supplier extends BaseModel
 {
-    use CompanyScopeTrait, LogHistoryTrait;
+    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
     // Allow mass assignment for these fields
     protected $fillable = [
         'row_no', 'unique_row_no', 'name_en', 'name_ar', 'currency', 'business_type', 'cr_number', 'vat_number',

@@ -96,7 +96,7 @@ class AccountController extends Controller
                     Rule::unique('accounts', 'code')->where(function ($q) use ($request) {
                         return $q->where(function ($q) use ($request) {
                             $q->where('company_id', companyId())->orWhereNull('company_id');
-                        });
+                        })->whereNull('deleted_at');
                     })->ignore($request['data-id']),
                 ],
                 'description' => 'nullable|string|max:255',

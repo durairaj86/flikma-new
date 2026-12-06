@@ -224,6 +224,12 @@ ol.breadcrumb li.link {
     min-height: 500px;
 }
 
+/* The form scrolls on its own (startup.js). tom-select's hidden <select>s are position:absolute: without a
+   positioned form they escape its scroll area and give the modal body a second scrollbar. */
+#globalModal #moduleForm {
+    position: relative;
+}
+
 .modal.fade .modal-dialog {
     transition: transform 0.2ms ease-out, opacity 0.8s ease-out !important;
 }
