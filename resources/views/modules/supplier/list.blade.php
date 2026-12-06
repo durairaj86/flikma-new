@@ -28,7 +28,7 @@
             .cl-badge{font-size:11px;border-radius:99px;padding:2px 8px;display:inline-block}
             .cl-bar{height:5px;border-radius:3px;background:#e9ecef;overflow:hidden;margin:5px 0 3px;min-width:80px}
             .cl-bar i{display:block;height:100%}
-            .cl-money{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+            .cl-money{font-size:inherit;font-weight:600;font-variant-numeric:tabular-nums}
             .cl-table-wrap{overflow-x:auto}
             .sup-title { display: none; }
             body:not(.has-top-header) .sup-title { display: block; }

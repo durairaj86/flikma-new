@@ -60,6 +60,9 @@ Route::namespace('operations')->prefix('operation')->group(function () {
     // Same list where each user can choose and arrange the columns.
     Route::view('/jobs/new', 'modules.job.list', ['fixedColumns' => false])->name('jobs.custom');
     Route::post('/job/data', [\App\Http\Controllers\Job\JobController::class, 'fetchAllRows'])->name('jobs.data');
+    // the two cards each user chose for the last two columns of the Rows look (Alter columns)
+    Route::post('/job-cards', [\App\Http\Controllers\Job\JobCardColumnsController::class, 'save']);
+    Route::delete('/job-cards', [\App\Http\Controllers\Job\JobCardColumnsController::class, 'reset']);
     Route::get('/job/insights', [\App\Http\Controllers\Job\JobController::class, 'insights']);
     Route::post('/job/ask', [\App\Http\Controllers\Job\JobController::class, 'ask']);
     Route::get('/job/create', [\App\Http\Controllers\Job\JobController::class, 'modal']);

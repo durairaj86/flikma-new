@@ -457,6 +457,11 @@
             if (csType && !csType.tomselect) { initTomSelectForm($('#cs-type-wrap')); }
             var csCust = document.getElementById('cs-customer');
             if (csCust && !csCust.tomselect) { initTomSelectForm($('#cs-customer-wrap')); }
+            // Picking (or clearing) a customer loads its statement at once: no Generate click needed.
+            if (csCust && !csCust.dataset.autoLoad) {
+                csCust.dataset.autoLoad = '1';
+                csCust.addEventListener('change', function () { setTimeout(function () { window.csApplyFilter && window.csApplyFilter(); }, 50); });
+            }
 
             // Loader: shown the moment a filter request starts and kept for at least 100 ms, so even a fast reload is seen.
             // Email and Excel keep the statement on screen. One hook per page load (this script runs again on each navigation).

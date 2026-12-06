@@ -67,6 +67,7 @@
             .jr-kv > span:first-child { color: #8a94a0; } .jr-dim { color: #8a94a0; }
             .jr-chip { display: inline-block; border-radius: 20px; padding: 0 8px; font-size: .68rem; font-weight: 600; margin: 3px 3px 0 0; }
             .jr-red { background: #fde8e8; color: #b42318; } .jr-grn { background: #d1e7dd; color: #0a3622; } .jr-amb { background: #fff3cd; color: #664d03; } .jr-gry { background: #e9ecef; color: #495057; }
+            .jr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 3px 0 8px; vertical-align: middle; } .jr-g { background: #198754; } .jr-r { background: #dc3545; }
             .jr-chip .jl-ok, .jr-chip .jl-warn, .jr-chip .jl-bad { color: inherit; }
             .jr-pbar { height: 6px; border-radius: 3px; background: #e9ecef; margin: 5px 0 2px; overflow: hidden; } .jr-pbar i { display: block; height: 6px; background: #198754; }
             .jr-leg { display: flex; justify-content: space-between; gap: .5rem; font-size: .68rem; color: #8a94a0; }
@@ -501,6 +502,9 @@
                         <option value="50">50</option>
                         <option value="100">100</option>
                     </select>
+                    @if(($longCards ?? false) && ($cardStyle ?? 'row') === 'row')
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold ms-1 text-nowrap" id="alterCols"><i class="bi bi-gear me-1"></i>{{ __('Alter columns') }}</button>
+                    @endif
                 </div>
             </div>
 
@@ -756,5 +760,65 @@
     </div>
     @endunless
     @include('modules.job._video')
+    @if(($longCards ?? false) && ($cardStyle ?? 'row') === 'row')
+        @php
+            $jobCards = \App\Http\Controllers\Job\JobCardColumnsController::cards();
+            $cardDefs = [
+                'eta' => ['label' => __('ETA / Delivery'), 'desc' => __('When it arrives and is delivered')],
+                'finance_amount' => ['label' => __('Financials'), 'name' => __('Finance Amount'), 'desc' => __('Money: billed, cost, profit, due')],
+                'finance_count' => ['label' => __('Finance Count'), 'desc' => __('How many invoices: green approved, red draft')],
+                'stages' => ['label' => __('Stages'), 'name' => __('Stages & Next step'), 'desc' => __('Where the job is in its workflow')],
+                'customs' => ['label' => __('Customs & Documents'), 'desc' => __('Clearance status and paperwork')],
+                'free_days' => ['label' => __('Free days / Detention'), 'desc' => __('Container free time left')],
+            ];
+        @endphp
+        <script>window.JOB_CARDS = {!! json_encode($jobCards) !!}; window.JOB_CARD_DEFS = {!! json_encode($cardDefs, JSON_UNESCAPED_UNICODE) !!};</script>
+        <style>
+            .ac-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+            @media (max-width: 800px) { .ac-grid { grid-template-columns: 1fr; } }
+            .ac-card { border: 1.5px solid #e5e7eb; border-radius: 10px; padding: .55rem .7rem; position: relative; background: #fff; cursor: pointer; min-height: 0; text-align: start; }
+            .ac-card:hover { border-color: #93c5fd; }
+            .ac-card.on { border-color: #0d6efd; background: #f5f9ff; box-shadow: 0 0 0 3px rgba(13,110,253,.08); }
+            .ac-card h6 { margin: 0 0 1px; font-size: .82rem; font-weight: 700; padding-inline-end: 1.6rem; } .ac-card p { margin: 0 0 .35rem; font-size: .68rem; color: #8a94a0; line-height: 1.3; }
+            .ac-mark { position: absolute; top: .5rem; inset-inline-end: .5rem; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #ced4da; background: #fff; font-size: .75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+            .ac-card.on .ac-mark { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+            .ac-ex { font-size: .68rem; } .ac-ex div { display: flex; justify-content: space-between; padding: 1px 0; } .ac-ex div span:first-child { color: #8a94a0; }
+            .ac-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 3px 0 6px; vertical-align: middle; } .ac-g { background: #198754; } .ac-r { background: #dc3545; }
+        </style>
+        <div class="modal fade" id="alterColsModal" tabindex="-1" aria-labelledby="alterColsTitle" aria-hidden="true" data-max-title="{{ __('Alter columns') }}" data-max-msg="{{ __('You can choose max 2.') }}" data-ok="{{ __('OK') }}">
+            <div class="modal-dialog modal-dialog-centered" style="max-width:700px;">
+                <div class="modal-content">
+                    <div class="modal-header py-2">
+                        <div><h5 class="modal-title" id="alterColsTitle">{{ __('Alter columns') }}</h5>
+                            <div class="small text-muted">{{ __('Choose up to 2 cards for the last two columns. The 1st you pick is the left column, the 2nd the right one.') }}</div></div>
+                        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis ms-auto me-3" id="acCount">0</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Close') }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="ac-grid">
+                            <button type="button" class="ac-card" data-card="eta"><span class="ac-mark"></span><h6>{{ __('ETA / Delivery') }}</h6><p>{{ $cardDefs['eta']['desc'] }}</p>
+                                <div class="ac-ex"><div><span>{{ __('ETD') }}</span><span>24-Jul-2026</span></div><div><span>{{ __('ETA') }}</span><span>17-Jul-2026</span></div><div><span>{{ __('Delivery') }}</span><span>21-Jul-2026</span></div></div></button>
+                            <button type="button" class="ac-card" data-card="finance_amount"><span class="ac-mark"></span><h6>{{ $cardDefs['finance_amount']['name'] }}</h6><p>{{ $cardDefs['finance_amount']['desc'] }}</p>
+                                <div class="ac-ex"><div><span>{{ __('Billed') }}</span><b>SAR 11,500</b></div><div><span>{{ __('Cost') }}</span><span>SAR 5,865</span></div><div><span>{{ __('Profit') }}</span><span class="text-success">SAR 5,635</span></div></div></button>
+                            <button type="button" class="ac-card" data-card="finance_count"><span class="ac-mark"></span><h6>{{ __('Finance Count') }}</h6><p>{{ $cardDefs['finance_count']['desc'] }}</p>
+                                <div class="ac-ex"><div><span>{{ __('Customer Invoice') }}</span><span><i class="ac-dot ac-g"></i>4 <i class="ac-dot ac-r"></i>1</span></div><div><span>{{ __('Supplier Invoice') }}</span><span><i class="ac-dot ac-g"></i>1 <i class="ac-dot ac-r"></i>0</span></div><div><span>{{ __('Credit Note') }}</span><span><i class="ac-dot ac-g"></i>1 <i class="ac-dot ac-r"></i>0</span></div></div></button>
+                            <button type="button" class="ac-card" data-card="stages"><span class="ac-mark"></span><h6>{{ $cardDefs['stages']['name'] }}</h6><p>{{ $cardDefs['stages']['desc'] }}</p>
+                                <div class="ac-ex"><div><span>{{ __('Stages') }}</span><b>3 {{ __('of') }} 8</b></div><div><span>{{ __('Last') }}</span><span>{{ __('Cargo received') }}</span></div><div><span>{{ __('Next') }}</span><span>{{ __('Flight departed') }}</span></div></div></button>
+                            <button type="button" class="ac-card" data-card="customs"><span class="ac-mark"></span><h6>{{ __('Customs & Documents') }}</h6><p>{{ $cardDefs['customs']['desc'] }}</p>
+                                <div class="ac-ex"><div><span>{{ __('Customs') }}</span><span>{{ __('Customs not started') }}</span></div><div><span>{{ __('Documents') }}</span><span>0</span></div><div><span>{{ __('B/L, AWB') }}</span><span>AUTO1234567</span></div></div></button>
+                            <button type="button" class="ac-card" data-card="free_days"><span class="ac-mark"></span><h6>{{ __('Free days / Detention') }}</h6><p>{{ $cardDefs['free_days']['desc'] }}</p>
+                                <div class="ac-ex"><div><span>{{ __('Free days') }}</span><span class="text-success">5d {{ __('left') }}</span></div><div><span>{{ __('Detention') }}</span><span>—</span></div></div></button>
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-between py-2">
+                        <small class="text-muted">{{ __('Saved for your user only. Other users keep their own choice.') }}</small>
+                        <div><button type="button" class="btn btn-light" id="acReset">{{ __('Reset to default') }}</button>
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                            <button type="button" class="btn btn-primary" id="acApply">{{ __('Apply') }}</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
     <script>window.JOB_FIXED_COLUMNS = {{ ($fixedColumns ?? false) ? 'true' : 'false' }}; window.JOB_LONG_CARDS = {{ ($longCards ?? false) ? 'true' : 'false' }}; window.JOB_CARD_STYLE = '{{ $cardStyle ?? '' }}';</script>
 </x-app-layout>

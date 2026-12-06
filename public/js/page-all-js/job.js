@@ -722,7 +722,7 @@ JOB = {
             // One card per job; the card holds everything, the second column is the row menu.
             // Rows look: one header strip on the same six-zone grid as the card (.jr-row), so each zone is named; other looks keep it empty.
             thead: () => (window.JOB_LONG_CARDS && (window.JOB_CARD_STYLE || 'row') === 'row')
-                ? `<th class="jr-hd"><div class="jr-row jr-hd-row"><div>${trans('Job No')}</div><div>${trans('Route / Carrier')}</div><div>${trans('Customer')}</div><div>${trans('ETA / Delivery')}</div><div>${trans('Financials')}</div><div></div></div></th><th></th>`
+                ? `<th class="jr-hd"><div class="jr-row jr-hd-row"><div>${trans('Job No')}</div><div>${trans('Route / Carrier')}</div><div>${trans('Customer')}</div>${(window.JOB_CARDS || ['eta', 'finance_amount']).concat(['', '']).slice(0, 2).map(k => `<div>${k && (window.JOB_CARD_DEFS || {})[k] ? window.JOB_CARD_DEFS[k].label : ''}</div>`).join('')}<div></div></div></th><th></th>`
                 : '<th></th><th style="min-width:50px;"></th>',
             health(h) {
                 if (!h) return '';
@@ -851,6 +851,27 @@ JOB = {
                     const etaTag = etaBadge ? `<span class="jr-chip ${etaTone === 'jl-bad' ? 'jr-red' : (etaTone === 'jl-warn' ? 'jr-amb' : (etaTone === 'jl-ok' ? 'jr-grn' : 'jr-gry'))}">${hs === 'delayed' ? trans('ETA') + ' ' : ''}${etaBadge}</span>` : '';
                     const etaChips = (!etaDate && !etaTag ? `<span class="jr-chip jr-gry">${trans('No ETA set')}</span>` : etaTag) + (r.delivery_late ? `<span class="jr-chip jr-red">${trans('Delivery late')}</span>` : '');
                     const paidPct = m.invoiced > 0 ? Math.max(0, Math.min(100, Math.round((m.invoiced - m.due) / m.invoiced * 100))) : 0;
+                    // the last two columns are the two cards this user chose (Alter columns); default: ETA / Delivery and Finance Amount
+                    const dotNum = (n, cls) => `<i class="jr-dot ${cls}"></i><b class="${n ? '' : 'jr-dim'}">${n || 0}</b>`;
+                    const cnt2 = (label, k) => { const x = inv[k] || {}; return `<div class="jr-kv"><span>${label}</span><span>${dotNum(x.approved, 'jr-g')} ${dotNum(x.draft, 'jr-r')}</span></div>`; };
+                    const CARDS = {
+                        eta: () => `${dateRow(trans('ETD'), r.etd)}${dateRow(trans('ETA'), etaDate)}${dateRow(trans('Delivery'), r.delivery, r.delivery_late)}<div>${etaChips}${free ? `<span class="jr-chip jr-gry">${free}</span>` : ''}</div>`,
+                        finance_amount: () => `
+                                <div class="jr-kv"><span>${trans('Billed')}</span>${m.invoiced > 0 ? `<b>${money(m.invoiced)}</b>` : `<span class="jr-chip jr-amb" style="margin:0">${trans('Not invoiced')}</span>`}</div>
+                                <div class="jr-kv"><span>${trans('Cost')}</span><span class="${m.cost > 0 ? '' : 'jr-dim'}">${cost}</span></div>
+                                <div class="jr-kv"><span>${trans('Profit')}</span><span class="${m.profit < 0 ? 'jl-bad' : (m.invoiced > 0 ? 'jl-ok' : 'jr-dim')}">${profit}${margin ? ` <span class="jr-chip ${m.profit < 0 ? 'jr-red' : 'jr-grn'}" style="margin:0">${margin}</span>` : ''}</span></div>
+                                ${m.invoiced > 0 ? `<div class="jr-pbar"><i style="width:${paidPct}%"></i></div><div class="jr-leg"><span>${trans('Paid')} ${paidPct}%</span><span class="${m.due > 0 ? 'jl-warn' : 'jl-ok'}">${m.due > 0 ? trans('Due') + ' ' + money(m.due) : '✓ ' + trans('Paid in full')}</span></div>` : `<div class="jr-leg"><span>${trans('Nothing billed yet')}</span></div>`}`,
+                        finance_count: () => `${cnt2(trans('Customer Invoice'), 'ci')}${cnt2(trans('Supplier Invoice'), 'si')}${cnt2(trans('Credit Note'), 'cn')}`,
+                        stages: () => pg && pg.total ? `<div class="jr-kv"><span>${trans('Stages')}</span><b>${pg.done} ${trans('of')} ${pg.total}</b></div><div class="jr-pbar"><i style="width:${pct}%;background:#2563eb"></i></div>
+                                ${pg.current ? `<div class="jr-kv"><span>${trans('Last')}</span><span>${trans(pg.current)}</span></div>` : ''}${pg.next && !done ? `<div class="jr-kv"><span>${trans('Next')}</span><span>${trans(pg.next)}</span></div>` : (done ? `<span class="jr-chip jr-grn">${trans('All stages done')}</span>` : '')}` : `<span class="jr-dim">—</span>`,
+                        customs: () => `<div class="jr-kv"><span>${trans('Customs')}</span><span class="jr-chip ${cuDone ? 'jr-grn' : (cu ? 'jr-amb' : 'jr-gry')}" style="margin:0">${cuDone ? trans('Customs cleared') : (cu ? S.esc(cu) : trans('Not started'))}</span></div>
+                                <div class="jr-kv"><span>${trans('Documents')}</span><span>${r.documents_count || 0}</span></div>${refLine ? `<div class="jr-kv"><span>${trans('B/L, AWB')}</span><span class="text-end">${refLine}</span></div>` : ''}`,
+                        free_days: () => dt ? `<div class="jr-kv"><span>${trans('Free days')}</span>${free ? `<span>${free}</span>` : '—'}</div><div class="jr-kv"><span>${trans('Detention')}</span><span class="${dt.state === 'detention' ? 'jl-bad' : 'jr-dim'}">${dt.state === 'detention' ? dt.over + 'd' : '—'}</span></div>` : `<span class="jr-dim">${trans('No containers out')}</span>`,
+                    };
+                    const picked = (window.JOB_CARDS && window.JOB_CARDS.length ? window.JOB_CARDS : ['eta', 'finance_amount']);
+                    // the strip under the card leaves out what a chosen card already shows (no duplicates)
+                    const has = (k) => picked.slice(0, 2).includes(k);
+                    const cardZone = (i) => picked[i] && CARDS[picked[i]] ? `<div class="jr-z ${picked[i] === 'finance_amount' ? 'jr-mny' : ''}">${CARDS[picked[i]]()}</div>` : '<div class="jr-z"></div>';
                     // default: row with more data
                     return `<div class="jr-card ${hs === 'delayed' ? 'jl-late' : (hs === 'soon' ? 'jl-soon' : '')}">
                         <div class="jr-row">
@@ -860,21 +881,15 @@ JOB = {
                                 <div class="jl-sub">${r.etd ? 'ETD ' + S.esc(r.etd) + ' · ' : ''}${S.esc(r.carrier) || '—'}</div>${refLine || cargoBits ? `<div class="jl-sub d-flex justify-content-between gap-2"><span>${refLine}</span>${cargoBits ? `<span class="text-nowrap ms-auto"><i class="bi bi-box-seam"></i> ${cargoBits}</span>` : ''}</div>` : ''}</div>
                             <div class="jr-z"><div class="jl-cust"><span class="fw-medium">${S.esc(r.customer_name) || '—'}</span></div>
                                 ${r.owner ? `<div class="jl-sub">${trans('Sales')}: ${S.esc(r.owner)}</div>` : ''}<div class="jl-sub">${trans('Job Date')} ${S.esc(r.posted_at) || ''}</div></div>
-                            <div class="jr-z">${dateRow(trans('ETD'), r.etd)}${dateRow(trans('ETA'), etaDate)}${dateRow(trans('Delivery'), r.delivery, r.delivery_late)}
-                                <div>${etaChips}${free ? `<span class="jr-chip jr-gry">${free}</span>` : ''}</div></div>
-                            <div class="jr-z jr-mny">
-                                <div class="jr-kv"><span>${trans('Billed')}</span>${m.invoiced > 0 ? `<b>${money(m.invoiced)}</b>` : `<span class="jr-chip jr-amb" style="margin:0">${trans('Not invoiced')}</span>`}</div>
-                                <div class="jr-kv"><span>${trans('Cost')}</span><span class="${m.cost > 0 ? '' : 'jr-dim'}">${cost}</span></div>
-                                <div class="jr-kv"><span>${trans('Profit')}</span><span class="${m.profit < 0 ? 'jl-bad' : (m.invoiced > 0 ? 'jl-ok' : 'jr-dim')}">${profit}${margin ? ` <span class="jr-chip ${m.profit < 0 ? 'jr-red' : 'jr-grn'}" style="margin:0">${margin}</span>` : ''}</span></div>
-                                ${m.invoiced > 0 ? `<div class="jr-pbar"><i style="width:${paidPct}%"></i></div><div class="jr-leg"><span>${trans('Paid')} ${paidPct}%</span><span class="${m.due > 0 ? 'jl-warn' : 'jl-ok'}">${m.due > 0 ? trans('Due') + ' ' + money(m.due) : '✓ ' + trans('Paid in full')}</span></div>` : `<div class="jr-leg"><span>${trans('Nothing billed yet')}</span></div>`}</div>
+                            ${cardZone(0)}${cardZone(1)}
                             <div class="jr-act">${edit}${menu}</div>
                         </div>
                         <div class="jr-facts">
-                            <span class="${cuDone ? 'jl-ok' : ''}"><i class="bi bi-shield-check"></i>${cuTxt}</span>
-                            ${r.billing === 'none' && open ? `<span class="jl-warn"><i class="bi bi-exclamation-triangle"></i>${trans('Not invoiced')}</span>` : ''}
-                            ${docsTxt ? `<span><i class="bi bi-receipt"></i>${docsTxt}</span>` : ''}
-                            <span><i class="bi bi-paperclip"></i>${r.documents_count || 0} ${trans('documents')}</span>
-                            ${pg && pg.total ? `<span class="${done ? 'jl-ok' : ''}"><i class="bi bi-list-check"></i>${done ? trans('All stages done') : trans('Stages') + ' ' + pg.done + ' ' + trans('of') + ' ' + pg.total}${pg.next && !done ? ' · ' + trans('Next') + ': ' + trans(pg.next) : ''}</span>` : ''}
+                            ${has('customs') ? '' : `<span class="${cuDone ? 'jl-ok' : ''}"><i class="bi bi-shield-check"></i>${cuTxt}</span>`}
+                            ${r.billing === 'none' && open && !has('finance_amount') ? `<span class="jl-warn"><i class="bi bi-exclamation-triangle"></i>${trans('Not invoiced')}</span>` : ''}
+                            ${docsTxt && !has('finance_count') ? `<span><i class="bi bi-receipt"></i>${docsTxt}</span>` : ''}
+                            ${has('customs') ? '' : `<span><i class="bi bi-paperclip"></i>${r.documents_count || 0} ${trans('documents')}</span>`}
+                            ${pg && pg.total && !has('stages') ? `<span class="${done ? 'jl-ok' : ''}"><i class="bi bi-list-check"></i>${done ? trans('All stages done') : trans('Stages') + ' ' + pg.done + ' ' + trans('of') + ' ' + pg.total}${pg.next && !done ? ' · ' + trans('Next') + ': ' + trans(pg.next) : ''}</span>` : ''}
                             ${acts}<span class="jr-upd">${upd}</span>
                         </div>
                     </div>`;
@@ -1297,4 +1312,44 @@ JOB = {
             })
         }*/
     },
-}
+};
+
+/* Jobs list > Alter columns: pick up to 2 cards for the last two columns of the Rows look; saved per user, then the list reloads. */
+(function () {
+    let chosen = [];
+    const csrf = () => $('meta[name="csrf-token"]').attr('content');
+    function paint() {
+        $('#alterColsModal .ac-card').each(function () {
+            const k = $(this).data('card'), i = chosen.indexOf(k);
+            $(this).toggleClass('on', i > -1);
+            $(this).find('.ac-mark').text(i > -1 ? i + 1 : '');
+        });
+        $('#acCount').text(chosen.length + ' / 2').toggleClass('bg-danger-subtle text-danger-emphasis', chosen.length > 2).toggleClass('bg-primary-subtle text-primary-emphasis', chosen.length <= 2);
+        $('#acApply').prop('disabled', !chosen.length);
+    }
+    $(document).on('click.acOpen', '#alterCols', function () {
+        chosen = (window.JOB_CARDS || ['eta', 'finance_amount']).slice(0, 2);
+        paint();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('alterColsModal')).show();
+    });
+    $(document).on('click.acPick', '#alterColsModal .ac-card', function () {
+        const k = $(this).data('card'), i = chosen.indexOf(k);
+        if (i > -1) chosen.splice(i, 1); else chosen.push(k);   // any number can be ticked; Apply says when it is more than 2
+        paint();
+    });
+    $(document).on('click.acApply', '#acApply', function () {
+        if (chosen.length > 2) {
+            const m = $('#alterColsModal');
+            $.alert({title: m.data('max-title'), content: m.data('max-msg'), type: 'orange', buttons: {ok: {text: m.data('ok'), btnClass: 'btn-primary'}}});
+            return;
+        }
+        $.ajax({url: '/operation/job-cards', type: 'POST', data: {_token: csrf(), cards: chosen}})
+            .done(() => location.reload())
+            .fail(xhr => toastr.error((xhr.responseJSON && xhr.responseJSON.message) || 'Error'));
+    });
+    $(document).on('click.acReset', '#acReset', function () {
+        $.ajax({url: '/operation/job-cards', type: 'DELETE', data: {_token: csrf()}})
+            .done(() => location.reload())
+            .fail(xhr => toastr.error((xhr.responseJSON && xhr.responseJSON.message) || 'Error'));
+    });
+})();

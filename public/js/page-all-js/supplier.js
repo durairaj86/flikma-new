@@ -1,3 +1,9 @@
+// A tile amount: the full figure up to 999,999.99; from one million it is shortened (523.80M) so the tile stays calm, and the full figure shows on hover.
+function tileAmount(sel, v) {
+    const n = Number(v) || 0, a = Math.abs(n);
+    const short = a >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : (a >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : null);
+    $(sel).text(short || amountFormat(n)).attr('title', short ? amountFormat(n) : '');
+}
 SUPPLIER = {
     title: trans('Supplier'),
     baseUrl: 'supplier',
@@ -65,10 +71,10 @@ SUPPLIER = {
         setSummary(json) {
             const sm = json.summary || {};
             $('#sumActive').text((json.statusCounts && json.statusCounts.CONFIRMED) || 0);
-            $('#sumPayable').text(amountFormat(sm.payable || 0));
-            $('#sumOverdue').text(amountFormat(sm.overdue || 0));
+            tileAmount('#sumPayable', sm.payable);
+            tileAmount('#sumOverdue', sm.overdue);
             $('#sumOverdueN').text(sm.overdue_suppliers || '');
-            $('#sumAdvance').text(amountFormat(sm.advance || 0));
+            tileAmount('#sumAdvance', sm.advance);
             $('#supplierSummary .sum-cur').text(sm.currency || '');
         },
         // Side drawer for the Due amount of the list: the unpaid bills behind it
@@ -78,7 +84,9 @@ SUPPLIER = {
             bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('supplierDrawer')).show();
         },
         showDue(id) {
-            const L = SUPPLIER.list;
+            const L = SUPPLIER.list, money = (n, cur) => amountFormat(n) + (cur ? ' <small class="text-muted">' + L.esc(cur) + '</small>' : '');
+            // in the table the currency sits under the amount, so the columns stay narrow
+            const cell = (n, cur) => amountFormat(n) + (cur ? '<div class="small text-muted fw-normal">' + L.esc(cur) + '</div>' : '');
             L.sideDrawer(trans('Due Amount'), '', '<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm me-2"></div> ' + trans('Loading...') + '</div>');
             $.get(GLOBAL_FN.buildUrl('supplier/' + id + '/due-detail'), function (d) {
                 const rows = d.invoices.map(function (i) {
@@ -87,11 +95,11 @@ SUPPLIER = {
                         : '<span class="badge bg-success-subtle text-success-emphasis">' + trans('On time') + '</span>';
                     return '<tr><td class="fw-semibold">' + L.esc(i.row_no) + '<div class="small text-muted">' + L.esc(i.job_no || '') + '</div></td>'
                         + '<td>' + L.esc(i.invoice_date) + '</td><td>' + L.esc(i.due_at) + '<div>' + late + '</div></td>'
-                        + '<td class="text-end">' + amountFormat(i.total) + '</td><td class="text-end text-success">' + amountFormat(i.paid) + '</td>'
-                        + '<td class="text-end fw-bold text-danger">' + amountFormat(i.balance) + '</td></tr>';
+                        + '<td class="text-end text-nowrap">' + cell(i.total, i.currency) + '</td><td class="text-end text-success text-nowrap">' + cell(i.paid, i.currency) + '</td>'
+                        + '<td class="text-end fw-bold text-danger text-nowrap">' + cell(i.balance, i.currency) + '</td></tr>';
                 }).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">' + trans('Nothing is due.') + '</td></tr>';
                 const html = '<div class="row g-2 text-center mb-3">'
-                    + '<div class="col-6"><div class="small text-muted text-uppercase">' + trans('Total due') + '</div><div class="fw-bold fs-4 text-danger">' + amountFormat(d.total_due) + '</div></div>'
+                    + '<div class="col-6"><div class="small text-muted text-uppercase">' + trans('Total due') + '</div><div class="fw-bold fs-4 text-danger lh-sm">' + ((d.totals && d.totals.length) ? d.totals.map(function (t) { return '<div>' + money(t.balance, t.currency) + '</div>'; }).join('') : amountFormat(d.total_due)) + '</div></div>'
                     + '<div class="col-6"><div class="small text-muted text-uppercase">' + trans('Overdue invoices') + '</div><div class="fw-bold fs-4">' + d.overdue + '</div></div></div>'
                     + '<div class="table-responsive"><table class="table table-sm table-bordered align-middle"><thead class="table-light"><tr>'
                     + '<th>' + trans('Invoice') + '</th><th>' + trans('Date') + '</th><th>' + trans('Due date') + '</th><th class="text-end">' + trans('Total') + '</th><th class="text-end">' + trans('Paid') + '</th><th class="text-end">' + trans('Balance') + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>';

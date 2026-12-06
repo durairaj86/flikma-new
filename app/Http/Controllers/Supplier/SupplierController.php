@@ -206,6 +206,8 @@ class SupplierController extends Controller
         return response()->json([
             'supplier' => $supplier->name_en, 'code' => $supplier->row_no,
             'total_due' => round($invoices->sum('balance'), 2), 'overdue' => $invoices->where('overdue_days', '>', 0)->count(),
+            // invoices can be in different currencies: the due is given per currency, never added across them
+            'totals' => $invoices->groupBy('currency')->map(fn ($g, $cur) => ['currency' => $cur, 'balance' => round($g->sum('balance'), 2)])->sortByDesc('balance')->values(),
             'invoices' => $invoices,
         ]);
     }

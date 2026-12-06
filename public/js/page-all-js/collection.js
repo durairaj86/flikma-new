@@ -14,6 +14,7 @@ COLLECTION = {
     fromLink() {
         const q = new URLSearchParams(window.location.search), party = q.get('customer');
         if (!party) return;
+        COLLECTION._autoTab = true;   // opened from a statement: if the first tab has nothing, move to the tab that has this party's records
         const box = document.getElementById('customers');
         if (box) {
             box.tomselect ? box.tomselect.setValue([party], true) : $(box).find('option[value="' + party + '"]').prop('selected', true);
@@ -84,6 +85,13 @@ COLLECTION = {
                         // Update status counts
                         $('#dataTable tbody').find('.loading-row').remove();
                         GLOBAL_FN.setStatusCounts(json.statusCounts);
+                        if (COLLECTION._autoTab) {
+                            COLLECTION._autoTab = false;
+                            const sc = {};
+                            Object.entries(json.statusCounts || {}).forEach(([k, v]) => { sc[k.toLowerCase()] = v; });
+                            const target = ['approved', 'draft', 'cancelled'].find(k => (sc[k] || 0) > 0);
+                            if (!json.data.length && target && target !== activeTab) setTimeout(() => document.getElementById(target)?.click(), 0);
+                        }
                         COLLECTION.list.cardSummary(json.salesSummary, json.statusCounts);
                         return json.data;
                     }
