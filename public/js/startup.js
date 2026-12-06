@@ -3741,11 +3741,16 @@ window.emptyTabHints = function () {
         const n = parseInt($(this).find('.status-count').first().text(), 10);
         if (!n) return;
         const label = $.trim($(this).clone().children('.status-count').remove().end().text()).replace(/\s*[-\u2013]\s*$/, '');
-        items.push('<button type="button" class="btn btn-sm btn-light border rounded-pill px-3 ci-empty-tab" data-tab-id="' + $('<span>').text(this.id).html() + '">' + $('<span>').text(label).html() + ' &middot; <b>' + n + '</b></button>');
+        items.push('<button type="button" class="btn btn-sm btn-light border rounded-pill px-3 ci-empty-tab" data-tab-id="' + $('<span>').text(this.id).html() + '" data-tab-key="' + $('<span>').text($(this).data('tab') || '').html() + '">' + $('<span>').text(label).html() + ' &middot; <b>' + n + '</b></button>');
     });
     return items.length ? '<div class="ci-empty-tabs">' + trans('In other tabs:') + ' ' + items.join(' ') + '</div>' : '';
 };
-$(document).on('click.ciEmptyTab', '.ci-empty-tab', function () { document.getElementById($(this).data('tab-id'))?.click(); });
+$(document).on('click.ciEmptyTab', '.ci-empty-tab', function () {
+    // a tab button with no id (the basic lists switch tabs by data-tab) is found by that key instead
+    const id = $(this).data('tab-id'), key = $(this).data('tab-key');
+    const btn = id ? document.getElementById(id) : $('#basicListTabs .status-btn').filter(function () { return String($(this).data('tab')) === String(key); })[0];
+    btn?.click();
+});
 
 /* Friendly empty state for list tables that name their records with data-empty-noun="payments" (translated, plural):
    "No payments found for the selected period" / "<party> has no payments ...", with Change filters and New buttons.

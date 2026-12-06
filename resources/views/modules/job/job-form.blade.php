@@ -94,7 +94,7 @@
                                 <x-common.salesperson :value="$job->salesperson_id"></x-common.salesperson>
                             </div>
                             <div class="col-md-4 mt-3">
-                                <label class="form-label required">{{ __('Services') }} <sup class="text-danger">*</sup></label>
+                                <label class="form-label">{{ __('Services') }}</label>
                                 <x-common.service :value="$job->services"></x-common.service>
                             </div>
                             <div class="col-md-4 mt-3">

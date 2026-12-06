@@ -776,6 +776,9 @@ JOB = {
                     if (cargo.volume) bits.push(`${Number(cargo.volume).toLocaleString()} CBM`);
                     if (cargo.pieces) bits.push(`${cargo.pieces} ${trans('pcs')}`);
                     const cargoTxt = [S.esc(r.activity_name), bits.join(' · ') || S.esc(cargo.commodity)].filter(Boolean).join(' · ');
+                    // Rows look: the container / package figures sit under the carrier; the job number zone keeps the department (or the commodity)
+                    const cargoBits = bits.join(' · ');
+                    const deptTxt = [S.esc(r.activity_name), cargoBits ? '' : S.esc(cargo.commodity)].filter(Boolean).join(' · ');
                     const tags = (r.services || '').split(',').filter(Boolean).map(x => `<span class="jl-tag">${S.esc(x.trim())}</span>`).join('');
                     const hs = r.health?.state;
                     const dys = r.health?.days;
@@ -846,10 +849,10 @@ JOB = {
                     // default: row with more data
                     return `<div class="jr-card ${hs === 'delayed' ? 'jl-late' : (hs === 'soon' ? 'jl-soon' : '')}">
                         <div class="jr-row">
-                            <div class="jr-z"><div><a href="#" class="jl-no job-no-link">${S.esc(d) || '—'}</a> ${pill(r.status, r)}</div><div class="jl-sub">${tags ? tags + ' ' : ''}${cargoTxt}</div><div class="jl-sub">${quote}</div></div>
+                            <div class="jr-z"><div><a href="#" class="jl-no job-no-link">${S.esc(d) || '—'}</a> ${pill(r.status, r)}</div><div class="jl-sub">${tags ? tags + ' ' : ''}${deptTxt}</div><div class="jl-sub">${quote}</div></div>
                             <div class="jr-z"><div class="jl-route"><b>${S.flag(r.pol_cc)}${S.esc(r.route_from) || '?'}</b><span class="jl-ln"><i class="bi ${ic}"></i></span><b>${S.flag(r.pod_cc)}${S.esc(r.route_to) || '?'}</b></div>
                                 <div class="jl-bar" title="${tip}"><i style="width:${pct}%;background:${barCol}"></i></div>
-                                <div class="jl-sub">${r.etd ? 'ETD ' + S.esc(r.etd) + ' · ' : ''}${S.esc(r.carrier) || '—'}</div>${refLine ? `<div class="jl-sub">${refLine}</div>` : ''}</div>
+                                <div class="jl-sub">${r.etd ? 'ETD ' + S.esc(r.etd) + ' · ' : ''}${S.esc(r.carrier) || '—'}</div>${refLine || cargoBits ? `<div class="jl-sub d-flex justify-content-between gap-2"><span>${refLine}</span>${cargoBits ? `<span class="text-nowrap ms-auto"><i class="bi bi-box-seam"></i> ${cargoBits}</span>` : ''}</div>` : ''}</div>
                             <div class="jr-z"><div class="jl-cust"><span class="jl-av">${S.esc(initials(r.customer_name))}</span><span class="fw-medium">${S.esc(r.customer_name) || '—'}</span></div>
                                 ${r.owner ? `<div class="jl-sub">${trans('Sales')}: ${S.esc(r.owner)}</div>` : ''}<div class="jl-sub">${trans('Job Date')} ${S.esc(r.posted_at) || ''}</div></div>
                             <div class="jr-z"><div>${etaDate ? S.esc(etaDate) : '<span class="text-muted">—</span>'}</div>${etaBadge ? `<div class="jl-sub ${etaTone}">${etaBadge}</div>` : ''}

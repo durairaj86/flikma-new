@@ -72,7 +72,7 @@ class JobController extends Controller
             'customer' => 'required|exists:customers,id',
             'posting_date' => 'required|date',
             'salesperson_id' => 'nullable|exists:sales_persons,id',
-            'services' => 'required',
+            'services' => 'nullable|array|max:3',
             'shipping_reference_no' => 'nullable|string|max:255',
             'remarks' => 'nullable|string|max:1000',
             'requirements' => 'nullable|array',
@@ -202,7 +202,7 @@ class JobController extends Controller
         $job->customer_id = $validated['customer'];
         $job->posted_at = $validated['posting_date'];
         $job->salesperson_id = $validated['salesperson_id'] ?? null;
-        $job->services = $validated['services'];
+        $job->services = $validated['services'] ?? null;
         $job->shipping_ref = $validated['shipping_reference_no'] ?? null;
         $job->remarks = $validated['remarks'] ?? null;
         $job->cargo_requirements = $validated['requirements'] ?? null;

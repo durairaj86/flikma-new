@@ -372,7 +372,7 @@ class AutoMailDetector
             'equipment' => $x['equipment'], 'transit_days' => $x['transit_days'], 'frequency' => $x['frequency'],
             'valid_until' => $x['valid_until'],
             'source' => 'Email',
-            'note' => Str::limit(__('From email') . ': ' . trim((string) ($message['subject'] ?? '')) . ($foreign ? ' - ' . __('check the exchange rates') : ''), 255, ''),
+            'note' => $this->rateNote($message, $foreign),
             'lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2),
             'status' => EnquiryCarrierRate::PENDING, 'created_by' => $userId,
         ]);
@@ -385,6 +385,17 @@ class AutoMailDetector
             'related_id' => $rate->id,
             'note' => __('AI: agent rate') . ' - ' . __('Auto-fetched carrier rate for :no', ['no' => $rowNo]),
         ];
+    }
+
+    /** The note of an auto-fetched rate: the subject, who wrote it and the agent's whole email as plain text. */
+    private function rateNote(array $message, bool $foreign): string
+    {
+        $text = EnquiryExtractor::plainText((string) ($message['body'] ?? '')) ?: strip_tags((string) ($message['preview'] ?? ''));
+        $head = __('From email') . ': ' . trim((string) ($message['subject'] ?? ''));
+        $from = trim((string) ($message['from_name'] ?? '') . ' <' . ($message['from_email'] ?? '') . '>');
+        $note = $head . "\n" . __('From') . ': ' . $from . ($foreign ? "\n" . __('Check the exchange rates') : '') . "\n\n" . trim($text);
+
+        return Str::limit($note, 40000, '…');
     }
 
     private function isAutomatic(?string $from, string $subject): bool

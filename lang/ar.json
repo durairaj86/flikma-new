@@ -6894,5 +6894,10 @@
     "Not in your Charge Descriptions. Pick one above, or add it in Master > Charge Descriptions.": "غير موجود في أوصاف الرسوم لديك. اختر واحداً من الأعلى، أو أضفه من البيانات الرئيسية > أوصاف الرسوم.",
     "A line is in a foreign currency with exchange rate 1. Enter the exchange rate so the total is correct.": "يوجد بند بعملة أجنبية وسعر الصرف 1. أدخل سعر الصرف ليكون الإجمالي صحيحاً.",
     "Changed": "تم التعديل",
-    "Enter the exchange rate for :cur (line :n).": "أدخل سعر الصرف لـ :cur (البند :n)."
+    "Enter the exchange rate for :cur (line :n).": "أدخل سعر الصرف لـ :cur (البند :n).",
+    "Check the exchange rates": "تحقق من أسعار الصرف",
+    "Lanes covered": "المسارات المغطاة",
+    "All carriers": "كل الناقلين",
+    "Min charge": "الحد الأدنى للرسوم",
+    "transit": "عبور"
 }

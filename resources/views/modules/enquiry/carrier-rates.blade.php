@@ -78,7 +78,12 @@
                     <td class="hl">{{ $r->transit_days !== null ? $r->transit_days . ' ' . __('days') : '—' }}@if($r->frequency)<span class="cr-sub">{{ $r->frequency }}</span>@endif</td>
                     <td class="hl">{{ $r->valid_until ? $r->valid_until->format('d-m-Y') : '—' }}
                         @if($r->valid_until)<span class="badge rounded-pill {{ $expired ? 'bg-danger-subtle text-danger-emphasis' : ($days <= 7 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis') }}">{{ $expired ? __('Expired') : $days . ' ' . __('days left') }}</span>@endif</td>
-                    <td class="small">{{ $r->note }}</td>
+                    <td class="small" style="max-width:220px;">
+                        @if(filled($r->note))
+                            <details><summary class="text-muted" style="cursor:pointer;">{{ \Illuminate\Support\Str::limit(strtok($r->note, "\n"), 60) }}</summary>
+                                <div style="white-space:pre-line;max-height:260px;overflow:auto;">{{ $r->note }}</div></details>
+                        @endif
+                    </td>
                     <td>
                         @if($pending)<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis"><i class="bi bi-envelope-paper me-1"></i>{{ __('Auto-fetched') }}</span>
                         @else<span class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ __('Confirmed') }}</span>@endif

@@ -11,9 +11,11 @@
     </style>
     <main class="gmail-content bg-white px-3">
         <style>
-            .pr-kpi{border:1px solid #e9ecef;border-radius:10px;padding:12px 16px;background:#fff;height:100%}
-            .pr-kpi small{color:#6c757d;font-size:12px}
-            .pr-kpi .v{font-size:20px;font-weight:600;line-height:1.3}
+            /* same compact tile as the Customers page */
+            .pr-kpi{border:1px solid #e9ecef;border-radius:10px;padding:9px 14px;background:#fff;height:100%}
+            .pr-kpi small{display:block;color:#6c757d;font-size:11px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+            .pr-kpi .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+            .pr-kpi em{font-style:normal;font-size:11px;color:#94a3b8;margin-left:4px}
             #listTabs .status-btn:not(.active){background:#f1f3f5;color:#495057}
             #listTabs .status-btn:not(.active) > span:first-child > i{color:var(--bs-warning) !important}
             #dataTable thead th{background-color:#f8f9fa !important;color:#6c757d;font-weight:600;text-transform:uppercase;border-bottom:1px solid #e9ecef;padding:.65rem .5rem;font-size:12.5px;letter-spacing:.02em;white-space:normal}
@@ -40,10 +42,10 @@
         </div>
         <!-- Summary -->
         <div class="row g-3 pt-3" id="prospectSummary">
-            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('Total prospects') }}</small><div class="v" id="sumTotal">0</div></div></div>
-            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('New this week') }}</small><div class="v" id="sumNew">0</div><small id="sumNewMail">&nbsp;</small></div></div>
-            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('Follow-ups due') }}</small><div class="v text-danger" id="sumDue">0</div><small id="sumOverdue">&nbsp;</small></div></div>
-            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('Quoted') }}</small><div class="v text-success" id="sumQuoted">0</div><small id="sumQuotedPct">&nbsp;</small></div></div>
+            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('Total prospects') }}</small><b class="v" id="sumTotal">0</b></div></div>
+            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('New this week') }}</small><b class="v" id="sumNew">0</b><em id="sumNewMail"></em></div></div>
+            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('Follow-ups due') }}</small><b class="v text-danger" id="sumDue">0</b><em id="sumOverdue"></em></div></div>
+            <div class="col-6 col-lg-3"><div class="pr-kpi"><small>{{ __('Quoted') }}</small><b class="v text-success" id="sumQuoted">0</b><em id="sumQuotedPct"></em></div></div>
         </div>
         <!-- Tabs -->
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">

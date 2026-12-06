@@ -14,9 +14,24 @@
             #listTabs .status-btn:not(.active) > span:first-child > i { color: var(--bs-warning) !important; }
             #listTabs .status-btn.active { background: rgb(13, 110, 253) !important; color: #fff !important; }
             #listTabs .status-btn.active > span:first-child > i { color: #fff !important; }
-            .rt-kpi { border-radius: 12px; padding: .85rem 1.1rem; height: 100%; }
-            .rt-kpi .kpi-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .75; }
-            .rt-kpi .kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+            /* white summary tiles, the same as the Customers and Quotations lists */
+            .rt-tile { border: 1px solid #e9ecef; border-radius: 10px; padding: 9px 14px; background: #fff; height: 100%; }
+            .rt-tile small { display: block; color: #6c757d; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+            .rt-tile b { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+            .rt-tile em { font-style: normal; font-size: 11px; color: #94a3b8; margin-left: 4px; }
+            #dataTable thead th { color: #6c757d; font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: .01em; white-space: nowrap; border-bottom: 1px solid #e9ecef; }
+            #dataTable thead th.rt-hl { background-color: #eef4ff !important; color: #0d6efd; }
+            #dataTable tbody td.rt-hl { background: #fafcff; }
+            .rt-mode { font-size: 10px; font-weight: 700; letter-spacing: .04em; border-radius: 4px; padding: 1px 6px; margin-right: 5px; }
+            .rt-mode.sea { background: #e0f2fe; color: #0369a1; } .rt-mode.air { background: #ede9fe; color: #6d28d9; } .rt-mode.road { background: #fef3c7; color: #92400e; }
+            .rt-bar { height: 5px; border-radius: 3px; background: #e9ecef; margin-top: 4px; width: 90px; } .rt-bar i { display: block; height: 5px; border-radius: 3px; background: #198754; }
+            .rt-bar.neg i { background: #dc3545; }
+            #dataTable tbody tr.rt-warn td { background: #fffdf5; }
+            .rt-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: #6c757d; }
+            .rt-chip { border: 1px solid #dee2e6; border-radius: 16px; padding: 3px 12px; color: #495057; background: #fff; cursor: pointer; }
+            .rt-chip.active { background: #e7f1ff; border-color: #0d6efd; color: #0d6efd; font-weight: 600; }
+            .rt-chips .ts-wrapper { min-width: 170px; } .rt-chips #rt-currency + .ts-wrapper { min-width: 90px; }
+            .rt-chips .ts-control { min-height: 30px; padding: 2px 10px; font-size: 12px; border-radius: 16px; }
             .rt-route { white-space: nowrap; }
             .rt-names { white-space: normal; min-width: 190px; max-width: 340px; }
             .rt-no-link { white-space: nowrap; }
@@ -54,24 +69,6 @@
                         <div class="col-md-6 col-xl-3 form-filter">
                             <label class="form-label fw-medium filter-label-row">{{ __('Destination') }}</label>
                             <input type="text" class="form-control" name="destination" id="filter-destination" placeholder="{{ __('Port / airport / city') }}">
-                        </div>
-                        <div class="col-md-6 col-xl-3 form-filter">
-                            <label class="form-label fw-medium filter-label-row">{{ __('Mode') }}</label>
-                            <select class="tom-select avoid-filter" name="shipment_mode" id="filter-mode">
-                                <option value="">{{ __('All') }}</option>
-                                <option value="sea">{{ __('Sea') }}</option>
-                                <option value="air">{{ __('Air') }}</option>
-                                <option value="road">{{ __('Road') }}</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 col-xl-3 form-filter">
-                            <label class="form-label fw-medium filter-label-row">{{ __('Carrier') }}</label>
-                            <select class="tom-select avoid-filter" name="carrier_id" id="filter-carrier" placeholder="{{ __('All') }}">
-                                <option value="">{{ __('All') }}</option>
-                                @foreach(\App\Models\Master\CarrierLine::where('is_active', 1)->orderBy('name')->get(['id', 'name']) as $carrier)
-                                    <option value="{{ $carrier->id }}">{{ $carrier->name }}</option>
-                                @endforeach
-                            </select>
                         </div>
                     </div>
                     <div class="text-center mt-4 pt-2 border-top filter-panel-actions">
@@ -135,29 +132,54 @@
             </div>
         </div>
 
-        {{-- Summary cards --}}
+        {{-- Summary tiles --}}
         <div class="container-fluid pb-3" id="summary-cards">
             <div class="row g-3">
-                <div class="col-6 col-lg-3"><div class="rt-kpi bg-body-tertiary"><div class="kpi-label">{{ __('Total Rates') }}</div><div class="kpi-value" id="cardAllCount">0</div></div></div>
-                <div class="col-6 col-lg-3"><div class="rt-kpi" style="background:#ecfdf5;color:#166534;"><div class="kpi-label">{{ __('Active') }}</div><div class="kpi-value" id="cardActiveCount">0</div></div></div>
-                <div class="col-6 col-lg-3"><div class="rt-kpi" style="background:#fff7ed;color:#9a3412;"><div class="kpi-label">{{ __('Expiring in 30 days') }}</div><div class="kpi-value" id="cardExpiringCount">0</div></div></div>
-                <div class="col-6 col-lg-3"><div class="rt-kpi" style="background:#eff6ff;color:#1e40af;"><div class="kpi-label">{{ __('Average Margin') }}</div><div class="kpi-value" id="cardMargin">0%</div></div></div>
+                <div class="col-6 col-lg"><div class="rt-tile"><small>{{ __('Total Rates') }}</small><b id="cardAllCount">0</b></div></div>
+                <div class="col-6 col-lg"><div class="rt-tile"><small>{{ __('Active') }}</small><b class="text-success" id="cardActiveCount">0</b></div></div>
+                <div class="col-6 col-lg"><div class="rt-tile"><small>{{ __('Expiring in 30 days') }}</small><b style="color:#d97706" id="cardExpiringCount">0</b></div></div>
+                <div class="col-6 col-lg"><div class="rt-tile"><small>{{ __('Lanes covered') }}</small><b id="cardLanes">0</b><em id="cardLaneModes"></em></div></div>
+                <div class="col-6 col-lg"><div class="rt-tile"><small>{{ __('Average Margin') }}</small><b class="text-success" id="cardMargin">0%</b></div></div>
             </div>
+        </div>
+
+        {{-- Mode / carrier / currency --}}
+        <div class="rt-chips px-1 pb-3" id="rtChips">
+            {{ __('Mode') }}:
+            <span class="rt-chip active" data-mode="">{{ __('All') }}</span>
+            <span class="rt-chip" data-mode="sea">{{ __('Sea') }}</span>
+            <span class="rt-chip" data-mode="air">{{ __('Air') }}</span>
+            <span class="rt-chip" data-mode="road">{{ __('Road') }}</span>
+            <span class="ms-2">{{ __('Carrier') }}:</span>
+            <select id="rt-carrier" class="tom-select avoid-filter" data-live-search="true" aria-label="{{ __('Carrier') }}">
+                <option value="">{{ __('All carriers') }}</option>
+                @foreach(\App\Models\Master\CarrierLine::where('is_active', 1)->orderBy('name')->get(['id', 'name']) as $carrier)
+                    <option value="{{ $carrier->id }}">{{ $carrier->name }}</option>
+                @endforeach
+            </select>
+            <span class="ms-2">{{ __('Currency') }}:</span>
+            <select id="rt-currency" class="tom-select avoid-filter" aria-label="{{ __('Currency') }}">
+                <option value="">{{ __('All') }}</option>
+                @foreach(\App\Models\Sales\RateSheet::query()->whereNotNull('currency')->distinct()->orderBy('currency')->pluck('currency') as $cur)
+                    <option value="{{ $cur }}">{{ $cur }}</option>
+                @endforeach
+            </select>
         </div>
 
         <div class="shadow bdr-r-10 pb-3 flex-grow-1">
             <div id="filtered-data" class="px-3 pt-3"></div>
             <div class="table-responsive">
-                <table class="table align-middle dataTable" id="dataTable" data-title="Rate" data-model-size="xl">
+                <table class="table align-middle dataTable list-head" id="dataTable" data-title="Rate" data-model-size="xl">
                     <thead>
-                    <tr class="text-muted text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.03em;">
+                    <tr>
                         <th>{{ __('Rate') }}</th>
-                        <th>{{ __('Lane') }}</th>
+                        <th class="rt-hl">{{ __('Lane') }}</th>
+                        <th>{{ __('Carrier') }}</th>
                         <th>{{ __('Equipment / Basis') }}</th>
-                        <th class="text-end">{{ __('Buy') }}</th>
-                        <th class="text-end">{{ __('Sell') }}</th>
-                        <th class="text-end">{{ __('Margin') }}</th>
-                        <th>{{ __('Validity') }}</th>
+                        <th class="text-end rt-hl">{{ __('Buy') }}</th>
+                        <th class="text-end rt-hl">{{ __('Sell') }}</th>
+                        <th class="rt-hl">{{ __('Margin') }}</th>
+                        <th class="rt-hl">{{ __('Validity') }}</th>
                         <th></th>
                     </tr>
                     </thead>

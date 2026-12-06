@@ -74,7 +74,7 @@ class CarrierRateController extends Controller
             'frequency' => 'nullable|string|max:50',
             'valid_until' => 'nullable|date_format:d-m-Y',
             'source' => 'nullable|string|max:50',
-            'note' => 'nullable|string|max:255',
+            'note' => 'nullable|string|max:40000',
             'lines' => 'required|array|min:1',
             'lines.*.description' => 'nullable|string|max:100',
             'lines.*.currency' => 'nullable|string|max:3',

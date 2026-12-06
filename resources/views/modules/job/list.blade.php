@@ -57,7 +57,7 @@
             @media (max-width: 1200px) { .jr-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
             .jl-mode #dataTable thead th.jr-hd { padding: 0 1px !important; border: 0 !important; background: transparent !important; }
             .jl-mode #dataTable thead th:last-child { display: none; }
-            .jr-hd-row { padding: .4rem .85rem .1rem !important; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: #6b7280; align-items: center !important; }
+            .jr-hd-row { padding: .65rem .85rem !important; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .01em; color: #6c757d; align-items: center !important; background: #f8f9fa; border-bottom: 1px solid #e9ecef; border-radius: 8px; }   /* the same header strip as the Customer list */
             .jl-mode.jc-mode #dataTable thead:has(.jr-hd) { display: table-header-group; }   /* the compact look hides every thead */
             @media (max-width: 1200px) { .jl-mode.jc-mode #dataTable thead:has(.jr-hd) { display: none; } }
             .jr-act { display: flex; gap: .35rem; justify-content: flex-end; }
@@ -555,7 +555,7 @@
                 </table>
             </div>--}}
             <div class="flex-grow-1 d-none" id="tableWrapper">
-                <table class="table align-middle dataTable no-footer" id="dataTable" data-empty-noun="{{ __('jobs') }}" data-model-size="xl">
+                <table class="table align-middle dataTable no-footer list-head" id="dataTable" data-empty-noun="{{ __('jobs') }}" data-model-size="xl">
                     <thead>
                     <tr id="dtTheadRow" class="text-secondary small text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.5px;"></tr>
                     </thead>
@@ -588,7 +588,7 @@
                 }
 
                 #dataTable thead th {
-                    background-color: #fff;
+                    background-color: #f8f9fa;   /* the same header grey as the Customer list */
                     color: #6c757d;
                     font-weight: 600;
                     border-bottom: 1px solid #e9ecef;

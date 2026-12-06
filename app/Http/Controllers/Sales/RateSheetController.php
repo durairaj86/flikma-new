@@ -124,6 +124,7 @@ class RateSheetController extends Controller
         return $query
             ->when(!empty($filter['shipment_mode']), fn($q) => $q->where('shipment_mode', $filter['shipment_mode']))
             ->when(!empty($filter['carrier_id']), fn($q) => $q->where('carrier_id', (int) $filter['carrier_id']))
+            ->when(!empty($filter['currency']), fn($q) => $q->where('currency', strtoupper((string) $filter['currency'])))
             ->when(!empty($filter['origin']), fn($q) => $q->where('origin', 'like', '%' . $filter['origin'] . '%'))
             ->when(!empty($filter['destination']), fn($q) => $q->where('destination', 'like', '%' . $filter['destination'] . '%'))
             ->when(!empty($filter['customSearch']), function ($q) use ($filter) {
@@ -150,6 +151,11 @@ class RateSheetController extends Controller
         $avg = $this->validity($this->applyFilters(RateSheet::query(), $filter), 'active')->where('sell_rate', '>', 0)
             ->selectRaw('AVG((sell_rate - buy_rate) / sell_rate * 100) as m')->value('m');
 
+        // distinct lanes (origin + destination + mode) among the listed rates, and how many are sea / air / road
+        $lanes = $this->applyFilters(RateSheet::query(), $filter)->get(['origin', 'destination', 'shipment_mode'])
+            ->unique(fn($r) => $r->origin . '|' . $r->destination . '|' . $r->shipment_mode);
+        $laneModes = $lanes->countBy('shipment_mode')->all();
+
         return DataTables::eloquent($rows)
             ->addIndexColumn()
             ->setRowAttr([
@@ -167,7 +173,7 @@ class RateSheetController extends Controller
             ->addColumn('valid_to_f', fn($m) => $m->valid_to?->format('d-m-Y'))
             ->addColumn('days_left', fn($m) => $m->valid_to ? today()->diffInDays($m->valid_to, false) : null)
             ->addColumn('basis_label', fn($m) => __(RateSheet::BASIS[$m->basis] ?? $m->basis))
-            ->with(['statusCounts' => $counts, 'cards' => ['avg_margin' => $avg !== null ? round((float) $avg, 1) : 0]])
+            ->with(['statusCounts' => $counts, 'cards' => ['avg_margin' => $avg !== null ? round((float) $avg, 1) : 0, 'lanes' => $lanes->count(), 'lane_modes' => $laneModes]])
             ->toJson();
     }
 

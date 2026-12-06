@@ -23,6 +23,14 @@ RATE_SHEET = {
             $('#listTabs .status-btn').off().on('click', function () {
                 RATE_SHEET.list.dataTable();
             });
+            // mode chips, carrier and currency: the quick filters above the table
+            $('#rtChips').off('click.rt').on('click.rt', '.rt-chip', function () {
+                $('#rtChips .rt-chip').removeClass('active');
+                $(this).addClass('active');
+                RATE_SHEET.list.dataTable();
+            });
+            initTomSelectForm($('#rtChips'));
+            $('#rt-carrier, #rt-currency').off('change.rt').on('change.rt', function () { RATE_SHEET.list.dataTable(); });
         },
         default() {
             let data = {}, tab = $('#listTabs').find('li button.active').attr('id');
@@ -30,6 +38,9 @@ RATE_SHEET = {
                 data[key] = data[key] ? [].concat(data[key], value) : value;
             });
             data['tab'] = tab;
+            data['shipment_mode'] = $('#rtChips .rt-chip.active').data('mode') || '';
+            data['carrier_id'] = $('#rt-carrier').val() || '';
+            data['currency'] = $('#rt-currency').val() || '';
             data['customSearch'] = $('#customSearch').val();
             return data;
         },
@@ -64,14 +75,16 @@ RATE_SHEET = {
                     }
                 },
                 columnDefs: [{targets: '_all', orderable: false}],
+                createdRow: function (tr, row) { if (row.validity === 'expiring') $(tr).addClass('rt-warn'); },
                 columns: [
                     {data: 'row_no', render: (d, t, row) => T.number(row)},
-                    {data: 'origin', render: (d, t, row) => T.lane(row)},
+                    {data: 'origin', class: 'rt-hl', render: (d, t, row) => T.lane(row)},
+                    {data: 'carrier', render: (d, t, row) => T.carrier(row)},
                     {data: 'container_type', render: (d, t, row) => T.equipment(row)},
-                    {data: 'buy_f', class: 'text-end', render: (d, t, row) => T.money(row, row.buy_f)},
-                    {data: 'sell_f', class: 'text-end', render: (d, t, row) => T.money(row, row.sell_f)},
-                    {data: 'margin_f', class: 'text-end', render: (d, t, row) => T.margin(row)},
-                    {data: 'valid_to_f', render: (d, t, row) => T.validity(row)},
+                    {data: 'buy_f', class: 'text-end rt-hl', render: (d, t, row) => T.money(row, row.buy_f)},
+                    {data: 'sell_f', class: 'text-end rt-hl', render: (d, t, row) => T.money(row, row.sell_f)},
+                    {data: 'margin_f', class: 'rt-hl', render: (d, t, row) => T.margin(row)},
+                    {data: 'valid_to_f', class: 'rt-hl', render: (d, t, row) => T.validity(row)},
                     GLOBAL_FN.dataTable.optionButton()
                 ],
                 language: {search: ''},
@@ -90,6 +103,9 @@ RATE_SHEET = {
             $('#cardActiveCount').text(c.active ?? 0);
             $('#cardExpiringCount').text(c.expiring ?? 0);
             $('#cardMargin').text(((json.cards && json.cards.avg_margin) || 0) + '%');
+            const lm = (json.cards && json.cards.lane_modes) || {};
+            $('#cardLanes').text((json.cards && json.cards.lanes) || 0);
+            $('#cardLaneModes').text(['sea', 'air', 'road'].filter(k => lm[k]).map(k => lm[k] + ' ' + trans(k.charAt(0).toUpperCase() + k.slice(1)).toLowerCase()).join(' · '));
         },
         templates: {
             badge: {
@@ -110,18 +126,27 @@ RATE_SHEET = {
                 const T = RATE_SHEET.list.templates, esc = (x) => $('<div>').text(x ?? '').html();
                 const o = T.place(row.origin), d = T.place(row.destination);
                 const names = (o.name || d.name) ? `<div class="cell-secondary rt-names">${esc(o.name || o.code)} <i class="bi bi-arrow-right mx-1"></i> ${esc(d.name || d.code)}</div>` : '';
-                return `<div class="cell-primary rt-route"><i class="bi ${T.modeIcon[row.shipment_mode] ?? 'bi-box'} me-1 text-muted"></i>${esc(o.code)} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${esc(d.code)}</div>`
-                    + names
-                    + `<div class="cell-secondary">${row.carrier?.name ?? trans('Any carrier')}${row.transit_days ? ' · ' + row.transit_days + ' ' + trans('days') : ''}</div>`;
+                const tag = row.shipment_mode ? `<span class="rt-mode ${esc(row.shipment_mode)}">${esc(trans(row.shipment_mode.charAt(0).toUpperCase() + row.shipment_mode.slice(1)).toUpperCase())}</span>` : '';
+                return `<div class="cell-primary rt-route">${tag}${esc(o.code)} <i class="bi bi-arrow-right mx-1 text-muted"></i> ${esc(d.code)}</div>` + names;
             },
-            equipment: (row) => `<div class="cell-primary">${row.container_type || '—'}</div><div class="cell-secondary">${row.basis_label ?? ''}</div>`,
+            carrier: (row) => `<div class="cell-primary">${$('<div>').text(row.carrier?.name ?? trans('Any carrier')).html()}</div>`
+                + (row.transit_days ? `<div class="cell-secondary">${row.transit_days} ${trans('days')} ${trans('transit')}</div>` : ''),
+            equipment: (row) => `<div class="cell-primary">${row.container_type || '—'}</div><div class="cell-secondary">${row.basis_label ?? ''}</div>`
+                + (parseFloat(row.min_charge) > 0 ? `<div class="cell-secondary">${trans('Min charge')} ${parseFloat(row.min_charge).toFixed(2)}</div>` : ''),
             money: (row, v) => `<div class="cell-primary">${v}</div><div class="cell-secondary">${row.currency}</div>`,
-            margin: (row) => `<div class="cell-primary ${row.margin_pct < 0 ? 'text-danger' : 'text-success'}">${row.margin_f}</div><div class="cell-secondary">${row.margin_pct}%</div>`,
+            margin: (row) => {
+                const neg = row.margin_pct < 0, w = Math.max(3, Math.min(100, Math.abs(row.margin_pct) * 5));
+                return `<div class="cell-primary ${neg ? 'text-danger' : 'text-success'}">${row.margin_f} <span class="fw-normal">${row.margin_pct}%</span></div>`
+                    + `<div class="rt-bar ${neg ? 'neg' : ''}"><i style="width:${w}%"></i></div>`;
+            },
             validity: (row) => {
                 const left = row.days_left;
                 const cls = row.validity === 'expired' ? 'text-danger' : (row.validity === 'expiring' ? 'text-warning' : '');
-                return `<div class="cell-primary ${cls}">${row.valid_to_f ?? 'No end date'}</div>`
-                    + `<div class="cell-secondary">${row.valid_from_f ? trans('from') + ' ' + row.valid_from_f : ''}${left !== null && left >= 0 ? ' · ' + trans(':n days left').replace(':n', left) : ''}</div>`;
+                let badge = '';
+                if (row.validity === 'expired') badge = `<span class="badge bg-danger-subtle text-danger-emphasis">${trans('Expired')}</span>`;
+                else if (left !== null && left >= 0) badge = `<span class="badge ${left <= 30 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis'}">${trans(':n days left').replace(':n', left)}</span>`;
+                return `<div class="cell-primary ${cls}">${row.valid_to_f ?? trans('No end date')}</div>`
+                    + `<div class="cell-secondary">${row.valid_from_f ? trans('from') + ' ' + row.valid_from_f : ''}</div>${badge}`;
             },
         },
         extraActions(row) {
