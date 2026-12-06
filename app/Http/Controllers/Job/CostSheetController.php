@@ -143,10 +143,7 @@ class CostSheetController extends Controller
         if ($sheet->locked()) {
             return response()->json(['status' => 'error', 'message' => __('This cost sheet is invoiced and locked. Delete the draft invoice or raise a full credit note to change it.')], 422);
         }
-        DB::transaction(function () use ($sheet) {
-            $sheet->subs()->get()->each->delete();
-            $sheet->delete();
-        });
+        $sheet->delete(); // soft delete: the lines stay with the sheet
 
         return response()->json(['status' => 'success', 'message' => __('Cost sheet deleted')]);
     }

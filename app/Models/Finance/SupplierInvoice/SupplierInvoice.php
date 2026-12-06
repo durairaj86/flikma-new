@@ -6,6 +6,7 @@ use App\Models\Documents\Documents;
 use App\Models\Job\Job;
 use App\Models\Supplier\Supplier;
 use App\Traits\Log\LogHistoryTrait;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -13,7 +14,7 @@ use App\Traits\CompanyScopeTrait;
 
 class SupplierInvoice extends Model
 {
-    use CompanyScopeTrait, LogHistoryTrait;
+    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
 
     protected static function booted(): void
     {

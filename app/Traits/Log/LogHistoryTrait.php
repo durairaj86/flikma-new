@@ -26,6 +26,12 @@ trait LogHistoryTrait
             if ($model instanceof LogHistory) return;
             $model->logHistory('deleted');
         });
+
+        if (method_exists(static::class, 'restored')) {
+            static::restored(function ($model) {
+                $model->logHistory('restored');
+            });
+        }
     }
 
     public function logHistory(string $action)

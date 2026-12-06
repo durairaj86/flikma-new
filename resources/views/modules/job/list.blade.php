@@ -67,7 +67,7 @@
             .jr-kv > span:first-child { color: #8a94a0; } .jr-dim { color: #8a94a0; }
             .jr-chip { display: inline-block; border-radius: 20px; padding: 0 8px; font-size: .68rem; font-weight: 600; margin: 3px 3px 0 0; }
             .jr-red { background: #fde8e8; color: #b42318; } .jr-grn { background: #d1e7dd; color: #0a3622; } .jr-amb { background: #fff3cd; color: #664d03; } .jr-gry { background: #e9ecef; color: #495057; }
-            .jr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 3px 0 8px; vertical-align: middle; } .jr-g { background: #198754; } .jr-r { background: #dc3545; }
+            .jr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 3px 0 8px; vertical-align: middle; } .jr-g { background: #198754; } .jr-r { background: #dc3545; } .jr-dot.jr-off { background: #d1d5db; } .jr-cnt { display: inline-flex; align-items: center; width: 40px; } .jr-cnt .jr-dot { margin: 0 5px 0 0; flex-shrink: 0; }
             .jr-chip .jl-ok, .jr-chip .jl-warn, .jr-chip .jl-bad { color: inherit; }
             .jr-pbar { height: 6px; border-radius: 3px; background: #e9ecef; margin: 5px 0 2px; overflow: hidden; } .jr-pbar i { display: block; height: 6px; background: #198754; }
             .jr-leg { display: flex; justify-content: space-between; gap: .5rem; font-size: .68rem; color: #8a94a0; }

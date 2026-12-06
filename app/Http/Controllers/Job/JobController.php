@@ -516,7 +516,7 @@ class JobController extends Controller
             // Correlated subquery (not a join) — jobs and quotations share many
             // unqualified column names above (pol, pod, customer_id, ...), so a
             // leftJoin here would make those ambiguous.
-            DB::raw('(SELECT quotations.row_no FROM quotations WHERE quotations.id = jobs.quotation_id) AS linked_quotation_no'),
+            DB::raw('(SELECT quotations.row_no FROM quotations WHERE quotations.id = jobs.quotation_id AND quotations.deleted_at IS NULL) AS linked_quotation_no'),
         )->with('customer:id,name_en,name_ar,email,phone', 'invoices', 'milestones', 'containers:id,job_id,container_number,container_no,discharged_at,returned_at,free_days', 'clearance:id,job_id,clearance_status,clearance_date,updated_at')->withCount(['containers', 'documents'])
             ->where('jobs.status', JobEnum::fromName($request->tab))
             ->tap($applyFilters)

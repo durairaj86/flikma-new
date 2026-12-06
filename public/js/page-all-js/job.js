@@ -856,7 +856,9 @@ JOB = {
                     const etaChips = (!etaDate && !etaTag ? `<span class="jr-chip jr-gry">${trans('No ETA set')}</span>` : etaTag) + (r.delivery_late ? `<span class="jr-chip jr-red">${trans('Delivery late')}</span>` : '');
                     const paidPct = m.invoiced > 0 ? Math.max(0, Math.min(100, Math.round((m.invoiced - m.due) / m.invoiced * 100))) : 0;
                     // the last two columns are the two cards this user chose (Alter columns); default: ETA / Delivery and Finance Amount
-                    const dotNum = (n, cls) => `<i class="jr-dot ${cls}"></i><b class="${n ? '' : 'jr-dim'}">${n || 0}</b>`;
+                    // a zero is a muted grey dot with no number
+                    // each dot sits in a fixed-width cell, so the dots stay in straight columns whether or not a number is shown
+                    const dotNum = (n, cls) => `<span class="jr-cnt">${n ? `<i class="jr-dot ${cls}"></i><b>${n}</b>` : `<i class="jr-dot jr-off"></i>`}</span>`;
                     const cnt2 = (label, k) => { const x = inv[k] || {}; return `<div class="jr-kv"><span>${label}</span><span>${dotNum(x.approved, 'jr-g')} ${dotNum(x.draft, 'jr-r')}</span></div>`; };
                     const CARDS = {
                         eta: () => `${dateRow(trans('ETD'), r.etd)}${dateRow(trans('ETA'), etaDate)}${dateRow(trans('Delivery'), r.delivery, r.delivery_late)}<div>${etaChips}${free ? `<span class="jr-chip jr-gry">${free}</span>` : ''}</div>`,

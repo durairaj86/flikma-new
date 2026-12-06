@@ -972,10 +972,8 @@ class SupplierInvoiceController extends Controller
             return $guard->refusal(__('invoice'), $why);
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($model, $id) {
-            \Illuminate\Support\Facades\DB::table('supplier_invoice_subs')->where('supplier_invoice_id', $id)->delete();
-            $model->delete();
-        });
+        // soft delete: the lines stay with the invoice so it can be brought back
+        $model->delete();
 
         return response()->json(['status' => 'success', 'message' => __('Invoice deleted successfully')]);
     }

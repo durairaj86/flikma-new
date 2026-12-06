@@ -7,6 +7,7 @@ use App\Models\Master\LogisticActivity;
 use App\Models\Master\Salesperson\Salesperson;
 use App\Models\Prospect\Prospect;
 use App\Traits\Log\LogHistoryTrait;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,7 @@ use App\Traits\CompanyScopeTrait;
 
 class Enquiry extends Model
 {
-    use CompanyScopeTrait, LogHistoryTrait;
+    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
 
     //public $fillable = ['customer_id', 'company_id', 'user_id', 'shipment_type', 'shipment_category'];
 

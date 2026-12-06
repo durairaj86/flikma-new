@@ -9,6 +9,7 @@ use App\Models\Finance\CustomerInvoice\CustomerInvoice;
 use App\Services\Finance\FinanceSettings;
 use App\Traits\CompanyScopeTrait;
 use App\Traits\Log\LogHistoryTrait;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CostSheet extends Model
 {
-    use CompanyScopeTrait, LogHistoryTrait;
+    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
 
     public const OPEN = 1;
     public const INVOICED = 2;

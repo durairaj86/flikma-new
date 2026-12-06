@@ -254,7 +254,7 @@ class EnquiryController extends Controller
             // share many unqualified column names above (customer_id, pol,
             // pod, status, activity_id, ...), so a leftJoin here would make
             // those ambiguous.
-            DB::raw('(SELECT quotations.row_no FROM quotations WHERE quotations.enquiry_id = enquiries.id ORDER BY quotations.id DESC LIMIT 1) AS linked_quotation_no'),
+            DB::raw('(SELECT quotations.row_no FROM quotations WHERE quotations.enquiry_id = enquiries.id AND quotations.deleted_at IS NULL ORDER BY quotations.id DESC LIMIT 1) AS linked_quotation_no'),
             // agent rates read from emails that nobody has confirmed yet (highlighted in the list)
             DB::raw("(SELECT COUNT(*) FROM enquiry_carrier_rates r WHERE r.enquiry_id = enquiries.id AND r.status = 'pending' AND r.deleted_at IS NULL) AS pending_rates"),
             // the next open follow-up on this enquiry (CRM), for the "Follow-up overdue" note
@@ -641,10 +641,8 @@ class EnquiryController extends Controller
             return $guard->refusal(__('enquiry'), $why);
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($model, $id) {
-            \Illuminate\Support\Facades\DB::table('enquiry_subs')->where('enquiry_id', $id)->delete();
-            $model->delete();
-        });
+        // soft delete: the lines stay with the enquiry so it can be brought back
+        $model->delete();
 
         return response()->json(['status' => 'success', 'message' => __('Enquiry deleted successfully')]);
     }

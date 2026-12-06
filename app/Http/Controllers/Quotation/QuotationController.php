@@ -1076,11 +1076,7 @@ class QuotationController extends Controller
         }
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($model, $id) {
-            foreach (['quotation_containers', 'quotation_packages', 'quotation_charges', 'quotation_subs'] as $child) {
-                if (\Illuminate\Support\Facades\Schema::hasTable($child)) {
-                    \Illuminate\Support\Facades\DB::table($child)->where('quotation_id', $id)->delete();
-                }
-            }
+            // soft delete: containers, packages and charges stay with the quotation so it can be brought back
             if ($model->enquiry_id) {
                 // the enquiry is open again once its quotation is gone
                 \Illuminate\Support\Facades\DB::table('enquiries')->where('id', $model->enquiry_id)->where('status', \App\Enums\EnquiryEnum::QUOTATION->value)->update(['status' => \App\Enums\EnquiryEnum::CONFIRMED->value]);

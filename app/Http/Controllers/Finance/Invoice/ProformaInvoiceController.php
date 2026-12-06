@@ -592,10 +592,8 @@ class ProformaInvoiceController extends Controller
             return $guard->refusal(__('proforma invoice'), $why);
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($model, $id) {
-            \Illuminate\Support\Facades\DB::table('proforma_invoice_subs')->where('proforma_invoice_id', $id)->delete();
-            $model->delete();
-        });
+        // soft delete: the lines stay with the proforma so it can be brought back
+        $model->delete();
 
         return response()->json(['status' => 'success', 'message' => __('Proforma invoice deleted successfully')]);
     }

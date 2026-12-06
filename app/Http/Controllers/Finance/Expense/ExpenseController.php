@@ -605,18 +605,7 @@ class ExpenseController extends Controller
                 return $guard->refusal(__('expense'), $why);
             }
 
-            // Delete related documents
-            foreach ($expense->documents as $document) {
-                if (Storage::disk('public')->exists($document->file_path)) {
-                    Storage::disk('public')->delete($document->file_path);
-                }
-                $document->delete();
-            }
-
-            // Delete expense items
-            $expense->expenseSubs()->delete();
-
-            // Delete the expense
+            // soft delete: the lines and attached documents stay with the expense so it can be brought back
             $expense->delete();
 
             return response()->json(['success' => true, 'message' => __('Expense deleted successfully')]);
