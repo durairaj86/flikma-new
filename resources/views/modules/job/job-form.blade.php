@@ -81,6 +81,12 @@
                                 <input type="text" name="quotation_id" class="form-control" required>
                             </div>--}}
                             <div class="col-md-4">
+                                <label for="activity_id" class="form-label required">{{ __('Department') }} <sup
+                                        class="text-danger">*</sup></label>
+                                <x-common.activity :value="$job->activity_id"
+                                                   shipmentMode="{{ $job->shipment_mode }}"></x-common.activity>
+                            </div>
+                            <div class="col-md-4">
                                 <label class="form-label required">{{ __('Customer') }} <sup class="text-danger">*</sup></label>
                                 <x-common.customers :value="$job->customer_id" :required="true"></x-common.customers>
                             </div>
@@ -89,19 +95,13 @@
                                 <input type="date" name="posting_date" class="form-control datepicker" required
                                        value="{{ $job->posted_at ?? \Carbon\Carbon::today()->format('d-m-Y') }}">
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-4 mt-3">
                                 <label class="form-label">{{ __('Salesperson') }}</label>
                                 <x-common.salesperson :value="$job->salesperson_id"></x-common.salesperson>
                             </div>
                             <div class="col-md-4 mt-3">
                                 <label class="form-label">{{ __('Services') }}</label>
                                 <x-common.service :value="$job->services"></x-common.service>
-                            </div>
-                            <div class="col-md-4 mt-3">
-                                <label for="activity_id" class="form-label required">{{ __('Department') }} <sup
-                                        class="text-danger">*</sup></label>
-                                <x-common.activity :value="$job->activity_id"
-                                                   shipmentMode="{{ $job->shipment_mode }}"></x-common.activity>
                             </div>
                             <div class="col-md-4 mt-3">
                                 <label class="form-label">{{ __('Cargo Type') }}</label>
