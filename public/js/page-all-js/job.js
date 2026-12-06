@@ -1177,7 +1177,17 @@ JOB = {
                 });
             })
         },
+        // Shipment labels follow the department: the same fields, worded for sea, air, road or courier (labels come from the form).
+        shipmentLabels() {
+            const L = window.JOB_LABELS || {};
+            const mode = String($('#activity-id-hidden').val() || '').toLowerCase();
+            const set = L[mode === 'land' ? 'road' : mode] || L.default;
+            if (!set) return;
+            $('#lbl-awb').text(set.awb); $('#lbl-hbl').text(set.hbl); $('#lbl-carrier').text(set.carrier); $('#lbl-voyage').text(set.voyage);
+        },
         openCallback() {
+            JOB.form.shipmentLabels();
+            $('#activity-id').off('change.jobLabels').on('change.jobLabels', () => setTimeout(JOB.form.shipmentLabels));
             JOB.form.addContainer();
             JOB.form.addPackage();
             //JOB.form.removeRow();

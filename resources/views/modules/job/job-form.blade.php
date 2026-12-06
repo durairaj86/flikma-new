@@ -58,6 +58,17 @@
                 </ul>
             </div>
         </div>
+        {{-- the Shipment labels follow the department's mode (the same database columns; only the wording changes), see JOB.form.shipmentLabels() --}}
+        @php
+            $jobLabels = [
+                'sea' => ['awb' => __('MBL No (Master B/L)'), 'hbl' => __('HBL No (House B/L)'), 'carrier' => __('Shipping Line'), 'voyage' => __('Vessel / Voyage No.')],
+                'air' => ['awb' => __('MAWB No (Master AWB)'), 'hbl' => __('HAWB No (House AWB)'), 'carrier' => __('Airline'), 'voyage' => __('Flight No.')],
+                'road' => ['awb' => __('Waybill / CMR No'), 'hbl' => __('House Waybill No'), 'carrier' => __('Transport Company'), 'voyage' => __('Truck / Trip No.')],
+                'courier' => ['awb' => __('Courier AWB No'), 'hbl' => __('House AWB No'), 'carrier' => __('Courier Company'), 'voyage' => __('Flight / Trip No.')],
+                'default' => ['awb' => __('AWB/MBL No'), 'hbl' => __('HBL/HAWB No'), 'carrier' => __('Carrier / Line'), 'voyage' => __('Voyage / Flight No.')],
+            ];
+        @endphp
+        <script>window.JOB_LABELS = {!! json_encode($jobLabels, JSON_UNESCAPED_UNICODE) !!};</script>
         <form id="moduleForm" novalidate action="{{ request()->url() }}"
               style="min-height:650px;max-height: 75vh; overflow-y: auto; overflow-x: hidden">
             @csrf
@@ -146,11 +157,11 @@
                         </div>
                         <div class="row mb-3">
                             <div class="col-md-4">
-                                <label class="form-label">{{ __('AWB/MBL No') }}</label>
+                                <label class="form-label" id="lbl-awb">{{ __('AWB/MBL No') }}</label>
                                 <input type="text" name="awb_number" class="form-control" value="{{ $job->awb_no }}">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">{{ __('HBL/HAWB No') }}</label>
+                                <label class="form-label" id="lbl-hbl">{{ __('HBL/HAWB No') }}</label>
                                 <input type="text" name="hbl_number" class="form-control" value="{{ $job->hbl_no }}">
                             </div>
                             {{--<div class="col-md-4">
@@ -165,7 +176,7 @@
                                 </select>
                             </div>--}}
                             <div class="col-md-4">
-                                <label class="form-label">{{ __('Carrier / Line') }}</label>
+                                <label class="form-label" id="lbl-carrier">{{ __('Carrier / Line') }}</label>
                                 <input type="text" name="carrier" class="form-control" value="{{ $job->carrier }}">
                                 {{--<select id="carrier" name="carrier" class="tom-select-search" data-live-search="true"
                                         data-placeholder="--Select Carrier--" autocomplete="off">
@@ -179,7 +190,7 @@
                                 </select>--}}
                             </div>
                             <div class="col-md-4 mt-3">
-                                <label class="form-label">{{ __('Voyage / Flight No.') }}</label>
+                                <label class="form-label" id="lbl-voyage">{{ __('Voyage / Flight No.') }}</label>
                                 <input type="text" name="voyage_flight_no" class="form-control"
                                        value="{{ $job->voyage_flight_no }}">
                             </div>

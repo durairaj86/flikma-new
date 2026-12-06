@@ -6899,5 +6899,20 @@
     "Lanes covered": "المسارات المغطاة",
     "All carriers": "كل الناقلين",
     "Min charge": "الحد الأدنى للرسوم",
-    "transit": "عبور"
+    "transit": "عبور",
+    "MBL No (Master B/L)": "رقم بوليصة الشحن الرئيسية (MBL)",
+    "HBL No (House B/L)": "رقم بوليصة الشحن الفرعية (HBL)",
+    "Shipping Line": "خط الشحن",
+    "Vessel / Voyage No.": "السفينة / رقم الرحلة",
+    "MAWB No (Master AWB)": "رقم بوليصة الشحن الجوي الرئيسية (MAWB)",
+    "HAWB No (House AWB)": "رقم بوليصة الشحن الجوي الفرعية (HAWB)",
+    "Flight No.": "رقم الرحلة الجوية",
+    "Waybill / CMR No": "رقم بوليصة النقل / CMR",
+    "House Waybill No": "رقم بوليصة النقل الفرعية",
+    "Transport Company": "شركة النقل",
+    "Truck / Trip No.": "رقم الشاحنة / الرحلة",
+    "Courier AWB No": "رقم بوليصة الشحن للبريد السريع",
+    "House AWB No": "رقم بوليصة الشحن الفرعية",
+    "Courier Company": "شركة البريد السريع",
+    "Flight / Trip No.": "رقم الرحلة الجوية / الرحلة"
 }

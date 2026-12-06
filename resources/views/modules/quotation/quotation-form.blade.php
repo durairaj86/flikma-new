@@ -260,7 +260,7 @@
                         </div>
                         <div class="row g-3">
                             <div class="col-md-4">
-                                <label class="form-label">{{ __('Carrier / Line') }}</label>
+                                <label class="form-label" id="lbl-carrier">{{ __('Carrier / Line') }}</label>
                                 <select id="carrier" name="carrier" class="tom-select-search" data-live-search="true"
                                         data-placeholder="{{ __('--Select Carrier--') }}" autocomplete="off">
                                     <option value="">{{ __('--Select--') }}</option>
@@ -704,6 +704,19 @@
                 </div>
 
             </div>
+                {{-- the carrier label follows the department's mode (the same field; only the wording changes) --}}
+        @php($carrierLabels = ['sea' => __('Shipping Line'), 'air' => __('Airline'), 'road' => __('Transport Company'), 'courier' => __('Courier Company'), 'default' => __('Carrier / Line')])
+        <script>
+            (function () {
+                const L = {!! json_encode($carrierLabels, JSON_UNESCAPED_UNICODE) !!};
+                const set = function () {
+                    const m = String($('#activity-id-hidden').val() || '').toLowerCase();
+                    $('#lbl-carrier').text(L[m === 'land' ? 'road' : m] || L.default);
+                };
+                set();
+                $(document).off('change.qtLabel', '#activity-id').on('change.qtLabel', '#activity-id', function () { setTimeout(set, 50); });
+            })();
+        </script>
         </form>
     </div>
 </div>
