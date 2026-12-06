@@ -846,6 +846,11 @@ JOB = {
                         </div>`;
                     }
 
+                    // ETA / Delivery zone: every date has its label, and the state is a coloured tag
+                    const dateRow = (label, v, late) => `<div class="jr-kv"><span>${label}</span><span class="${late ? 'jl-bad' : ''}">${v ? S.esc(v) : '—'}</span></div>`;
+                    const etaTag = etaBadge ? `<span class="jr-chip ${etaTone === 'jl-bad' ? 'jr-red' : (etaTone === 'jl-warn' ? 'jr-amb' : (etaTone === 'jl-ok' ? 'jr-grn' : 'jr-gry'))}">${hs === 'delayed' ? trans('ETA') + ' ' : ''}${etaBadge}</span>` : '';
+                    const etaChips = (!etaDate && !etaTag ? `<span class="jr-chip jr-gry">${trans('No ETA set')}</span>` : etaTag) + (r.delivery_late ? `<span class="jr-chip jr-red">${trans('Delivery late')}</span>` : '');
+                    const paidPct = m.invoiced > 0 ? Math.max(0, Math.min(100, Math.round((m.invoiced - m.due) / m.invoiced * 100))) : 0;
                     // default: row with more data
                     return `<div class="jr-card ${hs === 'delayed' ? 'jl-late' : (hs === 'soon' ? 'jl-soon' : '')}">
                         <div class="jr-row">
@@ -853,13 +858,15 @@ JOB = {
                             <div class="jr-z"><div class="jl-route"><b>${S.flag(r.pol_cc)}${S.esc(r.route_from) || '?'}</b><span class="jl-ln"><i class="bi ${ic}"></i></span><b>${S.flag(r.pod_cc)}${S.esc(r.route_to) || '?'}</b></div>
                                 <div class="jl-bar" title="${tip}"><i style="width:${pct}%;background:${barCol}"></i></div>
                                 <div class="jl-sub">${r.etd ? 'ETD ' + S.esc(r.etd) + ' · ' : ''}${S.esc(r.carrier) || '—'}</div>${refLine || cargoBits ? `<div class="jl-sub d-flex justify-content-between gap-2"><span>${refLine}</span>${cargoBits ? `<span class="text-nowrap ms-auto"><i class="bi bi-box-seam"></i> ${cargoBits}</span>` : ''}</div>` : ''}</div>
-                            <div class="jr-z"><div class="jl-cust"><span class="jl-av">${S.esc(initials(r.customer_name))}</span><span class="fw-medium">${S.esc(r.customer_name) || '—'}</span></div>
+                            <div class="jr-z"><div class="jl-cust"><span class="fw-medium">${S.esc(r.customer_name) || '—'}</span></div>
                                 ${r.owner ? `<div class="jl-sub">${trans('Sales')}: ${S.esc(r.owner)}</div>` : ''}<div class="jl-sub">${trans('Job Date')} ${S.esc(r.posted_at) || ''}</div></div>
-                            <div class="jr-z"><div>${etaDate ? S.esc(etaDate) : '<span class="text-muted">—</span>'}</div>${etaBadge ? `<div class="jl-sub ${etaTone}">${etaBadge}</div>` : ''}
-                                ${r.delivery ? `<div class="jl-sub ${r.delivery_late ? 'jl-bad' : ''}">${trans('Delivery')} ${S.esc(r.delivery)}</div>` : ''}${free ? `<div class="jl-sub">${free}</div>` : ''}</div>
-                            <div class="jr-z jr-mny"><div class="jr-kv"><span>${trans('Billed')}</span><span>${billed}</span></div><div class="jr-kv"><span>${trans('Cost')}</span><span>${cost}</span></div>
-                                <div class="jr-kv"><span>${trans('Profit')}</span><span class="${m.profit < 0 ? 'jl-bad' : (m.invoiced > 0 ? 'jl-ok' : '')}">${profit}${margin ? ' <small>' + margin + '</small>' : ''}</span></div>
-                                <div class="jr-kv"><span>${trans('Due')}</span><span class="${m.due > 0 ? 'jl-warn' : (m.invoiced > 0 ? 'jl-ok' : '')}">${due}</span></div></div>
+                            <div class="jr-z">${dateRow(trans('ETD'), r.etd)}${dateRow(trans('ETA'), etaDate)}${dateRow(trans('Delivery'), r.delivery, r.delivery_late)}
+                                <div>${etaChips}${free ? `<span class="jr-chip jr-gry">${free}</span>` : ''}</div></div>
+                            <div class="jr-z jr-mny">
+                                <div class="jr-kv"><span>${trans('Billed')}</span>${m.invoiced > 0 ? `<b>${money(m.invoiced)}</b>` : `<span class="jr-chip jr-amb" style="margin:0">${trans('Not invoiced')}</span>`}</div>
+                                <div class="jr-kv"><span>${trans('Cost')}</span><span class="${m.cost > 0 ? '' : 'jr-dim'}">${cost}</span></div>
+                                <div class="jr-kv"><span>${trans('Profit')}</span><span class="${m.profit < 0 ? 'jl-bad' : (m.invoiced > 0 ? 'jl-ok' : 'jr-dim')}">${profit}${margin ? ` <span class="jr-chip ${m.profit < 0 ? 'jr-red' : 'jr-grn'}" style="margin:0">${margin}</span>` : ''}</span></div>
+                                ${m.invoiced > 0 ? `<div class="jr-pbar"><i style="width:${paidPct}%"></i></div><div class="jr-leg"><span>${trans('Paid')} ${paidPct}%</span><span class="${m.due > 0 ? 'jl-warn' : 'jl-ok'}">${m.due > 0 ? trans('Due') + ' ' + money(m.due) : '✓ ' + trans('Paid in full')}</span></div>` : `<div class="jr-leg"><span>${trans('Nothing billed yet')}</span></div>`}</div>
                             <div class="jr-act">${edit}${menu}</div>
                         </div>
                         <div class="jr-facts">

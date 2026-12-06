@@ -26,18 +26,66 @@
         .cd-toggle i { transition: transform .15s; display: inline-block; }
         .cd-toggle[aria-expanded="true"] i { transform: rotate(90deg); }
         [dir="rtl"] .cd-toggle[aria-expanded="false"] i { transform: scaleX(-1); }
+        .cd-print-head { display: none; }
+        .cd-print-img { display: none; }
+        /* the charts are drawn at load even while the list view is shown (parked off-screen at a real width), so Print can include them */
+        .cd-offscreen { position: fixed; left: 0; top: -10000px; width: 1200px; visibility: hidden; pointer-events: none; }
         @media print {
-            @page { size: A4 landscape; margin: 10mm; }
-            .cd-page { padding: 0 !important; background: #fff !important; }
-            .cd-card, .cd-tile { break-inside: avoid; }
+            @page { size: A4 landscape; margin: 10mm 10mm 14mm;
+                @bottom-left { content: "{{ addslashes(optional(authUserCompany())->name) }} · {{ __('CRM Dashboard') }}"; font-size: 8px; color: #777; font-family: Arial, Helvetica, sans-serif; }
+                @bottom-right { content: "{{ __('Page') }} " counter(page) " / " counter(pages); font-size: 8px; color: #777; font-family: Arial, Helvetica, sans-serif; } }
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff !important; }
+            .cd-page { padding: 0 !important; background: #fff !important; font-size: 11px; }
+            a[href]::after { content: none !important; }          /* never print the link addresses under the tiles */
+            .cd-screen-head { display: none !important; }
+            .cd-print-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #111827; padding-bottom: 8px; margin-bottom: 10px; }
+            .cd-print-head img { max-height: 46px; max-width: 160px; }
+            .cd-print-head .co { font-size: 14px; font-weight: 700; color: #111827; }
+            .cd-print-head .sub { font-size: 9.5px; color: #4b5563; line-height: 1.5; }
+            .cd-print-head .ttl { font-size: 18px; font-weight: 700; text-align: right; color: #111827; line-height: 1.1; }
+            /* the glance tiles: one tidy row of four, two rows */
+            .cd-page > .row.g-2 { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 10px !important; }
+            .cd-page > .row.g-2 > [class*="col"] { width: auto; max-width: none; padding: 0; margin: 0; }
+            .cd-tile { padding: .4rem .65rem; border-radius: 6px; break-inside: avoid; }
+            .cd-tile .v { font-size: 1.15rem; } .cd-tile .l { font-size: 9.5px; }
+            .cd-card { border-radius: 6px; margin-bottom: 8px; break-inside: avoid; box-shadow: none; }
+            .cd-card h6 { padding: .45rem .7rem; font-size: 9.5px; color: #111827; background: #f3f4f6; border-radius: 6px 6px 0 0; }
+            .cd-card table { font-size: 10px; }
+            .cd-card td, .cd-card th { padding: .22rem .5rem; border-bottom: 1px solid #e5e7eb; }
+            .cd-card th { background: #f9fafb; color: #374151; font-size: 9px; text-transform: uppercase; }
+            .cd-card .cd-note, .cd-card .small.text-muted { font-size: 9px; }
             .cd-toggle i { display: none; }
             .table-responsive { overflow: visible !important; }
             #cdListView { display: block !important; }
-            #cdGraphView { display: none !important; }
+            /* order on paper: heading, tiles, charts, then the tables (the charts come first in the page) */
+            #cdGraphView.cd-offscreen { position: static; top: auto; left: auto; width: auto; pointer-events: auto; visibility: visible; display: block !important; margin-bottom: 8px; }
+            #cdGraphView > .row { display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0 !important; }
+            #cdGraphView > .row > [class*="col"] { width: auto; max-width: none; padding: 0; margin: 0; }
+            #cdGraphView .cd-card { margin-bottom: 0; height: auto !important; }
+            #cdGraphView .cd-card .p-3 { padding: .5rem .7rem !important; }
+            /* a chart prints as the picture made at a fixed size (see the script), so it never depends on the sheet's width */
+            #cdGraphView canvas { display: none !important; }
+            #cdGraphView .p-3 > div[style*="height"] { height: auto !important; }
+            #cdGraphView .cd-print-img { display: block; width: 100%; height: auto; }
+            #cdListView { break-before: page; }   /* the tables start on a new sheet after the charts */
         }
     </style>
     <main class="cd-page bg-light">
-        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3">
+        {{-- the sheet heading on paper: company, title, whose numbers and as of which day --}}
+        @php($pCompany = authUserCompany())
+        <div class="cd-print-head">
+            <div class="d-flex align-items-center gap-3">
+                @if($pCompany?->logo)<img src="{{ companyLogo() }}" alt="">@endif
+                <div><div class="co">{{ $pCompany->name ?? '' }}</div>
+                    <div class="sub">{{ collect([$pCompany->address ?? null, $pCompany->city ?? null])->filter()->implode(', ') }}@if($pCompany?->phone) · {{ $pCompany->phone }}@endif</div></div>
+            </div>
+            <div>
+                <div class="ttl">{{ __('CRM Dashboard') }}</div>
+                <div class="sub text-end">{{ $asOf->translatedFormat('l, d M Y') }} · {{ $picked ? ($salespersons->firstWhere('id', $picked)->name ?? '') : ($own ? __('All mine') : __('All Salesmen')) }}</div>
+                <div class="sub text-end">{{ __('Printed') }} {{ now()->format('d-m-Y H:i') }} · {{ auth()->user()->name ?? '' }}</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3 cd-screen-head">
             <div>
                 <h4 class="fw-bold text-dark mb-0">@yield('page-title')</h4>
                 <div class="small text-muted">{{ __('Where do I stand?') }} · {{ $asOf->translatedFormat('l, d M Y') }}
@@ -88,6 +136,58 @@
                     </a>
                 </div>
             @endforeach
+        </div>
+
+        {{-- GRAPH VIEW: the same figures drawn as charts (the list view above keeps every table) --}}
+        <div id="cdGraphView" class="cd-offscreen">
+            <div class="row g-3">
+                <div class="col-12 col-xxl-7">
+                    <div class="cd-card h-100"><h6>{{ __('Sales funnel — this year') }}</h6>
+                        <div class="p-3"><div style="height:230px"><canvas id="cdFunnel"></canvas></div>
+                            <div class="small text-muted mt-2">{{ __('Prospects to confirmed') }}@if($charts['quote_rate'] !== null) · <b class="text-success">{{ $charts['quote_rate'] }}%</b> {{ __('of quotes confirmed') }}@endif</div></div></div>
+                </div>
+                <div class="col-12 col-xxl-5">
+                    <div class="cd-card h-100"><h6>{{ __('Pipeline by status') }}</h6>
+                        <div class="p-3"><div style="height:230px"><canvas id="cdStatus"></canvas></div></div></div>
+                </div>
+                <div class="col-12 col-xxl-7">
+                    <div class="cd-card h-100"><h6>{{ __('Activity — last 6 months') }}</h6>
+                        <div class="p-3">@if(count($charts['categories']))<div style="height:240px"><canvas id="cdMonths"></canvas></div>@else<div class="text-muted small py-5 text-center">{{ __('No activity recorded yet.') }}</div>@endif</div></div>
+                </div>
+                <div class="col-12 col-xxl-5">
+                    <div class="cd-card h-100"><h6>{{ __('Why deals are lost') }}</h6>
+                        <div class="p-3">@if(count($charts['lost']))<div style="height:240px"><canvas id="cdLost"></canvas></div>@else<div class="text-muted small py-5 text-center">{{ __('No lost deals with a reason yet.') }}</div>@endif</div></div>
+                </div>
+                <div class="col-12 col-xxl-6">
+                    <div class="cd-card h-100"><h6>{{ __('Follow-ups to do') }} <span class="text-muted fw-normal text-lowercase">· {{ __('overdue first, then the next 7 days') }}</span></h6>
+                        <div class="table-responsive"><table class="table align-middle">
+                            <thead><tr><th>{{ __('Who') }}</th><th>{{ __('Action') }}</th><th>{{ __('Due') }}</th></tr></thead>
+                            <tbody>
+                            @forelse($charts['follow_ups'] as $f)
+                                <tr><td><span class="fw-medium">{{ $f['name'] }}</span> <span class="text-muted">{{ $f['no'] }}</span></td><td>{{ $f['action'] }}</td>
+                                    <td>{{ $f['due'] }} @if($f['late_days'] > 0)<span class="badge bg-danger-subtle text-danger">{{ $f['late_days'] }} {{ __('days overdue') }}</span>@endif</td></tr>
+                            @empty
+                                <tr><td colspan="3" class="text-muted text-center py-4">{{ __('Nothing planned.') }}</td></tr>
+                            @endforelse
+                            </tbody></table></div></div>
+                </div>
+                <div class="col-12 col-xxl-6">
+                    <div class="cd-card h-100"><h6>{{ __('Needs attention') }} <span class="text-muted fw-normal text-lowercase">· {{ __('No contact :n+ days', ['n' => $staleDays]) }}</span></h6>
+                        <div class="table-responsive"><table class="table align-middle">
+                            <thead><tr><th>{{ __('Customer / prospect') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Days') }}</th></tr></thead>
+                            <tbody>
+                            @forelse($charts['stale'] as $s)
+                                <tr><td><span class="fw-medium">{{ $s['name'] }}</span> <span class="text-muted">{{ $s['no'] }}</span></td><td>{{ $s['status'] }}</td>
+                                    <td class="text-end fw-semibold {{ $s['days'] === null ? 'text-muted' : 'text-danger' }}">{{ $s['days'] ?? __('Never') }}</td></tr>
+                            @empty
+                                <tr><td colspan="3" class="text-muted text-center py-4">{{ __('Everyone has been contacted recently.') }}</td></tr>
+                            @endforelse
+                            @if($charts['stale_total'] > count($charts['stale']))
+                                <tr><td colspan="3" class="text-muted"><a href="{{ url('/sales/tracker') }}">{{ __('Show all') }} {{ $charts['stale_total'] }} ›</a></td></tr>
+                            @endif
+                            </tbody></table></div></div>
+                </div>
+            </div>
         </div>
 
         <div id="cdListView">
@@ -199,57 +299,6 @@
         </div>
         </div>
 
-        {{-- GRAPH VIEW: the same figures drawn as charts (the list view above keeps every table) --}}
-        <div id="cdGraphView" class="d-none d-print-none">
-            <div class="row g-3">
-                <div class="col-12 col-xxl-7">
-                    <div class="cd-card h-100"><h6>{{ __('Sales funnel — this year') }}</h6>
-                        <div class="p-3"><div style="height:230px"><canvas id="cdFunnel"></canvas></div>
-                            <div class="small text-muted mt-2">{{ __('Prospects to confirmed') }}@if($charts['quote_rate'] !== null) · <b class="text-success">{{ $charts['quote_rate'] }}%</b> {{ __('of quotes confirmed') }}@endif</div></div></div>
-                </div>
-                <div class="col-12 col-xxl-5">
-                    <div class="cd-card h-100"><h6>{{ __('Pipeline by status') }}</h6>
-                        <div class="p-3"><div style="height:230px"><canvas id="cdStatus"></canvas></div></div></div>
-                </div>
-                <div class="col-12 col-xxl-7">
-                    <div class="cd-card h-100"><h6>{{ __('Activity — last 6 months') }}</h6>
-                        <div class="p-3">@if(count($charts['categories']))<div style="height:240px"><canvas id="cdMonths"></canvas></div>@else<div class="text-muted small py-5 text-center">{{ __('No activity recorded yet.') }}</div>@endif</div></div>
-                </div>
-                <div class="col-12 col-xxl-5">
-                    <div class="cd-card h-100"><h6>{{ __('Why deals are lost') }}</h6>
-                        <div class="p-3">@if(count($charts['lost']))<div style="height:240px"><canvas id="cdLost"></canvas></div>@else<div class="text-muted small py-5 text-center">{{ __('No lost deals with a reason yet.') }}</div>@endif</div></div>
-                </div>
-                <div class="col-12 col-xxl-6">
-                    <div class="cd-card h-100"><h6>{{ __('Follow-ups to do') }} <span class="text-muted fw-normal text-lowercase">· {{ __('overdue first, then the next 7 days') }}</span></h6>
-                        <div class="table-responsive"><table class="table align-middle">
-                            <thead><tr><th>{{ __('Who') }}</th><th>{{ __('Action') }}</th><th>{{ __('Due') }}</th></tr></thead>
-                            <tbody>
-                            @forelse($charts['follow_ups'] as $f)
-                                <tr><td><span class="fw-medium">{{ $f['name'] }}</span> <span class="text-muted">{{ $f['no'] }}</span></td><td>{{ $f['action'] }}</td>
-                                    <td>{{ $f['due'] }} @if($f['late_days'] > 0)<span class="badge bg-danger-subtle text-danger">{{ $f['late_days'] }} {{ __('days overdue') }}</span>@endif</td></tr>
-                            @empty
-                                <tr><td colspan="3" class="text-muted text-center py-4">{{ __('Nothing planned.') }}</td></tr>
-                            @endforelse
-                            </tbody></table></div></div>
-                </div>
-                <div class="col-12 col-xxl-6">
-                    <div class="cd-card h-100"><h6>{{ __('Needs attention') }} <span class="text-muted fw-normal text-lowercase">· {{ __('No contact :n+ days', ['n' => $staleDays]) }}</span></h6>
-                        <div class="table-responsive"><table class="table align-middle">
-                            <thead><tr><th>{{ __('Customer / prospect') }}</th><th>{{ __('Status') }}</th><th class="text-end">{{ __('Days') }}</th></tr></thead>
-                            <tbody>
-                            @forelse($charts['stale'] as $s)
-                                <tr><td><span class="fw-medium">{{ $s['name'] }}</span> <span class="text-muted">{{ $s['no'] }}</span></td><td>{{ $s['status'] }}</td>
-                                    <td class="text-end fw-semibold {{ $s['days'] === null ? 'text-muted' : 'text-danger' }}">{{ $s['days'] ?? __('Never') }}</td></tr>
-                            @empty
-                                <tr><td colspan="3" class="text-muted text-center py-4">{{ __('Everyone has been contacted recently.') }}</td></tr>
-                            @endforelse
-                            @if($charts['stale_total'] > count($charts['stale']))
-                                <tr><td colspan="3" class="text-muted"><a href="{{ url('/sales/tracker') }}">{{ __('Show all') }} {{ $charts['stale_total'] }} ›</a></td></tr>
-                            @endif
-                            </tbody></table></div></div>
-                </div>
-            </div>
-        </div>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script>
@@ -261,29 +310,47 @@
             function draw() {
                 if (drawn || typeof Chart === 'undefined') return;
                 drawn = true;
+                Chart.defaults.animation = false;   // drawn at once, so a print or PDF never catches a half-grown chart
                 const funnelColors = ['#6366f1', '#3b82f6', '#0ea5e9', '#10b981'];
-                new Chart(document.getElementById('cdFunnel'), {
-                    type: 'bar',
-                    data: {labels: data.funnel.map(f => f.label), datasets: [{data: data.funnel.map(f => f.value), backgroundColor: funnelColors, borderRadius: 6}]},
-                    options: {indexAxis: 'y', maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {x: {beginAtZero: true, ticks: {precision: 0}, grid: {color: '#eef0f3'}}, y: {grid: {display: false}}}}
-                });
-                new Chart(document.getElementById('cdStatus'), {
+                const donut = (labels, values, colors) => ({
                     type: 'doughnut',
-                    data: {labels: data.status.map(s => s.label), datasets: [{data: data.status.map(s => s.value), backgroundColor: palette, borderWidth: 2}]},
+                    data: {labels: labels, datasets: [{data: values, backgroundColor: colors, borderWidth: 2}]},
                     options: {maintainAspectRatio: false, cutout: '62%', plugins: {legend: {position: 'right', labels: {boxWidth: 10, usePointStyle: true}}}}
                 });
-                const months = document.getElementById('cdMonths');
-                if (months) new Chart(months, {
-                    type: 'bar',
-                    data: {labels: data.months, datasets: data.categories.map(c => ({label: c.label, data: c.values, backgroundColor: c.color, borderColor: c.border, borderWidth: 1}))},
-                    options: {maintainAspectRatio: false, plugins: {legend: {position: 'bottom', labels: {boxWidth: 10, usePointStyle: true}}},
-                        scales: {x: {stacked: true, grid: {display: false}}, y: {stacked: true, beginAtZero: true, ticks: {precision: 0}, grid: {color: '#eef0f3'}}}}
-                });
-                const lost = document.getElementById('cdLost');
-                if (lost) new Chart(lost, {
-                    type: 'doughnut',
-                    data: {labels: data.lost.map(s => s.label), datasets: [{data: data.lost.map(s => s.value), backgroundColor: ['#f43f5e', '#f59e0b', '#8b5cf6', '#3b82f6', '#14b8a6', '#cbd5e1', '#0ea5e9'], borderWidth: 2}]},
-                    options: {maintainAspectRatio: false, cutout: '62%', plugins: {legend: {position: 'right', labels: {boxWidth: 10, usePointStyle: true}}}}
+                const configs = {
+                    cdFunnel: () => ({
+                        type: 'bar',
+                        data: {labels: data.funnel.map(f => f.label), datasets: [{data: data.funnel.map(f => f.value), backgroundColor: funnelColors, borderRadius: 6}]},
+                        options: {indexAxis: 'y', maintainAspectRatio: false, plugins: {legend: {display: false}}, scales: {x: {beginAtZero: true, ticks: {precision: 0}, grid: {color: '#eef0f3'}}, y: {grid: {display: false}}}}
+                    }),
+                    cdStatus: () => donut(data.status.map(s => s.label), data.status.map(s => s.value), palette),
+                    cdMonths: () => ({
+                        type: 'bar',
+                        data: {labels: data.months, datasets: data.categories.map(c => ({label: c.label, data: c.values, backgroundColor: c.color, borderColor: c.border, borderWidth: 1}))},
+                        options: {maintainAspectRatio: false, plugins: {legend: {position: 'bottom', labels: {boxWidth: 10, usePointStyle: true}}},
+                            scales: {x: {stacked: true, grid: {display: false}}, y: {stacked: true, beginAtZero: true, ticks: {precision: 0}, grid: {color: '#eef0f3'}}}}
+                    }),
+                    cdLost: () => donut(data.lost.map(s => s.label), data.lost.map(s => s.value), ['#f43f5e', '#f59e0b', '#8b5cf6', '#3b82f6', '#14b8a6', '#cbd5e1', '#0ea5e9']),
+                };
+                Object.keys(configs).forEach(function (id) {
+                    const canvas = document.getElementById(id);
+                    if (!canvas) return;
+                    new Chart(canvas, configs[id]());
+                    // the same chart as a picture at a fixed size for the printed sheet
+                    try {
+                        const off = document.createElement('canvas');
+                        const holder = document.createElement('div');
+                        holder.style.cssText = 'position:fixed;left:0;top:-10000px;width:520px;height:190px;';
+                        off.width = 520; off.height = 190; holder.appendChild(off); document.body.appendChild(holder);
+                        const cfg = configs[id]();
+                        cfg.options = Object.assign({}, cfg.options, {responsive: false, animation: false, devicePixelRatio: 2});
+                        const copy = new Chart(off, cfg);
+                        const img = document.createElement('img');
+                        img.className = 'cd-print-img'; img.alt = '';
+                        img.src = copy.toBase64Image();
+                        canvas.parentElement.appendChild(img);
+                        copy.destroy(); holder.remove();
+                    } catch (e) { /* the chart still shows on screen; only the print picture is missing */ }
                 });
             }
 
@@ -291,10 +358,10 @@
             function show(view) {
                 const graph = view === 'graph';
                 document.getElementById('cdListView').classList.toggle('d-none', graph);
-                document.getElementById('cdGraphView').classList.toggle('d-none', !graph);
+                document.getElementById('cdGraphView').classList.toggle('cd-offscreen', !graph);
                 document.querySelectorAll('#cdViewSwitch [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
                 try { localStorage.setItem('crmDashboardView', view); } catch (e) {}
-                if (graph) draw();
+                draw();
             }
             document.querySelectorAll('#cdViewSwitch [data-view]').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
             let saved = 'list';
