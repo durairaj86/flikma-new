@@ -53,7 +53,7 @@
             /* Rows (default): accent bar, six zones, a facts line */
             .jr-card { border: 1px solid #e5e7eb; border-radius: 12px; overflow: visible; }
             .jr-card.jl-late { border-color: #f1b0b0; } .jr-card.jl-soon { border-color: #f1d28a; }
-            .jr-row { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.05fr) 62px; gap: 1rem; align-items: start; padding: .8rem .85rem .65rem; }
+            .jr-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.35fr) minmax(0, .85fr) minmax(0, 1.3fr) minmax(0, 1.35fr) 62px; gap: .8rem; align-items: start; padding: .8rem .85rem .65rem; }
             @media (max-width: 1200px) { .jr-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
             .jl-mode #dataTable thead th.jr-hd { padding: 0 1px !important; border: 0 !important; background: transparent !important; }
             .jl-mode #dataTable thead th:last-child { display: none; }
@@ -69,6 +69,8 @@
             .jr-red { background: #fde8e8; color: #b42318; } .jr-grn { background: #d1e7dd; color: #0a3622; } .jr-amb { background: #fff3cd; color: #664d03; } .jr-gry { background: #e9ecef; color: #495057; }
             .jr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 3px 0 8px; vertical-align: middle; } .jr-g { background: #198754; } .jr-r { background: #dc3545; } .jr-dot.jr-off { background: #d1d5db; } .jr-cnt { display: inline-flex; align-items: center; width: 40px; } .jr-cnt .jr-dot { margin: 0 5px 0 0; flex-shrink: 0; }
             .jr-chip .jl-ok, .jr-chip .jl-warn, .jr-chip .jl-bad { color: inherit; }
+            .jr-lbl { white-space: nowrap; flex-shrink: 0; } .jr-lbl .jr-chip { margin: 0 0 0 4px; font-size: .62rem; }
+            .jr-val { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px 5px; text-align: right; min-width: 0; } .jr-val .jr-chip { margin: 0; font-size: .62rem; } .jr-amt { white-space: nowrap; }
             .jr-pbar { height: 6px; border-radius: 3px; background: #e9ecef; margin: 5px 0 2px; overflow: hidden; } .jr-pbar i { display: block; height: 6px; background: #198754; }
             .jr-leg { display: flex; justify-content: space-between; gap: .5rem; font-size: .68rem; color: #8a94a0; }
             .jr-facts { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.2rem; padding: .45rem .85rem .5rem; border-top: 1px solid #e5e7eb; background: #f8f9fb; border-radius: 0 0 12px 12px; font-size: .72rem; color: #6b7280; }
