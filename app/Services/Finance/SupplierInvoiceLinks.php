@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
  * Keeps the link between a customer invoice line and the supplier invoice line it was billed from.
  * The supplier line carries it in invoice_json; a supplier invoice that is linked cannot be edited,
  * deleted or moved back to draft until the customer invoice is deleted (or cancelled).
+ * The same holds while one of its lines sits on a cost sheet (until the line is removed or the sheet deleted).
  */
 class SupplierInvoiceLinks
 {
@@ -62,18 +63,34 @@ class SupplierInvoiceLinks
             ->orderBy('i.id')->pluck('i.row_no')->unique()->values()->all();
     }
 
-    /** JSON error response when the supplier invoice is linked, else null. */
+    /** Numbers of the live cost sheets that have a line taken from this supplier invoice (open or already invoiced). */
+    public function sheetBlockers(int $supplierInvoiceId, ?int $exceptSheetId = null): array
+    {
+        return DB::table('cost_sheet_subs as s')
+            ->join('cost_sheets as c', 'c.id', '=', 's.cost_sheet_id')
+            ->where('s.source_type', 'supplier_invoice')->where('s.source_id', $supplierInvoiceId)
+            ->whereNull('c.deleted_at')
+            ->when($exceptSheetId, fn ($q) => $q->where('c.id', '!=', $exceptSheetId))
+            ->orderBy('c.id')->pluck('c.row_no')->unique()->values()->all();
+    }
+
+    /** JSON error response when the supplier invoice is billed in a customer invoice or sits on a cost sheet, else null. */
     public function refusal(int $supplierInvoiceId): ?\Illuminate\Http\JsonResponse
     {
-        $linked = $this->blockers($supplierInvoiceId);
-        if (!$linked) {
-            return null;
+        if ($linked = $this->blockers($supplierInvoiceId)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('This supplier invoice is billed in customer invoice :no. Delete that customer invoice first.', ['no' => implode(', ', $linked)]),
+            ], 422);
+        }
+        if ($sheets = $this->sheetBlockers($supplierInvoiceId)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => __('This supplier invoice is on cost sheet :no. Remove it from the cost sheet first.', ['no' => implode(', ', $sheets)]),
+            ], 422);
         }
 
-        return response()->json([
-            'status' => 'error',
-            'message' => __('This supplier invoice is billed in customer invoice :no. Delete that customer invoice first.', ['no' => implode(', ', $linked)]),
-        ], 422);
+        return null;
     }
 
     private function read($supplierSubId): array

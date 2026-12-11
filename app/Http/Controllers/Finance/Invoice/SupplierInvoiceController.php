@@ -501,11 +501,14 @@ class SupplierInvoiceController extends Controller
         )->findOrFail($id);
         $contextMenu = collect([]);
         $edit = $delete = [];
-        // billed in a customer invoice: no move / edit / delete until that invoice is deleted
-        $linkedTo = app(\App\Services\Finance\SupplierInvoiceLinks::class)->blockers($supplier->id);
+        // billed in a customer invoice or on a cost sheet: no move / edit / delete until that is gone
+        $links = app(\App\Services\Finance\SupplierInvoiceLinks::class);
+        $linkedTo = $links->blockers($supplier->id);
+        $onSheet = $linkedTo ? [] : $links->sheetBlockers($supplier->id);
+        $linkedTo = $linkedTo ?: $onSheet;   // the rest of the menu only needs to know it is linked
         if ($linkedTo) {
             $contextMenu->push([
-                'label' => __('Billed in :no', ['no' => implode(', ', $linkedTo)]),
+                'label' => $onSheet ? __('On cost sheet :no', ['no' => implode(', ', $onSheet)]) : __('Billed in :no', ['no' => implode(', ', $linkedTo)]),
                 'code' => '01CSLK',
                 'id' => 'row_linked',
                 'type' => 'item',
@@ -642,14 +645,19 @@ class SupplierInvoiceController extends Controller
         if ($locked = $this->refuseInClosedPeriod($supplier->getRawOriginal('invoice_date'), $previousStatus, $status, SupplierInvoiceEnum::APPROVED->value)) {
             return $locked;
         }
-        // leaving Approved removes the payable: not while payments / debit notes still settle it
+        // leaving Approved removes the payable: not while payments / debit notes settle it, and not while a draft payment / debit note is waiting on it
         if ((int) $previousStatus === SupplierInvoiceEnum::APPROVED->value && (int) $status !== SupplierInvoiceEnum::APPROVED->value) {
-            $docs = DB::table('payment_invoices as pi')->join('payments as p', 'p.id', '=', 'pi.payment_id')->where('pi.supplier_invoice_id', $supplier->id)
-                ->where('p.status', \App\Enums\PaymentEnum::APPROVED->value)->whereNull('p.deleted_at')->pluck('p.row_no')
-                ->merge(\App\Models\Finance\Adjustment\DebitNote::where('invoice_id', $supplier->id)->where('status', \App\Enums\DebitNoteEnum::APPROVED->value)->pluck('row_no'))
-                ->filter()->unique()->values()->all();
-            if ($docs) {
+            $docsFor = function (int $paymentStatus, int $debitStatus) use ($supplier) {
+                return DB::table('payment_invoices as pi')->join('payments as p', 'p.id', '=', 'pi.payment_id')->where('pi.supplier_invoice_id', $supplier->id)
+                    ->where('p.status', $paymentStatus)->whereNull('p.deleted_at')->pluck('p.row_no')
+                    ->merge(\App\Models\Finance\Adjustment\DebitNote::where('invoice_id', $supplier->id)->where('status', $debitStatus)->pluck('row_no'))
+                    ->filter()->unique()->values()->all();
+            };
+            if ($docs = $docsFor(\App\Enums\PaymentEnum::APPROVED->value, \App\Enums\DebitNoteEnum::APPROVED->value)) {
                 return response()->json(['status' => 'error', 'message' => __('This invoice is settled by :docs. Move those back to draft first.', ['docs' => implode(', ', $docs)])], 422);
+            }
+            if ($drafts = $docsFor(\App\Enums\PaymentEnum::DRAFT->value, \App\Enums\DebitNoteEnum::DRAFT->value)) {
+                return response()->json(['status' => 'error', 'message' => __('This invoice has draft :docs against it. Delete those drafts first.', ['docs' => implode(', ', $drafts)])], 422);
             }
         }
 

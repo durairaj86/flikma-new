@@ -6978,5 +6978,8 @@
     "Provisional cost deleted.": "تم حذف التكلفة المبدئية.",
     "Provisional cost restored.": "تمت استعادة التكلفة المبدئية.",
     "A replaced provisional cost is kept: it is linked to a supplier invoice.": "التكلفة المبدئية المستبدلة تُحفظ: فهي مرتبطة بفاتورة مورد.",
-    "This is not an expense account, so this cost will not show as an expense in the Profit & Loss. Choose an expense account unless this is an advance or a prepayment.": "هذا ليس حساب مصروفات، لذلك لن تظهر هذه التكلفة كمصروف في الأرباح والخسائر. اختر حساب مصروفات إلا إذا كانت دفعة مقدمة أو مدفوعة مسبقاً."
+    "This is not an expense account, so this cost will not show as an expense in the Profit & Loss. Choose an expense account unless this is an advance or a prepayment.": "هذا ليس حساب مصروفات، لذلك لن تظهر هذه التكلفة كمصروف في الأرباح والخسائر. اختر حساب مصروفات إلا إذا كانت دفعة مقدمة أو مدفوعة مسبقاً.",
+    "On cost sheet :no": "على ورقة التكلفة :no",
+    "This supplier invoice is on cost sheet :no. Remove it from the cost sheet first.": "فاتورة المورد هذه موجودة في ورقة التكلفة :no. أزلها من ورقة التكلفة أولاً.",
+    "This invoice has draft :docs against it. Delete those drafts first.": "هذه الفاتورة عليها مسودات :docs. احذف هذه المسودات أولاً."
 }

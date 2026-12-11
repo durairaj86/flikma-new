@@ -248,7 +248,7 @@ SUPPLIER_INVOICE = {
             // Amount: total (any status, so a draft shows its amount too) and "Excl. VAT + VAT" under it
             amount: (row) => `<div class="cell-primary">${row.grand_total} <span class="cell-secondary">${row.currency ?? ''}</span></div>
                 <div class="cell-secondary">${trans('Excl. VAT')} ${amountFormat(row.sub_total)} + ${trans('VAT')} ${amountFormat(row.tax_total)}</div>`
-                + (SUPPLIER_INVOICE.list.templates.isForeign(row) ? `<div class="cell-secondary" title="${trans('Company currency')}">${row.base_currency} ${row.base_total}</div>` : ''),
+                + (SUPPLIER_INVOICE.list.templates.isForeign(row) ? `<div class="cell-secondary" title="${trans('Company currency')}">${row.base_currency} ${row.base_total} &middot; ${trans('rate')} ${+Number(row.currency_rate).toFixed(6)}</div>` : ''),
 
             balance: (row) => {
                 const grand = parseFloat(String(row.grand_total).replace(/,/g, '')) || 0;

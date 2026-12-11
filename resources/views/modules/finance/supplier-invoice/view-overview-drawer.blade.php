@@ -206,7 +206,7 @@
         <tr><td>{{ __('VAT') }}</td><td>{{ amountFormat($supplierInvoice->tax_total) }}</td></tr>
         <tr class="sep"><td>{{ __('Total') }}</td><td>{{ amountFormat($siTotal) }} {{ $siCur }}</td></tr>
         @if($siCur !== $siBase)
-            <tr class="muted"><td>{{ __('In :cur', ['cur' => $siBase]) }}</td><td>{{ amountFormat($siTotal * (float) $supplierInvoice->currency_rate) }} {{ $siBase }}</td></tr>
+            <tr class="muted"><td>{{ __('In :cur', ['cur' => $siBase]) }} <small>· {{ __('rate') }} {{ rateFormat($supplierInvoice->currency_rate) }}</small></td><td>{{ amountFormat($siTotal * (float) $supplierInvoice->currency_rate) }} {{ $siBase }}</td></tr>
         @endif
         <tr><td>{{ __('Paid') }}</td><td>{{ $siPaid > 0 ? '−' : '' }}{{ amountFormat($siPaid) }}</td></tr>
         @if($siDraftPaid > 0)
