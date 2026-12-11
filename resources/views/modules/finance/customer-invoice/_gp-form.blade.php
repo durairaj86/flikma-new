@@ -428,6 +428,8 @@
                     pick.refreshOptions(false);
                 };
                 const COST_SHEET = @json((bool) $cs);
+                // an invoice saved with a currency on its lines (the old per-line mode) is still shown that way; a new one is in the currency chosen at the top
+                const HAS_ROW_LINES = @json(collect($editLines ?? [])->contains(fn ($l) => !empty($l['s_cur'])));
                 const LINES_LOCKED = @json((bool) $linesLocked);
                 const billed = tr => !COST_SHEET || $('.bill', tr)?.checked;
 
@@ -598,7 +600,7 @@
                 };
                 const syncRowCur = fromUser => {
                     const box = $('#cinCurrency').tomselect;
-                    const on = !COST_SHEET && multiCur() && (fromUser === true || $('#cinCurrency').value === baseCur);
+                    const on = !COST_SHEET && HAS_ROW_LINES && multiCur() && (fromUser === true || $('#cinCurrency').value === baseCur);
                     if (on && box) {
                         if ($('#cinCurrency').value !== baseCur) box.setValue(baseCur, true);
                         $('#cinRate').value = 1;
