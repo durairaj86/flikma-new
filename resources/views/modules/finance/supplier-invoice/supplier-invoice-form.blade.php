@@ -118,10 +118,14 @@
                     </div>
 
                     <!-- Currency: open to change only for a supplier with "Allow other currencies" (Suppliers > edit), otherwise it is the supplier's own currency -->
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <label class="form-label required">{{ __('Currency') }} <sup class="text-danger">*</sup></label>
-                        <x-common.currencies-exchange :value="$supplier->currency"
-                                                      :exchangeRate="$supplier->currency_rate" width="auto"/>
+                        {{-- compact: a currency code box and a rate box side by side, not the whole column --}}
+                        <style>.si-cur .ts-wrapper { flex: 0 0 96px; width: 96px; } .si-cur #currency-rate { flex: 1 1 auto; max-width: none; min-width: 0; }</style>
+                        <div class="si-cur" style="max-width: 230px;">
+                            <x-common.currencies-exchange :value="$supplier->currency"
+                                                          :exchangeRate="$supplier->currency_rate" width="100"/>
+                        </div>
                     </div>
 
                 </div>
