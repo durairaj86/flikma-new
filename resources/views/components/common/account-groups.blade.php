@@ -19,7 +19,7 @@
         @if($children->count() > 0)
             <optgroup label="{{ $parent->name }} ({{ $parent->code }})">
                 @foreach($children as $child)
-                    <option value="{{ $child->id }}" data-subtext="{{ __('Code') }}: {{ $child->code }}" @selected($child->id == ($value ?? null))>
+                    <option value="{{ $child->id }}" data-type="{{ $child->type }}" data-subtext="{{ __('Code') }}: {{ $child->code }}" @selected($child->id == ($value ?? null))>
                         {{ $child->name }}
                     </option>
                 @endforeach
@@ -34,7 +34,7 @@
     @if($orphans->count() > 0)
         <optgroup label="Other">
             @foreach($orphans as $orphan)
-                <option value="{{ $orphan->id }}" data-subtext="{{ __('Code') }}: {{ $orphan->code }}" @selected($orphan->id == ($value ?? null))>
+                <option value="{{ $orphan->id }}" data-type="{{ $orphan->type }}" data-subtext="{{ __('Code') }}: {{ $orphan->code }}" @selected($orphan->id == ($value ?? null))>
                     {{ $orphan->name }}
                 </option>
             @endforeach

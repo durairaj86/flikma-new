@@ -404,8 +404,31 @@ SUPPLIER_INVOICE = {
         openCallback() {
             SUPPLIER_INVOICE.form.addRow();
             SUPPLIER_INVOICE.form.removeRow();
+            SUPPLIER_INVOICE.form.accountHints();
             CALCULATION.load();
             SUPPLIER_INVOICE.form.recalcRows();
+        },
+        /**
+         * A line's account: picking a description fills the account from the description's purchase account (Masters › Descriptions) when the
+         * line has none yet; an account that is not an expense account (an asset such as Advance to Suppliers, a liability, income ...) gets a
+         * warning, because that cost never reaches the Profit & Loss. It is only a warning: an advance or a prepayment is a real use.
+         */
+        accountHints() {
+            const $body = $('#' + MODULE + '-tbody');
+            const warn = (sel) => {
+                const type = $(sel).find('option:selected').data('type');
+                if (type && type !== 'Expense' && window.toastr) {
+                    toastr.warning(trans('This is not an expense account, so this cost will not show as an expense in the Profit & Loss. Choose an expense account unless this is an advance or a prepayment.'));
+                }
+            };
+            $body.off('change.accHint', 'select[name="description_id[]"]').on('change.accHint', 'select[name="description_id[]"]', function () {
+                const acc = $(this).find('option:selected').data('purchaseAccount');
+                const sel = $(this).closest('tr').find('select[name="account[]"]')[0];
+                if (acc && sel && !sel.value) {
+                    if (sel.tomselect) sel.tomselect.setValue(String(acc)); else { sel.value = String(acc); $(sel).trigger('change'); }
+                }
+            });
+            $body.off('change.accType', 'select[name="account[]"]').on('change.accType', 'select[name="account[]"]', function () { if (this.value) warn(this); });
         },
         recalcRows() {
             $('#' + MODULE + '-tbody tr').each(function () { CALCULATION.rowTotal($(this)); });

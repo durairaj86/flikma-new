@@ -29,8 +29,8 @@ abstract class Controller
     {
         $party = $partyId ? $partyClass::find($partyId) : null;
         // "Allow other currencies" on the party: its currency is only the default, the document may be in another one
-        // a supplier always may bill in another currency (the supplier's own currency is only the starting one)
-        if ($party && (!empty($party->allow_multi_currency) || $party instanceof \App\Models\Supplier\Supplier)) {
+        // a supplier and a customer always may use another currency (the party's own currency is only the starting one)
+        if ($party && ($party instanceof \App\Models\Supplier\Supplier || $party instanceof \App\Models\Customer\Customer || !empty($party->allow_multi_currency))) {
             return;
         }
         $partyCurrency = strtoupper((string) ($party->currency ?? ''));
@@ -59,7 +59,7 @@ abstract class Controller
     protected function assertInvoicesInCurrency(string $partyClass, $partyId, string $invoiceTable, array $invoiceIds, ?string $currency, string $field = 'currency'): void
     {
         $party = $partyId ? $partyClass::find($partyId) : null;
-        if (!$party || (empty($party->allow_multi_currency) && !$party instanceof \App\Models\Supplier\Supplier) || !$invoiceIds) {
+        if (!$party || (empty($party->allow_multi_currency) && !$party instanceof \App\Models\Supplier\Supplier && !$party instanceof \App\Models\Customer\Customer) || !$invoiceIds) {
             return;
         }
         $other = \Illuminate\Support\Facades\DB::table($invoiceTable)->whereIn('id', $invoiceIds)

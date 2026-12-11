@@ -65,8 +65,8 @@
                     <!-- Currency -->
                     <div class="col-md-4">
                         <label class="form-label">{{ __('Currency') }} *</label>
-                        {{-- the currency is the customer's (locked), unless that customer allows other currencies: then the box is open --}}
-                        @php $multiCurrency = $customer->customer_id && (int) \App\Models\Customer\Customer::whereKey($customer->customer_id)->value('allow_multi_currency') === 1; @endphp
+                        {{-- the customer's currency is only the starting one: the box is open (every customer may use other currencies) --}}
+                        @php $multiCurrency = (bool) $customer->customer_id; @endphp
                         <x-common.currencies-exchange :value="$customer->currency" width="auto" :disabled="!$multiCurrency"
                                                       :exchangeRate="$customer->currency_rate"/>
                     </div>

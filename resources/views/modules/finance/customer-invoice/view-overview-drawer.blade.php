@@ -204,6 +204,31 @@
     // cost tax comes from the supplier invoice line the cost was taken from
     $ciSrcSubs = \App\Models\Finance\SupplierInvoice\SupplierInvoiceSub::withoutGlobalScopes()
         ->whereIn('id', $ciSubs->where('source_type', 'supplier_invoice')->pluck('source_sub_id')->filter()->all())->get()->keyBy('id');
+    // the currency chosen on the invoice is the main one; the company-currency amounts sit under it when they differ
+    $ciRate = (float) $customerInvoice->currency_rate ?: 1.0;
+    $ciForeign = $ciCur !== $ciBase;
+    $ciHead = $ciForeign ? $ciCur : $ciBase;
+    $ciSrcBillCur = \Illuminate\Support\Facades\DB::table('supplier_invoices')->whereIn('id', $ciSrcSubs->pluck('supplier_invoice_id')->unique()->all())->pluck('currency', 'id');
+    // the cost of a line in the invoice currency: the supplier's own amount when that supplier invoice is in this currency, else the company-currency cost at the invoice rate
+    $ciCostDoc = function ($item) use ($ciSrcSubs, $ciSrcBillCur, $ciCur, $ciRate) {
+        if ($item->cost_base_amount === null) {
+            return null;
+        }
+        $src = $ciSrcSubs[$item->source_sub_id] ?? null;
+        if ($src && (float) $src->base_total > 0) {
+            $ownCur = strtoupper((string) ($src->currency ?: ($ciSrcBillCur[$src->supplier_invoice_id] ?? '')));
+            $ownTotal = (float) ($src->currency && $src->fcy_total !== null ? $src->fcy_total : $src->total);
+            if ($ownCur === $ciCur) {
+                return round($ownTotal * (float) $item->cost_base_amount / (float) $src->base_total, 4);
+            }
+        }
+        return round((float) $item->cost_base_amount / $ciRate, 4);
+    };
+    $ciCostDocSum = (float) $ciSubs->sum(fn ($i) => $ciCostDoc($i) ?? 0);
+    $ciSaleDocOfCost = (float) $ciSubs->filter(fn ($i) => $i->cost_base_amount !== null)->sum('total');
+    $ciGpDoc = $ciSaleDocOfCost - $ciCostDocSum;
+    $ciGpPctDoc = $ciSaleDocOfCost > 0 ? $ciGpDoc / $ciSaleDocOfCost * 100 : 0;
+    $ciMarkupDoc = $ciCostDocSum > 0 ? $ciGpDoc / $ciCostDocSum * 100 : 0;
     $ciSale = (float) $ciSubs->sum('base_total');
     $ciCostLines = $ciSubs->filter(fn ($i) => $i->cost_base_amount !== null);
     $ciCost = (float) $ciCostLines->sum('cost_base_amount');
@@ -267,12 +292,12 @@
 @if($ciCostLines->count())
     {{-- profitability of the lines that carry a cost (company currency, excl. VAT) --}}
     <div class="civ-profit civ-num">
-        <div><span>{{ __('Cost') }}</span><b>{{ amountFormat($ciCost) }}</b></div>
-        <div><span>{{ __('Sale') }}</span><b>{{ amountFormat($ciSale) }}</b></div>
-        <div><span>{{ __('Gross Profit') }}</span><b class="{{ $ciGp < 0 ? 'civ-neg' : '' }}">{{ amountFormat($ciGp) }}</b></div>
-        <div><span>{{ __('Sale GP%') }}</span><b class="{{ $ciGp < 0 ? 'civ-neg' : '' }}">{{ number_format($ciGpPct, 2) }}%</b></div>
-        <div><span>{{ __('Cost GP%') }}</span><b class="{{ $ciGp < 0 ? 'civ-neg' : '' }}">{{ number_format($ciMarkup, 2) }}%</b></div>
-        <div class="ms-auto"><span>{{ $ciBase }}, {{ __('excl. VAT') }}</span></div>
+        <div><span>{{ __('Cost') }}</span><b>{{ amountFormat($ciForeign ? $ciCostDocSum : $ciCost) }}</b>@if($ciForeign)<small class="civ-sub d-block">{{ $ciBase }} {{ amountFormat($ciCost) }}</small>@endif</div>
+        <div><span>{{ __('Sale') }}</span><b>{{ amountFormat($ciForeign ? $ciSaleDocOfCost : $ciSale) }}</b>@if($ciForeign)<small class="civ-sub d-block">{{ $ciBase }} {{ amountFormat($ciSale) }}</small>@endif</div>
+        <div><span>{{ __('Gross Profit') }}</span><b class="{{ ($ciForeign ? $ciGpDoc : $ciGp) < 0 ? 'civ-neg' : '' }}">{{ amountFormat($ciForeign ? $ciGpDoc : $ciGp) }}</b>@if($ciForeign)<small class="civ-sub d-block">{{ $ciBase }} {{ amountFormat($ciGp) }}</small>@endif</div>
+        <div><span>{{ __('Sale GP%') }}</span><b class="{{ ($ciForeign ? $ciGpDoc : $ciGp) < 0 ? 'civ-neg' : '' }}">{{ number_format($ciForeign ? $ciGpPctDoc : $ciGpPct, 2) }}%</b></div>
+        <div><span>{{ __('Cost GP%') }}</span><b class="{{ ($ciForeign ? $ciGpDoc : $ciGp) < 0 ? 'civ-neg' : '' }}">{{ number_format($ciForeign ? $ciMarkupDoc : $ciMarkup, 2) }}%</b></div>
+        <div class="ms-auto"><span>{{ $ciHead }}, {{ __('excl. VAT') }}</span></div>
     </div>
 @endif
 
@@ -288,10 +313,10 @@
                     <th class="text-end">{{ __('Qty') }}</th>
                     <th class="text-end">{{ __('Unit Price') }}<br><span class="fw-normal">{{ $ciCur }}</span></th>
                     @if($ciHasDisc)<th class="text-end">{{ __('Discount') }}<br><span class="fw-normal">{{ $ciCur }}</span></th>@endif
-                    @if($ciCostLines->count())<th class="text-end">{{ __('Cost') }}</th>@endif
-                    <th class="text-end">{{ __('Amount') }}<br><span class="fw-normal">{{ $ciBase }}</span></th>
-                    @if($ciCostLines->count())<th class="text-end">{{ __('GP') }}</th>@endif
-                    <th class="text-end">{{ __('Total (Incl. Tax)') }}</th>
+                    @if($ciCostLines->count())<th class="text-end">{{ __('Cost') }}<br><span class="fw-normal">{{ $ciHead }}</span></th>@endif
+                    <th class="text-end">{{ __('Amount') }}<br><span class="fw-normal">{{ $ciHead }}</span></th>
+                    @if($ciCostLines->count())<th class="text-end">{{ __('GP') }}<br><span class="fw-normal">{{ $ciHead }}</span></th>@endif
+                    <th class="text-end">{{ __('Total (Incl. Tax)') }}<br><span class="fw-normal">{{ $ciHead }}</span></th>
                 </tr>
                 </thead>
                 <tbody>
@@ -299,8 +324,12 @@
                     @php
                         $hasCost = $item->cost_base_amount !== null;
                         $lineGp = $hasCost ? (float) $item->base_total - (float) $item->cost_base_amount : null;
+                        $costDoc = $ciCostDoc($item);
+                        $lineGpDoc = $hasCost ? (float) $item->total - $costDoc : null;
                         $costTaxPct = $hasCost ? (float) ($ciSrcSubs[$item->source_sub_id]->tax_percent ?? 0) : null;
                         $costTax = $hasCost ? round((float) $item->cost_base_amount * $costTaxPct / 100, 2) : null;
+                        $costTaxDoc = $hasCost ? round((float) $costDoc * $costTaxPct / 100, 2) : null;
+                        $ld = lineDecimals();
                         $ciEx = vatExemption($item->tax_code);
                         // what was saved on the line wins over the current tax list
                         if ($ciEx && $item->exemption_code) { $ciEx['code'] = $item->exemption_code; $ciEx['text'] = $item->exemption_code_text ?: $ciEx['text']; }
@@ -321,9 +350,10 @@
                         @if($ciCostLines->count())
                             <td class="text-end">
                                 @if($hasCost)
-                                    {{ number_format($item->cost_base_amount, lineDecimals()) }}
+                                    {{ number_format($ciForeign ? $costDoc : $item->cost_base_amount, $ld) }}
+                                    @if($ciForeign)<div class="civ-sub">{{ $ciBase }} {{ number_format($item->cost_base_amount, $ld) }}</div>@endif
                                     @if(isset($ciSrcSubs[$item->source_sub_id]))   {{-- the cost tax is only known for a cost taken from a supplier invoice line --}}
-                                        <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format($costTaxPct, 2), '0'), '.') }}% · {{ number_format($costTax, lineDecimals()) }}</div>
+                                        <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format($costTaxPct, 2), '0'), '.') }}% · {{ number_format($ciForeign ? $costTaxDoc : $costTax, $ld) }}@if($ciForeign) ({{ $ciBase }} {{ number_format($costTax, $ld) }})@endif</div>
                                     @endif
                                 @else
                                     <span class="text-muted">—</span>
@@ -331,14 +361,15 @@
                             </td>
                         @endif
                         <td class="text-end">
-                            {{ number_format($item->base_total, lineDecimals()) }}
-                            <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ number_format($item->base_tax_amount, lineDecimals()) }}</div>
+                            {{ number_format($ciForeign ? $item->total : $item->base_total, $ld) }}
+                            @if($ciForeign)<div class="civ-sub">{{ $ciBase }} {{ number_format($item->base_total, $ld) }}</div>@endif
+                            <div class="civ-sub">{{ __('VAT') }} {{ rtrim(rtrim(number_format((float) $item->tax_percent, 2), '0'), '.') }}% · {{ number_format($ciForeign ? $item->tax_amount : $item->base_tax_amount, $ld) }}@if($ciForeign) ({{ $ciBase }} {{ number_format($item->base_tax_amount, $ld) }})@endif</div>
                             @if($ciEx)<div class="civ-sub" title="{{ $ciEx['text'] }}">{{ $ciEx['category'] }}@if($ciEx['code']) · {{ $ciEx['code'] }}@endif</div>@endif
                         </td>
                         @if($ciCostLines->count())
-                            <td class="text-end {{ $lineGp !== null && $lineGp < 0 ? 'civ-neg' : '' }}">{{ $lineGp === null ? '—' : number_format($lineGp, lineDecimals()) }}</td>
+                            <td class="text-end {{ $lineGp !== null && $lineGp < 0 ? 'civ-neg' : '' }}">{{ $lineGp === null ? '—' : number_format($ciForeign ? $lineGpDoc : $lineGp, $ld) }}@if($ciForeign && $lineGp !== null)<div class="civ-sub">{{ $ciBase }} {{ number_format($lineGp, $ld) }}</div>@endif</td>
                         @endif
-                        <td class="text-end fw-semibold">{{ number_format($item->base_total_with_tax, lineDecimals()) }}</td>
+                        <td class="text-end fw-semibold">{{ number_format($ciForeign ? $item->total_with_tax : $item->base_total_with_tax, $ld) }}@if($ciForeign)<div class="civ-sub fw-normal">{{ $ciBase }} {{ number_format($item->base_total_with_tax, $ld) }}</div>@endif</td>
                     </tr>
                 @endforeach
                 </tbody>

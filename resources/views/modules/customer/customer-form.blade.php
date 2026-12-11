@@ -107,14 +107,6 @@
                                                          :lockedText="__('Locked: this customer already has finance entries, so the currency cannot be changed.')"></x-common.currencies>
                                 </div>
                                 <div class="col-md-4 form-group">
-                                    <label class="form-label d-block">{{ __('Other Currencies') }}</label>
-                                    <div class="form-check form-switch">
-                                        <input type="checkbox" class="form-check-input" role="switch" id="allow_multi_currency" name="allow_multi_currency" value="1" @checked($customer->allow_multi_currency)>
-                                        <label class="form-check-label" for="allow_multi_currency">{{ __('Allow other currencies') }}</label>
-                                    </div>
-                                    <div class="form-text">{{ __('Off: every document is in the default currency. On: the default is only the starting currency and a document can be in another currency.') }}</div>
-                                </div>
-                                <div class="col-md-4 form-group">
                                     <label class="form-label" for="contact_person">{{ __('Contact Person') }}</label>
                                     <input type="text" name="contact_person" id="contact_person" class="form-control"
                                            value="{{ $customer->contact_person }}">

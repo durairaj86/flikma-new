@@ -128,11 +128,12 @@ class CustomerInvoiceController extends Controller
         $rate = (float) $invoice->currency_rate ?: 1.0;
         $bills = DB::table('supplier_invoice_subs')
             ->whereIn('id', $invoice->customerInvoiceSubs->where('source_type', 'supplier_invoice')->pluck('source_sub_id')->filter())
-            ->get(['id', 'quantity', 'unit_price', 'tax_code'])->keyBy('id');
+            ->get(['id', 'supplier_invoice_id', 'quantity', 'unit_price', 'base_unit_price', 'currency', 'fcy_unit_price', 'tax_code'])->keyBy('id');
+        $billCurrency = DB::table('supplier_invoices')->whereIn('id', $bills->pluck('supplier_invoice_id')->unique())->pluck('currency', 'id');
 
         // one entry per line, in the shape the form's addRow() reads; the cost side comes back from the supplier line it was picked from,
         // or (typed cost) from the cost saved in company currency
-        $editLines = $invoice->customerInvoiceSubs->map(function ($l) use ($rate, $bills) {
+        $editLines = $invoice->customerInvoiceSubs->map(function ($l) use ($rate, $bills, $billCurrency, $invoice) {
             $line = [
                 'description_id' => $l->description_id, 'unit_id' => $l->unit_id, 'comment' => $l->comment,
                 's_qty' => (float) $l->quantity, 's_price' => (float) ($l->currency && $l->fcy_unit_price !== null ? $l->fcy_unit_price : $l->unit_price), 'discount' => (float) ($l->currency && $l->fcy_discount !== null ? $l->fcy_discount : $l->discount), 'tax' => $l->tax_code,
@@ -144,7 +145,12 @@ class CustomerInvoiceController extends Controller
                 $line['source_label'] = ($l->source_type === 'quotation' ? __('Quotation') : __('Supplier Invoice')) . ' ' . $l->source_no;
             }
             if ($bill) {
-                $line += ['c_qty' => (float) $bill->quantity, 'c_price' => (float) $bill->unit_price, 'c_tax' => $bill->tax_code];
+                $ownCur = strtoupper((string) ($bill->currency ?: ($billCurrency[$bill->supplier_invoice_id] ?? '')));
+                $ownUnit = (float) ($bill->currency && $bill->fcy_unit_price !== null ? $bill->fcy_unit_price : $bill->unit_price);
+                $baseUnit = (float) ($bill->base_unit_price ?: $bill->unit_price);
+                // the supplier's own price when the invoice is in the supplier's currency, else the company-currency price at the invoice rate
+                $line += ['c_qty' => (float) $bill->quantity, 'c_price' => $ownCur !== '' && $ownCur === strtoupper((string) $invoice->currency) ? round($ownUnit, 4) : round($baseUnit / $rate, 4),
+                    'c_base_unit' => $baseUnit, 'c_own_unit' => $ownUnit, 'c_own_cur' => $ownCur, 'c_tax' => $bill->tax_code];
             } elseif ((float) $l->cost_base_amount > 0) {
                 $line += ['c_qty' => 1, 'c_price' => round((float) $l->cost_base_amount / $rate, 4)];
             }
@@ -506,7 +512,10 @@ class CustomerInvoiceController extends Controller
 
         $this->assertPeriodOpen($validated['invoice_date'], 'invoice_date');
         $this->assertLineAccounts($request->input('account', []));
-        $this->assertPartyCurrency(\App\Models\Customer\Customer::class, $validated['customer'], $validated['currency']);
+        // an invoice made from a cost sheet carries the sheet's currency (chosen on the sheet, as on a supplier invoice), whatever the customer's own currency is
+        if (!$request->attributes->get('cost_sheet_id')) {
+            $this->assertPartyCurrency(\App\Models\Customer\Customer::class, $validated['customer'], $validated['currency']);
+        }
         $this->assertBaseRate($validated['currency'], $validated['currency_rate'] ?? 1);
         // a zero rated / exempt / out of scope line must carry its VAT exemption reason code (VATEX-SA-...)
         foreach ((array) $request->input('tax', []) as $n => $taxCode) {
@@ -546,10 +555,9 @@ class CustomerInvoiceController extends Controller
             $this->setBaseColumns($customer);
         }
 
-        // a customer with "Allow other currencies": the invoice is in the company currency and each line has its own currency and rate
+        // every customer may use other currencies: the invoice is in the company currency and each line can have its own currency and rate
         $baseCode = strtoupper(authUserCompany()->base_currency ?: 'SAR');
-        $rowMode = strtoupper($validated['currency']) === $baseCode && $request->has('row_currency')
-            && \App\Models\Customer\Customer::whereKey($validated['customer'])->value('allow_multi_currency');
+        $rowMode = strtoupper($validated['currency']) === $baseCode && $request->has('row_currency');
         $rowFx = [];   // line index => [currency, rate to the company currency]
         foreach ($request->quantity as $i => $qty) {
             $code = $rowMode ? strtoupper(trim((string) ($request->row_currency[$i] ?? ''))) : '';
@@ -1835,6 +1843,11 @@ class CustomerInvoiceController extends Controller
                         'unit_id' => $l->unit_id,
                         'quantity' => (float) $l->quantity,
                         'unit_price' => round((float) $l->unit_price, 4),
+                        // the same price in company currency: the cost sheet takes the cost from this (a USD bill is not SAR 1:1)
+                        'base_unit_price' => round((float) ($l->base_unit_price ?? $l->unit_price), 4),
+                        // the price as the supplier billed it and its currency: a sheet in that currency keeps this price whatever its own rate is
+                        'own_unit_price' => round((float) ($l->currency && $l->fcy_unit_price !== null ? $l->fcy_unit_price : $l->unit_price), 4),
+                        'own_currency' => strtoupper((string) ($l->currency ?: $b->currency)),
                         // the cost behind the line in company currency, excl. VAT
                         'cost_base' => round((float) $l->base_total, 4),
                         'tax_code' => $l->tax_code,

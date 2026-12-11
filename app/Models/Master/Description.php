@@ -47,7 +47,7 @@ class Description extends Model
             if ($keepNames) {
                 $query->orWhereIn('description', $keepNames);
             }
-        })->select('id', 'description')->orderBy('description')->get();
+        })->select('id', 'description', 'purchase_account_id')->orderBy('description')->get();
     }
 
     /** Every description of the company (shared ones included), active or not: for looking a name up. Dropdowns use pickable(). */

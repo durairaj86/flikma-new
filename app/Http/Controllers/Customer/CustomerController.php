@@ -385,7 +385,7 @@ class CustomerController extends Controller
         $customer->name_en = $validated['name_en'];
         $customer->name_ar = $validated['name_ar'];
         $customer->currency = $validated['currency'];
-        $customer->allow_multi_currency = $request->boolean('allow_multi_currency') ? 1 : 0;   // documents may be in another currency (the default stays this one)
+        // "Allow other currencies" is no longer on the customer form: the saved value is left as it is (a new customer keeps the column default, 0)
         $customer->business_type = $validated['business_type'];
         $customer->cr_number = $validated['cr_number'] ?? null;
         $customer->vat_number = $validated['vat_number'] ?? null;

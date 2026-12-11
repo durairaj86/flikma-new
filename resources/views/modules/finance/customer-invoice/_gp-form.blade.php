@@ -34,6 +34,7 @@
             .cin-grid tbody#cinBody td { vertical-align: top; }
             .cin-grid tbody#cinBody td.c-amt, .cin-grid tbody#cinBody td.s-amt, .cin-grid tbody#cinBody td.gp { padding-top: 12px; }
             .cin-grid tbody#cinBody td.c-amt, .cin-grid tbody#cinBody td.s-amt, .cin-grid tbody#cinBody td.gp { white-space: nowrap; }   /* a figure such as 888,888.8888 never wraps or is cut */
+            .cin-grid .amt-sub { font-size: .72rem; font-weight: 400; color: #6b7280; }
             .cin-grid thead th { text-align: center; font-weight: 700; background: #fff; }
             .cin-grid thead th.sale { background: #6366F1; color: #fff; }
             .cin-grid thead th.cost { background: #334155; color: #fff; }
@@ -197,7 +198,7 @@
             <div class="row g-3 mb-3">
                 <div class="col-md-3 @if($isGeneral) d-none @endif" id="cinJobWrap">
                     <label class="form-label">{{ __('Job') }} <sup class="text-danger">*</sup></label>
-                    <x-common.jobs :jobs="$jobs" :value="$selectedJob" id="cinJob" :required="!$isGeneral" :extra="fn ($job) => ['data-currency' => $job->customer?->currency, 'data-multi-currency' => (int) ($job->customer?->allow_multi_currency ?? 0)]"/>
+                    <x-common.jobs :jobs="$jobs" :value="$selectedJob" id="cinJob" :required="!$isGeneral" :extra="fn ($job) => ['data-currency' => $job->customer?->currency, 'data-multi-currency' => 1]"/>
                 </div>
                 <div class="col-md-3 @if($isGeneral) d-none @endif" id="cinCustWrap">
                     <label class="form-label">{{ __('Customer') }}</label>
@@ -286,14 +287,14 @@
                         @if($cs)<th style="width:60px" title="{{ __('Bill to customer') }}">{{ __('Bill') }}</th>@endif
                         <th style="min-width:250px;width:250px">{{ __('Description') }} <sup class="text-danger">*</sup></th>
                         <th style="min-width:130px;width:130px">{{ __('Unit') }} <sup class="text-danger">*</sup></th>
-                        <th class="cost" style="min-width:166px;width:166px">{{ __('Cost') }}</th>
-                        <th class="cost" style="min-width:97px;width:97px">{{ __('Amount') }}<br>(<span class="cur">SAR</span>)</th>
-                        <th class="cost" style="min-width:169px;width:169px">{{ __('Tax') }}<br><small class="fw-normal">{{ __('Amount') }} (<span class="cur">SAR</span>) · {{ __('Dr / Cr') }}</small></th>
-                        <th class="sale" style="min-width:166px;width:166px">{{ __('Sale') }}</th>
+                        <th class="cost" style="min-width:166px;width:166px">{{ __('Cost') }}<br><small class="fw-normal">(<span class="doc-cur">SAR</span>)</small></th>
+                        <th class="cost" style="min-width:97px;width:97px">{{ __('Amount') }}<br>(<span class="doc-cur">SAR</span>)</th>
+                        <th class="cost" style="min-width:169px;width:169px">{{ __('Tax') }}<br><small class="fw-normal">{{ __('Amount') }} (<span class="doc-cur">SAR</span>) · {{ __('Dr / Cr') }}</small></th>
+                        <th class="sale" style="min-width:166px;width:166px">{{ __('Sale') }}<br><small class="fw-normal">(<span class="doc-cur">SAR</span>)</small></th>
                         <th class="sale rc-col d-none" style="min-width:200px;width:200px">{{ __('Currency / Rate') }}</th>
-                        <th class="sale disc-col d-none" style="min-width:110px;width:110px">{{ __('Discount') }}<br>(<span class="cur">SAR</span>)</th>
-                        <th class="sale" style="min-width:97px;width:97px">{{ __('Amount') }}<br>(<span class="cur">SAR</span>)</th>
-                        <th class="sale" style="min-width:169px;width:169px">{{ __('Tax') }}<br><small class="fw-normal">{{ __('Amount') }} (<span class="cur">SAR</span>) · {{ __('Dr / Cr') }}</small></th>
+                        <th class="sale disc-col d-none" style="min-width:110px;width:110px">{{ __('Discount') }}<br>(<span class="doc-cur">SAR</span>)</th>
+                        <th class="sale" style="min-width:97px;width:97px">{{ __('Amount') }}<br>(<span class="doc-cur">SAR</span>)</th>
+                        <th class="sale" style="min-width:169px;width:169px">{{ __('Tax') }}<br><small class="fw-normal">{{ __('Amount') }} (<span class="doc-cur">SAR</span>) · {{ __('Dr / Cr') }}</small></th>
                         <th style="width:1%;min-width:100px">{{ __('GP') }}</th>   {{-- as narrow as its figure: the spare width goes to the description column, not to GP --}}
                     </tr>
                     </thead>
@@ -345,6 +346,8 @@
                             <div class="c full"><span>{{ __('Gross Profit') }} (<span class="cur">SAR</span>)</span><b id="tGp">0.00</b></div>
                         </div>
                     </div>
+                    {{-- another currency than the company's: the same totals in the company currency, as posted --}}
+                    <div id="cinBaseNote" class="small text-muted text-end mt-1 d-none" data-cost="{{ __('Cost') }}" data-sale="{{ __('Sale') }}" data-gp="{{ __('Gross Profit') }}"></div>
                 </div>
             </div>
 
@@ -429,6 +432,9 @@
                 const billed = tr => !COST_SHEET || $('.bill', tr)?.checked;
 
                 const rate = () => num($('#cinRate').value) || 1;
+                // the cost price of a supplier invoice line in the sheet currency: the supplier's own price when the sheet is in the supplier's currency
+                // (a different sheet rate must not change what the supplier billed), else the company-currency price at the sheet rate
+                const billCost = (baseUnit, ownUnit, ownCur, r) => (ownCur && ownCur.toUpperCase() === ($('#cinCurrency').value || baseCur).toUpperCase()) ? +num(ownUnit).toFixed(4) : +(num(baseUnit) / r).toFixed(4);
                 // a customer that allows other currencies: the invoice is in the company currency and each sale line has its own currency and rate
                 let ROWCUR = false;
                 const lineRate = tr => { const c = $('.s-cur', tr)?.value || baseCur; return c === baseCur ? 1 : (num($('.s-rate', tr)?.value) || 0); };
@@ -457,6 +463,8 @@
                     if (+v.discount) { $('.s-disc', tr).value = v.discount; if (!discOn()) { $('#cinDiscOn').checked = true; showDisc(); } }
                     $$('.disc-col', tr).forEach(e => e.classList.toggle('d-none', !discOn()));
                     if (v.c_price != null) $('.c-price', tr).value = v.c_price;
+                    // a cost taken from a supplier invoice keeps its price in company currency: it is shown in the sheet's currency at the sheet's rate
+                    if (v.c_base_unit != null) { tr.dataset.baseUnit = v.c_base_unit; tr.dataset.ownUnit = v.c_own_unit ?? v.c_base_unit; tr.dataset.ownCur = v.c_own_cur || ''; }
                     if (v.c_qty != null) $('.c-qty', tr).value = v.c_qty;
                     if (v.tax) setSel($('.s-tax', tr), v.tax);
                     if (v.c_tax) setSel($('.c-tax', tr), v.c_tax);
@@ -478,10 +486,11 @@
 
                 function calc() {
                     const r = rate();
-                    let t = {sale: 0, cost: 0, sTax: 0, cTax: 0, disc: 0};
+                    let t = {sale: 0, cost: 0, sTax: 0, cTax: 0, disc: 0, saleD: 0, costD: 0, sTaxD: 0, cTaxD: 0, discD: 0};
                     $$('.cin-row', body).forEach((tr, i) => {
                         $('.line-no', tr).textContent = i + 1;
                         $$('.rate-txt', tr).forEach(e => e.textContent = r);
+                        if (tr.dataset.baseUnit) $('.c-price', tr).value = billCost(tr.dataset.baseUnit, tr.dataset.ownUnit, tr.dataset.ownCur, r);   // the sheet currency / rate changed
                         // cost sheet: a line not billed to the customer adds its cost only
                         const bill = billed(tr);
                         tr.classList.toggle('cin-nobill', !bill);
@@ -494,29 +503,47 @@
                         const sAmt = bill ? r4((gross - Math.min(disc, gross)) * r * lr) : 0;
                         const lc = ROWCUR ? ($('.s-cur', tr).value || baseCur) : baseCur;
                         $('.s-fcy', tr).textContent = lc !== baseCur ? lc + ' ' + fmtLine(gross - Math.min(disc, gross)) + ' = ' + baseCur + ' ' + fmtLine(sAmt) : '';
-                        const cAmt = r4(num($('.c-qty', tr).value) * num($('.c-price', tr).value) * r);
+                        // cost: in the sheet currency (qty x price) and in the company currency. A supplier invoice line costs what that invoice posted
+                        // (its own rate), not the sheet's rate: the sheet rate only turns the SALE side into the company currency
+                        const cDoc = r4(num($('.c-qty', tr).value) * num($('.c-price', tr).value));
+                        const cAmt = tr.dataset.baseUnit ? r4(num($('.c-qty', tr).value) * num(tr.dataset.baseUnit)) : r4(cDoc * r);
+                        const sDoc = r4(sAmt / r);   // the sale in the sheet currency
                         const sp = num($('.s-tax option:checked', tr)?.dataset.p), cp = num($('.c-tax option:checked', tr)?.dataset.p);
-                        const sTax = r4(sAmt * sp / 100), cTax = r4(cAmt * cp / 100);
-                        $('.s-amt', tr).textContent = fmtLine(sAmt); $('.s-taxamt', tr).textContent = fmtLine(sTax);
-                        $('.c-amt', tr).textContent = fmtLine(cAmt); $('.c-taxamt', tr).textContent = fmtLine(cTax);
-                        const gp = r4(sAmt - cAmt), g = $('.gp', tr);
-                        g.textContent = fmtLine(gp); g.className = 'text-end gp ' + (gp < 0 ? 'cin-gp-neg' : 'cin-gp-pos');
+                        const sTax = r4(sAmt * sp / 100), cTax = r4(cAmt * cp / 100), sTaxD = r4(sDoc * sp / 100), cTaxD = r4(cDoc * cp / 100);
+                        // another currency than the company's: the row shows the amount in that currency and, small under it, the same amount in the company currency
+                        const showDoc = ($('#cinCurrency').value || baseCur) !== baseCur;   // only when the document is in another currency than the company's
+                        const amtHtml = (doc, base) => showDoc ? fmtLine(doc) + `<small class="amt-sub d-block">${baseCur} ${fmtLine(base)}</small>` : fmtLine(base);
+                        const taxHtml = (doc, base) => showDoc ? fmtLine(doc) + ` <small class="amt-sub">(${baseCur} ${fmtLine(base)})</small>` : fmtLine(base);
+                        $('.s-amt', tr).innerHTML = amtHtml(sDoc, sAmt); $('.s-taxamt', tr).innerHTML = taxHtml(sTaxD, sTax);
+                        $('.c-amt', tr).innerHTML = amtHtml(cDoc, cAmt); $('.c-taxamt', tr).innerHTML = taxHtml(cTaxD, cTax);
+                        const gp = r4(sAmt - cAmt), gpD = r4(sDoc - cDoc), g = $('.gp', tr);
+                        g.innerHTML = showDoc ? fmtLine(gpD) + `<small class="amt-sub d-block">${baseCur} ${fmtLine(gp)}</small>` : fmtLine(gp); g.className = 'text-end gp ' + (gp < 0 ? 'cin-gp-neg' : 'cin-gp-pos');
                         t.sale += sAmt; t.cost += cAmt; t.sTax += sTax; t.cTax += cTax;
+                        t.saleD += sDoc; t.costD += cDoc; t.sTaxD += sTaxD; t.cTaxD += cTaxD;
                         t.disc += bill ? r4(Math.min(disc, gross) * r * lr) : 0;
+                        t.discD += bill ? r4(Math.min(disc, gross) * lr) : 0;
                     });
                     // the summary is rounded to 2 decimals, and every figure in it comes from the rounded ones
                     t.sale = r2(t.sale); t.cost = r2(t.cost); t.sTax = r2(t.sTax); t.cTax = r2(t.cTax); t.disc = r2(t.disc);
+                    t.saleD = r2(t.saleD); t.costD = r2(t.costD); t.sTaxD = r2(t.sTaxD); t.cTaxD = r2(t.cTaxD); t.discD = r2(t.discD);
+                    // another currency than the company's: the summary is shown in the chosen currency, from the prices as typed / billed
+                    // (the company-currency totals, as posted, are in the note below it)
+                    const inDoc = ($('#cinCurrency').value || baseCur) !== baseCur;
+                    const D = inDoc ? {sale: t.saleD, cost: t.costD, sTax: t.sTaxD, cTax: t.cTaxD, disc: t.discD} : t;
                     // the summary shows the discount taken off before tax: Sale before discount − Discount = Total Sale (the amount VAT is on)
-                    $('#tSaleGross').textContent = fmt(r2(t.sale + t.disc)); $('#tDisc').textContent = '−' + fmt(t.disc);
+                    $('#tSaleGross').textContent = fmt(r2(D.sale + D.disc)); $('#tDisc').textContent = '−' + fmt(D.disc);
                     $$('.disc-sum').forEach(e => e.classList.toggle('d-none', !discOn()));
-                    const gp = r2(t.sale - t.cost);
-                    $('#tSale').textContent = fmt(t.sale); $('#tCost').textContent = fmt(t.cost); $('#tGp').textContent = fmt(gp);
-                    $('#tGp').className = gp < 0 ? 'cin-gp-neg' : 'cin-gp-pos';
-                    $('#tGp').closest('.cin-sum-r').classList.toggle('neg', gp < 0);
-                    $('#tSaleGp').textContent = (t.sale ? gp / t.sale * 100 : 0).toFixed(2) + '%';
-                    $('#tSaleTax').textContent = fmt(t.sTax); $('#tCostTax').textContent = fmt(t.cTax);
-                    $('#tSaleWith').textContent = fmt(t.sale + t.sTax); $('#tCostWith').textContent = fmt(t.cost + t.cTax);
-                    $$('.cur').forEach(e => e.textContent = $('#cinCurrency').value);
+                    const gp = r2(t.sale - t.cost), gpDoc = r2(D.sale - D.cost);
+                    $('#tSale').textContent = fmt(D.sale); $('#tCost').textContent = fmt(D.cost); $('#tGp').textContent = fmt(gpDoc);
+                    $('#tGp').className = gpDoc < 0 ? 'cin-gp-neg' : 'cin-gp-pos';
+                    $('#tGp').closest('.cin-sum-r').classList.toggle('neg', gpDoc < 0);
+                    $('#tSaleGp').textContent = (D.sale ? gpDoc / D.sale * 100 : 0).toFixed(2) + '%';
+                    $('#tSaleTax').textContent = fmt(D.sTax); $('#tCostTax').textContent = fmt(D.cTax);
+                    $('#tSaleWith').textContent = fmt(D.sale + D.sTax); $('#tCostWith').textContent = fmt(D.cost + D.cTax);
+                    const bn = $('#cinBaseNote');
+                    if (bn) { bn.classList.toggle('d-none', !inDoc); bn.textContent = inDoc ? `${baseCur}: ${bn.dataset.cost} ${fmt(t.cost)} · ${bn.dataset.sale} ${fmt(t.sale)} · ${bn.dataset.gp} ${fmt(gp)}` : ''; }
+                    // prices, amounts, taxes and the summary are shown in the sheet / invoice currency; the company-currency amounts sit under them (rows) and in the note (summary)
+                    $$('.cur, .doc-cur').forEach(e => e.textContent = $('#cinCurrency').value || baseCur);
                     $$('.rate-note').forEach(e => e.classList.toggle('d-none', r === 1));   // the exchange rate only enters the formula when it is not 1
                 }
 
@@ -590,6 +617,10 @@
                     const curBox = $('#cinCurrency').tomselect;
                     if (curBox) {
                         if (o?.dataset.multiCurrency === '1') {
+                            curBox.unlock();
+                            if (fromUser && o?.dataset.currency && curBox.getValue() !== o.dataset.currency) curBox.setValue(o.dataset.currency);
+                        } else if (COST_SHEET) {
+                            // a cost sheet starts in the customer's currency (SAR by default) and the box stays open, as on a supplier invoice
                             curBox.unlock();
                             if (fromUser && o?.dataset.currency && curBox.getValue() !== o.dataset.currency) curBox.setValue(o.dataset.currency);
                         } else {
@@ -679,8 +710,8 @@
                         // cost lines: the cost goes to the Cost side; add your price on the Sale side
                         b.lines.forEach(l => addRow({
                             description_id: l.description_id, unit_id: l.unit_id, comment: l.comment, c_tax: l.tax_code,
-                            c_qty: l.quantity, c_price: l.unit_price,
-                            source_label: '{{ __('Supplier Invoice') }} ' + b.row_no, source_type: 'supplier_invoice', source_id: b.id, source_sub_id: l.source_sub_id,
+                            c_qty: l.quantity, c_price: billCost(l.base_unit_price ?? l.unit_price, l.own_unit_price ?? l.unit_price, l.own_currency, r), c_base_unit: l.base_unit_price ?? l.unit_price, c_own_unit: l.own_unit_price ?? l.unit_price, c_own_cur: l.own_currency,
+                            source_label: '{{ __('Supplier Invoice') }} ' + b.row_no + (b.currency && b.currency !== '{{ strtoupper(optional(authUserCompany())->base_currency ?: 'SAR') }}' ? ' (' + b.currency + ' ' + fmt(l.unit_price) + ')' : ''), source_type: 'supplier_invoice', source_id: b.id, source_sub_id: l.source_sub_id,
                         }));
                     }
                     setSel(this, '');
@@ -837,7 +868,7 @@
                         fd.append('source_id[]', $('.src-id', tr).value);
                         fd.append('source_sub_id[]', $('.src-sub', tr).value);
                         // cost behind the line in company currency, excl. VAT
-                        const cost = r4(num($('.c-qty', tr).value) * num($('.c-price', tr).value) * r);
+                        const cost = tr.dataset.baseUnit ? r4(num($('.c-qty', tr).value) * num(tr.dataset.baseUnit)) : r4(num($('.c-qty', tr).value) * num($('.c-price', tr).value) * r);
                         fd.append('cost_base_amount[]', cost > 0 ? cost.toFixed(4) : '');
                     });
 
@@ -934,7 +965,7 @@
 
                 if (typeof datepicker === 'function') datepicker();
                 initTs($('#cinForm'));
-                const lockCur = () => { if (!multiCur()) $('#cinCurrency').tomselect?.lock(); };   // the currency comes from the customer of the job, unless that customer allows other currencies
+                const lockCur = () => { if (!multiCur() && !COST_SHEET) $('#cinCurrency').tomselect?.lock(); };   // the currency comes from the customer of the job, unless that customer allows other currencies
                 lockCur();
                 setTimeout(lockCur, 600);   // opened as a modal, the page sets the dropdowns up again right after: lock once more
                 const editLines = @json($editLines ?? []);

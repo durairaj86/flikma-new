@@ -6977,5 +6977,6 @@
     "Delete this provisional cost? It stays in the history and can be restored.": "حذف هذه التكلفة المبدئية؟ تبقى في السجل ويمكن استعادتها.",
     "Provisional cost deleted.": "تم حذف التكلفة المبدئية.",
     "Provisional cost restored.": "تمت استعادة التكلفة المبدئية.",
-    "A replaced provisional cost is kept: it is linked to a supplier invoice.": "التكلفة المبدئية المستبدلة تُحفظ: فهي مرتبطة بفاتورة مورد."
+    "A replaced provisional cost is kept: it is linked to a supplier invoice.": "التكلفة المبدئية المستبدلة تُحفظ: فهي مرتبطة بفاتورة مورد.",
+    "This is not an expense account, so this cost will not show as an expense in the Profit & Loss. Choose an expense account unless this is an advance or a prepayment.": "هذا ليس حساب مصروفات، لذلك لن تظهر هذه التكلفة كمصروف في الأرباح والخسائر. اختر حساب مصروفات إلا إذا كانت دفعة مقدمة أو مدفوعة مسبقاً."
 }

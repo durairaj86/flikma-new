@@ -74,7 +74,7 @@ class CostSheet extends Model
         $accounts = \Illuminate\Support\Facades\DB::table('descriptions')->whereIn('id', array_column($lines, 'description_id'))->pluck('sale_account_id', 'id');
         $out = array_fill_keys(['description_id', 'comment', 'unit_id', 'quantity', 'unit_price', 'discount', 'tax', 'account', 'source_type', 'source_id', 'source_sub_id', 'cost_base_amount'], []);
         foreach ($lines as $l) {
-            $cost = round((float) $l['c_qty'] * (float) $l['c_price'] * $rate, 4);
+            $cost = self::costBase($l, $rate);
             foreach ([
                 'description_id' => (string) $l['description_id'], 'comment' => $l['comment'], 'unit_id' => $l['unit_id'], 'quantity' => $l['s_qty'],
                 'unit_price' => (string) $l['s_price'], 'discount' => (string) ($l['discount'] ?? 0), 'tax' => $l['tax'], 'account' => $accounts[$l['description_id']] ?? 32,
@@ -97,10 +97,29 @@ class CostSheet extends Model
                 // the sale after its discount (the amount the customer is invoiced, VAT is on it)
                 $sale += round((float) ($l['s_qty'] ?? 0) * (float) ($l['s_price'] ?? 0) - (float) ($l['discount'] ?? 0), 4) * $rate;
             }
-            $cost += (float) ($l['c_qty'] ?? 0) * (float) ($l['c_price'] ?? 0) * $rate;
+            $cost += self::costBase($l, $rate);
         }
 
         return ['sale' => round($sale, 2), 'cost' => round($cost, 2)];
+    }
+
+    /**
+     * The cost of a line in company currency, excl. VAT. A line taken from a supplier invoice costs what that invoice posted (its own
+     * exchange rate), whatever rate the sheet uses; any other line is qty x price x the sheet rate.
+     */
+    public static function costBase(array $l, float $rate): float
+    {
+        $qty = (float) ($l['c_qty'] ?? 0);
+        if (($l['source_type'] ?? null) === 'supplier_invoice' && !empty($l['source_sub_id'])) {
+            static $subs = [];
+            $id = (int) $l['source_sub_id'];
+            $subs[$id] ??= \Illuminate\Support\Facades\DB::table('supplier_invoice_subs')->where('id', $id)->where('company_id', companyId())->first(['quantity', 'base_total']) ?: false;
+            if ($subs[$id] && (float) $subs[$id]->quantity > 0 && (float) $subs[$id]->base_total > 0) {
+                return round((float) $subs[$id]->base_total * $qty / (float) $subs[$id]->quantity, 4);
+            }
+        }
+
+        return round($qty * (float) ($l['c_price'] ?? 0) * $rate, 4);
     }
 
     public static function forInvoice(int $invoiceId): ?self
