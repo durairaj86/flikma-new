@@ -180,7 +180,7 @@
                             <button class="nav-link py-2 d-flex align-items-center justify-content-between status-btn"
                                     data-bs-toggle="tab" data-bs-target="#tab-basic" type="button" id="agentrates"
                                     title="{{ __('Enquiries that have an agent rate read from an email, waiting for your confirmation') }}">
-                                <span><i class="bi bi-envelope-paper me-1"></i> {{ __('AI Received Rate') }} -</span>
+                                <span><i class="bi bi-envelope-paper me-1"></i> {{ __('Email Received Rate') }} -</span>
                                 <span class="status-count ms-2" id="agentratesCount">0</span>
                             </button>
                         </li>

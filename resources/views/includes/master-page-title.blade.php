@@ -19,6 +19,8 @@
         'masters/users' => ['bi-person-badge', 'Everyone who works for your company: employees, with or without a login.', 'Each employee has a department, role and payroll details; a login is optional.'],
         'masters/transport/directories/seaports' => ['bi-water', 'Sea ports with their codes and countries.', 'Used as the port of loading and discharge on enquiries, quotations, jobs and bills of lading.'],
         'masters/transport/directories/airports' => ['bi-airplane', 'Airports with their codes and countries.', 'Used as the origin and destination on air enquiries, quotations, jobs and airway bills.'],
+        'masters/transport/directories/shipping-lines' => ['bi-water', 'Shipping lines (ocean carriers) with their SCAC codes.', 'Used as the carrier on sea bookings, rate sheets, enquiry carrier rates and master bills of lading.'],
+        'masters/transport/directories/airlines' => ['bi-airplane', 'Airlines with their IATA codes.', 'Used as the carrier on air bookings, rate sheets, enquiry carrier rates and airway bills.'],
         'masters/banks' => ['bi-bank', 'Your bank and cash accounts.', 'Used for receiving payments from customers and paying suppliers, and printed on invoices.'],
         'masters/descriptions' => ['bi-card-text', 'The charge descriptions you bill, such as Ocean Freight or Handling.', 'Used as the line items on invoices, quotations and credit notes, each linked to its sale and purchase account.'],
         'masters/salesperson' => ['bi-person-badge', 'Your sales team members.', 'Used to assign customers, enquiries and quotations to a salesperson and to report on their sales.'],

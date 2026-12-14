@@ -5,40 +5,7 @@
         @include('includes.master-navigation')
         <section class="flex-grow-1 px-4 d-flex flex-column">
             @include('includes.master-page-title')
-            <div class="align-items-center flex-shrink-0">
-                <div class="gap-4">
-                    <ul class="nav status-tabs align-items-center border-bottom m-0">
-                        <li class="nav-item me-2">
-                            <a href="{{ asset('masters/transport/directories/seaports') }}"
-                               class="nav-link px-3 py-2 d-flex align-items-center justify-content-between status-btn"
-                               data-turbo="false">
-                                <span><i class="bi bi-geo-alt me-1"></i> {{ __('Seaport') }}</span>
-                            </a>
-                        </li>
-                        <li class="nav-item me-2">
-                            <a href="{{ asset('masters/transport/directories/airports') }}"
-                               class="nav-link py-2 d-flex align-items-center justify-content-between status-btn active"
-                               data-turbo="false">
-                                <span><i class="bi bi-airplane me-1"></i> {{ __('Airport') }}</span>
-                            </a>
-                        </li>
-                        <li class="nav-item me-2">
-                            <button
-                                class="nav-link py-2 d-flex align-items-center justify-content-between status-btn"
-                                data-bs-toggle="tab" data-bs-target="#tab-basic" type="button">
-                                <span><i class="fas fa-ship me-1"></i> {{ __('Shipping Lines') }}</span>
-                            </button>
-                        </li>
-                        <li class="nav-item">
-                            <button
-                                class="nav-link py-2 d-flex align-items-center justify-content-between status-btn"
-                                data-bs-toggle="tab" data-bs-target="#tab-basic" type="button">
-                                <span><i class="fas fa-plane-departure me-1"></i> {{ __('Air Lines') }}</span>
-                            </button>
-                        </li>
-                    </ul>
-                </div>
-            </div>
+            @include('modules.master.transport-directory.tabs')
             <div class="d-flex justify-content-between py-3">
                 <div class="align-items-center gap-2">
                     <div class="search-box position-relative me-2">

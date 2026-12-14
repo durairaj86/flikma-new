@@ -113,6 +113,35 @@
         </div>
     @endif
 
+    {{-- customer email replies read by Auto Mail Detect: a person applies each one to the quotation or dismisses it --}}
+    @if(($replies ?? collect())->isNotEmpty())
+        <div class="section" id="qtnReplies">
+            <h6><span class="sec-ico"><i class="bi bi-envelope-open"></i></span>{{ __('Customer email replies') }}</h6>
+            @foreach($replies as $rp)
+                @php($tone = ['accept' => 'success', 'revise' => 'warning', 'cancel' => 'danger', 'question' => 'info'][$rp->decision] ?? 'secondary')
+                @php($applyLabel = ['accept' => __('Mark as accepted'), 'revise' => __('Plan the revision'), 'cancel' => __('Record the rejection')][$rp->decision] ?? __('Plan a call-back'))
+                <div class="border rounded-3 p-2 mb-2 {{ $rp->status === 'pending' ? 'border-' . $tone : 'opacity-75' }}">
+                    <div class="d-flex flex-wrap align-items-center gap-2 small">
+                        <span class="badge bg-{{ $tone }}-subtle text-{{ $tone }}-emphasis"><i class="bi bi-robot me-1"></i>{{ $rp->decisionLabel() }}</span>
+                        <span class="text-muted">{{ __('AI sure') }} {{ (int) round($rp->confidence * 100) }}%</span>
+                        <span class="text-muted ms-auto">{{ $rp->from_name ?: $rp->from_email }}@if($rp->received_at) · {{ $rp->received_at->format('d-m-Y H:i') }}@endif</span>
+                    </div>
+                    @if($rp->summary)<div class="mt-1">{{ $rp->summary }}</div>@endif
+                    @if($rp->requested_changes)<div class="small mt-1"><span class="text-muted">{{ __('Changes asked') }}:</span> {{ $rp->requested_changes }}</div>@endif
+                    @if($rp->subject)<div class="small text-muted mt-1 text-truncate" title="{{ $rp->subject }}">{{ __('Subject') }}: {{ $rp->subject }}</div>@endif
+                    @if($rp->status === 'pending')
+                        <div class="d-flex gap-2 mt-2">
+                            <button type="button" class="btn btn-sm btn-{{ $tone === 'secondary' ? 'primary' : $tone }} qr-apply" data-id="{{ $rp->id }}" data-quotation="{{ $quotation->id }}">{{ $applyLabel }}</button>
+                            <button type="button" class="btn btn-sm btn-light border qr-dismiss" data-id="{{ $rp->id }}" data-quotation="{{ $quotation->id }}">{{ __('Dismiss') }}</button>
+                        </div>
+                    @else
+                        <div class="small text-muted mt-1">{{ $rp->status === 'applied' ? __('Applied') : __('Dismissed') }}@if($rp->handled_at) · {{ $rp->handled_at->format('d-m-Y H:i') }}@endif</div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     @if($revisions->isNotEmpty())
         <div class="section">
             <h6><span class="sec-ico"><i class="bi bi-arrow-clockwise"></i></span>{{ __('Revisions') }}</h6>

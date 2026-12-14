@@ -149,6 +149,66 @@ PROMPT;
         ];
     }
 
+    /**
+     * A customer's email about one of our quotations: what do they want? accept / revise (and which changes) / cancel / a question / other.
+     * The answer only fills a reply that waits for a person; nothing on the quotation changes from this.
+     *
+     * @return array{ok:bool, unavailable:?string, is_reply:bool, decision:string, confidence:float, reason:string, summary:?string, changes:?string}
+     */
+    public function analyseQuotationReply(array $message, string $quotationNo, string $companyName): array
+    {
+        $none = ['ok' => false, 'unavailable' => null, 'is_reply' => false, 'decision' => 'other', 'confidence' => 0.0, 'reason' => '', 'summary' => null, 'changes' => null];
+        $subject = (string) ($message['subject'] ?? '');
+        $text = Str::limit(EnquiryExtractor::plainText((string) ($message['body'] ?? '')) ?: strip_tags((string) ($message['preview'] ?? '')), 4000, '');
+
+        $prompt = <<<PROMPT
+You read an email that a customer sent to the freight forwarder "{$companyName}" about its quotation {$quotationNo}.
+Read only the customer's newest message (ignore the quoted earlier emails under it) and decide what the customer wants:
+- "accept": they agree / confirm / approve the quotation or ask to go ahead with the booking.
+- "revise": they want a change (a lower rate, other route, other equipment, other dates, a different term ...) before agreeing.
+- "cancel": they decline, cancel, found another provider, or the shipment is not going ahead.
+- "question": they only ask a question or for information, without a decision.
+- "other": anything else (an automatic reply, a thank-you, unrelated to this quotation).
+If it is not an answer to this quotation at all, set "is_reply" to false.
+
+Return ONLY this JSON:
+{"is_reply":true|false,"decision":"accept|revise|cancel|question|other","confidence":0.0-1.0,"reason":"one short sentence",
+ "summary":"what the customer says, one or two short sentences in English","changes":"the changes they ask for, short, or null"}
+
+EMAIL
+From: {$this->from($message)}
+Subject: {$subject}
+Body:
+{$text}
+PROMPT;
+
+        try {
+            $raw = $this->gemini->generateResponse($prompt, true, 0.1, 'Auto mail detect');
+        } catch (AiTokenLimitExceededException $e) {
+            return ['unavailable' => __('the AI token balance is finished'), 'ok' => false] + $none;
+        } catch (\Throwable $e) {
+            return ['unavailable' => $e->getMessage(), 'ok' => false] + $none;
+        }
+
+        $data = $raw ? json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $raw)), true) : null;
+        if (!is_array($data) || !array_key_exists('is_reply', $data)) {
+            return ['unavailable' => __('the AI gave no usable answer'), 'ok' => false] + $none;
+        }
+        $str = fn ($v, int $max) => ($v = trim((string) ($v ?? ''))) !== '' && !in_array(strtolower($v), ['null', 'n/a', 'none', '-'], true) ? Str::limit($v, $max, '') : null;
+        $decision = strtolower((string) ($data['decision'] ?? 'other'));
+
+        return [
+            'ok' => true,
+            'unavailable' => null,
+            'is_reply' => (bool) $data['is_reply'],
+            'decision' => in_array($decision, \App\Models\Quotation\QuotationReply::DECISIONS, true) ? $decision : 'other',
+            'confidence' => max(0.0, min(1.0, (float) ($data['confidence'] ?? 0))),
+            'reason' => Str::limit(trim((string) ($data['reason'] ?? '')), 200, ''),
+            'summary' => $str($data['summary'] ?? null, 500),
+            'changes' => $str($data['changes'] ?? null, 2000),
+        ];
+    }
+
     private function normaliseRate(array $r, array $message): array
     {
         $str = fn ($v, int $max) => ($v = trim((string) ($v ?? ''))) !== '' && !in_array(strtolower($v), ['null', 'n/a', 'none', '-'], true) ? Str::limit($v, $max, '') : null;

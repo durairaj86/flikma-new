@@ -220,7 +220,7 @@ class EnquiryController extends Controller
             });
         };
 
-        // "AI Received Rate" tab: enquiries (of any status) that have an agent rate read from an email and not confirmed yet
+        // "Email Received Rate" tab: enquiries (of any status) that have an agent rate read from an email and not confirmed yet
         $hasPendingRates = fn ($q) => $q->whereExists(fn ($sub) => $sub->select(DB::raw(1))->from('enquiry_carrier_rates as r')
             ->whereColumn('r.enquiry_id', 'enquiries.id')->where('r.status', 'pending')->whereNull('r.deleted_at'));
         $agentRatesTab = $request->input('tab') === 'agentrates';

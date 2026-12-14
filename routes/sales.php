@@ -57,6 +57,9 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     // version kept at modules.quotation.list — swap back by changing this
     // one view name when the dynamic list is wanted again).
     Route::view('/quotations', 'modules.quotation.list-basic')->name('quotations');
+    // a customer's email reply to a quotation (Auto Mail Detect): apply it to the quotation or dismiss it
+    Route::post('/quotation-reply/{id}/apply', [\App\Http\Controllers\Quotation\QuotationReplyController::class, 'apply'])->whereNumber('id');
+    Route::post('/quotation-reply/{id}/dismiss', [\App\Http\Controllers\Quotation\QuotationReplyController::class, 'dismiss'])->whereNumber('id');
     Route::post('/quotation/data', [\App\Http\Controllers\Quotation\QuotationController::class, 'fetchAllRows'])->name('quotations.data');
     Route::get('/quotation/create', [\App\Http\Controllers\Quotation\QuotationController::class, 'modal']);
     Route::get('/quotation/create/from-enquiry/{enquiry_id}', [\App\Http\Controllers\Quotation\QuotationController::class, 'createFromEnquiry']);

@@ -121,6 +121,21 @@ Route::get('masters/transport/directories/airport/{id}/actions', [\App\Http\Cont
 Route::get('/masters/transport/directories/airport/{id}/create', [\App\Http\Controllers\Master\TransportDirectory\AirportController::class, 'edit']);
 Route::post('/masters/transport/directories/airport/{id}/create', [\App\Http\Controllers\Master\TransportDirectory\AirportController::class, 'store']);
 
+Route::get('/masters/transport/directories/shipping-lines', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'index'])->defaults('mode', 'Sea')->name('shipping-lines');
+Route::post('/masters/transport/directories/shipping-line/data', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'fetchAllRows'])->defaults('mode', 'Sea');
+Route::get('/masters/transport/directories/shipping-line/create', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'modal'])->defaults('mode', 'Sea');
+Route::post('/masters/transport/directories/shipping-line/create', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'store'])->defaults('mode', 'Sea');
+Route::get('masters/transport/directories/shipping-line/{id}/actions', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'actions'])->defaults('mode', 'Sea')->whereNumber('id');
+Route::get('/masters/transport/directories/shipping-line/{id}/create', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'edit'])->defaults('mode', 'Sea')->whereNumber('id');
+Route::post('/masters/transport/directories/shipping-line/{id}/create', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'store'])->defaults('mode', 'Sea')->whereNumber('id');
+Route::get('/masters/transport/directories/airlines', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'index'])->defaults('mode', 'Air')->name('airlines');
+Route::post('/masters/transport/directories/airline/data', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'fetchAllRows'])->defaults('mode', 'Air');
+Route::get('/masters/transport/directories/airline/create', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'modal'])->defaults('mode', 'Air');
+Route::post('/masters/transport/directories/airline/create', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'store'])->defaults('mode', 'Air');
+Route::get('masters/transport/directories/airline/{id}/actions', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'actions'])->defaults('mode', 'Air')->whereNumber('id');
+Route::get('/masters/transport/directories/airline/{id}/create', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'edit'])->defaults('mode', 'Air')->whereNumber('id');
+Route::post('/masters/transport/directories/airline/{id}/create', [\App\Http\Controllers\Master\TransportDirectory\CarrierLineController::class, 'store'])->defaults('mode', 'Air')->whereNumber('id');
+
 Route::view('/masters/banks', 'modules.master.bank.list')->name('banks');
 Route::post('/masters/bank/data', [\App\Http\Controllers\Master\BankController::class, 'fetchAllRows'])->name('bank.data');
 Route::get('/masters/bank/create', [\App\Http\Controllers\Master\BankController::class, 'modal']);

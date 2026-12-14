@@ -361,6 +361,9 @@ class QuotationController extends Controller
                 });
         };
 
+        $hasPendingReplies = fn ($q) => $q->whereExists(fn ($sub) => $sub->select(DB::raw(1))->from('quotation_replies as qr')
+            ->whereColumn('qr.quotation_id', 'quotations.id')->whereColumn('qr.company_id', 'quotations.company_id')->where('qr.status', 'pending'));
+
         $rows = Quotation::select(
             'quotations.id',
             'quotations.row_no',
@@ -407,6 +410,9 @@ class QuotationController extends Controller
             DB::raw('logistic_activities.name AS activity_name'),
             DB::raw('sales_persons.name AS salesperson_name'),
             DB::raw('jobs.row_no AS linked_job_no'),
+            // customer email replies read by Auto Mail Detect that nobody has applied or dismissed yet (and the newest one's decision)
+            DB::raw("(SELECT COUNT(*) FROM quotation_replies qr WHERE qr.quotation_id = quotations.id AND qr.company_id = quotations.company_id AND qr.status = 'pending') AS pending_replies"),
+            DB::raw("(SELECT qr.decision FROM quotation_replies qr WHERE qr.quotation_id = quotations.id AND qr.company_id = quotations.company_id AND qr.status = 'pending' ORDER BY qr.id DESC LIMIT 1) AS reply_decision"),
             DB::raw('source_enquiries.row_no AS linked_enquiry_no'),
         )
             ->leftJoin('customers', 'customers.id', '=', 'quotations.customer_id')
@@ -418,9 +424,10 @@ class QuotationController extends Controller
             ->leftJoin('quotations as parent_q', fn ($j) => $j->on('parent_q.id', '=', 'quotations.parent_quotation_id')->on('parent_q.company_id', '=', 'quotations.company_id'))
             ->withSum('charges as charges_total', 'local_amount')
             // the "Cancelled / Expired" tab also holds expired quotations and versions replaced by a revision
-            ->whereIn('quotations.status', $request->tab === 'cancelled'
+            // "Email Replies" tab: quotations of any status with a customer email reply waiting
+            ->when($request->tab === 'replies', fn ($q) => $q->tap($hasPendingReplies), fn ($q) => $q->whereIn('quotations.status', $request->tab === 'cancelled'
                 ? [QuotationEnum::CANCELLED->value, QuotationEnum::EXPIRED->value, QuotationEnum::REVISED->value]
-                : [QuotationEnum::fromName((string) $request->tab)])
+                : [QuotationEnum::fromName((string) $request->tab)]))
             ->tap($applyFilters)
             ->orderByDesc('quotations.id');
 
@@ -438,6 +445,7 @@ class QuotationController extends Controller
         }
         // the "Cancelled / Expired" tab counts what it lists
         $allCounts[QuotationEnum::CANCELLED->name] += $allCounts[QuotationEnum::EXPIRED->name] + $allCounts[QuotationEnum::REVISED->name];
+        $allCounts['REPLIES'] = Quotation::query()->tap($hasPendingReplies)->tap($applyFilters)->count();
 
         // tiles: what is open, what it is worth, what is about to lapse (same filters as the list)
         $open = Quotation::query()->tap($applyFilters)->where('quotations.status', QuotationEnum::PENDING->value);
@@ -851,7 +859,11 @@ class QuotationController extends Controller
             fn ($v) => QuotationEnum::tryFrom((int) $v)?->label(),
             ['base_sub_total', 'base_tax_total', 'base_discount_total', 'base_grand_total', 'customer_action_at', 'revision_count', 'parent_quotation_id']);
 
-        return view('modules.quotation.view-overview-drawer', compact('quotation', 'enquiryNo', 'jobNo', 'timeline', 'revisions', 'activity', 'history'));
+        // customer email replies read by Auto Mail Detect (pending first, then the handled ones)
+        $replies = \App\Models\Quotation\QuotationReply::where('quotation_id', $quotation->id)
+            ->orderByRaw("status = 'pending' desc")->orderByDesc('id')->get();
+
+        return view('modules.quotation.view-overview-drawer', compact('quotation', 'enquiryNo', 'jobNo', 'timeline', 'revisions', 'activity', 'history', 'replies'));
     }
 
     /** The quotation as a printable page (FastFatoora quotation layout); the list prints it in a hidden frame, PDF and email use it too. */

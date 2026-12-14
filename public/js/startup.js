@@ -2753,7 +2753,8 @@ function initTomSelectSearch(selector, dbName = 'sea', maxLength = 100, preLoad 
                             id: String(item.id),
                             name: item.name,
                             code: item.code,
-                            combined_value: `${item.code} - ${item.name}`
+                            // a directory without codes (shipping lines, airlines) has just its name as the value
+                            combined_value: item.code ? `${item.code} - ${item.name}` : item.name
                         }));
                     callback(data);
                 })

@@ -88,6 +88,7 @@ class AutoMailDetector
             'enquiries' => 0,
             'supplier_invoices' => 0,
             'carrier_rates' => 0,
+            'quotation_replies' => 0,
             'ignored' => 0,
             'errors' => [],
             'note' => null,
@@ -163,13 +164,14 @@ class AutoMailDetector
                     'enquiry' => $result['enquiries']++,
                     'supplier_invoice' => $result['supplier_invoices']++,
                     'carrier_rate' => $result['carrier_rates']++,
+                    'quotation_reply' => $result['quotation_replies']++,
                     'error' => $result['errors'][] = trim(($message['subject'] ?: $message['id']) . ': ' . $handled['note']),
                     default => $result['ignored']++,
                 };
 
                 // Only an email that became a record is marked as read. One that is not an enquiry / invoice (a reply, a
                 // notice, another sender) is left exactly as it is in the mailbox; an errored one stays unread too.
-                if (in_array($handled['type'], ['enquiry', 'supplier_invoice', 'carrier_rate'], true) && ($settings['mark_as_read'] ?? 'on') === 'on') {
+                if (in_array($handled['type'], ['enquiry', 'supplier_invoice', 'carrier_rate', 'quotation_reply'], true) && ($settings['mark_as_read'] ?? 'on') === 'on') {
                     try {
                         $reader->markAsRead($box, (string) $message['id']);
                     } catch (\Throwable $e) {
@@ -204,6 +206,16 @@ class AutoMailDetector
         $subject = (string) ($message['subject'] ?? '');
         $from = $this->normalizeEmail($message['from_email'] ?? null);
         $bodyText = EnquiryExtractor::plainText((string) ($message['body'] ?? '')) ?: strip_tags((string) ($message['preview'] ?? ''));
+
+        // A customer's answer to one of our quotations (outside sender, the quotation number in the subject or the text): stored on the
+        // quotation for a person to apply. No quotation is ever created from an email.
+        if (($settings['read_quotation_reply'] ?? 'off') === 'on' && $from && !$this->isAutomatic($from, $subject)
+            && !in_array($from, $mailboxes ?: [strtolower((string) ($settings['mailbox'] ?? ''))], true)) {
+            $ownDomains = array_map(fn ($m) => str_contains((string) $m, '@') ? substr((string) $m, strpos((string) $m, '@') + 1) : '', $mailboxes ?: [(string) ($settings['mailbox'] ?? '')]);
+            if (!in_array(substr($from, (int) strpos($from, '@') + 1), $ownDomains, true) && ($quotationId = $this->quotationOfReply($companyId, $subject, $bodyText))) {
+                return $this->handleQuotationReply($companyId, $settings, $message, $quotationId);
+            }
+        }
 
         // An agent's answer to one of our enquiries (outside sender, our reference in the subject or the enquiry's own conversation)
         // becomes a carrier rate to confirm. It comes before the sender list and the "RE:" rule: those are for new enquiries.
@@ -306,6 +318,89 @@ class AutoMailDetector
             'related_type' => Enquiry::class,
             'related_id' => $enquiry->id,
             'note' => ($kind ? __('AI: new enquiry') . ' - ' : '') . __('Auto generated enquiry from email') . ': ' . $enquiry->row_no,
+        ];
+    }
+
+    /**
+     * The quotation a customer's email answers: a quotation number (QTN/2026/014, QTN/2026/014-R1 ...) in the subject, else in the text.
+     * A number of a version replaced by a revision points at the newest version of that quotation.
+     */
+    private function quotationOfReply(int $companyId, string $subject, string $body): ?int
+    {
+        $find = function (string $text) use ($companyId) {
+            preg_match_all('~\b([A-Z]{2,6}/\d{2,4}/\d{2,6}(?:-R\d{1,3})?)\b~', $text, $m);
+            $numbers = array_values(array_unique($m[1] ?? []));
+            if (!$numbers) {
+                return collect();
+            }
+
+            return DB::table('quotations')->where('company_id', $companyId)->whereNull('deleted_at')
+                ->where(fn ($q) => $q->whereIn('row_no', $numbers)->orWhereIn('quotation_no', $numbers))
+                ->get(['id', 'status', 'parent_quotation_id']);
+        };
+        $hits = $find($subject);
+        if ($hits->isEmpty()) {
+            $hits = $find(\Illuminate\Support\Str::limit($body, 4000, ''));
+        }
+        if ($hits->isEmpty()) {
+            return null;
+        }
+        // one quotation (its versions count as one): the newest version of it
+        $roots = $hits->map(fn ($q) => (int) ($q->parent_quotation_id ?: $q->id))->unique();
+        if ($roots->count() !== 1) {
+            return null;
+        }
+        $root = $roots->first();
+
+        return (int) DB::table('quotations')->where('company_id', $companyId)->whereNull('deleted_at')
+            ->where(fn ($q) => $q->where('id', $root)->orWhere('parent_quotation_id', $root))
+            ->where('status', '!=', \App\Enums\QuotationEnum::REVISED->value)
+            ->orderByDesc('id')->value('id') ?: (int) $hits->first()->id;
+    }
+
+    /** The AI reads the customer's answer; it is stored on the quotation as a reply that waits for a person (apply or dismiss). */
+    private function handleQuotationReply(int $companyId, array $settings, array $message, int $quotationId): array
+    {
+        $ignore = fn (string $note) => ['type' => 'ignored', 'related_type' => null, 'related_id' => null, 'note' => $note];
+        $rowNo = (string) DB::table('quotations')->where('id', $quotationId)->value('row_no');
+
+        if (($settings['ai_analyse'] ?? 'on') !== 'on') {
+            return $ignore(__('Customer email for :no ignored: reading quotation replies needs "AI analyses each email".', ['no' => $rowNo]));
+        }
+        if ($this->aiUnavailable) {
+            return ['type' => 'waiting', 'related_type' => null, 'related_id' => null, 'note' => (string) $this->aiUnavailable];
+        }
+        $analysis = $this->ai->analyseQuotationReply($message, $rowNo, (string) (DB::table('companies')->where('id', $companyId)->value('name') ?: ''));
+        if (!$analysis['ok']) {
+            $this->aiUnavailable = $analysis['unavailable'] ?: __('no answer');
+
+            return ['type' => 'waiting', 'related_type' => null, 'related_id' => null, 'note' => (string) $this->aiUnavailable];
+        }
+        $this->aiCount++;
+        if (!$analysis['is_reply']) {
+            return $ignore(__('Email for :no ignored by AI: not a customer answer to the quotation (:why)', ['no' => $rowNo, 'why' => $analysis['reason']]));
+        }
+
+        $reply = new \App\Models\Quotation\QuotationReply([
+            'quotation_id' => $quotationId,
+            'decision' => $analysis['decision'],
+            'confidence' => $analysis['confidence'],
+            'summary' => $analysis['summary'],
+            'requested_changes' => $analysis['changes'],
+            'from_email' => Str::limit((string) ($message['from_email'] ?? ''), 255, '') ?: null,
+            'from_name' => Str::limit((string) ($message['from_name'] ?? ''), 255, '') ?: null,
+            'subject' => Str::limit((string) ($message['subject'] ?? ''), 500, '') ?: null,
+            'received_at' => $this->dbDate($message['received_at'] ?? null) ?? now(),
+            'status' => \App\Models\Quotation\QuotationReply::PENDING,
+        ]);
+        $reply->company_id = $companyId;
+        $reply->save();
+
+        return [
+            'type' => 'quotation_reply',
+            'related_type' => \App\Models\Quotation\QuotationReply::class,
+            'related_id' => $reply->id,
+            'note' => __('AI: customer reply') . ' (' . $analysis['decision'] . ') - ' . __('Stored on quotation :no', ['no' => $rowNo]),
         ];
     }
 

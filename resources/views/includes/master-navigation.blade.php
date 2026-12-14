@@ -116,18 +116,18 @@
                             <i class="bi bi-airplane me-2"></i> {{ __('Airports') }}
                         </a>
                     </li>
-                    {{--<li data-url="/masters/transport/directories/shippinglines">
-                        <a href="/masters/transport/directories/shippinglines"
-                           class="nav-link py-1 {{ $page3 == 'shippinglines' ? 'active' : 'text-dark' }}">
-                            <i class="bi bi-ship me-2"></i> Shipping Lines
+                    <li data-url="/masters/transport/directories/shipping-lines">
+                        <a href="/masters/transport/directories/shipping-lines"
+                           class="nav-link py-1 {{ $page3 == 'shipping-lines' ? 'active' : 'text-dark' }}">
+                            <i class="fas fa-ship me-2"></i> {{ __('Shipping Lines') }}
                         </a>
                     </li>
                     <li data-url="/masters/transport/directories/airlines">
                         <a href="/masters/transport/directories/airlines"
                            class="nav-link py-1 {{ $page3 == 'airlines' ? 'active' : 'text-dark' }}">
-                            <i class="bi bi-send me-2"></i> Airlines
+                            <i class="fas fa-plane-departure me-2"></i> {{ __('Airlines') }}
                         </a>
-                    </li>--}}
+                    </li>
                 </ul>
             </li>
 

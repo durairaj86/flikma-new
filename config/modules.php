@@ -196,6 +196,8 @@ return [
                 'action_labels' => ['approve' => 'Close', 'confirm' => 'Reopen']],
             'seaports' => ['label' => 'Seaports', 'prefixes' => ['masters/transport/directories/seaports', 'masters/transport/directories/seaport']],
             'airports' => ['label' => 'Airports', 'prefixes' => ['masters/transport/directories/airports', 'masters/transport/directories/airport']],
+            'shipping-lines' => ['label' => 'Shipping Lines', 'prefixes' => ['masters/transport/directories/shipping-lines', 'masters/transport/directories/shipping-line']],
+            'airlines' => ['label' => 'Airlines', 'prefixes' => ['masters/transport/directories/airlines', 'masters/transport/directories/airline']],
             'services' => ['label' => 'Logistic Departments', 'prefixes' => ['masters/services', 'masters/activities']],
             'package-codes' => ['label' => 'Package Codes', 'prefixes' => ['masters/package']],
             'container-types' => ['label' => 'Container Types', 'prefixes' => ['masters/container']],

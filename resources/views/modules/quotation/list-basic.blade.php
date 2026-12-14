@@ -28,6 +28,13 @@
     <style>
         /* Same tab look as the Customers list: inactive = soft grey with amber icon, active = blue with white icon. */
         #basicListTabs .status-btn:not(.active) { background: #f1f3f5; color: #495057; }
+        /* a customer email reply waiting to be applied (Auto Mail Detect) */
+        .qt-reply { display: inline-block; font-size: 11px; font-weight: 600; line-height: 1.25; border-radius: 8px; padding: 2px 8px; margin-top: 3px; cursor: pointer; border: 1px solid; }
+        .qt-reply.accept { background: #e4f6ea; color: #15803d; border-color: #b7e4c7; }
+        .qt-reply.revise { background: #fff1d6; color: #9a5b00; border-color: #f1d28a; }
+        .qt-reply.cancel { background: #fde8e8; color: #b91c1c; border-color: #f5c2c2; }
+        .qt-reply.question, .qt-reply.other { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+        #basicQuotationTable tbody tr:has(.qt-reply) td:first-child { box-shadow: inset 3px 0 0 #6366f1; }
         #basicListTabs .status-btn:not(.active) > span:first-child > i { color: var(--bs-warning) !important; }
         #basicListTabs .status-btn.active { background: rgb(13, 110, 253) !important; color: #fff !important; }
         #basicListTabs .status-btn.active > span:first-child > i { color: #fff !important; }
@@ -171,6 +178,13 @@
                     </li>
                     <li class="nav-item me-2">
                         <button class="nav-link py-2 d-flex align-items-center justify-content-between status-btn"
+                                type="button" data-tab="replies" title="{{ __('Quotations with a customer email reply waiting to be applied') }}">
+                            <span><i class="bi bi-envelope-open me-1"></i> {{ __('Email Replies') }} -</span>
+                            <span class="status-count ms-2" id="repliesCount">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item me-2">
+                        <button class="nav-link py-2 d-flex align-items-center justify-content-between status-btn"
                                 type="button" data-tab="cancelled">
                             <span><i class="bi bi-x-circle me-1"></i> {{ __('Cancelled / Expired') }} -</span>
                             <span class="status-count ms-2" id="cancelledCount">0</span>
@@ -267,6 +281,13 @@
                 }
                 if (row.parent_no) {
                     html += `<small class="d-block text-muted lh-sm">{{ __('Revision of') }} ${row.parent_no}</small>`;
+                }
+                // a customer email reply waiting (Auto Mail Detect): what the customer wants; the badge opens the quotation
+                if (Number(row.pending_replies) > 0) {
+                    const RL = {accept: {{ Illuminate\Support\Js::from(__('Customer accepts')) }}, revise: {{ Illuminate\Support\Js::from(__('Customer asks for a revision')) }},
+                        cancel: {{ Illuminate\Support\Js::from(__('Customer declines')) }}, question: {{ Illuminate\Support\Js::from(__('Customer has a question')) }}, other: {{ Illuminate\Support\Js::from(__('Customer replied')) }}};
+                    const d = RL[row.reply_decision] ? row.reply_decision : 'other';
+                    html += `<div><span class="qt-reply ${d}" role="button" tabindex="0" title="{{ __('Customer email reply waiting') }}"><i class="bi bi-envelope-open me-1"></i>${RL[d]}${Number(row.pending_replies) > 1 ? ' +' + (Number(row.pending_replies) - 1) : ''}</span></div>`;
                 }
                 return html + statusNote(row);
             }
@@ -497,6 +518,13 @@
                         if (el.tomselect) el.tomselect.destroy();
                         initTomSelectSearch(sel, port, 50, true);
                     });
+                    // Shipping Line / Airline: the same live search over the Shipping Lines / Airlines directory (carrier data exists for sea and air)
+                    const lines = {sea: 'seaLines', air: 'airLines'}[String(port).toLowerCase()];
+                    const carrier = document.querySelector('#carrier');
+                    if (carrier && lines) {
+                        if (carrier.tomselect) carrier.tomselect.destroy();
+                        initTomSelectSearch('#carrier', lines, 50, true);
+                    }
                 };
                 load();
                 $('#activity-id').off('change.ports').on('change.ports', function () {
@@ -657,6 +685,22 @@
                 });
                 return menu;
             }
+
+            // the email-reply badge opens the quotation (its replies are at the top of the drawer)
+            $('#basicQuotationTable tbody').on('click keydown', '.qt-reply', function (e) {
+                if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault(); e.stopPropagation();
+                const row = $(this).closest('tr');
+                openDrawer(row.data('id'), row.data('name'));
+            });
+            // apply / dismiss a customer email reply in the drawer
+            $(document).off('click.qreply').on('click.qreply', '.qr-apply, .qr-dismiss', function () {
+                const $b = $(this), apply = $b.hasClass('qr-apply');
+                $b.prop('disabled', true);
+                $.post('/sales/quotation-reply/' + $b.data('id') + (apply ? '/apply' : '/dismiss'))
+                    .done(r => { toastr.success(r.message); openDrawer($b.data('quotation'), ''); loadTab(currentTab); })
+                    .fail(xhr => { toastr.error((xhr.responseJSON && xhr.responseJSON.message) || 'Error'); $b.prop('disabled', false); });
+            });
 
             // Quote No click — opens the same view drawer as the "View" menu item.
             $('#basicQuotationTable tbody').on('click', '.quotation-no-link', function (e) {

@@ -203,6 +203,16 @@
             'port_name' => 'Airport name as shown on air enquiries, jobs and airway bills.',
             'country' => 'Country the airport is in.',
         ],
+        'masters/transport/directories/shipping-lines' => [
+            'name' => 'Shipping line name as shown on bookings and bills of lading.',
+            'code' => 'Standard Carrier Alpha Code (SCAC), for example MAEU.',
+            'is_active' => 'Inactive lines are no longer offered on new bookings.',
+        ],
+        'masters/transport/directories/airlines' => [
+            'name' => 'Airline name as shown on air bookings and airway bills.',
+            'code' => 'IATA airline code, for example SV.',
+            'is_active' => 'Inactive airlines are no longer offered on new bookings.',
+        ],
         'masters/units' => [
             'unit_name' => 'Full unit name, for example Kilogram.',
             'unit_symbol' => 'Short symbol printed on invoice lines, for example kg.',
