@@ -378,7 +378,7 @@
                 </td>
                 <td class="cost"><div class="calc position-relative"><input class="form-control decimal c-qty" data-decimals="4" value="1"> x <input class="form-control decimal price c-price" data-decimals="4" placeholder="0.00"></div></td>
                 <td class="cost c-amt">0.00</td>
-                <td class="cost"><select class="tom-select c-tax" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="280">@foreach($taxes as $taxGroup => $taxRates)<optgroup label="{{ __($taxGroup) }}">@foreach($taxRates as $t)<option value="{{ $t['code'] }}" data-p="{{ $t['percent'] }}" data-subtext="{{ $t['description'] }}" @selected($t['code'] === 'STANDARD')>{{ $t['label'] }}</option>@endforeach</optgroup>@endforeach</select><div class="tax-line"><span class="c-taxamt">0.00</span> <span class="drcr">Dr(+)</span></div></td>
+                <td class="cost"><select class="tom-select c-tax" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="280"><option value="" data-p="0" selected>—</option>@foreach($taxes as $taxGroup => $taxRates)<optgroup label="{{ __($taxGroup) }}">@foreach($taxRates as $t)<option value="{{ $t['code'] }}" data-p="{{ $t['percent'] }}" data-subtext="{{ $t['description'] }}">{{ $t['label'] }}</option>@endforeach</optgroup>@endforeach</select><div class="tax-line"><span class="c-taxamt">0.00</span> <span class="drcr">Dr(+)</span></div></td>
                 <td class="sale"><div class="calc position-relative"><input class="form-control decimal s-qty" data-decimals="4" value="1"> x <input class="form-control decimal price s-price" data-decimals="4" placeholder="0.00"></div></td>
                 <td class="sale rc-col d-none">
                     <div class="input-group input-group-sm flex-nowrap">
@@ -550,6 +550,12 @@
                 }
 
                 body.addEventListener('input', e => { if (e.target.classList.contains('s-price') || e.target.classList.contains('s-qty')) e.target.setCustomValidity(''); });
+                // a line has no cost tax until it has a cost: typing a cost price offers the standard rate (a supplier invoice line sets its own)
+                body.addEventListener('input', e => {
+                    if (!e.target.classList.contains('c-price') || !(num(e.target.value) > 0)) return;
+                    const sel = $('.c-tax', e.target.closest('.cin-row'));
+                    if (sel && !sel.value && !sel.tomselect?.isLocked) setSel(sel, 'STANDARD');
+                });
                 body.addEventListener('input', calc);
                 $('#cinDiscOn')?.addEventListener('change', () => {
                     if (!discOn()) $$('.s-disc', body).forEach(i => { i.value = ''; i.setCustomValidity(''); });   // no discount column: no discount

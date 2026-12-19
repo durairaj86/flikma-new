@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
+// www is the same site: one address for search engines
+Route::domain('www.flikma.com')->group(function () {
+    Route::any('{path?}', fn (\Illuminate\Http\Request $r, $path = '') => redirect()->to('https://flikma.com/' . ltrim($r->getRequestUri(), '/'), 301))->where('path', '.*');
+});
 Route::domain('flikma.com')->group(base_path('routes/website.php'));
 Route::domain('flikma-new.test')->group(base_path('routes/website.php'));
 

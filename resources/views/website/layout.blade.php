@@ -7,6 +7,7 @@
     <title>@yield('title', 'Flikma — Freight Forwarding Software for Saudi Arabia')</title>
     <meta name="description" content="@yield('meta_description', 'Flikma is cloud software for freight forwarders in Saudi Arabia. Manage enquiries, quotations, jobs, bills of lading, invoices, expenses and payroll, with ZATCA Phase 2 e-invoicing built in.')">
     <meta name="keywords" content="@yield('meta_keywords', 'logistics software Saudi Arabia, freight forwarding software, ZATCA Phase 2 e-invoicing software, supplier invoice scanning, freight management software')">
+    <meta name="robots" content="index, follow, max-image-preview:large">
     <link rel="canonical" href="{{ url()->current() }}">
 
     <meta property="og:type" content="website">

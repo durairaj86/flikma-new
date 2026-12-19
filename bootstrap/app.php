@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             : ($request->is('admin', 'admin/*') ? route('admin.dashboard') : route('dashboard')));
 
         $middleware->web(append: [
+            \App\Http\Middleware\NoIndexSoftware::class,
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\EnsureUserCanLogin::class,
             //\App\Http\Middleware\EnsureSingleSession::class,

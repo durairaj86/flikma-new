@@ -1,2 +1,5 @@
 User-agent: *
-Disallow:
+Allow: /
+
+# only the marketing pages are indexed; the software (login, app, admin, portal) answers with X-Robots-Tag: noindex
+Sitemap: https://flikma.com/sitemap.xml
