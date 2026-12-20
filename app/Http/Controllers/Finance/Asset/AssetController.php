@@ -291,7 +291,7 @@ class AssetController extends Controller
     {
         $leaf = fn () => Account::query()->active()->posting();
         // asset accounts: the leaf accounts under Fixed Assets (1200); expense: any leaf expense account
-        $fixedParent = Account::withoutGlobalScopes()->where('code', '1200')->value('id');
+        $fixedParent = Account::query()->where('code', '1200')->value('id');
 
         return [
             'asset' => $asset,

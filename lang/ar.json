@@ -7141,5 +7141,19 @@
     "in :n day(s)": "خلال :n يوم",
     "Vehicle registration": "استمارة المركبة",
     "Vehicle insurance": "تأمين المركبة",
-    "Driving licence": "رخصة القيادة"
+    "Driving licence": "رخصة القيادة",
+    "Page not found": "الصفحة غير موجودة",
+    "The page you are looking for does not exist or has been moved.": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "Access denied": "تم رفض الوصول",
+    "You do not have permission to open this page.": "ليست لديك صلاحية لفتح هذه الصفحة.",
+    "Session expired": "انتهت الجلسة",
+    "Please reload the page and try again.": "يرجى إعادة تحميل الصفحة والمحاولة مرة أخرى.",
+    "Too many requests": "طلبات كثيرة جدًا",
+    "Please wait a moment and try again.": "يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.",
+    "Something went wrong": "حدث خطأ ما",
+    "We could not complete your request. Please try again, and contact support if it keeps happening.": "تعذر إكمال طلبك. يرجى المحاولة مرة أخرى، وتواصل مع الدعم إذا استمرت المشكلة.",
+    "Temporarily unavailable": "غير متاح مؤقتًا",
+    "We are doing planned maintenance. Please try again soon.": "نقوم بصيانة مجدولة. يرجى المحاولة مرة أخرى قريبًا.",
+    "Go back": "رجوع",
+    "Go to dashboard": "الذهاب إلى لوحة التحكم"
 }

@@ -52,7 +52,7 @@ class UnitController extends Controller
 
     public function edit($id)
     {
-        $unit = Unit::find($id);
+        $unit = Unit::findOrFail($id);
         return view('modules.master.unit.unit-form')->with('unit', $unit);
     }
 

@@ -15,7 +15,7 @@
             <div class="col-md-6 mb-3">
                 <label class="form-label">{{ __('Salesperson') }} <span class="text-danger">*</span></label>
                 <x-common.salesperson
-                    :value="$prospect->salesperson_id" required></x-common.salesperson>
+                    :value="$prospect->salesperson_id ?? null" required></x-common.salesperson>
             </div>
 
             <div class="col-md-6 mb-3">
