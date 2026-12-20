@@ -40,7 +40,7 @@ class LogisticServiceController extends Controller
 
     public function edit($id)
     {
-        $logisticService = LogisticServices::find($id);
+        $logisticService = LogisticServices::findOrFail($id);
         return view('modules.master.logistics-service.service-form')->with('logisticService', $logisticService);
     }
 

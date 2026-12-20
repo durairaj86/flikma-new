@@ -27,7 +27,7 @@ class EnquiryController extends Controller
 
     public function edit($id)
     {
-        $enquiry = Enquiry::find($id);
+        $enquiry = Enquiry::findOrFail($id);
         $polPod = preloadPOLAndPOD($enquiry->shipment_type);
 
         return view('modules.enquiry.enquiry-form', compact('polPod', 'enquiry'));

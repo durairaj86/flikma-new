@@ -19,9 +19,9 @@ enum BookingEnum: int
         });
     }
 
-    public static function fromName(string $name): ?int
+    public static function fromName(?string $name): ?int
     {
-        return match (strtolower($name)) {
+        return match (strtolower((string) $name)) {
             'pending' => self::PENDING->value,
             'confirmed' => self::CONFIRMED->value,
             'shipped' => self::SHIPPED->value,

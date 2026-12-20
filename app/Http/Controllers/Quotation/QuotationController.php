@@ -87,7 +87,7 @@ class QuotationController extends Controller
 
     public function edit($id)
     {
-        $quotation = Quotation::with('containers', 'packages', 'charges')->find($id);
+        $quotation = Quotation::with('containers', 'packages', 'charges')->findOrFail($id);
         $polPod = preloadPOLAndPOD($quotation->shipment_type);
         $chargeDescriptions = Description::pickable([], $quotation->charges->pluck('charge_description')->all());
         return view('modules.quotation.quotation-form', compact('polPod', 'quotation', 'chargeDescriptions'));

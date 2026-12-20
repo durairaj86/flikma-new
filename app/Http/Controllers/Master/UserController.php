@@ -140,7 +140,7 @@ class UserController extends Controller
 
     public function edit($id)
     {
-        $user = User::find($id);
+        $user = User::findOrFail($id);
         abort_if($this->protectedUser($user), 403, __('The Super User cannot be edited, terminated or deleted here.'));
         $departments = Department::all()->pluck('name', 'id');
         return view('modules.master.user.user-form', compact('user', 'departments'));

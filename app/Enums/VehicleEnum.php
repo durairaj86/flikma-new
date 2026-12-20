@@ -17,9 +17,9 @@ enum VehicleEnum: int
         });
     }
 
-    public static function fromName(string $name): ?int
+    public static function fromName(?string $name): ?int
     {
-        return match (strtolower($name)) {
+        return match (strtolower((string) $name)) {
             'active' => self::ACTIVE->value,
             'maintenance' => self::MAINTENANCE->value,
             'inactive' => self::INACTIVE->value,

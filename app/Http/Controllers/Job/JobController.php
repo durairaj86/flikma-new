@@ -525,7 +525,7 @@ class JobController extends Controller
             ->when(($filter['sort'] ?? '') === 'job', fn($q) => $q->orderBy('jobs.row_no'))
             ->when(!in_array($filter['sort'] ?? '', ['eta', 'oldest', 'job']), fn($q) => $q->orderByDesc('jobs.id'));
 
-        $owners = \App\Models\User::withoutGlobalScopes()->pluck('name', 'id');
+        $owners = \App\Models\User::withoutGlobalScopes()->where("company_id", companyId())->pluck("name", "id");
 
         // Counts per status using the same filters as the list
         $statusCounts = Job::withTrashed()->select('jobs.status', DB::raw('COUNT(*) as total'))

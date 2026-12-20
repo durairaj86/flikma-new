@@ -19,9 +19,9 @@ enum TripEnum: int
         });
     }
 
-    public static function fromName(string $name): ?int
+    public static function fromName(?string $name): ?int
     {
-        return match (strtolower($name)) {
+        return match (strtolower((string) $name)) {
             'planned' => self::PLANNED->value,
             'started' => self::STARTED->value,
             'completed' => self::COMPLETED->value,

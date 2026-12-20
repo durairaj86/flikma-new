@@ -19,9 +19,9 @@ enum ArrivalNoticeEnum: int
         });
     }
 
-    public static function fromName(string $name): ?int
+    public static function fromName(?string $name): ?int
     {
-        return match (strtolower($name)) {
+        return match (strtolower((string) $name)) {
             'draft' => self::DRAFT->value,
             'notified' => self::NOTIFIED->value,
             'collected' => self::COLLECTED->value,

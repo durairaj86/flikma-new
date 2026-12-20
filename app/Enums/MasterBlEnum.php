@@ -19,9 +19,9 @@ enum MasterBlEnum: int
         });
     }
 
-    public static function fromName(string $name): ?int
+    public static function fromName(?string $name): ?int
     {
-        return match (strtolower($name)) {
+        return match (strtolower((string) $name)) {
             'draft' => self::DRAFT->value,
             'issued' => self::ISSUED->value,
             'closed' => self::CLOSED->value,

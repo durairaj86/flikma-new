@@ -55,23 +55,23 @@ class SalesCommission
         $jobIds = $invoices->pluck('job_id')->filter()->unique()->values();
         $people = self::schemes($invoices->pluck('salesperson_id')->filter()->unique()->all());
 
-        $credits = DB::table('credit_notes')->whereNull('deleted_at')->where('status', CreditNoteEnum::APPROVED->value)
+        $credits = DB::table('credit_notes')->where('company_id', companyId())->whereNull('deleted_at')->where('status', CreditNoteEnum::APPROVED->value)
             ->whereIn('invoice_id', $invoiceIds)
             ->groupBy('invoice_id')->selectRaw('invoice_id, SUM(sub_total * COALESCE(NULLIF(currency_rate,0),1)) net, SUM(grand_total) gross')
             ->get()->keyBy('invoice_id');
-        $costs = DB::table('supplier_invoices')->whereNull('deleted_at')->where('status', SupplierInvoiceEnum::APPROVED->value)
+        $costs = DB::table('supplier_invoices')->where('company_id', companyId())->whereNull('deleted_at')->where('status', SupplierInvoiceEnum::APPROVED->value)
             ->whereIn('job_id', $jobIds)->groupBy('job_id')->selectRaw('job_id, SUM(base_sub_total) v')->pluck('v', 'job_id');
-        $debits = DB::table('debit_notes')->whereNull('deleted_at')->where('status', DebitNoteEnum::APPROVED->value)
+        $debits = DB::table('debit_notes')->where('company_id', companyId())->whereNull('deleted_at')->where('status', DebitNoteEnum::APPROVED->value)
             ->whereIn('job_id', $jobIds)->groupBy('job_id')
             ->selectRaw('job_id, SUM(sub_total * COALESCE(NULLIF(currency_rate,0),1)) v')->pluck('v', 'job_id');
         // what every invoice of those jobs is worth (all periods), to share the job cost fairly
-        $jobInvoiceNet = DB::table('customer_invoices as i')->whereNull('i.deleted_at')->where('i.status', CustomerInvoiceEnum::APPROVED->value)
+        $jobInvoiceNet = DB::table('customer_invoices as i')->where('i.company_id', companyId())->whereNull('i.deleted_at')->where('i.status', CustomerInvoiceEnum::APPROVED->value)
             ->whereIn('i.job_id', $jobIds)
             ->leftJoin(DB::raw('(select invoice_id, SUM(sub_total * COALESCE(NULLIF(currency_rate,0),1)) cn from credit_notes where deleted_at is null and status = '
                 . CreditNoteEnum::APPROVED->value . ' group by invoice_id) cr'), 'cr.invoice_id', '=', 'i.id')
             ->groupBy('i.job_id')->selectRaw('i.job_id, SUM(i.base_sub_total - COALESCE(cr.cn,0)) v')->pluck('v', 'job_id');
         $collections = DB::table('collection_invoices as ci')->join('collections as co', 'co.id', '=', 'ci.collection_id')
-            ->whereNull('co.deleted_at')->where('co.status', CollectionEnum::APPROVED->value)
+            ->where('co.company_id', companyId())->whereNull('co.deleted_at')->where('co.status', CollectionEnum::APPROVED->value)
             ->whereIn('ci.customer_invoice_id', $invoiceIds)->where('ci.amount', '>', 0)
             ->orderBy('co.collection_date')->get(['ci.customer_invoice_id', 'ci.amount', 'co.collection_date'])
             ->groupBy('customer_invoice_id');

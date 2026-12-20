@@ -15,9 +15,9 @@ enum DriverEnum: int
         });
     }
 
-    public static function fromName(string $name): ?int
+    public static function fromName(?string $name): ?int
     {
-        return match (strtolower($name)) {
+        return match (strtolower((string) $name)) {
             'active' => self::ACTIVE->value,
             'inactive' => self::INACTIVE->value,
             default => null,

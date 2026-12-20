@@ -19,9 +19,9 @@ enum AssetStatusEnum: int
         });
     }
 
-    public static function fromName(string $name): ?int
+    public static function fromName(?string $name): ?int
     {
-        return match (strtolower($name)) {
+        return match (strtolower((string) $name)) {
             'current' => self::CURRENT->value,
             'running' => self::RUNNING->value,
             'closed' => self::CLOSED->value,

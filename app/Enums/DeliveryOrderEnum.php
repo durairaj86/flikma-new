@@ -19,9 +19,9 @@ enum DeliveryOrderEnum: int
         });
     }
 
-    public static function fromName(string $name): ?int
+    public static function fromName(?string $name): ?int
     {
-        return match (strtolower($name)) {
+        return match (strtolower((string) $name)) {
             'pending' => self::PENDING->value,
             'dispatched' => self::DISPATCHED->value,
             'delivered' => self::DELIVERED->value,

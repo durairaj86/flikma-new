@@ -40,7 +40,7 @@ class BankController extends Controller
 
     public function edit($id)
     {
-        $bank = Bank::find($id);
+        $bank = Bank::findOrFail($id);
         return view('modules.master.bank.bank-form')->with('bank', $bank);
     }
 

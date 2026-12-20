@@ -96,7 +96,7 @@ class SupplierDetailController extends Controller
 
     private function arAccountIds(): array
     {
-        return DB::table('accounts')->where('code', '2110')->pluck('id')->all() ?: [18];
+        return DB::table('accounts')->where('company_id', companyId())->where('code', '2110')->pluck('id')->all() ?: [18];
     }
 
     private function openInvoices(Supplier $supplier): array

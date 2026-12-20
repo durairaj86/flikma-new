@@ -17,9 +17,9 @@ enum DebitNoteEnum: int
         });
     }
 
-    public static function fromName(string $name): ?int
+    public static function fromName(?string $name): ?int
     {
-        return match (strtolower($name)) {
+        return match (strtolower((string) $name)) {
             'draft' => self::DRAFT->value,
             'approved' => self::APPROVED->value,
             'cancelled' => self::CANCELLED->value,
