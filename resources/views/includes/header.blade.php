@@ -92,6 +92,8 @@
                 </div>
             </div>
 
+            @include('includes.appearance-toggle')
+
             @include('includes.language-toggle')
 
             <button type="button" data-kb-help class="btn btn-light border-0 rounded-circle header-icon-btn"
@@ -114,9 +116,9 @@
                 <i class="bi bi-info-circle fs-5 text-secondary"></i>
             </button>
 
-            <a href="#" class="btn btn-light border-0 rounded-circle header-icon-btn position-relative" id="activity-feed">
+            <a href="#" class="btn btn-light border-0 rounded-circle header-icon-btn position-relative" id="activity-feed" title="{{ __('Notifications') }}" aria-label="{{ __('Notifications') }}">
                 <i class="bi bi-bell fs-5 text-secondary"></i>
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-white" style="font-size: 0.65rem;">3</span>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-white d-none" data-notif-badge style="font-size: 0.65rem;"></span>
             </a>
 
             <div class="ms-2 user-account-menu">
@@ -244,6 +246,7 @@
             var theme = btn.getAttribute('data-theme-key');
             document.documentElement.setAttribute('data-sidebar-theme', theme);
             localStorage.setItem('flikma-sidebar-theme', theme);
+            window.FKTheme && FKTheme.refreshSidebar();
             paint();
         });
     })();

@@ -159,6 +159,7 @@ class AutoMailDetector
                 }
                 $this->recordMessage($companyId, $box, $message, $key, $handled);
                 $processed[$key] = true;
+                $this->notify($companyId, $handled);
 
                 match ($handled['type']) {
                     'enquiry' => $result['enquiries']++,
@@ -402,6 +403,32 @@ class AutoMailDetector
             'related_id' => $reply->id,
             'note' => __('AI: customer reply') . ' (' . $analysis['decision'] . ') - ' . __('Stored on quotation :no', ['no' => $rowNo]),
         ];
+    }
+
+    /** The bell: what the mailbox reading just created, so people do not have to open the lists to find out. */
+    private function notify(int $companyId, array $handled): void
+    {
+        $id = (int) ($handled['related_id'] ?? 0);
+        $note = (string) ($handled['note'] ?? '');
+        match ($handled['type']) {
+            'enquiry' => \App\Services\Notifier::toCompany($companyId, 'mail-enquiry', 'bi-envelope-plus', __('New enquiry from email'), $note, url('/sales/enquiries?open=' . $id)),
+            'supplier_invoice' => \App\Services\Notifier::toCompany($companyId, 'mail-supplier-invoice', 'bi-receipt', __('New supplier invoice from email'), $note, url('/invoice/supplier')),
+            'carrier_rate' => $this->notifyRate($companyId, $id, $note),
+            'quotation_reply' => \App\Services\Notifier::toCompany($companyId, 'quotation-reply', 'bi-chat-left-text', __('Customer replied to a quotation'), $note, url('/sales/quotations')),
+            default => null,
+        };
+    }
+
+    /** A carrier's rate reply goes to the enquiry's owner (everybody when it has none). */
+    private function notifyRate(int $companyId, int $rateId, string $note): void
+    {
+        $enquiryId = (int) DB::table('enquiry_carrier_rates')->where('id', $rateId)->value('enquiry_id');
+        $owner = (int) DB::table('enquiries')->where('id', $enquiryId)->value('user_id');
+        $url = url('/sales/enquiries?open=' . $enquiryId . '&tab=rates');
+        $title = __('Carrier rate received');
+        $owner
+            ? \App\Services\Notifier::send([$owner], $companyId, 'carrier-rate', 'bi-truck', $title, $note, $url)
+            : \App\Services\Notifier::toCompany($companyId, 'carrier-rate', 'bi-truck', $title, $note, $url);
     }
 
     /** The one enquiry an agent's email answers: by our reference in the subject, else by the conversation of the enquiry's own email. */

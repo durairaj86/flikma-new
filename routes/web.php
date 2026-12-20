@@ -202,6 +202,14 @@ Route::post('/queue/retry-failed-jobs', [\App\Http\Controllers\QueueController::
 
 require __DIR__ . '/auth.php';
 
+Route::get('/search/global', [\App\Http\Controllers\Common\GlobalSearchController::class, 'search'])->middleware('auth')->name('search.global');
+Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Common\NotificationController::class, 'index'])->name('index');
+    Route::get('/count', [\App\Http\Controllers\Common\NotificationController::class, 'count'])->name('count');
+    Route::post('/read-all', [\App\Http\Controllers\Common\NotificationController::class, 'readAll'])->name('read-all');
+    Route::post('/{id}/read', [\App\Http\Controllers\Common\NotificationController::class, 'read'])->whereNumber('id')->name('read');
+});
+
 Route::get('/log/activities/feed', [LogActivityController::class, 'showFeed'])->name('activities.feed');
 Route::get('/log/activities/load-more', [LogActivityController::class, 'loadMoreActivities'])->name('activities.load_more');
 

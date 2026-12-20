@@ -47,4 +47,30 @@ class ContactController extends Controller
             ->route('website.contact')
             ->with('contact_success', 'Thanks! Our team will reach out within one business day to schedule your demo.');
     }
+
+    /** Name + email typed into the chat widget's first step: kept as an enquiry (one per visitor per day). */
+    public function chatLead(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9 ]{8,20}$/'],
+            'page' => 'nullable|string|max:255',
+        ]);
+
+        $recent = ContactMessage::where('email', $data['email'])->where('interest', 'Website chat')
+            ->where('created_at', '>=', now()->subDay())->exists();
+
+        if (! $recent) {
+            ContactMessage::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'phone' => $data['phone'] ?? null,
+                'interest' => 'Website chat',
+                'message' => 'Started a live chat on the website' . (! empty($data['page']) ? ' (' . $data['page'] . ')' : '') . '.',
+            ]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
 }

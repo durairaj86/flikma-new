@@ -188,14 +188,14 @@
             }
         }
     </style>
-    <script>
-        // Applied before the sidebar paints so a saved theme never flashes the
-        // default dark gray first. The color rules for each preset live in
-        // layouts/sidebar.blade.php.
-        document.documentElement.setAttribute('data-sidebar-theme',
-            localStorage.getItem('flikma-sidebar-theme') || 'gray');
-    </script>
+    {{-- Appearance (Light / Dark / System) and the sidebar preset, before the first paint --}}
+    <script src="{{ asset('js/theme.js') }}?v={{ filemtime(public_path('js/theme.js')) }}"></script>
     @include('includes.js')
+    <link href="{{ asset('css/dark/dark.css') }}?v={{ filemtime(public_path('css/dark/dark.css')) }}" rel="stylesheet">
+    <link href="{{ asset('css/dark/dark-auto.css') }}?v={{ filemtime(public_path('css/dark/dark-auto.css')) }}" rel="stylesheet">
+    @foreach(\App\Support\DarkTheme::sheets() as $darkSheet)
+        <link href="{{ asset('css/dark/'.$darkSheet) }}" rel="stylesheet">
+    @endforeach
     @stack('styles')
 </head>
 @php

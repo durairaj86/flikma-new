@@ -23,7 +23,7 @@ class CheckModulePermission
 
     /** Context menu items (by id) and the right they need in the row's own module; any other id only reads (view, print, email ...). */
     private const ITEM_ACTIONS = [
-        'row_edit' => 'edit', 'row_generate_schedule' => 'edit', 'row_reopen' => 'edit', 'row_close' => 'edit',
+        'row_edit' => 'edit', 'row_dispose' => 'edit', 'row_undo_disposal' => 'edit', 'row_reopen' => 'edit', 'row_close' => 'edit',
         'row_delete' => 'delete',
         'row_duplicate' => 'create', 'row_converted' => 'create', 'row_revise' => 'create',
         'row_approved' => 'approve', 'row_rejected' => 'approve', 'row_disapproved' => 'approve',

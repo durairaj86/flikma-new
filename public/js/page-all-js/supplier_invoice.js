@@ -141,6 +141,8 @@ SUPPLIER_INVOICE = {
                 initComplete: function () {
                     SUPPLIER_INVOICE.form.open();
                     webDataTable.actions.menu();
+                    // a link from the Ctrl K record search (?open=<id>) opens that record's drawer once
+                    window.ffOpenFromUrl && window.ffOpenFromUrl(function (id) { SUPPLIER_INVOICE.list.openDrawer(id, ''); });
                 }
             });
             $('#customSearch').on('keyup input', window.debounceSearch(function () {

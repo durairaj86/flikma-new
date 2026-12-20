@@ -78,6 +78,7 @@
                 this.sidebarTheme = theme;
                 document.documentElement.setAttribute('data-sidebar-theme', theme);
                 localStorage.setItem('flikma-sidebar-theme', theme);
+                window.FKTheme && FKTheme.refreshSidebar();
                 this.themeOpen = false;
             }
          }"
@@ -138,6 +139,7 @@
             <a href="#" id="activity-feed" class="profile-menu-btn profile-menu-btn-bell position-relative"
                title="{{ __('Notifications') }}" aria-label="{{ __('Notifications') }}">
                 <i class="bi bi-bell"></i>
+                <span class="briefing-badge d-none" data-notif-badge></span>
             </a>
 
             <div class="position-relative" @click.outside="themeOpen = false">
@@ -163,6 +165,8 @@
                     </div>
                 </div>
             </div>
+
+            @include('includes.appearance-toggle', ['rail' => true])
 
         @endunless
 

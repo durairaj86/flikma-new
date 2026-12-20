@@ -75,6 +75,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('smtp', [SettingController::class, 'updateSmtp'])->name('smtp.update');
             Route::post('payment', [SettingController::class, 'updatePayment'])->name('payment.update');
             Route::post('social', [SettingController::class, 'updateSocial'])->name('social.update');
+            Route::post('chat', [SettingController::class, 'updateChat'])->name('chat.update');
+            Route::post('popup', [SettingController::class, 'updatePopup'])->name('popup.update');
+            Route::post('alerts', [SettingController::class, 'updateAlerts'])->name('alerts.update');
+            Route::post('alerts/test-error', [SettingController::class, 'testError'])->name('alerts.test-error');
+            Route::post('alerts/health-check', [SettingController::class, 'checkHealth'])->name('alerts.health');
+            Route::post('alerts/{channel}/test', [SettingController::class, 'testAlert'])->name('alerts.test');
+            Route::post('maintenance', [SettingController::class, 'toggleMaintenance'])->name('maintenance.toggle');
         });
 
         Route::get('system-check', [SystemCheckController::class, 'index'])->name('system-check.index');

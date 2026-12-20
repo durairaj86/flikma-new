@@ -33,6 +33,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \App\Http\Middleware\NoIndexSoftware::class,
+            \App\Http\Middleware\DarkSheetsForFragments::class,
+            \App\Http\Middleware\CheckMaintenanceMode::class,   // Admin → Settings → Maintenance: signed-in company users see the countdown page (admins + /admin stay open)
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\EnsureUserCanLogin::class,
             //\App\Http\Middleware\EnsureSingleSession::class,
@@ -40,6 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Slack alert for unhandled server errors (Admin → Settings → Slack alerts); the normal log entry is kept
+        $exceptions->report(function (\Throwable $e) {
+            \App\Services\SlackAlert::report($e);
+        });
         // AI token exhaustion is a user-fixable condition, not a crash, so the
         // scanning endpoints want a readable message they can surface in their
         // own error UI. 402 (Payment Required) keeps it distinct from a 500.

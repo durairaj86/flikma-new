@@ -143,6 +143,8 @@ EXPENSE = {
                 initComplete: function () {
                     EXPENSE.form.open();
                     webDataTable.actions.menu();
+                    // a link from the Ctrl K record search (?open=<id>) opens that record's drawer once
+                    window.ffOpenFromUrl && window.ffOpenFromUrl(function (id) { EXPENSE.list.openDrawer(id, ''); });
                 }
             });
             $('#customSearch').on('keyup input', window.debounceSearch(function () {

@@ -27,6 +27,11 @@ class FinanceSettings
         'on' => 'On',
     ];
 
+    public const REMINDERS = [
+        'off' => 'Off',
+        'on' => 'On - email customers about invoices coming due or overdue',
+    ];
+
     public const DEFAULTS = [
         'credit_check' => 'off',
         'statement_attachment' => 'pdf',
@@ -36,6 +41,10 @@ class FinanceSettings
         'period_auto_unit' => 'month',
         'period_auto_after' => '2',
         'period_auto_last' => '',
+        // Settings › Finance › Payment reminders (see PaymentReminders): days before the due date and days after it, comma separated
+        'reminders' => 'off',
+        'reminder_before' => '3',
+        'reminder_after' => '1,7,14',
     ];
 
     public static function get(string $key): string

@@ -27,6 +27,7 @@
 @endif--}}
 @php
     $i18nKeys = [
+        'Dispose / Sell Asset', 'Undo disposal', 'The disposal entry is removed and the asset is active again. Continue?', 'Run Depreciation', 'Undo last depreciation month', 'The latest depreciation month is removed for all assets so it can be run again. Continue?', 'Continue', 'Failed',
         'Remove',
         'Sunday', 'Monday', 'Saturday', 'to', 'score is below :n', 'score :s reaches :n',
         'Transfer Voucher', 'New Transfer', 'Edit Transfer', 'Error updating status', 'Deleted', 'Submitted to ZATCA', 'Cost Sheet', 'General', 'Failed to load cost sheet details.',

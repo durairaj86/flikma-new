@@ -870,23 +870,61 @@ class FinanceModuleAudit extends FinanceChainTest
     protected function asset(): void
     {
         $A = 'Asset';
-        $before = DB::table('finance_subs')->count();
         $C = app(AssetController::class);
+        $Asset = \App\Models\Finance\Asset\Asset::class;
+
+        // bought now, paid from the bank: Dr asset / Cr bank
         $res = $this->send($C, 'store', [
-            'name_en' => self::AUDIT . ' Laptop', 'name_ar' => 'حاسوب', 'acquisition_date' => '2026-11-01', 'cost' => 3600, 'residual_value' => 0,
-            'useful_life_months' => 36, 'depreciation_method' => 'straight_line', 'depreciation_start_date' => '2026-11-01',
+            'name_en' => self::AUDIT . ' Laptop', 'name_ar' => 'حاسوب', 'acquisition_date' => '01-11-2026', 'cost' => '3,600.00', 'residual_value' => '0',
+            'useful_life_months' => 36, 'depreciation_start_date' => '01-11-2026', 'funding' => 'account', 'funding_account_id' => self::BANK,
         ]);
         $asset = \App\Models\Finance\Asset\Asset::where('name_en', self::AUDIT . ' Laptop')->latest('id')->first();
         $this->ok($A, 'Asset saved', (bool) $asset, json_encode($res));
         if (!$asset) return;
-        $C->generateSchedule($this->request(), $asset->id);
-        $deps = DB::table('asset_depreciations')->where('asset_id', $asset->id)->get();
-        $this->chk($A, 'Schedule: 36 months', 36, $deps->count(), 0);
-        $this->chk($A, 'Schedule: 100.00 per month', 100, (float) ($deps->first()->amount ?? 0));
-        $this->chk($A, 'Schedule adds up to the cost', 3600, round($deps->sum('amount'), 2));
-        $this->chk($A, 'Generating the schedule posts nothing to the ledger', $before, DB::table('finance_subs')->count(), 0);
-        $this->module($A, 'Nothing: the schedule rows (asset_depreciations.posted) are never posted; buying the asset is booked through a supplier invoice / expense.',
-            'Create asset 3,600 / 36 months, generate schedule.');
+        $this->posted($A, 'Purchase 3,600 (Dr asset / Cr bank)', $Asset, $asset->id, [$asset->running_asset_account_id => [3600, 0], self::BANK => [0, 3600]]);
+
+        // two months of depreciation: one voucher per month, 100.00 each
+        $this->send($C, 'run', ['period' => '2026-12']);
+        $deps = DB::table('asset_depreciations')->where('asset_id', $asset->id)->orderBy('period')->get();
+        $this->chk($A, 'Run to Dec 2026 posts Nov and Dec', 2, $deps->count(), 0);
+        $this->chk($A, 'Depreciation is 100.00 a month', 100, (float) ($deps->first()->amount ?? 0));
+        $this->chk($A, 'One voucher per month', 2, $deps->pluck('finance_id')->unique()->count(), 0);
+        $this->chk($A, 'Depreciation voucher: Dr expense 100 / Cr accumulated 100', '100.00/100.00', DB::table('finance_subs')->where('finance_id', $deps->first()->finance_id)->where('account_id', $asset->depreciation_expense_account_id)->value('debit') . '/' . DB::table('finance_subs')->where('finance_id', $deps->first()->finance_id)->where('account_id', $asset->accumulated_account_id)->value('credit'));
+        $this->send($C, 'run', ['period' => '2026-12']);
+        $this->chk($A, 'Running the same month again posts nothing new', 2, DB::table('asset_depreciations')->where('asset_id', $asset->id)->count(), 0);
+
+        // locked while depreciation is posted
+        $msg = $this->attempt(fn () => $C->destroy($asset->id)->getData(true)['message'] ?? '');
+        $this->chk($A, 'Delete is refused while depreciation is posted ' . $msg, 1, \App\Models\Finance\Asset\Asset::whereKey($asset->id)->count(), 0);
+
+        // undo the latest month
+        $C->undoDepreciation();
+        $this->chk($A, 'Undo removes the latest month', 1, DB::table('asset_depreciations')->where('asset_id', $asset->id)->count(), 0);
+        $again = $this->send($C, 'run', ['period' => '2026-12']);
+        $this->chk($A, 'Run after undo posts the month again ' . json_encode($again), 2, DB::table('asset_depreciations')->where('asset_id', $asset->id)->count(), 0);
+
+        // sell for 3,000 after 2 months: book value 3,400, loss 400
+        $this->send($C, 'dispose', ['disposed_at' => '31-12-2026', 'disposal_amount' => '3000', 'disposal_account_id' => self::BANK], [$asset->id]);
+        $asset->refresh();
+        $this->chk($A, 'Asset is disposed', 4, (int) $asset->status, 0);
+        $d = DB::table('finance_subs')->where('finance_id', $asset->disposal_finance_id)->get();
+        $this->chk($A, 'Disposal balances', round($d->sum('debit'), 2), round($d->sum('credit'), 2));
+        $this->chk($A, 'Disposal: loss of 400 is debited', 400, round((float) $d->where('description', __('Loss on disposal'))->sum('debit'), 2));
+        $ids = array_merge([$asset->purchase_finance_id, $asset->disposal_finance_id], DB::table('asset_depreciations')->where('asset_id', $asset->id)->pluck('finance_id')->all());
+        $net = DB::table('finance_subs')->whereIn('finance_id', $ids)->whereIn('account_id', [$asset->running_asset_account_id, $asset->accumulated_account_id])->selectRaw('SUM(debit) - SUM(credit) n')->value('n');
+        $this->chk($A, 'Asset and accumulated depreciation net to zero after disposal', 0, round((float) $net, 2));
+
+        $C->undoDisposal($asset->id);
+        $this->chk($A, 'Undo disposal makes the asset active again', 0, (int) \App\Models\Finance\Asset\Asset::find($asset->id)->isDisposed(), 0);
+
+        // undo everything, then delete: the books are back to where they were
+        $C->undoDepreciation();
+        $C->undoDepreciation();
+        $C->destroy($asset->id);
+        $this->chk($A, 'Deleted asset leaves no entries', 0, DB::table('finance_subs')->where('linked_type', $Asset)->where('linked_id', $asset->id)->count(), 0);
+
+        $this->module($A, 'Purchase (funding Paid from): Dr asset / Cr bank. Depreciation: one voucher per month, Dr expense / Cr accumulated. Disposal: Dr accumulated + money received, Cr asset, gain / loss to 4185. Voucher type FA.',
+            'Create asset 3,600 / 36 months paid from bank, run 2 months, run again, delete refused, undo month, dispose for 3,000 (loss 400), undo disposal, undo all, delete.');
     }
 
     // ───────────── period locks ─────────────

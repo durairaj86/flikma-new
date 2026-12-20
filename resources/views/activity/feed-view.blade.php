@@ -8,15 +8,21 @@
     <div class="offcanvas-header border-bottom">
         <h5 class="offcanvas-title fw-semibold text-dark" id="activityOffcanvasLabel">
             <svg class="w-6 h-6 me-2 text-primary" width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
-            {{ __('Activity Feed (Timeline)') }}
+            {{ __('Notifications') }}
         </h5>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ __('Close') }}"></button>
     </div>
     <div class="offcanvas-body px-0 py-0">
-        <!-- Tab Content -->
-        <div class="tab-pane fade show active" id="feedViewTab">
-            <div id="feedOverview">
-                @include('activity.feed')
+        <ul class="nav nav-tabs px-3 pt-2" role="tablist">
+            <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#notifTab" role="tab">{{ __('Notifications') }}</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#feedViewTab" role="tab">{{ __('Activity Feed (Timeline)') }}</button></li>
+        </ul>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="notifTab" role="tabpanel"><div id="notifList"></div></div>
+            <div class="tab-pane fade" id="feedViewTab" role="tabpanel">
+                <div id="feedOverview">
+                    @include('activity.feed')
+                </div>
             </div>
         </div>
     </div>

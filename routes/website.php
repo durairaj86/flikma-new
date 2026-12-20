@@ -36,4 +36,5 @@ Route::name('website.')->group(function () {
     Route::view('/about', 'website.about', ['page' => 'about'])->name('about');
     Route::get('/contact', [ContactController::class, 'show'])->name('contact');
     Route::post('/contact', [ContactController::class, 'store'])->name('contact.submit');
+    Route::post('/chat/lead', [ContactController::class, 'chatLead'])->middleware('throttle:10,1')->name('chat.lead');
 });

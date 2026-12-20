@@ -107,7 +107,8 @@ return [
             'credit-override' => ['label' => 'Credit Limit Override', 'prefixes' => [], 'actions' => ['approve'], 'without_view' => true, 'explicit' => true],
             // customer / supplier invoice (and its credit / debit note) without a job: only for users given this right
             'general-invoices' => ['label' => 'General Invoice (no job)', 'prefixes' => [], 'actions' => ['create'], 'without_view' => true, 'explicit' => true],
-            'assets' => ['label' => 'Assets', 'prefixes' => ['finance/asset']],
+            // POST .../run-depreciation = create, .../undo-depreciation = delete (the depreciation vouchers are removed); dispose / undo disposal = edit
+            'assets' => ['label' => 'Assets', 'prefixes' => ['finance/asset'], 'custom_actions' => ['run-depreciation' => 'create', 'undo-depreciation' => 'delete']],
             'reconciliation' => ['label' => 'Bank Reconciliation', 'prefixes' => ['finance/reconciliation']],
             'accounts' => ['label' => 'Chart of Accounts', 'prefixes' => ['finance/accounts', 'finance/account']],
         ],

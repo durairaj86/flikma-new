@@ -1251,6 +1251,7 @@
                 current = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
                 document.documentElement.setAttribute('data-sidebar-theme', current);
                 localStorage.setItem(THEME_KEY, current);
+                window.FKTheme && FKTheme.refreshSidebar();
                 describeTheme(current);
             });
         }

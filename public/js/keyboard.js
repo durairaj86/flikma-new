@@ -525,11 +525,24 @@
     }
     function goTo() {
         var links = menuLinks();
-        var o = overlay('<div class="kb-search"><i class="bi bi-search"></i><input type="text" id="kbQ" placeholder="Search the menu: customer sta, statement, invoice…" autocomplete="off" spellcheck="false"></div>' +
+        var o = overlay('<div class="kb-search"><i class="bi bi-search"></i><input type="text" id="kbQ" placeholder="Search pages and records: customer sta, IN/26/0012, ENQ006, Acme…" autocomplete="off" spellcheck="false"></div>' +
             '<div id="kbList" class="kb-results" role="listbox"></div>' +
             '<div class="kb-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span><span id="kbCount"></span></div>');
         o.classList.add('kb-center');
         var q = o.querySelector('#kbQ'), list = o.querySelector('#kbList'), count = o.querySelector('#kbCount'), on = 0, shown = [];
+        var records = [], recTimer = null, recSeq = 0;
+        // records (customers, jobs, invoices ...) come from the server once two letters are typed
+        function fetchRecords() {
+            var v = q.value.trim(), seq = ++recSeq;
+            clearTimeout(recTimer);
+            if (v.length < 2) { records = []; render(); return; }
+            recTimer = setTimeout(function () {
+                fetch('/search/global?q=' + encodeURIComponent(v), {headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}, credentials: 'same-origin'})
+                    .then(function (r) { return r.ok ? r.json() : []; })
+                    .then(function (rows) { if (seq !== recSeq) return; records = Array.isArray(rows) ? rows : []; render(); })
+                    .catch(function () {});
+            }, 220);
+        }
         function render() {
             var v = q.value.trim().toLowerCase(), tokens = v ? v.split(/\s+/) : [], html = '';
             if (!tokens.length) {
@@ -549,20 +562,29 @@
                 shown.forEach(function (l, i) {
                     html += '<div class="kb-item' + (i === on ? ' on' : '') + '" data-i="' + i + '" role="option"><span>' + highlight(l.text, tokens) + '</span><small>' + esc(l.group) + '</small></div>';
                 });
+                if (records.length) {
+                    html += '<div class="kb-group">Records</div>';
+                    records.forEach(function (r) {
+                        var i = shown.length;
+                        shown.push({href: r.url, text: r.title, record: true});
+                        html += '<div class="kb-item' + (i === on ? ' on' : '') + '" data-i="' + i + '" role="option"><span><i class="bi ' + esc(r.icon) + ' me-2"></i>' + highlight(r.title, tokens) +
+                            (r.subtitle ? ' <small>' + esc(r.subtitle) + '</small>' : '') + '</span><small>' + esc(r.type) + '</small></div>';
+                    });
+                }
             }
             on = Math.min(on, Math.max(0, shown.length - 1));
-            list.innerHTML = html || '<div class="kb-none">No page matches “' + esc(q.value) + '”</div>';
-            count.textContent = shown.length + (shown.length === 1 ? ' page' : ' pages');
+            list.innerHTML = html || '<div class="kb-none">No page or record matches “' + esc(q.value) + '”</div>';
+            count.textContent = shown.length + (shown.length === 1 ? ' result' : ' results');
             var act = list.querySelector('.kb-item[data-i="' + on + '"]');
             if (act) { act.classList.add('on'); act.scrollIntoView({block: 'nearest'}); }
         }
-        function open(i) { var l = shown[i]; if (l) { rememberPage(l.href); window.location.href = l.href; } }
+        function open(i) { var l = shown[i]; if (l) { if (!l.record) rememberPage(l.href); window.location.href = l.href; } }
         function move(d) {
             var prev = list.querySelector('.kb-item.on'); if (prev) prev.classList.remove('on');
             on = Math.max(0, Math.min(on + d, shown.length - 1));
             var act = list.querySelector('.kb-item[data-i="' + on + '"]'); if (act) { act.classList.add('on'); act.scrollIntoView({block: 'nearest'}); }
         }
-        q.addEventListener('input', function () { on = 0; render(); });
+        q.addEventListener('input', function () { on = 0; render(); fetchRecords(); });
         q.addEventListener('keydown', function (e) {
             if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
@@ -579,6 +601,11 @@
         });
         render(); q.focus();
     }
+    // ?open=<id> on a list page (a link from Ctrl K record search, the CRM, the bell): run cb(id) once and clean the address
+    window.ffOpenFromUrl = function (cb) {
+        var id = new URLSearchParams(window.location.search).get('open');
+        if (id && /^\d+$/.test(id)) { history.replaceState(null, '', window.location.pathname); cb(id); }
+    };
     window.ffKeyHelp = function () { help(); };
     window.ffGoTo = function () { goTo(); };
     document.addEventListener('click', function (e) {
@@ -587,7 +614,7 @@
     });
     function help() {
         var rowsHtml = [
-            ['Ctrl + K  or  Alt + G', 'Search the whole menu and open any page'],
+            ['Ctrl + K  or  Alt + G', 'Search the whole menu and your records (customers, jobs, invoices ...) and open them'],
             ['Alt + N', 'New record (on a list)'],
             ['Alt + F  or  /', 'Search box'],
             ['↑ ↓  then  Enter', 'Move between rows, open the row menu'],

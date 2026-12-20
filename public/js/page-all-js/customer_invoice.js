@@ -147,6 +147,8 @@ CUSTOMER_INVOICE = {
                 initComplete: function () {
                     CUSTOMER_INVOICE.form.open();
                     webDataTable.actions.menu();
+                    // a link from the Ctrl K record search (?open=<id>) opens that record's drawer once
+                    window.ffOpenFromUrl && window.ffOpenFromUrl(function (id) { CUSTOMER_INVOICE.list.openDrawer(id, ''); });
                 }
             });
             $('#customSearch').on('keyup input', window.debounceSearch(function () {

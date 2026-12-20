@@ -192,7 +192,8 @@ ASSET = {
         },
         extraActions(row) {
             ASSET.list.actions.view(row);
-            ASSET.list.actions.generateSchedule(row);
+            ASSET.list.actions.dispose(row);
+            ASSET.list.actions.undoDisposal(row);
         },
         actions: {
             view(row) {
@@ -210,45 +211,73 @@ ASSET = {
                     });
                 });
             },
-            generateSchedule(row) {
-                $('#row_generate_schedule').off().on('click', function () {
-                    const id = row.attr('data-id');
-                    if (!id) {
-                        toastr && toastr.error(trans('Asset not identified'));
-                        return;
-                    }
-                    const url = '/finance/asset/' + id + '/generate-schedule';
-                    const token = document.querySelector('meta[name="csrf-token"]')?.content;
-                    $.ajax({
-                        url: url,
-                        type: 'POST',
-                        headers: token ? {'X-CSRF-TOKEN': token} : {},
-                        success: function (res) {
-                            toastr && toastr.success(res?.message || 'Schedule generated');
-                            // Refresh table and, if drawer open for same asset, reload overview
-                            if ($.fn.DataTable && $('#dataTable').length) {
-                                $('#dataTable').DataTable().ajax.reload(null, false);
-                            }
-                            if ($('#moduleOverview').length) {
-                                $.get('/finance/asset/' + id + '/overview', function (data) {
-                                    $('#moduleOverview').html(data);
-                                });
-                            }
-                        },
-                        error: function (xhr) {
-                            const msg = xhr?.responseJSON?.message || 'Failed to generate schedule';
-                            toastr && toastr.error(msg);
-                        }
+            dispose(row) {
+                $('#row_dispose').off().on('click', function () {
+                    webModal.openGlobalModal({
+                        title: trans('Dispose / Sell Asset'),
+                        url: GLOBAL_FN.buildUrl(ASSET.baseUrl + '/' + row.attr('data-id') + '/dispose'),
+                        content: null,
+                        size: 'md',
+                        scroll: false,
                     });
+                });
+            },
+            undoDisposal(row) {
+                $('#row_undo_disposal').off().on('click', function () {
+                    ASSET.confirmPost(trans('Undo disposal'), trans('The disposal entry is removed and the asset is active again. Continue?'),
+                        ASSET.baseUrl + '/' + row.attr('data-id') + '/undo-disposal');
                 });
             }
         }
+    },
+    confirmPost(title, content, url) {
+        $.confirm({
+            title: title,
+            content: content,
+            type: 'orange',
+            buttons: {
+                cancel: function () {
+                },
+                ok: {
+                    text: trans('Continue'),
+                    btnClass: 'btn-warning',
+                    action: function () {
+                        $.ajax({
+                            url: GLOBAL_FN.buildUrl(url),
+                            type: 'POST',
+                            dataType: 'json',
+                            headers: {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')},
+                            success: function (res) {
+                                toastr.success(res.message);
+                                $('#dataTable').DataTable().ajax.reload(null, false);
+                            },
+                            error: function (xhr) {
+                                $.alert(xhr.responseJSON?.message || trans('Failed'));
+                            }
+                        });
+                    }
+                }
+            }
+        });
     },
     form: {
         load() {
             ASSET.form.open();
         },
         open() {
+            $('#run-depreciation').off().on('click', function () {
+                webModal.openGlobalModal({
+                    title: trans('Run Depreciation'),
+                    url: GLOBAL_FN.buildUrl(ASSET.baseUrl + '/run-depreciation'),
+                    content: null,
+                    size: 'md',
+                    scroll: false,
+                });
+            });
+            $('#undo-depreciation').off().on('click', function () {
+                ASSET.confirmPost(trans('Undo last depreciation month'), trans('The latest depreciation month is removed for all assets so it can be run again. Continue?'),
+                    ASSET.baseUrl + '/undo-depreciation');
+            });
             $('#new').off().on('click', function () {
                 webModal.openGlobalModal({
                     title: trans('New Asset'),

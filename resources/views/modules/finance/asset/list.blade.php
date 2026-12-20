@@ -16,6 +16,8 @@
                                placeholder="{{ __('Search...') }}" aria-label="{{ __('Search...') }}">
                     </div>
                 </div>
+                <button class="btn btn-outline-secondary rounded-pill px-3 ms-2" id="undo-depreciation" type="button" title="{{ __('Remove the latest depreciation month') }}">{{ __('Undo Depreciation') }}</button>
+                <button class="btn btn-outline-primary rounded-pill px-3 ms-2" id="run-depreciation" type="button">{{ __('Run Depreciation') }}</button>
                 <button class="btn btn-primary rounded-pill px-4 ms-2" id="new">{{ __('New Asset') }}</button>
             </div>
         </div>

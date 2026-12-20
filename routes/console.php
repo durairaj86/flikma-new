@@ -33,5 +33,13 @@ Artisan::command('inspire', function () {
 \Illuminate\Support\Facades\Schedule::command('mail:detect')->everyFiveMinutes()->withoutOverlapping(20);   // a run also stops itself after about 4 minutes (AutoMailDetector::TIME_BUDGET)
 // Masters › Period Closing › Automatic closing: each company that turned it on gets its periods closed up to the cutoff of ITS OWN today
 \Illuminate\Support\Facades\Schedule::command('periods:auto-close')->hourly()->withoutOverlapping(30);
+// Daily database backup at 02:30 (gzip SQL in storage/app/private/backups, newest 14 kept); the result goes to the Slack "Database backups" channel
+\Illuminate\Support\Facades\Schedule::command('db:backup')->dailyAt('02:30')->withoutOverlapping(60);
+// Customers: payment reminder emails N days before / after an invoice's due date (Settings › Finance › Payment reminders)
+\Illuminate\Support\Facades\Schedule::command('invoices:payment-reminders')->hourly()->withoutOverlapping(30);
+// Documents, vehicle registration / insurance and driver licences expiring in 60 / 30 / 14 / 7 / 1 / 0 days: one digest a day per company to its Super Users
+\Illuminate\Support\Facades\Schedule::command('documents:expiry-alerts')->hourly()->withoutOverlapping(30);
 // Admin › System Check: a beat every minute proves the Laravel scheduler (the server's cron entry) is running.
 \Illuminate\Support\Facades\Schedule::call(fn () => \App\Services\SystemCheck::beat())->everyMinute()->name('system:heartbeat');
+
+\Illuminate\Support\Facades\Schedule::command('monitor:health')->everyFiveMinutes()->withoutOverlapping();   // site / database / CPU / memory / disk → Slack (Admin → Settings → Slack alerts)

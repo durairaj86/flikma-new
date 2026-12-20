@@ -10,10 +10,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Traits\CompanyScopeTrait;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 class Asset extends Model
 {
-    use CompanyScopeTrait;
+    use CompanyScopeTrait, SoftDeletes;
 
     protected $fillable = [
         'company_id',
@@ -42,6 +44,15 @@ class Asset extends Model
         'depreciation_expense_account_id',
         'invoice_number',
         'invoice_date',
+        'serial_no',
+        'location',
+        'accumulated_account_id',
+        'funding',
+        'funding_account_id',
+        'purchase_finance_id',
+        'disposal_amount',
+        'disposal_account_id',
+        'disposal_finance_id',
     ];
 
     protected $casts = [
@@ -50,6 +61,11 @@ class Asset extends Model
         'disposed_at' => 'date',
         'closed_at' => 'date',
         'invoice_date' => 'date',
+        'cost' => 'decimal:2',
+        'residual_value' => 'decimal:2',
+        'initial_accumulated' => 'decimal:2',
+        'disposal_amount' => 'decimal:2',
+        'useful_life_months' => 'integer',
     ];
 
     public function category(): BelongsTo
@@ -107,17 +123,79 @@ class Asset extends Model
         );
     }
 
+    public function accumulatedAccount(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'accumulated_account_id');
+    }
+
+    /** First day of the month depreciation starts (falls back to the acquisition date). */
+    public function startMonth(): Carbon
+    {
+        $raw = $this->getRawOriginal('depreciation_start_date') ?: $this->getRawOriginal('acquisition_date');
+
+        return Carbon::parse($raw)->startOfMonth();
+    }
+
+    /** Straight line, monthly: (cost - residual) / useful life in months. */
+    public function monthlyDepreciation(): float
+    {
+        return $this->useful_life_months > 0
+            ? round(((float) $this->cost - (float) $this->residual_value) / $this->useful_life_months, 2)
+            : 0.0;
+    }
+
+    /** Depreciation charged so far: brought forward + every posted month. */
+    public function accumulated(): float
+    {
+        $posted = $this->relationLoaded('depreciations')
+            ? $this->depreciations->sum('amount')
+            : $this->depreciations()->sum('amount');
+
+        return round((float) $this->initial_accumulated + (float) $posted, 2);
+    }
+
+    public function bookValue(): float
+    {
+        return round((float) $this->cost - $this->accumulated(), 2);
+    }
+
+    /** What is still to be depreciated before the book value reaches the residual value. */
+    public function remainingDepreciable(): float
+    {
+        return max(0, round((float) $this->cost - (float) $this->residual_value - $this->accumulated(), 2));
+    }
+
+    public function lastPeriod(): ?string
+    {
+        return $this->depreciations()->max('period');
+    }
+
+    public function isDisposed(): bool
+    {
+        return (int) $this->status === AssetStatusEnum::DISPOSED->value;
+    }
+
+    /** Current / Running / Closed follows what is posted; Disposed is set by the disposal. */
+    public function refreshStatus(): void
+    {
+        if ($this->isDisposed()) {
+            return;
+        }
+        $this->load('depreciations');
+        $status = $this->depreciations->isEmpty() ? AssetStatusEnum::CURRENT
+            : ($this->remainingDepreciable() > 0.004 ? AssetStatusEnum::RUNNING : AssetStatusEnum::CLOSED);
+        if ((int) $this->status !== $status->value) {
+            $this->forceFill(['status' => $status->value])->saveQuietly();
+        }
+    }
+
     public function getAccumulatedDepreciationAttribute(): float
     {
-        $scheduled = (float) $this->depreciations()->sum('amount');
-        $opening = (float) ($this->initial_accumulated ?? 0);
-        return $opening + $scheduled;
+        return $this->accumulated();
     }
 
     public function getBookValueAttribute(): float
     {
-        $acc = (float) $this->initial_accumulated + (float) $this->depreciations()->sum('amount');
-        $bv = ($this->cost - $acc);
-        return $bv < 0 ? 0.0 : (float) $bv;
+        return max(0.0, $this->bookValue());
     }
 }

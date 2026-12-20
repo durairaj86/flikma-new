@@ -21,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // dark theme: remember which views a page renders, so it links only their dark sheets (see App\Support\DarkTheme)
+        \Illuminate\Support\Facades\View::composer('*', fn ($view) => \App\Support\DarkTheme::record($view->name(), $view->getPath()));
+
         // CRM actions that happen in the system (enquiry, quotation, job, invoice, collection) are logged by the system
         \App\Services\Crm\CrmAutoLog::listen();
 
@@ -52,6 +55,12 @@ class AppServiceProvider extends ServiceProvider
                 'logged_in_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
         });
+
+        // Slack alerts (Admin → Settings → Slack alerts): failed queue jobs, logged errors, new sign-ups, new enquiries
+        \Illuminate\Support\Facades\Queue::failing(fn ($event) => \App\Services\SlackAlert::report($event->exception, $event->job->resolveName()));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Registered::class, fn ($event) => \App\Services\SlackAlert::newSignup($event->user));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Log\Events\MessageLogged::class, fn ($e) => \App\Services\SlackAlert::logged($e->level, (string) $e->message, $e->context));
+        \App\Models\ContactMessage::created(fn ($message) => \App\Services\SlackAlert::newEnquiry($message));
 
         // /admin/log-viewer (System Logs in the admin panel) is for platform admins only
         \Illuminate\Support\Facades\Gate::define('viewLogViewer', fn ($user = null) => (bool) $user?->is_admin);

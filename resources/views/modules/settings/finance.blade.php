@@ -5,7 +5,7 @@
         <section class="flex-grow-1 px-4 d-flex flex-column">
             <div class="card border-0 shadow-sm rounded-3 p-4 mt-4" style="max-width: 1100px;">
                 <h5 class="fw-semibold mb-1">{{ __('Finance Settings') }}</h5>
-                <p class="small text-muted mb-4">{{ __('How customer invoices treat credit limits, what emailed statements carry, and whether job invoices come from a cost sheet.') }}</p>
+                <p class="small text-muted mb-4">{{ __('How customer invoices treat credit limits, what emailed statements carry, whether customers get payment reminders, and whether job invoices come from a cost sheet.') }}</p>
                 <form id="financeSettingsForm" class="row g-3" novalidate>
                     @csrf
                     <div class="col-lg-5">
@@ -70,6 +70,26 @@
                         </select>
                         <div class="form-text">{{ __('On: each job has a cost sheet with the expected sale and cost per charge, and the customer invoice is created from it. The cost sheet is locked once invoiced; a full credit note opens it again.') }}</div>
                     </div>
+                    <div class="col-12"><hr class="my-1"></div>
+                    <div class="col-lg-5">
+                        <label class="form-label fw-medium" for="fs_reminders">{{ __('Payment reminders') }}</label>
+                        <select name="reminders" id="fs_reminders" class="tom-select" required>
+                            @foreach(\App\Services\Finance\FinanceSettings::REMINDERS as $k => $label)
+                                <option value="{{ $k }}" @selected($settings['reminders'] === $k)>{{ __($label) }}</option>
+                            @endforeach
+                        </select>
+                        <div class="form-text">{{ __('Each day after 08:00 (company time) an email goes to every customer with approved, unpaid invoices that reach one of the days below. A reminder is sent once per invoice and day. Customers without an email address are skipped.') }}</div>
+                    </div>
+                    <div class="col-lg-3 fs-reminder-days">
+                        <label class="form-label fw-medium" for="fs_reminder_before">{{ __('Days before the due date') }}</label>
+                        <input type="text" name="reminder_before" id="fs_reminder_before" class="form-control" maxlength="30" inputmode="numeric" placeholder="3,1" value="{{ $settings['reminder_before'] }}">
+                        <div class="form-text">{{ __('Example: 3,1 = three days and one day before.') }}</div>
+                    </div>
+                    <div class="col-lg-4 fs-reminder-days">
+                        <label class="form-label fw-medium" for="fs_reminder_after">{{ __('Days after the due date') }}</label>
+                        <input type="text" name="reminder_after" id="fs_reminder_after" class="form-control" maxlength="30" inputmode="numeric" placeholder="1,7,14" value="{{ $settings['reminder_after'] }}">
+                        <div class="form-text">{{ __('Example: 1,7,14 = one, seven and fourteen days overdue.') }}</div>
+                    </div>
                     <div class="col-12">
                         <button type="submit" class="btn btn-primary rounded-pill px-4" id="financeSettingsSave">{{ __('Save Settings') }}</button>
                     </div>
@@ -86,6 +106,9 @@
                 $('#fsCreditExample .fs-example').each(function () { $(this).toggle($(this).data('mode') === mode); });
             };
             $('#fs_credit_check').on('change', showExample);
+            const showDays = () => $('.fs-reminder-days').toggle($('#fs_reminders').val() === 'on');
+            $('#fs_reminders').on('change', showDays);
+            showDays();
             showExample();
             $('#financeSettingsForm').on('submit', function (e) {
                 e.preventDefault();

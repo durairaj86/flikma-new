@@ -205,16 +205,47 @@ let GLOBAL_FN = {
         initTomSelectForm($('#content-wrapper,#list-filter'));
     },
     activityFeed() {
-        $('#activity-feed').click(function () {
-            let drawer = new bootstrap.Offcanvas(document.getElementById('moduleFeedViewDrawer'));
+        $('#activity-feed').off('click.notif').on('click.notif', function (e) {
+            e.preventDefault();
+            let drawer = bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('moduleFeedViewDrawer'));
             drawer.show();
 
-            // Load Overview
+            // Notifications first; the activity timeline loads as before
+            GLOBAL_FN.loadNotifications();
             $('#feedOverview').html('<p>' + trans('Loading...') + '</p>');
             $.get('/log/activities/feed', function (data) {
                 $('#feedOverview').html(data);
             });
-        })
+        });
+        if (!GLOBAL_FN._notifBound) {
+            GLOBAL_FN._notifBound = true;
+            const csrf = () => ({'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')});
+            $(document).on('click', '.notif-item', function (e) {
+                const $a = $(this);
+                $.ajax({url: '/notifications/' + $a.data('notif-id') + '/read', method: 'POST', headers: csrf()}).always(() => GLOBAL_FN.notificationBadge());
+                $a.removeClass('bg-primary-subtle').find('.fw-semibold').removeClass('fw-semibold');
+                if ($a.is('[data-notif-nourl]')) e.preventDefault();
+            });
+            $(document).on('click', '#notifReadAll', function () {
+                $.ajax({url: '/notifications/read-all', method: 'POST', headers: csrf()}).done(() => {
+                    GLOBAL_FN.loadNotifications();
+                    GLOBAL_FN.notificationBadge();
+                });
+            });
+            // the count behind the bell: now, every minute while the tab is visible, and when the tab comes back
+            GLOBAL_FN.notificationBadge();
+            setInterval(() => { if (!document.hidden) GLOBAL_FN.notificationBadge(); }, 60000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) GLOBAL_FN.notificationBadge(); });
+        }
+    },
+    loadNotifications() {
+        $.get('/notifications', data => $('#notifList').html(data));
+    },
+    notificationBadge() {
+        $.get('/notifications/count', res => {
+            const n = parseInt(res.count, 10) || 0;
+            $('[data-notif-badge]').text(n > 99 ? '99+' : n).toggleClass('d-none', n === 0);
+        });
     },
     listNavTabs() {
         $('#listTabs').find('li button').off().on({

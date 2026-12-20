@@ -156,6 +156,11 @@ class QuotationResponseController extends Controller
     private function notifyOwner(Quotation $quotation, bool $accepted, ?string $note): void
     {
         $owner = $quotation->followUpOwnerId() ? User::find($quotation->followUpOwnerId()) : null;
+        if ($owner) {
+            \App\Services\Notifier::send([$owner->id], (int) $quotation->company_id, 'quotation-response', $accepted ? 'bi-check-circle' : 'bi-x-circle',
+                ($accepted ? __('Quotation accepted: :no', ['no' => $quotation->row_no]) : __('Quotation rejected: :no', ['no' => $quotation->row_no])),
+                $note ? __('Their note: :note', ['note' => $note]) : null, url('/sales/quotations?open=' . $quotation->id));
+        }
         if (!$owner || !filter_var($owner->email, FILTER_VALIDATE_EMAIL)) {
             return;
         }

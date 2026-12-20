@@ -84,6 +84,9 @@ class CreditApprovalController extends Controller
         ]);
         $req->save();
 
+        \App\Services\Notifier::toSuperUsers((int) companyId(), 'credit-request', 'bi-credit-card', __('Credit limit request: :customer', ['customer' => $customer->name_en ?: $customer->name_ar]),
+            $reason, url('/finance/credit-approvals'), [Auth::id()]);
+
         return $req;
     }
 
@@ -113,6 +116,12 @@ class CreditApprovalController extends Controller
                 $customer->save();
             }
             $req->update(['status' => $status, 'decided_by' => Auth::id(), 'decided_at' => now(), 'decision_note' => $note]);
+            if ($req->requested_by && (int) $req->requested_by !== (int) Auth::id()) {
+                $name = Customer::whereKey($req->customer_id)->value('name_en');
+                \App\Services\Notifier::send([$req->requested_by], (int) $req->company_id, 'credit-decision', $status === 'approved' ? 'bi-check-circle' : 'bi-x-circle',
+                    $status === 'approved' ? __('Credit request approved: :customer', ['customer' => $name]) : __('Credit request rejected: :customer', ['customer' => $name]),
+                    $note, url('/finance/credit-approvals'));
+            }
 
             return response()->json(['status' => 'success', 'message' => $status === 'approved'
                 ? __('Approved: the customer\'s credit limit and days are updated.') : __('The request was rejected.')]);

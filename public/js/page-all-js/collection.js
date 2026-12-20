@@ -143,6 +143,8 @@ COLLECTION = {
                 initComplete: function () {
                     COLLECTION.form.open();
                     webDataTable.actions.menu();
+                    // a link from the Ctrl K record search (?open=<id>) opens that record's drawer once
+                    window.ffOpenFromUrl && window.ffOpenFromUrl(function (id) { COLLECTION.list.openDrawer(id, ''); });
                 },
                 createdRow: function (row, data, dataIndex) {
                     $(row).addClass('row-item');

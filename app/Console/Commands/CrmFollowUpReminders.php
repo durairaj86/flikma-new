@@ -77,6 +77,9 @@ class CrmFollowUpReminders extends Command
                 ['name' => $user->name, 'rows' => $rows, 'url' => url('/sales/follow-ups')],
                 ['type' => 'crm-follow-up', 'company_id' => $items->first()->company_id]
             );
+            \App\Services\Notifier::send([$user->id], (int) $items->first()->company_id, 'follow-ups', 'bi-alarm',
+                $overdue ? __(':n follow-ups due today, :o overdue', ['n' => count($rows), 'o' => $overdue]) : __(':n follow-ups due today', ['n' => count($rows)]),
+                null, url('/sales/follow-ups'));
             CrmActivity::withoutGlobalScopes()->whereIn('id', $items->pluck('id'))->update(['reminder_sent_at' => CrmActivity::localNowNaive((int) $items->first()->company_id)]);
             $sent++;
         }

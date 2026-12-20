@@ -552,5 +552,10 @@
 </script>
 
 @yield('extra_scripts')
+
+@include('partials.website-chat')
+@if(($page ?? '') === 'home')
+    @include('website.partials.home-popup')
+@endif
 </body>
 </html>

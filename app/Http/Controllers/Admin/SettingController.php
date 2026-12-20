@@ -20,6 +20,10 @@ class SettingController extends Controller
             'smtp' => Setting::getGroup('smtp'),
             'payment' => Setting::getGroup('payment'),
             'social' => Setting::getGroup('social'),
+            'alerts' => \App\Services\SlackAlert::settings(),
+            'maintenance' => Setting::maintenance(),
+            'chat' => Setting::websiteChat(),
+            'popup' => Setting::homePopup(),
         ]);
     }
 
@@ -97,5 +101,153 @@ class SettingController extends Controller
         ActivityLog::log('updated', 'settings', null, 'Updated social media links');
 
         return back()->with('success', 'Social links saved.');
+    }
+
+    /** Which live-chat widget the public website shows (Collect.chat, Crisp or none). */
+    public function updateChat(Request $request)
+    {
+        $data = $request->validate([
+            'website_chat_provider' => 'required|in:' . implode(',', array_keys(Setting::CHAT_PROVIDERS)),
+            'collectchat_id' => 'nullable|required_if:website_chat_provider,collectchat|string|max:100|regex:/^[A-Za-z0-9_-]+$/',
+            'crisp_website_id' => 'nullable|required_if:website_chat_provider,crisp,crisp_direct|string|max:100|regex:/^[A-Za-z0-9_-]+$/',
+        ], [
+            'collectchat_id.required_if' => 'Enter the Collect.chat bot ID.',
+            'crisp_website_id.required_if' => 'Enter the Crisp website ID.',
+        ]);
+
+        foreach ($data as $key => $value) {
+            Setting::set($key, $value, 'chat');
+        }
+        \Illuminate\Support\Facades\Cache::forget('website_chat_settings');
+        ActivityLog::log('updated', 'settings', null, 'Website chat set to ' . Setting::CHAT_PROVIDERS[$data['website_chat_provider']]);
+
+        return back()->with('success', 'Website chat set to ' . Setting::CHAT_PROVIDERS[$data['website_chat_provider']] . '.');
+    }
+
+    /** Slack alerts: a webhook and an on/off switch for each channel (errors, sign-ups, enquiries). */
+    public function updateAlerts(Request $request)
+    {
+        $rules = [];
+        foreach (array_keys(\App\Services\SlackAlert::CHANNELS) as $ch) {
+            $rules["alert_{$ch}_webhook"] = ['nullable', 'string', 'max:300', function ($attr, $value, $fail) {
+                if ($value && ! \App\Services\SlackAlert::validWebhook($value)) {
+                    $fail('Enter a Slack incoming-webhook URL (https://hooks.slack.com/services/…).');
+                }
+            }];
+        }
+        $request->validate($rules);
+
+        foreach (array_keys(\App\Services\SlackAlert::CHANNELS) as $ch) {
+            $url = trim((string) $request->input("alert_{$ch}_webhook"));
+            Setting::set("alert_{$ch}_webhook", $url, 'alerts');
+            Setting::set("alert_{$ch}_enabled", ($request->boolean("alert_{$ch}_enabled") && $url !== '') ? '1' : '0', 'alerts');
+        }
+        $request->validate(['alert_monitor_cpu' => 'nullable|integer|min:50|max:100', 'alert_monitor_memory' => 'nullable|integer|min:50|max:100', 'alert_monitor_disk' => 'nullable|integer|min:1|max:50']);
+        $d = \App\Services\SlackAlert::MONITOR_DEFAULTS;
+        Setting::set('alert_monitor_enabled', $request->boolean('alert_monitor_enabled') ? '1' : '0', 'alerts');
+        foreach (['cpu', 'memory', 'disk'] as $k) {
+            Setting::set("alert_monitor_{$k}", (string) ($request->input("alert_monitor_{$k}") ?: $d[$k]), 'alerts');
+        }
+        \App\Services\SlackAlert::forget();
+        ActivityLog::log('updated', 'settings', null, 'Updated Slack alerts');
+
+        return back()->with('success', 'Slack alert settings saved.');
+    }
+
+    /** "Check now": run the health checks, send nothing, show the readings. */
+    public function checkHealth()
+    {
+        $r = \App\Services\ServerHealth::run(false);
+        $fmt = fn ($k, $suffix = '') => ($r[$k]['value'] ?? null) === null ? 'n/a' : $r[$k]['value'] . $suffix;
+        $msg = 'Site ' . $fmt('site') . ' · Database ' . $fmt('database') . ' · CPU ' . $fmt('cpu', '%') . ' · Memory ' . $fmt('memory', '%') . ' used · Disk ' . $fmt('disk', '% free');
+        $bad = array_keys(array_filter($r, fn ($c) => $c['bad']));
+
+        return back()->with($bad ? 'error' : 'success', $msg . ($bad ? ' — problem: ' . implode(', ', $bad) : ' — all fine.'));
+    }
+
+    /** Raise a real exception through Laravel's own error reporting, exactly as a live 500 would, and show what happened to it. */
+    public function testError()
+    {
+        $e = new \RuntimeException('Test error from Admin → Settings → Slack alerts (not a real problem)');
+        \App\Services\SlackAlert::allowAgain($e);
+        report($e);   // the same call the framework makes for an unhandled error
+        $d = \App\Services\SlackAlert::lastDecision();
+
+        return back()->with(str_contains((string) ($d['decision'] ?? ''), 'sending') ? 'success' : 'error',
+            'Test error raised. Alert system: ' . ($d ? $d['decision'] : 'it was never called — the error hook is not active on this server (upload bootstrap/app.php and run php artisan optimize:clear)') . '.');
+    }
+
+    public function testAlert(string $channel)
+    {
+        abort_unless(isset(\App\Services\SlackAlert::CHANNELS[$channel]), 404);
+        $ok = \App\Services\SlackAlert::send($channel, ':white_check_mark: Test message from ' . config('app.name') . ' — ' . \App\Services\SlackAlert::CHANNELS[$channel][0] . ' alerts are connected.', true);
+
+        if (! $ok) {
+            return back()->with('error', 'Slack did not accept the message. Save a valid webhook URL first, then try again.');
+        }
+        $off = ! \App\Services\SlackAlert::enabled($channel);
+
+        return back()->with($off ? 'error' : 'success', $off
+            ? 'The test reached Slack, but this channel is switched OFF (or not saved), so real alerts are NOT being sent. Turn its switch On and press Save Slack alerts.'
+            : 'Test message sent. Check your Slack channel.');
+    }
+
+    /** Homepage popup: on/off, wording, buttons and delay. */
+    public function updatePopup(Request $request)
+    {
+        $data = $request->validate([
+            'popup_badge' => 'nullable|string|max:40',
+            'popup_title' => 'required|string|max:120',
+            'popup_message' => 'required|string|max:400',
+            'popup_cta_label' => 'nullable|string|max:40',
+            'popup_cta_url' => ['nullable', 'string', 'max:255', 'regex:#^(/|https?://)#'],
+            'popup_chat_label' => 'nullable|string|max:60',
+            'popup_delay' => 'required|integer|min:0|max:120',
+        ], ['popup_cta_url.regex' => 'The button link must start with / or http(s)://']);
+        $data['popup_enabled'] = $request->boolean('popup_enabled') ? '1' : '0';
+        $data['popup_show_chat'] = $request->boolean('popup_show_chat') ? '1' : '0';
+
+        foreach ($data as $key => $value) {
+            Setting::set($key, $value, 'popup');
+        }
+        \Illuminate\Support\Facades\Cache::forget('home_popup_settings');
+        ActivityLog::log('updated', 'settings', null, 'Updated homepage popup (' . ($data['popup_enabled'] === '1' ? 'on' : 'off') . ')');
+
+        return back()->with('success', 'Homepage popup saved.');
+    }
+
+    /** Switch maintenance on (optionally with a planned end + message) or off. */
+    public function toggleMaintenance(Request $request)
+    {
+        if (Setting::maintenance()['switched_on']) {
+            Setting::set('maintenance_mode', 'false', 'general');
+            Setting::set('maintenance_until', '', 'general');
+            ActivityLog::log('updated', 'settings', null, 'Maintenance mode disabled');
+
+            return back()->with('success', 'Maintenance mode is off. The site is open to everyone.');
+        }
+
+        $data = $request->validate([
+            'duration_minutes' => 'nullable|integer|min:1|max:43200',
+            'ends_at' => 'nullable|date_format:Y-m-d\TH:i',
+            'message' => 'nullable|string|max:300',
+        ]);
+
+        $until = null;
+        if (! empty($data['ends_at'])) {
+            $until = \Illuminate\Support\Carbon::createFromFormat('Y-m-d\TH:i', $data['ends_at'], Setting::MAINTENANCE_TZ)->getTimestamp();
+            if ($until <= time()) {
+                return back()->withInput()->with('error', 'The end time must be in the future.');
+            }
+        } elseif (! empty($data['duration_minutes'])) {
+            $until = time() + $data['duration_minutes'] * 60;
+        }
+
+        Setting::set('maintenance_mode', 'true', 'general');
+        Setting::set('maintenance_until', $until ? (string) $until : '', 'general');
+        Setting::set('maintenance_message', trim((string) ($data['message'] ?? '')), 'general');
+        ActivityLog::log('updated', 'settings', null, 'Maintenance mode enabled' . ($until ? ' until ' . \Illuminate\Support\Carbon::createFromTimestamp($until, Setting::MAINTENANCE_TZ)->format('Y-m-d H:i') : ' (no end time)'));
+
+        return back()->with('success', 'Maintenance mode is on' . ($until ? ' until ' . \Illuminate\Support\Carbon::createFromTimestamp($until, Setting::MAINTENANCE_TZ)->format('d M Y H:i') . ' (Riyadh time) and then ends automatically.' : ' until you switch it off.'));
     }
 }
