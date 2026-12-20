@@ -1,0 +1,1 @@
+@include('errors.layout', ['code' => 500, 'icon' => 'exclamation-triangle', 'tone' => 'danger', 'title' => __('Something went wrong'), 'text' => __('We could not complete your request. Please try again, and contact support if it keeps happening.')])
