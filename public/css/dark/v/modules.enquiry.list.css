@@ -1,0 +1,69 @@
+/* GENERATED: modules.enquiry.list */
+html[data-theme="dark"] #listTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] #dataTable thead th.enq-hl-h {
+  background: #11182e !important;
+  color: #a3aadf;
+}
+html[data-theme="dark"] #dataTable tbody td {
+  border-bottom: 1px solid #2b2f33;
+}
+html[data-theme="dark"] #dataTable tbody td.enq-hl {
+  background: #0f1529;
+}
+html[data-theme="dark"] .enq-sub {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .enq-auto {
+  background: #142734;
+  color: #4bb7f1;
+  border: 1px solid #244454;
+}
+html[data-theme="dark"] .enq-newrate {
+  background: #372b15;
+  color: #faaf42;
+  border: 1px solid #6b592f;
+}
+html[data-theme="dark"] .enq-newrate:hover,
+html[data-theme="dark"] .enq-newrate:focus {
+  background: #46371b;
+}
+html[data-theme="dark"] #dataTable tbody tr:has(.enq-newrate) td {
+  background: #2d2411;
+}
+html[data-theme="dark"] .enq-arrow {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .wf-box.wf-neutral {
+  background: #1b1e21;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .wf-box.wf-pending {
+  background: #2d2511;
+  color: #f5c847;
+}
+html[data-theme="dark"] .wf-box.wf-action {
+  background: #111e2d;
+  color: #4b8ef1;
+}
+html[data-theme="dark"] .wf-box.wf-success {
+  background: #112d18;
+  color: #5fdda2;
+}
+html[data-theme="dark"] .wf-box.wf-danger {
+  background: #2b1010;
+  color: #d66670;
+}
+html[data-theme="dark"] .wf-box.wf-job {
+  background: #11292d;
+  color: #4bd6f1;
+}
+html[data-theme="dark"] .wf-box.wf-decision {
+  background: #20112d;
+  color: #9171cb;
+}

@@ -1,0 +1,13 @@
+/* GENERATED: partials.website-chat */
+html[data-theme="dark"] .ffc-card {
+  background: #151a20;
+}
+html[data-theme="dark"] .ffc-lbl {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .ffc-in {
+  border: 1.5px solid #323439;
+}
+html[data-theme="dark"] .ffc-err {
+  color: #ec9898;
+}

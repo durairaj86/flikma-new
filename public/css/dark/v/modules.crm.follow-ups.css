@@ -1,0 +1,74 @@
+/* GENERATED: modules.crm.follow-ups */
+html[data-theme="dark"] .fu-overdue {
+  color: #e87c7c;
+}
+html[data-theme="dark"] .fu-card .fu-ico {
+  background: #151a20;
+}
+html[data-theme="dark"] .fu-red {
+  background: #2c1111;
+  border-color: #4e2121;
+  color: #e06363;
+}
+html[data-theme="dark"] .fu-red .fu-ico {
+  color: #ec9898;
+}
+html[data-theme="dark"] .fu-amber {
+  background: #2f2912;
+  border-color: #675b2c;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .fu-amber .fu-ico {
+  color: #f8bc76;
+}
+html[data-theme="dark"] .fu-blue {
+  background: #111d2d;
+  border-color: #233852;
+  color: #7791e4;
+}
+html[data-theme="dark"] .fu-blue .fu-ico {
+  color: #91b0f2;
+}
+html[data-theme="dark"] .fu-green {
+  background: #122d1a;
+  border-color: #255636;
+  color: #63d990;
+}
+html[data-theme="dark"] .fu-green .fu-ico {
+  color: #62e693;
+}
+html[data-theme="dark"] .fu-spark {
+  border-top: 1px dashed #233852;
+}
+html[data-theme="dark"] .fu-ring {
+  background: conic-gradient(#16a34a var(--p, 0%), #143620 0);
+}
+html[data-theme="dark"] .fu-ring span {
+  background: #122d1a;
+}
+html[data-theme="dark"] #listTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] #dataTable tbody td {
+  border-bottom: 1px solid #2b2f33;
+}
+html[data-theme="dark"] #dataTable thead th.fu-hl-h {
+  background: #11182e !important;
+  color: #a3aadf;
+}
+html[data-theme="dark"] #dataTable tbody td.fu-hl {
+  background: #0f1529;
+}
+html[data-theme="dark"] .fu-sub {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .fu-av {
+  background: #131b33;
+  color: #8d88d9;
+}

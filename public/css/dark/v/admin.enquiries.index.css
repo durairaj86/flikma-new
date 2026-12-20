@@ -1,0 +1,53 @@
+/* GENERATED: admin.enquiries.index */
+html[data-theme="dark"] .en-stat {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .en-stat:hover {
+  border-color: #222b4f;
+}
+html[data-theme="dark"] .en-stat-lbl {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .en-filters {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .en-list {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .en-row {
+  border-bottom: 1px solid #2b2f33;
+}
+html[data-theme="dark"] .en-row:hover {
+  background: #171e24;
+}
+html[data-theme="dark"] .en-row.is-unread {
+  background: #0f0f29;
+}
+html[data-theme="dark"] .en-row.is-unread .en-name,
+html[data-theme="dark"] .en-row.is-unread .en-preview {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .en-name {
+  color: #849ab8;
+}
+html[data-theme="dark"] .en-contact {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .en-contact a {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .en-contact a:hover {
+  color: #9b96ee;
+}
+html[data-theme="dark"] .en-preview {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .en-when {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] .en-empty {
+  color: #c5c9cf;
+}

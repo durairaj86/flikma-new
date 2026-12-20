@@ -1,0 +1,65 @@
+/* GENERATED: modules.print.format-5.print */
+html[data-theme="dark"] body {
+  color: #849ab8;
+}
+html[data-theme="dark"] .bb-header .brand .name {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .bb-header .brand .name-ar {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .bb-header .invoice-tag .arabic {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .bb-info-strip {
+  background: #1a1e21;
+}
+html[data-theme="dark"] .bb-info-strip .item .label {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .bb-info-strip .item .value {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .bb-card {
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .bb-card table td:first-child {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] table.bb-items thead th {
+  color: #c5c9cf;
+  border-bottom: 2px solid #323439;
+}
+html[data-theme="dark"] table.bb-items tbody td {
+  border-bottom: 1px solid #2b2d32;
+}
+html[data-theme="dark"] table.bb-items .comment {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .bb-totals td:first-child {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .bb-totals tr.balance td {
+  color: #e87c7c;
+}
+html[data-theme="dark"] .bb-words {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .bb-footer {
+  border-top: 1px solid #323439;
+}
+html[data-theme="dark"] .bb-note {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .draft-watermark {
+  color: rgba(255,255,255,0.06);
+}
+html[data-theme="dark"] .container-table th,
+html[data-theme="dark"] .package-table th {
+  background: #1a1e21;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .container-table td,
+html[data-theme="dark"] .package-table td {
+  border-bottom: 1px solid #2b2d32;
+}

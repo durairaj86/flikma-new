@@ -1,0 +1,36 @@
+/* GENERATED: modules.enquiry.carrier-rates */
+html[data-theme="dark"] .cr-tile {
+  border: 1px solid #2f3337;
+  background: #151a20;
+}
+html[data-theme="dark"] .cr-tile small {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .cr-tile em {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] #crTable th {
+  background: #1b1e21;
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] #crTable th.hl {
+  background: #111b2e;
+  color: #89b7fb;
+}
+html[data-theme="dark"] #crTable td.hl {
+  background: #0f1a29;
+}
+html[data-theme="dark"] #crTable tr.cr-sel td {
+  background: #17281d;
+}
+html[data-theme="dark"] #crTable tr.cr-pend td {
+  background: #2d2411;
+}
+html[data-theme="dark"] .cr-sub {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .cr-mode {
+  background: #121f30;
+  color: #89b7fb;
+}

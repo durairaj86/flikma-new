@@ -1,0 +1,10 @@
+/* GENERATED: modules.tracking.public */
+html[data-theme="dark"] body {
+  background: #1c1e22;
+}
+html[data-theme="dark"] .step:not(:last-child)::before {
+  background: #272b2e;
+}
+html[data-theme="dark"] .dot {
+  background: #272b2e;
+}

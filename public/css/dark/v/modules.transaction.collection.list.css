@@ -1,0 +1,40 @@
+/* GENERATED: modules.transaction.collection.list */
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] .bg-col-approved {
+  background-color: #143620;
+}
+html[data-theme="dark"] .text-col-approved {
+  color: #63d990;
+}
+html[data-theme="dark"] .bg-col-draft {
+  background-color: #3f3c18;
+}
+html[data-theme="dark"] .text-col-draft {
+  color: #e9a254;
+}
+html[data-theme="dark"] .wf-box.wf-neutral {
+  background: #1b1e21;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .wf-box.wf-pending {
+  background: #2d2511;
+  color: #f5c847;
+}
+html[data-theme="dark"] .wf-box.wf-action {
+  background: #111e2d;
+  color: #4b8ef1;
+}
+html[data-theme="dark"] .wf-box.wf-success {
+  background: #112d18;
+  color: #5fdda2;
+}
+html[data-theme="dark"] .wf-box.wf-danger {
+  background: #2b1010;
+  color: #d66670;
+}
+html[data-theme="dark"] .wf-box.wf-decision {
+  background: #20112d;
+  color: #9171cb;
+}

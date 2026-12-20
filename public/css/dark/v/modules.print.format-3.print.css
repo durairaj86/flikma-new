@@ -1,0 +1,55 @@
+/* GENERATED: modules.print.format-3.print */
+html[data-theme="dark"] body {
+  color: #ececec;
+}
+html[data-theme="dark"] .lux-header .brand .company-name-ar {
+  color: #d9d9d9;
+}
+html[data-theme="dark"] .lux-title .arabic {
+  color: #d9d9d9;
+}
+html[data-theme="dark"] .lux-panel {
+  border: 1px solid #33373e;
+}
+html[data-theme="dark"] .lux-panel table td:first-child {
+  color: #d9d9d9;
+}
+html[data-theme="dark"] .lux-meta-row .box .label {
+  color: #c9c9c9;
+}
+html[data-theme="dark"] .lux-meta-row .box .value {
+  color: #ececec;
+}
+html[data-theme="dark"] .lux-table tbody td {
+  border-bottom: 1px solid #2d3137;
+}
+html[data-theme="dark"] .lux-table .item-comment {
+  color: #c2c2c2;
+}
+html[data-theme="dark"] .lux-totals td:first-child {
+  color: #d9d9d9;
+}
+html[data-theme="dark"] .lux-totals tr.balance td {
+  color: #db9191;
+}
+html[data-theme="dark"] .lux-words {
+  color: #d1d1d1;
+}
+html[data-theme="dark"] .lux-footer {
+  border-top: 1px solid #33373e;
+}
+html[data-theme="dark"] .lux-note {
+  color: #bababa;
+}
+html[data-theme="dark"] .draft-watermark {
+  color: rgba(255,255,255,0.08);
+}
+html[data-theme="dark"] .container-table th,
+html[data-theme="dark"] .package-table th {
+  background: #1a2027;
+  border-bottom: 1px solid #363b41;
+}
+html[data-theme="dark"] .container-table td,
+html[data-theme="dark"] .package-table td {
+  border-bottom: 1px solid #2d3137;
+}

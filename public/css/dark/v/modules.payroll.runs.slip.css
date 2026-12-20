@@ -1,0 +1,37 @@
+/* GENERATED: modules.payroll.runs.slip */
+html[data-theme="dark"] body {
+  color: #edeef0;
+  background: #1e2124;
+}
+html[data-theme="dark"] .toolbar button,
+html[data-theme="dark"] .toolbar a {
+  border: 1px solid #3c4045;
+  background: #151a20;
+  color: #edeef0;
+}
+html[data-theme="dark"] .slip {
+  background: #151a20;
+  border: 1px solid #35393d;
+}
+html[data-theme="dark"] .muted {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .info td:nth-child(odd) {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .cols th {
+  background: #1e2124;
+  border: 1px solid #35393d;
+}
+html[data-theme="dark"] .cols td {
+  border: 1px solid #35393d;
+}
+html[data-theme="dark"] .cols tr.tot td {
+  background: #1b1e21;
+}
+html[data-theme="dark"] .sign div {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .foot {
+  color: #c7cbce;
+}

@@ -1,0 +1,46 @@
+/* GENERATED: autocheck.index */
+html[data-theme="dark"] .ac-card {
+  background: #151a20;
+}
+html[data-theme="dark"] .ac-step {
+  border-bottom: 1px solid #252e38;
+}
+html[data-theme="dark"] .ac-ico {
+  background: #1c2228;
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .ac-step.running .ac-ico {
+  background: #131e31;
+  color: #89b7fb;
+}
+html[data-theme="dark"] .ac-step.pass .ac-ico {
+  background: #143620;
+  color: #62e693;
+}
+html[data-theme="dark"] .ac-step.fail .ac-ico {
+  background: #331313;
+  color: #ec9898;
+}
+html[data-theme="dark"] .ac-title {
+  color: #728cca;
+}
+html[data-theme="dark"] .ac-checks {
+  color: #8e9cb1;
+}
+html[data-theme="dark"] .ac-checks .bad {
+  color: #ec9898;
+}
+html[data-theme="dark"] .ac-checks .val {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .ac-frame {
+  background: #151a20;
+}
+html[data-theme="dark"] .ac-banner.pass {
+  background: #143620;
+  color: #63d990;
+}
+html[data-theme="dark"] .ac-banner.fail {
+  background: #331313;
+  color: #e06363;
+}

@@ -1,0 +1,17 @@
+/* GENERATED: modules.print.format-6.print */
+html[data-theme="dark"] body {
+  color: #7a91c2;
+  background: #151a20;
+}
+html[data-theme="dark"] .paper {
+  background: #151a20;
+}
+html[data-theme="dark"] .muted {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] table.items td {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .watermark {
+  color: rgba(188,188,188,0.12);
+}

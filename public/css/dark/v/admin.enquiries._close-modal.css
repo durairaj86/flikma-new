@@ -1,0 +1,10 @@
+/* GENERATED: admin.enquiries._close-modal */
+html[data-theme="dark"] .ce-reason {
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .ce-reason:hover {
+  border-color: #2a5e46;
+}
+html[data-theme="dark"] .ce-reason:has(input:checked) {
+  background: #122d1a;
+}

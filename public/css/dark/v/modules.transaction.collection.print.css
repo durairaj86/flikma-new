@@ -1,0 +1,44 @@
+/* GENERATED: modules.transaction.collection.print */
+html[data-theme="dark"] {
+  --ink: #7a91c2;
+  --muted: #c5c9cf;
+  --line: #323439;
+  --tint: #1c1e22;
+}
+html[data-theme="dark"] body {
+  background: #151a20;
+}
+html[data-theme="dark"] .wm {
+  color: rgba(255,255,255,0.05);
+}
+html[data-theme="dark"] .doc .no {
+  border: 1px solid #40444b;
+}
+html[data-theme="dark"] .hero {
+  border: 1px solid #343940;
+}
+html[data-theme="dark"] .hero .words {
+  border-top: 1px solid #343940;
+}
+html[data-theme="dark"] .stamp.cancelled {
+  border-color: #5d3838;
+  color: #e48282;
+}
+html[data-theme="dark"] .wm.cancelled {
+  color: rgba(228,130,130,0.08);
+}
+html[data-theme="dark"] .stamp {
+  color: #7cd197;
+}
+html[data-theme="dark"] .lines th {
+  background: #1d2025;
+  color: #d2d7dd;
+  border-top: 1px solid #343940;
+  border-bottom: 1px solid #343940;
+}
+html[data-theme="dark"] .lines tbody tr:nth-child(even) td {
+  background: #161a23;
+}
+html[data-theme="dark"] .sign td {
+  color: #8d9ab0;
+}

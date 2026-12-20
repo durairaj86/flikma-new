@@ -1,0 +1,58 @@
+/* GENERATED: admin.dashboard.index */
+html[data-theme="dark"] .dg-card {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] a.dg-card:hover {
+  border-color: #222b4f;
+}
+html[data-theme="dark"] .dg-title {
+  color: #849ab8;
+}
+html[data-theme="dark"] .dg-num-prev {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .dg-lbl {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .dg-strip {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .dg-kpi + .dg-kpi {
+  border-left: 1px solid #2b2f33;
+}
+html[data-theme="dark"] a.dg-kpi:hover {
+  background: #171e24;
+}
+html[data-theme="dark"] .dg-kpi-sub {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .dg-panel {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .dg-panel-head {
+  border-bottom: 1px solid #2b2f33;
+  color: #849ab8;
+}
+html[data-theme="dark"] .dg-table thead th {
+  background: #1a1e21 !important;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .dg-table tbody td {
+  border-color: #2b2f33;
+}
+html[data-theme="dark"] .dg-act {
+  border-bottom: 1px solid #2b2f33;
+}
+@media (max-width: 1199.98px) {
+html[data-theme="dark"] .dg-kpi:nth-child(n+4) {
+  border-top: 1px solid #2b2f33;
+}
+}
+@media (max-width: 767.98px) {
+html[data-theme="dark"] .dg-kpi:nth-child(n+3) {
+  border-top: 1px solid #2b2f33;
+}
+}

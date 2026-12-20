@@ -1,0 +1,13 @@
+/* GENERATED: modules.finance.accounts.index */
+html[data-theme="dark"] .content-scroll-area {
+  background: #151a20;
+}
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] .acc-caret {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .acc-tree-row {
+  border-bottom: 1px solid #2b2f33;
+}

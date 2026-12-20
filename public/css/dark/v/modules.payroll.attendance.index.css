@@ -1,0 +1,38 @@
+/* GENERATED: modules.payroll.attendance.index */
+html[data-theme="dark"] .calendar-weekday {
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] .calendar-day {
+  color: #edeef0;
+  background: #151a20;
+  border: 1px solid #2b2f33;
+}
+html[data-theme="dark"] .calendar-day:hover {
+  background: #1b1e21;
+}
+html[data-theme="dark"] .calendar-day.is-outside {
+  background: #181d23;
+}
+html[data-theme="dark"] .calendar-day.is-selected {
+  background: #111b2e;
+}
+html[data-theme="dark"] .cal-count-present {
+  background: #1a3a26;
+  color: #5fdda2;
+}
+html[data-theme="dark"] .cal-count-absent {
+  background: #341414;
+  color: #e08991;
+}
+html[data-theme="dark"] .cal-count-leave {
+  background: #3b3216;
+  color: #f5ca47;
+}
+html[data-theme="dark"] .cal-count-holiday {
+  background: #222932;
+  color: #dde0e2;
+}
+html[data-theme="dark"] .employee-month-row:hover {
+  background: #1b1e21;
+}

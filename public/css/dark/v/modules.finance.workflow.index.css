@@ -1,0 +1,62 @@
+/* GENERATED: modules.finance.workflow.index */
+html[data-theme="dark"] .fw .lead-s {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .fw-box {
+  border: 1px solid #3a3e44;
+  background: #1a1e21;
+}
+html[data-theme="dark"] .fw-box small {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .fw-box.doc {
+  background: #111b2e;
+  border-color: #253657;
+}
+html[data-theme="dark"] .fw-box.act {
+  background: #2f2812;
+  border-color: #67572c;
+}
+html[data-theme="dark"] .fw-box.tbl {
+  background: #122f1e;
+  border-color: #2a5f3f;
+}
+html[data-theme="dark"] .fw-box.view {
+  background: #13112c;
+  border-color: #231f49;
+}
+html[data-theme="dark"] .fw-box.rep {
+  background: #2b1225;
+  border-color: #4d2140;
+}
+html[data-theme="dark"] .fw-box.warn {
+  background: #2c1311;
+  border-color: #4e2421;
+}
+html[data-theme="dark"] .fw-arrow {
+  color: #a9b2c0;
+}
+html[data-theme="dark"] .fw table th {
+  background: #1c2025;
+}
+html[data-theme="dark"] .fw .dr {
+  color: #8aafef;
+}
+html[data-theme="dark"] .fw .cr {
+  color: #f39158;
+}
+html[data-theme="dark"] .chip.done {
+  background: #173b23;
+  color: #4bf1ac;
+}
+html[data-theme="dark"] .chip.todo {
+  background: #3e3417;
+  color: #eb8151;
+}
+html[data-theme="dark"] .chip.gap {
+  background: #331613;
+  color: #e97a72;
+}
+html[data-theme="dark"] .fw-card {
+  border: 1px solid #2e3137;
+}

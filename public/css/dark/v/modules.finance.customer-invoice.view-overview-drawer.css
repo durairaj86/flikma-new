@@ -1,0 +1,74 @@
+/* GENERATED: modules.finance.customer-invoice.view-overview-drawer */
+html[data-theme="dark"] .civ {
+  --civ-ink: #889eb5;
+  --civ-muted: #c5c9cf;
+  --civ-line: #323439;
+  --civ-soft: #1a1e21;
+}
+html[data-theme="dark"] .civ-due {
+  color: #e97a72;
+}
+html[data-theme="dark"] .civ-billto .civ-name a:hover {
+  color: #95adee;
+}
+html[data-theme="dark"] .civ-dl a {
+  color: #95adee;
+}
+html[data-theme="dark"] .civ-profit b.civ-neg {
+  color: #e97a72;
+}
+html[data-theme="dark"] .civ-lines th {
+  border-bottom: 1px solid #3b3f43;
+}
+html[data-theme="dark"] .civ-lines .civ-neg {
+  color: #e97a72;
+}
+html[data-theme="dark"] .civ-totals .civ-sep td {
+  border-top: 1px solid #3b3f43;
+}
+html[data-theme="dark"] .civ-note {
+  color: #7791e4;
+  background: #111d2d;
+  border: 1px solid #1f3047;
+}
+html[data-theme="dark"] .civ-was {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .civ-tx th {
+  border-bottom: 1px solid #3b3f43;
+}
+html[data-theme="dark"] .civ-tag {
+  background: #1e2023;
+  color: #8d9ab0;
+}
+html[data-theme="dark"] .ci-timeline::before {
+  background: #25262a;
+}
+html[data-theme="dark"] .ci-timeline .dot {
+  background: #151a20;
+}
+html[data-theme="dark"] .ci-timeline .t-mod {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .ci-timeline .t-label {
+  color: #889eb5;
+}
+html[data-theme="dark"] .ci-timeline .t-meta {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .ci-tabs {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .ci-tabs .nav-link {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .ci-tabs .nav-link:hover {
+  color: #889eb5;
+}
+html[data-theme="dark"] .ci-tabs .nav-link.active {
+  color: #889eb5;
+}
+html[data-theme="dark"] .ci-tabs .nav-link .badge {
+  background: #1e2023 !important;
+  color: #d2d7dd !important;
+}

@@ -1,0 +1,72 @@
+/* GENERATED: livewire.report.finance.customer-statement */
+html[data-theme="dark"] {
+  --bs-primary-text-emphasis: #45b8f7;
+  --bs-primary-bg-subtle: #142734;
+  --bs-primary-border-subtle: #244454;
+}
+html[data-theme="dark"] .border-primary-subtle {
+  border-color: #244454 !important;
+}
+html[data-theme="dark"] .text-primary-emphasis {
+  color: #45b8f7 !important;
+}
+html[data-theme="dark"] .bg-primary-subtle {
+  background-color: #142734 !important;
+}
+html[data-theme="dark"] .avatar-ui {
+  background: #142734;
+}
+html[data-theme="dark"] .bg-light-blue {
+  background-color: #10172a;
+}
+html[data-theme="dark"] .cs-card {
+  background: #151a20;
+}
+html[data-theme="dark"] .cs-sk {
+  background: linear-gradient(90deg, #1e242d 25%, #242b36 50%, #1e242d 75%);
+}
+html[data-theme="dark"] .cs-stat {
+  background: #10172a;
+}
+html[data-theme="dark"] .cs-stat span {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .cs-stat-main {
+  background: #142734;
+}
+html[data-theme="dark"] .cs-bar {
+  background: #222528;
+}
+html[data-theme="dark"] #statement-print {
+  --ink: #7a91c2;
+  --muted: #c5c9cf;
+  --line: #3b3f43;
+  background: #151a20;
+}
+html[data-theme="dark"] #statement-print .stmt-band {
+  background: #191e27;
+}
+html[data-theme="dark"] #statement-print .stmt-age-total {
+  background: #191e27;
+}
+html[data-theme="dark"] #statement-print .stmt-card {
+  border-top: 3px solid #373f48;
+}
+html[data-theme="dark"] #statement-print .stmt-card:last-child {
+  background: #1a212b;
+}
+html[data-theme="dark"] #statement-print .stmt-table td {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] #statement-print .stmt-table tbody tr:nth-child(even) td {
+  background: #171e24;
+}
+html[data-theme="dark"] #statement-print .stmt-table tr.stmt-bf td {
+  background: #181d23;
+}
+html[data-theme="dark"] #statement-print .stmt-table tfoot td {
+  background: #1a212b;
+}
+html[data-theme="dark"] #statement-print .stmt-signatures {
+  color: #8d9ab0;
+}

@@ -1,0 +1,37 @@
+/* GENERATED: modules.prospect.list */
+html[data-theme="dark"] .pr-kpi {
+  border: 1px solid #2f3337;
+  background: #151a20;
+}
+html[data-theme="dark"] .pr-kpi small {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .pr-kpi em {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] #listTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] #dataTable tbody td {
+  border-bottom: 1px solid #2b2f33;
+}
+html[data-theme="dark"] #dataTable thead th.pr-hl-h {
+  background: #11182e !important;
+  color: #a3aadf;
+}
+html[data-theme="dark"] #dataTable tbody td.pr-hl {
+  background: #0f1529;
+}
+html[data-theme="dark"] .pr-sub {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .pr-code {
+  background: #1e2124;
+  color: #d8dbde;
+}

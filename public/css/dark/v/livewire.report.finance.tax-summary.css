@@ -1,0 +1,96 @@
+/* GENERATED: livewire.report.finance.tax-summary */
+html[data-theme="dark"] .bg-pr-subtle {
+  background-color: #142734 !important;
+}
+html[data-theme="dark"] .border-pr-subtle {
+  border-color: #244454 !important;
+}
+html[data-theme="dark"] .ff-stats {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .ff-stat {
+  border-inline-end: 1px solid #323439;
+}
+html[data-theme="dark"] .ff-lbl {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .fast-link {
+  color: #91b0f2;
+}
+html[data-theme="dark"] .fast-link:hover {
+  color: #95adee;
+}
+html[data-theme="dark"] .vr-head {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .vr-card {
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .vr-sales .vr-body {
+  background: #10102b;
+}
+html[data-theme="dark"] .vr-purchases .vr-body {
+  background: #2d2411;
+}
+html[data-theme="dark"] .vr-label {
+  color: #849ab8;
+}
+html[data-theme="dark"] .vr-sales .vr-no {
+  background: #131b33;
+  color: #8d88d9;
+}
+html[data-theme="dark"] .vr-purchases .vr-no {
+  background: #3e2f17;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .vr-ar {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .vr-box {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .vr-sales .vr-calc {
+  background: #131b33;
+  border-color: #222b4f;
+  color: #7774ca;
+}
+html[data-theme="dark"] .vr-purchases .vr-calc {
+  background: #3e2f17;
+  border-color: #634d2a;
+  color: #e68a57;
+}
+html[data-theme="dark"] .vr-na {
+  color: #adb2bc;
+  background: #1a1e21;
+}
+html[data-theme="dark"] .vr-neg {
+  color: #f29c59;
+}
+html[data-theme="dark"] .vr-due {
+  background: #331313 !important;
+  border-color: #4e2121 !important;
+  color: #e87c7c !important;
+}
+html[data-theme="dark"] .vr-claim {
+  background: #143620 !important;
+  border-color: #255636 !important;
+  color: #5ce08d !important;
+}
+html[data-theme="dark"] .vr-details {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .vr-details summary {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] #ts-print {
+  --ink: #7a91c2;
+  --muted: #c5c9cf;
+  --line: #323439;
+  background: #151a20;
+}
+html[data-theme="dark"] #ts-print .vp-sign td {
+  color: #8d9ab0;
+}

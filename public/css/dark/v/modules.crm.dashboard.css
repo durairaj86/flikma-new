@@ -1,0 +1,33 @@
+/* GENERATED: modules.crm.dashboard */
+html[data-theme="dark"] .cd-tile {
+  border: 1px solid #2d3239;
+  background: #151a20;
+}
+html[data-theme="dark"] a.cd-tile:hover,
+html[data-theme="dark"] a.cd-tile:focus {
+  border-color: #2b4563;
+}
+html[data-theme="dark"] .cd-tile .v {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .cd-tile .l {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .cd-tile.warn .v {
+  color: #e87c7c;
+}
+html[data-theme="dark"] .cd-card {
+  border: 1px solid #2d3239;
+  background: #151a20;
+}
+html[data-theme="dark"] .cd-card h6 {
+  color: #c5c9cf;
+  border-bottom: 1px solid #2d3035;
+}
+html[data-theme="dark"] .cd-card th {
+  color: #c5c9cf;
+  background: #1a1e21;
+}
+html[data-theme="dark"] .cd-action td:first-child {
+  color: #d2d7dd;
+}

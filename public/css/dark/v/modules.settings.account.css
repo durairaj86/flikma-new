@@ -1,0 +1,16 @@
+/* GENERATED: modules.settings.account */
+html[data-theme="dark"] .account-nav .list-group-item:hover {
+  background: #1b1e21;
+}
+html[data-theme="dark"] .account-nav .list-group-item.active {
+  background: #111d2e;
+  color: #66a1fb;
+}
+html[data-theme="dark"] .input-group > .toggle-password {
+  border-color: #323439;
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .input-group > .toggle-password:hover {
+  background: #192027;
+  color: #8097bc;
+}

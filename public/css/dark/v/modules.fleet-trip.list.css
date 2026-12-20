@@ -1,0 +1,17 @@
+/* GENERATED: modules.fleet-trip.list */
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] #listTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .cell-primary {
+  color: #edeef0;
+}
+html[data-theme="dark"] .cell-secondary {
+  color: #bbbfc4;
+}
+html[data-theme="dark"] .late {
+  color: #ec9898;
+}

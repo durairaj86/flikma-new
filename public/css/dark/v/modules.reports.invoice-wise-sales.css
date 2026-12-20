@@ -1,0 +1,101 @@
+/* GENERATED: modules.reports.invoice-wise-sales */
+html[data-theme="dark"] body {
+  background: #171e24;
+}
+html[data-theme="dark"] .sc-card {
+  background: #151a20;
+  border: 1px solid #2d3239;
+}
+html[data-theme="dark"] .sc-h {
+  color: #849ab8;
+}
+html[data-theme="dark"] .sc-h .tag {
+  color: #c5c9cf;
+  background: #1e2023;
+}
+html[data-theme="dark"] .sc-seg {
+  background: #1d2227;
+}
+html[data-theme="dark"] .sc-seg a {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .sc-seg a.on {
+  background: #151a20;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .sc-filters label {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .sc-months {
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .sc-months > div {
+  border-right: 1px solid #323439;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .sc-months .l {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .sc-months .v {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .sc-months .tot {
+  background: #171e24;
+}
+html[data-theme="dark"] .sc-calc td {
+  border-bottom: 1px solid #2a2e34;
+}
+html[data-theme="dark"] .sc-calc .lbl {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] .sc-calc .hint {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .sc-rate.ok {
+  background: #143620;
+  color: #63d990;
+}
+html[data-theme="dark"] .sc-rate.mid {
+  background: #3e3617;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .sc-rate.zero {
+  background: #331313;
+  color: #e06363;
+}
+html[data-theme="dark"] .sc-pay .amt {
+  background: #122f21;
+  color: #63d990;
+}
+html[data-theme="dark"] .sc-kpi .l {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .sc-kpi .v {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .sc-prog {
+  background: #1d2227;
+}
+html[data-theme="dark"] .sc-table th {
+  background: #171e24;
+  color: #d2d7dd;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .sc-table td {
+  border-bottom: 1px solid #2a2e34;
+}
+html[data-theme="dark"] .sc-table tfoot td {
+  border-top: 2px solid #323439;
+  background: #171e24;
+}
+html[data-theme="dark"] .sc-st.paid {
+  background: #143620;
+  color: #63d990;
+}
+html[data-theme="dark"] .sc-st.pend {
+  background: #331313;
+  color: #e06363;
+}
+html[data-theme="dark"] .neg {
+  color: #e87c7c;
+}

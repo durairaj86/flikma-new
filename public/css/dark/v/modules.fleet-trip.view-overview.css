@@ -1,0 +1,19 @@
+/* GENERATED: modules.fleet-trip.view-overview */
+html[data-theme="dark"] .section h6 {
+  background: #1c1c21;
+}
+html[data-theme="dark"] .info-grid div {
+  border-bottom: 1px dotted #2d3137;
+}
+html[data-theme="dark"] .info-grid strong {
+  color: #e8e8e8;
+}
+html[data-theme="dark"] .info-grid span {
+  color: #d9d9d9;
+}
+html[data-theme="dark"] .invoice-no-heading {
+  color: #f3f3f3;
+}
+html[data-theme="dark"] .act-list li {
+  border-bottom: 1px dotted #323439;
+}

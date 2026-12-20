@@ -1,0 +1,31 @@
+/* GENERATED: admin.email-queue.index */
+html[data-theme="dark"] .eq-row.is-skipped td {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .eq-card {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .eq-table thead th {
+  background: #1a1e21 !important;
+  color: #c5c9cf;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .eq-table tbody td {
+  color: #8d9ab0;
+  border-color: #2b2f33;
+}
+html[data-theme="dark"] .eq-row:hover td {
+  background: #171e24;
+}
+html[data-theme="dark"] .eq-type {
+  color: #a5a0e3;
+  background: #11182e;
+}
+html[data-theme="dark"] .eq-dl dt {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .eq-pre {
+  background: #1a1e21;
+  border: 1px solid #323439;
+}

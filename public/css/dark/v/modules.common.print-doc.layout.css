@@ -1,0 +1,79 @@
+/* GENERATED: modules.common.print-doc.layout */
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background: #151a20;
+}
+html[data-theme="dark"] body {
+  color: #849ab8;
+}
+html[data-theme="dark"] .muted {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .label {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .rule {
+  border-top: 1px solid #323439;
+}
+html[data-theme="dark"] .company-name {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .company-line {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .doc-title-ar {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .block-head {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .detail td.k {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .detail td.v {
+  color: #7a91c2;
+}
+html[data-theme="dark"] table.items th {
+  color: #7a91c2;
+}
+html[data-theme="dark"] table.items th .ar {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] table.items td {
+  border-bottom: 1px solid #323439;
+  color: #849ab8;
+}
+html[data-theme="dark"] .totals td.v {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .section-head {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .section-head .ar {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] table.pairs td {
+  border-bottom: 1px solid #252e38;
+}
+html[data-theme="dark"] table.pairs td.k {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] table.pairs td.v {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .bank td {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] .terms li {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] .sign {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .foot {
+  border-top: 1px solid #3b3f43;
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .watermark {
+  color: rgba(243,145,145,0.09);
+}

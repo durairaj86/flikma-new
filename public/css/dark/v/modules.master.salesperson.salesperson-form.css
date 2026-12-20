@@ -1,0 +1,18 @@
+/* GENERATED: modules.master.salesperson.salesperson-form */
+html[data-theme="dark"] .sp-type label {
+  border: 1px solid #35393d;
+}
+html[data-theme="dark"] .sp-type input:checked + div b {
+  color: #89b7fb;
+}
+html[data-theme="dark"] .sp-type small {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .sp-slabs th {
+  color: #c7cbce;
+  background: #1b1e21;
+}
+html[data-theme="dark"] .sp-section {
+  color: #c7cbce;
+  border-bottom: 1px solid #2d3035;
+}

@@ -1,0 +1,105 @@
+/* GENERATED: modules.crm.tracker */
+html[data-theme="dark"] .trk-kpi {
+  border: 1px solid #323439;
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .trk-kpi b {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .trk-rank {
+  background: #11182e;
+  color: #8d88d9;
+}
+html[data-theme="dark"] .trk-rank.r-A {
+  background: #143620;
+  color: #63d990;
+}
+html[data-theme="dark"] .trk-rank.r-B {
+  background: #142336;
+  color: #7791e4;
+}
+html[data-theme="dark"] .trk-rank.r-C {
+  background: #3e3617;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .trk-rank.r-D {
+  background: #1e2023;
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .trk-late {
+  color: #e87c7c;
+}
+html[data-theme="dark"] .trk-card .trk-ico {
+  background: #151a20;
+}
+html[data-theme="dark"] .trk-blue {
+  background: #111d2d;
+  border-color: #233852;
+  color: #7791e4;
+}
+html[data-theme="dark"] .trk-blue .trk-ico {
+  color: #91b0f2;
+}
+html[data-theme="dark"] .trk-red {
+  background: #2c1111;
+  border-color: #4e2121;
+  color: #e06363;
+}
+html[data-theme="dark"] .trk-red .trk-ico {
+  color: #ec9898;
+}
+html[data-theme="dark"] .trk-amber {
+  background: #2f2912;
+  border-color: #675b2c;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .trk-amber .trk-ico {
+  color: #f8bc76;
+}
+html[data-theme="dark"] .trk-rose {
+  background: #2b1220;
+  border-color: #4d213a;
+  color: #e45f95;
+}
+html[data-theme="dark"] .trk-rose .trk-ico {
+  color: #eb98bd;
+}
+html[data-theme="dark"] .trk-green {
+  background: #122d1a;
+  border-color: #255636;
+  color: #63d990;
+}
+html[data-theme="dark"] .trk-green .trk-ico {
+  color: #62e693;
+}
+html[data-theme="dark"] .trk-spark {
+  border-top: 1px dashed #233852;
+}
+html[data-theme="dark"] .trk-ring {
+  background: conic-gradient(#dc2626 var(--p, 0%), #331313 0);
+}
+html[data-theme="dark"] .trk-ring span {
+  background: #2c1111;
+}
+html[data-theme="dark"] #trkStatusTabs .nav-link {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] #dataTable tbody td {
+  border-bottom: 1px solid #2b2f33;
+}
+html[data-theme="dark"] #dataTable thead th.trk-hl-h {
+  background: #11182e !important;
+  color: #a3aadf;
+}
+html[data-theme="dark"] #dataTable tbody td.trk-hl {
+  background: #0f1529;
+}
+html[data-theme="dark"] .trk-sub {
+  color: #c7cbce;
+}

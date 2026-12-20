@@ -1,0 +1,32 @@
+/* GENERATED: admin.settings.index */
+html[data-theme="dark"] .chat-opt {
+  border: 1.5px solid #323439;
+}
+html[data-theme="dark"] .chat-opt:hover {
+  border-color: #222b4f;
+}
+html[data-theme="dark"] .chat-opt:has(input:checked) {
+  background: #10162b;
+}
+html[data-theme="dark"] .pp-preview {
+  border: 1px solid #323439;
+  background: linear-gradient(160deg, #122f21 0%, #151a20 55%);
+}
+html[data-theme="dark"] .pp-badge {
+  color: #48f4c3;
+  background: #173b28;
+}
+html[data-theme="dark"] .pp-title {
+  color: #7087cc;
+}
+html[data-theme="dark"] .pp-msg {
+  color: #959ebc;
+}
+html[data-theme="dark"] .pp-btn-main {
+  background: #151a20;
+  color: #42faaf;
+}
+html[data-theme="dark"] .chat-opt-icon {
+  background: #11182e;
+  color: #9b96ee;
+}

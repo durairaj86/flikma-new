@@ -1,0 +1,10 @@
+/* GENERATED: modules.settings.zatca.register */
+html[data-theme="dark"] .btn-indigo:disabled {
+  background-color: #1d254c;
+}
+html[data-theme="dark"] .text-indigo {
+  color: #9b96ee;
+}
+html[data-theme="dark"] #registration-messages:not(:empty) {
+  background: rgba(21,26,32,0.85);
+}

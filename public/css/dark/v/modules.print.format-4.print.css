@@ -1,0 +1,20 @@
+/* GENERATED: modules.print.format-4.print */
+html[data-theme="dark"] body {
+  color: #ffffff;
+}
+html[data-theme="dark"] .tg-title {
+  background: #1d232b;
+}
+html[data-theme="dark"] .tg-meta-table td b {
+  color: #e8e8e8;
+}
+html[data-theme="dark"] .tg-parties-table b.hd {
+  background: #1d232b;
+}
+html[data-theme="dark"] .draft-watermark {
+  color: rgba(255,255,255,0.08);
+}
+html[data-theme="dark"] .container-table th,
+html[data-theme="dark"] .package-table th {
+  background: #1d232b;
+}

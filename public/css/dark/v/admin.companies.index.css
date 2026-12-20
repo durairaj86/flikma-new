@@ -1,0 +1,33 @@
+/* GENERATED: admin.companies.index */
+html[data-theme="dark"] .cl-row {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .cl-row:hover {
+  border-color: #222b4f;
+}
+html[data-theme="dark"] .cl-avatar {
+  background: #11182e;
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .cl-name {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .cl-meta {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .cl-meta-sm {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .cl-meta i {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .cl-col-lbl {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .cl-col-val {
+  color: #849ab8;
+}
+html[data-theme="dark"] .cl-name:hover {
+  color: #9b96ee;
+}

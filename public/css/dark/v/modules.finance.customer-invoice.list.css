@@ -1,0 +1,45 @@
+/* GENERATED: modules.finance.customer-invoice.list */
+html[data-theme="dark"] .bg-ci-approved {
+  background-color: #143620;
+}
+html[data-theme="dark"] .text-ci-approved {
+  color: #63d990;
+}
+html[data-theme="dark"] .bg-ci-draft {
+  background-color: #131b33;
+}
+html[data-theme="dark"] .text-ci-draft {
+  color: #8d88d9;
+}
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] #listTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .ci-hdr .hb {
+  border: 1px solid #3b3f43;
+  background: #151a20;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .ci-hdr .hb:hover {
+  background: #1e2023;
+}
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #151a20;
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] #dataTable tbody td {
+  border-bottom: 1px solid #2b2f33;
+}
+html[data-theme="dark"] #dataTable tbody tr:hover td {
+  background-color: #191d21;
+}
+html[data-theme="dark"] .cell-primary {
+  color: #edeef0;
+}
+html[data-theme="dark"] .cell-secondary {
+  color: #bbbfc4;
+}

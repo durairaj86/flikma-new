@@ -1,0 +1,65 @@
+/* GENERATED: modules.finance.supplier-invoice.list */
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] #listTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .bg-si-approved {
+  background-color: #3e3617;
+}
+html[data-theme="dark"] .text-si-approved {
+  color: #ea8c52;
+}
+html[data-theme="dark"] .bg-si-draft {
+  background-color: #382915;
+}
+html[data-theme="dark"] .text-si-draft {
+  color: #e77a55;
+}
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #151a20;
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] #dataTable tbody td {
+  border-bottom: 1px solid #2b2f33;
+}
+html[data-theme="dark"] #dataTable tbody tr:hover td {
+  background-color: #191d21;
+}
+html[data-theme="dark"] .cell-primary {
+  color: #edeef0;
+}
+html[data-theme="dark"] .cell-secondary {
+  color: #bbbfc4;
+}
+html[data-theme="dark"] .wf-box.wf-neutral {
+  background: #1b1e21;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .wf-box.wf-pending {
+  background: #2d2511;
+  color: #f5c847;
+}
+html[data-theme="dark"] .wf-box.wf-action {
+  background: #111e2d;
+  color: #4b8ef1;
+}
+html[data-theme="dark"] .wf-box.wf-success {
+  background: #112d18;
+  color: #5fdda2;
+}
+html[data-theme="dark"] .wf-box.wf-danger {
+  background: #2b1010;
+  color: #d66670;
+}
+html[data-theme="dark"] .wf-box.wf-job {
+  background: #11292d;
+  color: #4bd6f1;
+}
+html[data-theme="dark"] .wf-box.wf-decision {
+  background: #20112d;
+  color: #9171cb;
+}

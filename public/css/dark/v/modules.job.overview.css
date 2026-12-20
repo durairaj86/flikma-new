@@ -1,0 +1,81 @@
+/* GENERATED: modules.job.overview */
+html[data-theme="dark"] {
+  --job_bg: #171e24;
+}
+html[data-theme="dark"] .jw {
+  --kbg: color-mix(in srgb, var(--kc) 8%, #151a20);
+}
+html[data-theme="dark"] .jw.white {
+  background: #151a20;
+}
+html[data-theme="dark"] .jw-title {
+  color: #8899b4;
+}
+html[data-theme="dark"] .jw-tag {
+  background: #151a20;
+  border: 1px solid #323439;
+  color: #8e9baf;
+}
+html[data-theme="dark"] .jw-value {
+  color: #7791c6;
+}
+html[data-theme="dark"] .jw-pill {
+  background: #142734;
+  color: #45b8f7;
+}
+html[data-theme="dark"] .jw-pill.up {
+  background: #143620;
+  color: #5ce08d;
+}
+html[data-theme="dark"] .jw-pill.down {
+  background: #331313;
+  color: #e87c7c;
+}
+html[data-theme="dark"] .jw-note {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .jw-track {
+  background: color-mix(in srgb, var(--kc, #94a3b8) 16%, #25262a);
+}
+html[data-theme="dark"] .jw-legend > div {
+  background: rgba(21,26,32,0.75);
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .jw-legend strong {
+  color: #7791c6;
+}
+html[data-theme="dark"] .jw-sm .jw-title {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .jw-sm-value {
+  color: #7791c6;
+}
+html[data-theme="dark"] .trend-up {
+  color: #62e693 !important;
+}
+html[data-theme="dark"] .trend-down {
+  color: #ec9898 !important;
+}
+html[data-theme="dark"] .jw-row + .jw-row {
+  border-top: 1px dashed #2d3035;
+}
+html[data-theme="dark"] .jw-rank {
+  background: #192027;
+  color: #8e9baf;
+}
+html[data-theme="dark"] .jw-row-name {
+  color: #8097bc;
+}
+html[data-theme="dark"] .jw-row-val {
+  color: #7791c6;
+}
+html[data-theme="dark"] .jw-row-sub {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .jw-stack {
+  background: #1f2226;
+}
+html[data-theme="dark"] .jw-legend-item {
+  background: #171e24;
+  color: #8e9baf;
+}

@@ -1,0 +1,16 @@
+/* GENERATED: livewire.report.finance.supplier-statement-table */
+html[data-theme="dark"] .ls-sm {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .bg-soft-primary {
+  background-color: #121f30;
+}
+html[data-theme="dark"] .table-light-subtle {
+  background-color: #171b22;
+}
+html[data-theme="dark"] .bg-light-subtle {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] .table > :not(caption) > * > * {
+  border-bottom: 1px solid #2c3035;
+}

@@ -1,0 +1,52 @@
+/* GENERATED: modules.workflows._styles */
+html[data-theme="dark"] .fc-node {
+  background: #151a20;
+}
+html[data-theme="dark"] .fc-draft {
+  background: #2f2912;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .fc-system {
+  background: #15112c;
+  color: #a881e5;
+}
+html[data-theme="dark"] .fc-ok {
+  background: #122d1a;
+  color: #63d990;
+}
+html[data-theme="dark"] .fc-bad {
+  background: #2c1111;
+  color: #e06363;
+}
+html[data-theme="dark"] .fc-money {
+  background: #122d2e;
+  color: #5ebfde;
+}
+html[data-theme="dark"] .fc-decision {
+  background: #1b1538;
+  color: #9364dd;
+}
+html[data-theme="dark"] .fc-tag {
+  background: #151a20;
+}
+html[data-theme="dark"] .fc-tag.yes {
+  color: #62e693;
+}
+html[data-theme="dark"] .fc-tag.no {
+  color: #ec9898;
+}
+html[data-theme="dark"] .fc-note {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .fc-info h6 {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .fc-info .fc-stat {
+  color: #8e9cb1;
+}
+html[data-theme="dark"] .fc-info ul {
+  color: #8e9cb1;
+}
+html[data-theme="dark"] .fc-info li i {
+  color: #9193f2;
+}

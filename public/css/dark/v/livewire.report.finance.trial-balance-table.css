@@ -1,0 +1,132 @@
+/* GENERATED: livewire.report.finance.trial-balance-table */
+html[data-theme="dark"] .tb-toggle {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .tb-toggle:hover {
+  color: #7791c6;
+}
+html[data-theme="dark"] .tb-parent-row > td {
+  background: #1a1e21;
+}
+html[data-theme="dark"] .rpt-stat-neutral {
+  background: #171e24;
+  border-color: #2c343d;
+}
+html[data-theme="dark"] .rpt-stat-neutral .rpt-stat-label {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .rpt-stat-neutral .rpt-stat-value {
+  color: #728cca;
+}
+html[data-theme="dark"] .rpt-stat-debit {
+  background: #111d2d;
+  border-color: #233852;
+}
+html[data-theme="dark"] .rpt-stat-debit .rpt-stat-label {
+  color: #95adee;
+}
+html[data-theme="dark"] .rpt-stat-debit .rpt-stat-value {
+  color: #7791e4;
+}
+html[data-theme="dark"] .rpt-stat-credit {
+  background: #122d1a;
+  border-color: #255636;
+}
+html[data-theme="dark"] .rpt-stat-credit .rpt-stat-label {
+  color: #5ce08d;
+}
+html[data-theme="dark"] .rpt-stat-credit .rpt-stat-value {
+  color: #63d990;
+}
+html[data-theme="dark"] .rpt-stat-success {
+  background: #122d1a;
+  border-color: #306d46;
+}
+html[data-theme="dark"] .rpt-stat-success .rpt-stat-label {
+  color: #5ce08d;
+}
+html[data-theme="dark"] .rpt-stat-success .rpt-stat-value {
+  color: #5ce08d;
+}
+html[data-theme="dark"] .rpt-stat-danger {
+  background: #2e2111;
+  border-color: #5a4227;
+}
+html[data-theme="dark"] .rpt-stat-danger .rpt-stat-label {
+  color: #f2926b;
+}
+html[data-theme="dark"] .rpt-stat-danger .rpt-stat-value {
+  color: #f2926b;
+}
+html[data-theme="dark"] .rpt-table-head th {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .rpt-th-sub {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .rpt-section-row {
+  background: #171e24;
+}
+html[data-theme="dark"] .rpt-section-label {
+  color: #879ab5;
+  border-top: 2px solid #2c343d;
+}
+html[data-theme="dark"] .rpt-section-count {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .rpt-row-alt {
+  background: #171e24;
+}
+html[data-theme="dark"] tbody tr:not(.rpt-section-row):not(.rpt-subtotal-row):hover {
+  background: #111d2d !important;
+}
+html[data-theme="dark"] tbody td {
+  border-bottom: 1px solid #252e38;
+}
+html[data-theme="dark"] .rpt-code {
+  color: #8e9cb1;
+}
+html[data-theme="dark"] .rpt-name {
+  color: #8097bc;
+}
+html[data-theme="dark"] .rpt-dr-val {
+  color: #95adee;
+}
+html[data-theme="dark"] .rpt-cr-val {
+  color: #5ce08d;
+}
+html[data-theme="dark"] .rpt-type-badge {
+  background: #192027;
+  color: #8e9cb1;
+}
+html[data-theme="dark"] .rpt-type-asset {
+  background: #111d2d;
+  color: #95adee;
+}
+html[data-theme="dark"] .rpt-type-liability {
+  background: #2c1111;
+  color: #ec9898;
+}
+html[data-theme="dark"] .rpt-type-equity {
+  background: #302e12;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .rpt-type-revenue,
+html[data-theme="dark"] .rpt-type-income {
+  background: #122d1a;
+  color: #5ce08d;
+}
+html[data-theme="dark"] .rpt-type-expense {
+  background: #2e2111;
+  color: #f2926b;
+}
+html[data-theme="dark"] .rpt-subtotal-row {
+  background: #192027 !important;
+}
+html[data-theme="dark"] .rpt-subtotal-row td {
+  border-top: 1px solid #373f48;
+  border-bottom: 2px solid #2c343d;
+}
+html[data-theme="dark"] .rpt-subtotal-label {
+  color: #8e9cb1;
+}

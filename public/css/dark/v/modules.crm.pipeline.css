@@ -1,0 +1,60 @@
+/* GENERATED: modules.crm.pipeline */
+html[data-theme="dark"] .crm-col {
+  background: #1c1e22;
+}
+html[data-theme="dark"] .crm-col-head {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .crm-col-head .crm-col-meta {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .crm-card {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .crm-card:hover {
+  border-color: #2b4563;
+}
+html[data-theme="dark"] .crm-card .crm-card-name {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .crm-card .crm-card-no {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .crm-card .crm-chip {
+  background: #11182e;
+  color: #8d88d9;
+}
+html[data-theme="dark"] .crm-card .crm-chip.overdue {
+  background: #331313;
+  color: #e87c7c;
+}
+html[data-theme="dark"] .crm-card .crm-chip.today {
+  background: #3e3617;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .crm-card .crm-chip.none {
+  background: #1e2023;
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .crm-card .crm-chip.lost {
+  background: #331313;
+  color: #e06363;
+}
+html[data-theme="dark"] .crm-empty {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .crm-more {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .crm-kpi {
+  border: 1px solid #323439;
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .crm-kpi b {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .crm-tl-icon {
+  background: #11182e;
+  color: #8d88d9;
+}

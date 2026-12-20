@@ -1,0 +1,21 @@
+/* GENERATED: admin.companies.logged-users-today */
+html[data-theme="dark"] .lu-stat {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .lu-stat-lbl {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .lu-card {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .lu-table thead th {
+  background: #1a1e21;
+  color: #c5c9cf;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .lu-table tbody td {
+  color: #8d9ab0;
+  border-color: #2b2f33;
+}

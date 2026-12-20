@@ -1,0 +1,31 @@
+/* GENERATED: modules.finance.reconciliation.show */
+html[data-theme="dark"] .rc-card {
+  background: #1a1e21;
+  border: 1px solid #2e3137;
+}
+html[data-theme="dark"] .rc-card .l {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .rc-ok {
+  background: #122f1e;
+  border-color: #2a5f3f;
+}
+html[data-theme="dark"] .rc-ok .v {
+  color: #4bf1ac;
+}
+html[data-theme="dark"] .rc-bad {
+  background: #2e2111;
+  border-color: #5a4227;
+}
+html[data-theme="dark"] .rc-bad .v {
+  color: #e77a55;
+}
+html[data-theme="dark"] #rc-lines tr.ticked {
+  background: #11222d;
+}
+html[data-theme="dark"] .rc-in {
+  color: #8aafef;
+}
+html[data-theme="dark"] .rc-out {
+  color: #f39158;
+}

@@ -1,0 +1,23 @@
+/* GENERATED: includes.print-css */
+html[data-theme="dark"] .invoice-wrapper {
+  background: #151a20;
+  color: #ffffff;
+}
+html[data-theme="dark"] .table-invoice th {
+  background: #1c2129;
+}
+html[data-theme="dark"] .currency-note {
+  color: #e0e0e0;
+}
+html[data-theme="dark"] .terms-box {
+  border-top: 1px solid #3e444c;
+}
+html[data-theme="dark"] .currency-note {
+  color: #d9d9d9;
+}
+html[data-theme="dark"] .company-info small {
+  color: #d9d9d9;
+}
+html[data-theme="dark"] .draft-watermark {
+  color: rgba(255,255,255,0.1);
+}

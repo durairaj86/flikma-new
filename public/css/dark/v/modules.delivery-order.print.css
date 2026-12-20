@@ -1,0 +1,26 @@
+/* GENERATED: modules.delivery-order.print */
+html[data-theme="dark"] body {
+  color: #849ab8;
+}
+html[data-theme="dark"] .head h1 {
+  color: #89b7fb;
+}
+html[data-theme="dark"] .muted {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .grid h4 {
+  color: #c5c9cf;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] td {
+  border-bottom: 1px solid #252e38;
+}
+html[data-theme="dark"] td:first-child {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .sign div {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .note {
+  color: #c5c9cf;
+}

@@ -1,0 +1,8 @@
+/* GENERATED: modules.finance.expense._ai-scan */
+html[data-theme="dark"] .ai-scan-card {
+  background: linear-gradient(135deg, #15112c 0%, #11182e 100%);
+  border: 1px solid #1e2745 !important;
+}
+html[data-theme="dark"] .ai-reveal-row {
+  border-bottom: 1px solid #2b2d32;
+}

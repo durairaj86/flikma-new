@@ -1,0 +1,36 @@
+/* GENERATED: modules.finance.expense.view-overview-drawer */
+html[data-theme="dark"] .section h6 {
+  background: #1c1c21;
+}
+html[data-theme="dark"] :where(#moduleOverview, #linkedDrawerBody) table.table th {
+  background: #1b1e21;
+}
+html[data-theme="dark"] .info-grid div {
+  border-bottom: 1px dotted #2d3137;
+}
+html[data-theme="dark"] .info-grid strong {
+  color: #e8e8e8;
+}
+html[data-theme="dark"] .info-grid span {
+  color: #d9d9d9;
+}
+html[data-theme="dark"] .invoice-no-heading {
+  color: #f3f3f3;
+}
+html[data-theme="dark"] .ex-timeline::before {
+  background: #20262e;
+}
+html[data-theme="dark"] .ex-timeline .dot {
+  background: #131e31;
+  color: #89b7fb;
+}
+html[data-theme="dark"] .ex-timeline .t-mod {
+  color: #89b7fb;
+  background: #131e31;
+}
+html[data-theme="dark"] .ex-timeline .t-label {
+  color: #728cca;
+}
+html[data-theme="dark"] .ex-timeline .t-meta {
+  color: #c0c8d2;
+}

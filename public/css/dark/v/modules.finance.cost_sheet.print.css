@@ -1,0 +1,32 @@
+/* GENERATED: modules.finance.cost_sheet.print */
+html[data-theme="dark"] body {
+  color: #889eb5;
+}
+html[data-theme="dark"] .muted {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .grid .l {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] th {
+  color: #8d9ab0;
+  background: #1e2023;
+}
+html[data-theme="dark"] td {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .sub {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] tr.nobill td {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .totals .sep td {
+  border-top: 1px solid #3b3f43;
+}
+html[data-theme="dark"] .neg {
+  color: #e97a72;
+}
+html[data-theme="dark"] .note {
+  color: #c5c9cf;
+}

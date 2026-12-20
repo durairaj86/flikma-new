@@ -1,0 +1,115 @@
+/* GENERATED: modules.finance.cost_sheet.overview */
+html[data-theme="dark"] .csv {
+  color: #889eb5;
+}
+html[data-theme="dark"] .csv-state {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .csv-state b {
+  color: #889eb5;
+}
+html[data-theme="dark"] .csv-fields label {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .csv-fields div > div {
+  border: 1px solid #2c343d;
+  background: #171e24;
+}
+html[data-theme="dark"] .csv-fields a {
+  color: #95adee;
+}
+html[data-theme="dark"] .csv-grid th,
+html[data-theme="dark"] .csv-grid td {
+  border: 1px solid #35393d;
+}
+html[data-theme="dark"] .csv-grid thead th {
+  background: #151a20;
+}
+html[data-theme="dark"] .csv-grid td.cost {
+  background: #192027;
+}
+html[data-theme="dark"] .csv-grid td.sale {
+  background: #11182e;
+  color: #7774ca;
+}
+html[data-theme="dark"] .csv-grid .tax {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .csv-grid .sub {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .csv-pos {
+  color: #42fa42;
+}
+html[data-theme="dark"] .csv-neg {
+  color: #fb7373;
+}
+html[data-theme="dark"] .csv-card {
+  border: 1px solid #2c343d;
+  background: #151a20;
+}
+html[data-theme="dark"] .csv-sum-h > div {
+  border-bottom: 2px solid #323439;
+}
+html[data-theme="dark"] .csv-sum-r {
+  border-bottom: 1px dotted #323439;
+}
+html[data-theme="dark"] .csv-sum-r .c.sale {
+  border-left: 1px solid #2d3035;
+}
+html[data-theme="dark"] .csv-sum-r .c span {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .csv-sum-r.tot .c.cost {
+  background: #192027;
+}
+html[data-theme="dark"] .csv-sum-r.tot .c.sale {
+  background: #11182e;
+}
+html[data-theme="dark"] .csv-sum-r.tot .c.sale b {
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .csv-sum-r.gp {
+  border-top: 2px solid #323439;
+}
+html[data-theme="dark"] .csv-sum-r.gp .c span {
+  color: #8097bc;
+}
+html[data-theme="dark"] .csv-foot {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .csv-tabs {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .csv-tabs .nav-link {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .csv-tabs .nav-link.active {
+  color: #889eb5;
+}
+html[data-theme="dark"] .csv-h {
+  color: #c5c9cf;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .csv-act > div {
+  border: 1px solid #2c343d;
+  background: #171e24;
+}
+html[data-theme="dark"] .csv-act label {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .csv-act small {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .csv-log > li {
+  border-bottom: 1px solid #2d3035;
+}
+html[data-theme="dark"] .csv-log .meta {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .csv-log td:first-child {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .csv-log .was {
+  color: #adb2bc;
+}

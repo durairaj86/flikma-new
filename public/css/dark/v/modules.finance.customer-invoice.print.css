@@ -1,0 +1,33 @@
+/* GENERATED: modules.finance.customer-invoice.print */
+html[data-theme="dark"] .invoice-wrapper {
+  background-color: #151a20;
+  color: #e8e8e8;
+}
+html[data-theme="dark"] .logo-box {
+  color: #6f92cd;
+}
+html[data-theme="dark"] .charges-table thead th {
+  background-color: #232a35;
+}
+html[data-theme="dark"] .charges-table tbody td {
+  border-right: 1px solid #3e444c;
+}
+html[data-theme="dark"] .footer-notes {
+  color: #d1d1d1;
+}
+html[data-theme="dark"] .arabic-name {
+  color: #fcc888;
+}
+html[data-theme="dark"] .draft-watermark {
+  color: rgba(255,255,255,0.1);
+}
+html[data-theme="dark"] .job-container-section table {
+  border: 1px solid #3e444c;
+}
+html[data-theme="dark"] .job-container-section thead th {
+  background-color: #232a35;
+  border-bottom: 1px solid #3e444c;
+}
+html[data-theme="dark"] .job-container-section tbody td {
+  border-right: 1px solid #2d3137;
+}

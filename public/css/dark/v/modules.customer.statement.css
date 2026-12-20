@@ -1,0 +1,14 @@
+/* GENERATED: modules.customer.statement */
+html[data-theme="dark"] .bg-finance-subtle {
+  background-color: #13312b;
+}
+html[data-theme="dark"] .btn-white {
+  background: #151a20;
+}
+html[data-theme="dark"] .table-info {
+  background-color: #142734 !important;
+}
+html[data-theme="dark"] .form-select,
+html[data-theme="dark"] .form-control {
+  border: 1px solid #2c343d;
+}

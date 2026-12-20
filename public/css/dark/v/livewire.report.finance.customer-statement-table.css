@@ -1,0 +1,22 @@
+/* GENERATED: livewire.report.finance.customer-statement-table */
+html[data-theme="dark"] .ls-sm {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .bg-soft-primary {
+  background-color: #142734;
+}
+html[data-theme="dark"] .table-light-subtle {
+  background-color: #171b22;
+}
+html[data-theme="dark"] .table > :not(caption) > * > * {
+  border-bottom: 1px solid #2c3035;
+}
+html[data-theme="dark"] .table-hover tbody tr:hover {
+  background-color: #171c23 !important;
+}
+html[data-theme="dark"] .table-responsive::-webkit-scrollbar-track {
+  background: #1c2129;
+}
+html[data-theme="dark"] .table-responsive::-webkit-scrollbar-thumb {
+  background: #2c3542;
+}

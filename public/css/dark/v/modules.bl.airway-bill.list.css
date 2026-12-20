@@ -1,0 +1,26 @@
+/* GENERATED: modules.bl.airway-bill.list */
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] .main-text {
+  color: #edeef0;
+}
+html[data-theme="dark"] .sub-text {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .status-delivered {
+  background-color: #26362f;
+  color: #5fdda2;
+}
+html[data-theme="dark"] .status-in-transit {
+  background-color: #16243a;
+  color: #4b8ef1;
+}
+html[data-theme="dark"] .status-pending {
+  background-color: #3b3216;
+  color: #f5c947;
+}
+html[data-theme="dark"] .status-cancelled {
+  background-color: #37181b;
+  color: #d66670;
+}

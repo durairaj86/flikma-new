@@ -1,0 +1,224 @@
+/*
+ * Flikma — dark theme, base layer.
+ * Active only when <html data-theme="dark"> (set by /js/theme.js). Light mode never loads a rule from here.
+ * Order of work:  1) Bootstrap 5.3 dark variables   2) app chrome   3) third-party widgets
+ * The long tail of page-specific colours is generated from the views by scripts/build-dark-theme.py → dark-auto.css.
+ */
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --fk-bg: #0d1117;
+    --fk-surface: #161b22;
+    --fk-surface-2: #1c2330;
+    --fk-surface-3: #232c3b;
+    --fk-border: #2d3748;
+    --fk-border-soft: #232b38;
+    --fk-text: #e6edf3;
+    --fk-text-muted: #9aa7b6;
+    --fk-text-faint: #738094;
+    --fk-link: #8ab4ff;
+
+    /* Bootstrap */
+    --bs-body-bg: var(--fk-bg);
+    --bs-body-bg-rgb: 13, 17, 23;
+    --bs-body-color: var(--fk-text);
+    --bs-body-color-rgb: 230, 237, 243;
+    --bs-emphasis-color: #ffffff;
+    --bs-emphasis-color-rgb: 255, 255, 255;
+    --bs-secondary-color: rgba(230, 237, 243, .7);
+    --bs-secondary-bg: var(--fk-surface-2);
+    --bs-secondary-bg-rgb: 28, 35, 48;
+    --bs-tertiary-color: rgba(230, 237, 243, .55);
+    --bs-tertiary-bg: var(--fk-surface);
+    --bs-tertiary-bg-rgb: 22, 27, 34;
+    --bs-border-color: var(--fk-border);
+    --bs-border-color-translucent: rgba(255, 255, 255, .12);
+    --bs-heading-color: var(--fk-text);
+    --bs-link-color: var(--fk-link);
+    --bs-link-color-rgb: 138, 180, 255;
+    --bs-link-hover-color: #b5d0ff;
+    --bs-link-hover-color-rgb: 181, 208, 255;
+    --bs-code-color: #f0a8d0;
+    --bs-highlight-bg: #4a3b00;
+    --bs-light: #232c3b;
+    --bs-light-rgb: 35, 44, 59;
+    --bs-white: #161b22;
+    --bs-white-rgb: 22, 27, 34;
+}
+
+html[data-theme="dark"] body {
+    background-color: var(--fk-bg);
+    color: var(--fk-text);
+}
+
+/* ---------- Bootstrap utilities that are hard-coded light ---------- */
+html[data-theme="dark"] .bg-white { background-color: var(--fk-surface) !important; }
+html[data-theme="dark"] .bg-light { background-color: var(--fk-surface-2) !important; }
+html[data-theme="dark"] .bg-body { background-color: var(--fk-bg) !important; }
+html[data-theme="dark"] .bg-body-tertiary { background-color: var(--fk-surface) !important; }
+html[data-theme="dark"] .text-dark { color: var(--fk-text) !important; }
+html[data-theme="dark"] .text-black { color: var(--fk-text) !important; }
+html[data-theme="dark"] .text-muted { color: var(--fk-text-muted) !important; }
+html[data-theme="dark"] .text-secondary { color: var(--fk-text-muted) !important; }
+html[data-theme="dark"] .border,
+html[data-theme="dark"] .border-top,
+html[data-theme="dark"] .border-bottom,
+html[data-theme="dark"] .border-start,
+html[data-theme="dark"] .border-end { border-color: var(--fk-border) !important; }
+html[data-theme="dark"] .border-light { border-color: var(--fk-border-soft) !important; }
+html[data-theme="dark"] .btn-light { --bs-btn-color: var(--fk-text); --bs-btn-bg: var(--fk-surface-2); --bs-btn-border-color: var(--fk-border);
+    --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--fk-surface-3); --bs-btn-hover-border-color: #3b475a;
+    --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--fk-surface-3); --bs-btn-active-border-color: #3b475a; }
+html[data-theme="dark"] .btn-outline-secondary { --bs-btn-color: #b4bfcc; --bs-btn-border-color: #4a5568; --bs-btn-hover-bg: #2d3748; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #4a5568; }
+html[data-theme="dark"] .btn-outline-dark { --bs-btn-color: #d3dae3; --bs-btn-border-color: #4a5568; --bs-btn-hover-bg: #2d3748; --bs-btn-hover-color: #fff; }
+html[data-theme="dark"] .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+html[data-theme="dark"] .table-light { --bs-table-bg: var(--fk-surface-2); --bs-table-color: var(--fk-text); --bs-table-border-color: var(--fk-border); color: var(--fk-text); }
+html[data-theme="dark"] .table { --bs-table-color: var(--fk-text); --bs-table-border-color: var(--fk-border); --bs-table-striped-bg: rgba(255, 255, 255, .03); --bs-table-hover-bg: rgba(255, 255, 255, .05); }
+html[data-theme="dark"] .card { --bs-card-bg: var(--fk-surface); --bs-card-cap-bg: var(--fk-surface-2); --bs-card-border-color: var(--fk-border); }
+html[data-theme="dark"] .list-group { --bs-list-group-bg: var(--fk-surface); --bs-list-group-border-color: var(--fk-border); --bs-list-group-action-hover-bg: var(--fk-surface-2); --bs-list-group-action-color: var(--fk-text); }
+html[data-theme="dark"] .modal { --bs-modal-bg: var(--fk-surface); --bs-modal-border-color: var(--fk-border); --bs-modal-header-border-color: var(--fk-border); --bs-modal-footer-border-color: var(--fk-border); }
+html[data-theme="dark"] .modal-backdrop { --bs-backdrop-opacity: .72; }
+html[data-theme="dark"] .dropdown-menu { --bs-dropdown-bg: var(--fk-surface-2); --bs-dropdown-border-color: var(--fk-border); --bs-dropdown-link-color: var(--fk-text); --bs-dropdown-link-hover-bg: var(--fk-surface-3); --bs-dropdown-link-hover-color: #fff; --bs-dropdown-divider-bg: var(--fk-border); }
+html[data-theme="dark"] .popover { --bs-popover-bg: var(--fk-surface-2); --bs-popover-border-color: var(--fk-border); --bs-popover-header-bg: var(--fk-surface-3); --bs-popover-body-color: var(--fk-text); }
+html[data-theme="dark"] .toast { --bs-toast-bg: var(--fk-surface-2); --bs-toast-border-color: var(--fk-border); }
+html[data-theme="dark"] .offcanvas { --bs-offcanvas-bg: var(--fk-surface); --bs-offcanvas-border-color: var(--fk-border); }
+html[data-theme="dark"] .nav-tabs { --bs-nav-tabs-border-color: var(--fk-border); --bs-nav-tabs-link-active-bg: var(--fk-surface); --bs-nav-tabs-link-active-border-color: var(--fk-border) var(--fk-border) var(--fk-surface); --bs-nav-tabs-link-hover-border-color: var(--fk-border); }
+html[data-theme="dark"] .page-link { --bs-pagination-bg: var(--fk-surface); --bs-pagination-border-color: var(--fk-border); --bs-pagination-color: var(--fk-text); --bs-pagination-hover-bg: var(--fk-surface-3); --bs-pagination-hover-color: #fff; --bs-pagination-hover-border-color: var(--fk-border); --bs-pagination-disabled-bg: var(--fk-surface); --bs-pagination-disabled-border-color: var(--fk-border); --bs-pagination-disabled-color: var(--fk-text-faint); }
+html[data-theme="dark"] .accordion { --bs-accordion-bg: var(--fk-surface); --bs-accordion-border-color: var(--fk-border); --bs-accordion-btn-bg: var(--fk-surface); --bs-accordion-active-bg: var(--fk-surface-2); --bs-accordion-active-color: #fff; }
+html[data-theme="dark"] .breadcrumb { --bs-breadcrumb-divider-color: var(--fk-text-muted); }
+html[data-theme="dark"] .progress { --bs-progress-bg: var(--fk-surface-3); }
+html[data-theme="dark"] hr { color: var(--fk-border); opacity: 1; }
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .form-select,
+html[data-theme="dark"] .input-group-text { background-color: var(--fk-surface-2); border-color: var(--fk-border); color: var(--fk-text); }
+html[data-theme="dark"] .form-control:focus,
+html[data-theme="dark"] .form-select:focus { background-color: var(--fk-surface-2); color: #fff; border-color: #6f66ee; box-shadow: 0 0 0 .2rem rgba(111, 102, 238, .25); }
+html[data-theme="dark"] .form-control::placeholder { color: var(--fk-text-faint); }
+html[data-theme="dark"] .form-control:disabled,
+html[data-theme="dark"] .form-select:disabled,
+html[data-theme="dark"] .form-control[readonly] { background-color: #131a24; color: var(--fk-text-muted); }
+html[data-theme="dark"] .form-check-input { background-color: var(--fk-surface-2); border-color: #4a5568; }
+html[data-theme="dark"] .form-check-input:checked { background-color: #5b4fe5; border-color: #5b4fe5; }
+html[data-theme="dark"] .alert { --bs-alert-border-color: transparent; }
+
+/* ---------- App chrome ---------- */
+html[data-theme="dark"] .main-content { background-color: var(--fk-bg); }
+html[data-theme="dark"] .wrapper { background-color: var(--fk-bg); }
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .cf-header { background-color: var(--fk-surface); border-color: var(--fk-border); color: var(--fk-text); }
+html[data-theme="dark"] ::selection { background: rgba(111, 102, 238, .45); color: #fff; }
+html[data-theme="dark"] ::-webkit-scrollbar-track { background: #0d1117; }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 8px; }
+html[data-theme="dark"] img.fk-no-dim { filter: none; }
+
+/* ---------- Third-party widgets ---------- */
+/* Tom Select */
+html[data-theme="dark"] .ts-control,
+html[data-theme="dark"] .ts-wrapper.single .ts-control,
+html[data-theme="dark"] .ts-wrapper.multi .ts-control { background: var(--fk-surface-2); border-color: var(--fk-border); color: var(--fk-text); box-shadow: none; }
+html[data-theme="dark"] .ts-wrapper.single.input-active .ts-control,
+html[data-theme="dark"] .ts-wrapper.focus .ts-control { background: var(--fk-surface-2); border-color: #6f66ee; }
+html[data-theme="dark"] .ts-control input { color: var(--fk-text); }
+html[data-theme="dark"] .ts-control > .item { color: var(--fk-text); }
+html[data-theme="dark"] .ts-wrapper.multi .ts-control > div { background: #2d3748; color: var(--fk-text); border-color: var(--fk-border); }
+html[data-theme="dark"] .ts-dropdown { background: var(--fk-surface-2); border-color: var(--fk-border); color: var(--fk-text); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+html[data-theme="dark"] .ts-dropdown .option,
+html[data-theme="dark"] .ts-dropdown .optgroup-header { color: var(--fk-text); background: transparent; }
+html[data-theme="dark"] .ts-dropdown .active { background: #2a3550; color: #fff; }
+html[data-theme="dark"] .ts-dropdown .optgroup-header { color: var(--fk-text-muted); background: var(--fk-surface-3); }
+html[data-theme="dark"] .ts-dropdown .no-results,
+html[data-theme="dark"] .ts-dropdown .create { color: var(--fk-text-muted); }
+html[data-theme="dark"] .ts-dropdown .dropdown-input { background: var(--fk-surface); border-color: var(--fk-border); color: var(--fk-text); }
+html[data-theme="dark"] .ts-wrapper.disabled .ts-control { background: #131a24; opacity: .7; }
+/* Flatpickr */
+html[data-theme="dark"] .flatpickr-calendar { background: var(--fk-surface-2); border: 1px solid var(--fk-border); box-shadow: 0 12px 32px rgba(0, 0, 0, .55); }
+html[data-theme="dark"] .flatpickr-calendar.arrowTop::before,
+html[data-theme="dark"] .flatpickr-calendar.arrowTop::after { border-bottom-color: var(--fk-surface-2); }
+html[data-theme="dark"] .flatpickr-calendar.arrowBottom::before,
+html[data-theme="dark"] .flatpickr-calendar.arrowBottom::after { border-top-color: var(--fk-surface-2); }
+html[data-theme="dark"] .flatpickr-months .flatpickr-month,
+html[data-theme="dark"] .flatpickr-current-month .flatpickr-monthDropdown-months,
+html[data-theme="dark"] .flatpickr-current-month input.cur-year,
+html[data-theme="dark"] span.flatpickr-weekday { background: transparent; color: var(--fk-text); fill: var(--fk-text); }
+html[data-theme="dark"] .flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month { background: var(--fk-surface-2); }
+html[data-theme="dark"] .flatpickr-months .flatpickr-prev-month svg,
+html[data-theme="dark"] .flatpickr-months .flatpickr-next-month svg { fill: var(--fk-text); }
+html[data-theme="dark"] .flatpickr-day { color: var(--fk-text); }
+html[data-theme="dark"] .flatpickr-day:hover,
+html[data-theme="dark"] .flatpickr-day.inRange { background: var(--fk-surface-3); border-color: var(--fk-surface-3); }
+html[data-theme="dark"] .flatpickr-day.prevMonthDay,
+html[data-theme="dark"] .flatpickr-day.nextMonthDay,
+html[data-theme="dark"] .flatpickr-day.flatpickr-disabled { color: var(--fk-text-faint); }
+html[data-theme="dark"] .flatpickr-day.today { border-color: #6f66ee; }
+html[data-theme="dark"] .flatpickr-time input,
+html[data-theme="dark"] .flatpickr-time .flatpickr-am-pm { color: var(--fk-text); }
+html[data-theme="dark"] .flatpickr-time { border-top-color: var(--fk-border); }
+/* toastr */
+html[data-theme="dark"] #toast-container > div { box-shadow: 0 8px 24px rgba(0, 0, 0, .55); opacity: .97; }
+/* modal / charts / maps */
+html[data-theme="dark"] .modal-content { color: var(--fk-text); }
+html[data-theme="dark"] canvas { color-scheme: normal; }
+html[data-theme="dark"] .leaflet-container { background: #1c2330; }
+/* images that are drawn for a white page (logos, scanned receipts) keep a light backing where a page opts in */
+html[data-theme="dark"] .fk-light-plate { background: #fff; border-radius: 8px; padding: 4px 8px; }
+html[data-theme="dark"] .fk-keep-light, html[data-theme="dark"] .fk-keep-light * { color-scheme: light; }
+
+/* Documents shown on screen as a sheet of paper (invoice preview, receipts) stay white and black like the printout. */
+html[data-theme="dark"] .fk-paper { background: #fff !important; color: #111 !important; }
+html[data-theme="dark"] .fk-paper * { border-color: #ddd; }
+
+@media print {
+    html[data-theme="dark"] body { background: #fff !important; color: #000 !important; }
+}
+
+/* ---------- Dashboard widgets: the card tint comes from a per-card custom property (--kbg), so it is mixed into the dark surface ---------- */
+html[data-theme="dark"] .kpi {
+    background: color-mix(in srgb, var(--kbg, #ffffff) 13%, #131a24);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .25);
+    color: var(--fk-text);
+}
+html[data-theme="dark"] .kpi .kpi-title { color: color-mix(in srgb, var(--kc, #9aa7b6) 35%, #dbe3ee); }
+html[data-theme="dark"] .kpi .kpi-value { color: #f1f5f9; }
+html[data-theme="dark"] .kpi .kpi-legend .dot-b { background: #4a5568; }
+html[data-theme="dark"] .kpi .kpi-bar { background: rgba(255, 255, 255, .1); }
+
+/* Semantic text on dark: Bootstrap's light-theme hues (#198754 …) fall below 4.5:1 on the dark tinted pills */
+html[data-theme="dark"] {
+    --bs-success-text-emphasis: #75d6a4; --bs-danger-text-emphasis: #f1969f; --bs-warning-text-emphasis: #ffd56b;
+    --bs-info-text-emphasis: #6edff6; --bs-primary-text-emphasis: #8fb8ff; --bs-secondary-text-emphasis: #b6bfcc;
+}
+html[data-theme="dark"] .text-success, html[data-theme="dark"] .badge.text-success { color: #5fd39a !important; }
+html[data-theme="dark"] .text-danger { color: #ff8a93 !important; }
+html[data-theme="dark"] .text-warning { color: #ffd05a !important; }
+html[data-theme="dark"] .text-info { color: #6edff6 !important; }
+html[data-theme="dark"] .text-primary { color: #8fb8ff !important; }
+html[data-theme="dark"] .bg-success-subtle { background-color: #12372a !important; color: #75d6a4; }
+html[data-theme="dark"] .bg-danger-subtle { background-color: #3c1c22 !important; color: #f1969f; }
+html[data-theme="dark"] .bg-warning-subtle { background-color: #3d3012 !important; color: #ffd56b; }
+html[data-theme="dark"] .bg-info-subtle { background-color: #0f3440 !important; color: #6edff6; }
+html[data-theme="dark"] .bg-primary-subtle { background-color: #172c4f !important; color: #8fb8ff; }
+html[data-theme="dark"] .customer-transactions td.px-4, html[data-theme="dark"] td.px-4.py-2 { background-color: transparent; }
+
+/* --bs-white-rgb is the dark surface (so .bg-white goes dark) — .text-white must stay white */
+html[data-theme="dark"] .text-white { color: #fff !important; }
+html[data-theme="dark"] .text-white-50 { color: rgba(255, 255, 255, .6) !important; }
+html[data-theme="dark"] .bg-indigo .text-muted, html[data-theme="dark"] .text-white .text-muted { color: rgba(255, 255, 255, .7) !important; }
+
+/* contextual table rows: Bootstrap hard-codes black text on the pale tints */
+html[data-theme="dark"] .table-primary { --bs-table-bg: #172c4f; --bs-table-color: #d7e4ff; --bs-table-border-color: #2d3748; --bs-table-striped-bg: #1b3358; --bs-table-hover-bg: #1b3358; }
+html[data-theme="dark"] .table-info { --bs-table-bg: #0f3440; --bs-table-color: #d2f4fb; --bs-table-border-color: #2d3748; --bs-table-striped-bg: #123d4b; --bs-table-hover-bg: #123d4b; }
+html[data-theme="dark"] .table-success { --bs-table-bg: #12372a; --bs-table-color: #d3f3e2; --bs-table-border-color: #2d3748; --bs-table-striped-bg: #164434; --bs-table-hover-bg: #164434; }
+html[data-theme="dark"] .table-warning { --bs-table-bg: #3d3012; --bs-table-color: #ffefc2; --bs-table-border-color: #2d3748; --bs-table-striped-bg: #493a16; --bs-table-hover-bg: #493a16; }
+html[data-theme="dark"] .table-danger { --bs-table-bg: #3c1c22; --bs-table-color: #fbd9dd; --bs-table-border-color: #2d3748; --bs-table-striped-bg: #48222a; --bs-table-hover-bg: #48222a; }
+html[data-theme="dark"] .table-light { --bs-table-bg: #232c3b; --bs-table-color: #e6edf3; --bs-table-border-color: #2d3748; }
+html[data-theme="dark"] .table-dark { --bs-table-bg: #0d1117; --bs-table-color: #e6edf3; }
+html[data-theme="dark"] .bl-hero .text-muted { color: #c3cddb !important; }
+
+/* mobile status badges sit on saturated fills in both themes — keep their text white */
+html[data-theme="dark"] .fk-mob-badge.bg-success, html[data-theme="dark"] .fk-mob-badge.bg-secondary,
+html[data-theme="dark"] .fk-mob-badge.bg-danger, html[data-theme="dark"] .fk-mob-badge.bg-warning, html[data-theme="dark"] .fk-mob-badge.bg-primary { color: #fff !important; }
+html[data-theme="dark"] .fk-mob-badge[style*="#e0e7ff" i] { background: #262b5e !important; color: #b9c0ff !important; }
+
+/* ---------- Flikma specifics the generated sheets cannot see (colours come from PHP / CSS variables) ---------- */
+/* pastel badges whose colours are written inline by the server (CrmAction::badgeStyle): invert keeps the pair readable */
+html[data-theme="dark"] .cd-cat { filter: invert(1) hue-rotate(180deg); }
+html[data-theme="dark"] .text-tb { color: #8fb8ff !important; }

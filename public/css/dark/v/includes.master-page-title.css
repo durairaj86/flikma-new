@@ -1,0 +1,15 @@
+/* GENERATED: includes.master-page-title */
+html[data-theme="dark"] .ms-help {
+  color: #a9b2c0;
+}
+html[data-theme="dark"] .ms-help:hover,
+html[data-theme="dark"] .ms-help:focus {
+  color: #9b96ee;
+}
+html[data-theme="dark"] .ms-empty-state .ms-empty-icon {
+  background: #11182e;
+  color: #9b96ee;
+}
+html[data-theme="dark"] .ms-empty-state p {
+  color: #c3c8d1;
+}

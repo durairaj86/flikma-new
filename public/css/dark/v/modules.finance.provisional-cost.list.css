@@ -1,0 +1,18 @@
+/* GENERATED: modules.finance.provisional-cost.list */
+html[data-theme="dark"] .pc-tile {
+  border: 1px solid #2f3337;
+  background: #151a20;
+}
+html[data-theme="dark"] .pc-tile small {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .pc-tile em {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .pc-sub {
+  color: #b5bbc3;
+}
+html[data-theme="dark"] #listTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}

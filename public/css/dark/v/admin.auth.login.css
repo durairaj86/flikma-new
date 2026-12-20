@@ -1,0 +1,31 @@
+/* GENERATED: admin.auth.login */
+html[data-theme="dark"] body {
+  background: #1e2023;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .al-tag {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .al-card {
+  background: #151a20;
+}
+html[data-theme="dark"] .al-label {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] .al-input {
+  border: 1px solid #3b3f43;
+  color: #7a91c2;
+  background: #151a20;
+}
+html[data-theme="dark"] .al-error {
+  color: #ec9898;
+}
+html[data-theme="dark"] .al-check {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .al-forgot {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .al-forgot:hover {
+  color: #7a91c2;
+}

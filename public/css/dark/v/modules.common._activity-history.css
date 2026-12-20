@@ -1,0 +1,32 @@
+/* GENERATED: modules.common._activity-history */
+html[data-theme="dark"] .rh-h {
+  color: #c5c9cf;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .rh-act > div {
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .rh-act label {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .rh-act b {
+  color: #889eb5;
+}
+html[data-theme="dark"] .rh-act small {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .rh-log > li {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .rh-log .meta {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .rh-log .what {
+  color: #889eb5;
+}
+html[data-theme="dark"] .rh-log td:first-child {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .rh-was {
+  color: #adb2bc;
+}

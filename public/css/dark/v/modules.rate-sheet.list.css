@@ -1,0 +1,68 @@
+/* GENERATED: modules.rate-sheet.list */
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] #listTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .rt-tile {
+  border: 1px solid #2f3337;
+  background: #151a20;
+}
+html[data-theme="dark"] .rt-tile small {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .rt-tile em {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] #dataTable thead th {
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] #dataTable thead th.rt-hl {
+  background-color: #111b2e !important;
+  color: #89b7fb;
+}
+html[data-theme="dark"] #dataTable tbody td.rt-hl {
+  background: #0f1a29;
+}
+html[data-theme="dark"] .rt-mode.sea {
+  background: #142734;
+  color: #45b8f7;
+}
+html[data-theme="dark"] .rt-mode.air {
+  background: #181230;
+  color: #b999ea;
+}
+html[data-theme="dark"] .rt-mode.road {
+  background: #3e3617;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .rt-bar {
+  background: #222528;
+}
+html[data-theme="dark"] #dataTable tbody tr.rt-warn td {
+  background: #2b2510;
+}
+html[data-theme="dark"] .rt-chips {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .rt-chip {
+  border: 1px solid #35393d;
+  color: #d8dbde;
+  background: #151a20;
+}
+html[data-theme="dark"] .rt-chip.active {
+  background: #121f30;
+  color: #89b7fb;
+}
+html[data-theme="dark"] .cell-primary {
+  color: #edeef0;
+}
+html[data-theme="dark"] .cell-secondary {
+  color: #bbbfc4;
+}
+html[data-theme="dark"] .expiring-soon {
+  color: #ec9898;
+}

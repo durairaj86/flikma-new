@@ -1,0 +1,33 @@
+/* GENERATED: modules.customer.show */
+html[data-theme="dark"] .cust-split-items {
+  border-top: 1px solid #2d3035;
+}
+html[data-theme="dark"] .cust-split-pager {
+  background: #151a20;
+  border-top: 1px solid #2d3035;
+}
+html[data-theme="dark"] .cust-split-item {
+  color: #edeef0;
+  border-bottom: 1px solid #2d3035;
+}
+html[data-theme="dark"] .cust-split-item:hover {
+  background: #1b1e21;
+}
+html[data-theme="dark"] .cust-split-item.active {
+  background: #131b33;
+}
+html[data-theme="dark"] .cust-tabs .nav-link {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .cust-card {
+  background: #151a20;
+}
+html[data-theme="dark"] .cust-card-h {
+  border-bottom: 1px solid #2d3035;
+}
+html[data-theme="dark"] .cust-dl dt {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .cust-tbl th {
+  background: #1b1e21;
+}

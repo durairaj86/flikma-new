@@ -1,0 +1,21 @@
+/* GENERATED: modules.common.linked-drawer */
+html[data-theme="dark"] #linkedDrawerTabs {
+  border-bottom: 1px solid #35393d;
+}
+html[data-theme="dark"] #linkedDrawerTabs .nav-link {
+  color: #d8dbde;
+}
+html[data-theme="dark"] #linkedDrawerTabs .nav-link.active {
+  color: #9b96ee;
+}
+html[data-theme="dark"] #linkedDrawerTabs .nav-link:hover:not(.active) {
+  color: #9b96ee;
+}
+html[data-theme="dark"] #linkedDrawer .ld-back {
+  background: #11152e;
+  color: #a5a0e3;
+}
+html[data-theme="dark"] #linkedDrawer .ld-icon {
+  background: #151a20;
+  color: #d2d7dd;
+}

@@ -1,0 +1,20 @@
+/* GENERATED: modules.enquiry.view-overview */
+html[data-theme="dark"] .enquiry-wrapper {
+  background: #151a20;
+}
+html[data-theme="dark"] .enquiry-header .right strong {
+  color: #ffffff;
+}
+html[data-theme="dark"] .card {
+  border: 1px solid #2f343b;
+}
+html[data-theme="dark"] .card-header {
+  background: #171a24;
+  border-bottom: 1px solid #2f343b;
+}
+html[data-theme="dark"] :where(#moduleOverview, #linkedDrawerBody) table.table th {
+  background: #1b2027;
+}
+html[data-theme="dark"] footer {
+  border-top: 1px solid #2d3137;
+}

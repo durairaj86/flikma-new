@@ -1,0 +1,50 @@
+/* GENERATED: modules.quotation.list */
+html[data-theme="dark"] .wf-box.wf-neutral {
+  background: #1b1e21;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .wf-box.wf-pending {
+  background: #2d2511;
+  color: #f5c847;
+}
+html[data-theme="dark"] .wf-box.wf-action {
+  background: #111e2d;
+  color: #4b8ef1;
+}
+html[data-theme="dark"] .wf-box.wf-success {
+  background: #112d18;
+  color: #5fdda2;
+}
+html[data-theme="dark"] .wf-box.wf-danger {
+  background: #2b1010;
+  color: #d66670;
+}
+html[data-theme="dark"] .wf-box.wf-job {
+  background: #11292d;
+  color: #4bd6f1;
+}
+html[data-theme="dark"] .wf-box.wf-decision {
+  background: #20112d;
+  color: #9171cb;
+}
+html[data-theme="dark"] #dataTable thead tr th:first-child {
+  background-color: #1b1e21;
+}
+html[data-theme="dark"] #dataTable tbody tr td:first-child {
+  background-color: #151a20;
+}
+html[data-theme="dark"] #dataTable tbody tr:hover td:first-child {
+  background-color: #1a1f27;
+}
+html[data-theme="dark"] .cs-drag-over {
+  background-color: #111e2d !important;
+}
+html[data-theme="dark"] #dataTable thead tr th:last-child {
+  background-color: #1b1e21;
+}
+html[data-theme="dark"] #dataTable tbody tr td:last-child {
+  background-color: #151a20;
+}
+html[data-theme="dark"] #dataTable tbody tr:hover td:last-child {
+  background-color: #1a1f27;
+}

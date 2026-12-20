@@ -1,0 +1,141 @@
+/* GENERATED: modules.finance.customer-invoice._gp-form */
+html[data-theme="dark"] #cin-head-buttons .cs-btn {
+  border: 1px solid #3b3f43;
+  background: #151a20;
+  color: #7a91c2;
+}
+html[data-theme="dark"] #cin-head-buttons .cs-btn:hover {
+  background: #1e2023;
+}
+html[data-theme="dark"] #cin-head-buttons .cs-btn.cs-stop i {
+  color: #ec9898;
+}
+html[data-theme="dark"] .content-scroll-area:has(#cinForm) {
+  background: #151a20;
+}
+html[data-theme="dark"] .cin-qbox > i {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .cin-qbox > input {
+  border: 1px solid #3c4045;
+  background: #151a20;
+}
+html[data-theme="dark"] .cin-qpop {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .cin-qitem.active {
+  background: #11182e;
+}
+html[data-theme="dark"] .cin-qitem .nm {
+  color: #8097bc;
+}
+html[data-theme="dark"] .cin-qitem .sub {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .cin-qitem .qty {
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .cin-qempty {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .cin-qfoot {
+  border-top: 1px solid #2d3035;
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .cin-qfoot kbd {
+  background: #1e2023;
+  color: #8d9ab0;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .cin-grid th,
+html[data-theme="dark"] .cin-grid td {
+  border: 1px solid #35393d;
+}
+html[data-theme="dark"] .cin-grid .amt-sub {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .cin-grid thead th {
+  background: #151a20;
+}
+html[data-theme="dark"] .cin-grid td.sale {
+  background: #11182e;
+  color: #7774ca;
+}
+html[data-theme="dark"] .cin-grid td.cost {
+  background: #192027;
+  color: #8097bc;
+}
+html[data-theme="dark"] .cin-grid td.sale input,
+html[data-theme="dark"] .cin-grid td.cost input,
+html[data-theme="dark"] .cin-grid td.sale select,
+html[data-theme="dark"] .cin-grid td.cost select {
+  background: #151a20;
+  color: #edeef0;
+  border-color: #373f48;
+}
+html[data-theme="dark"] .cin-grid .ico.rm {
+  color: #eb99a1;
+}
+html[data-theme="dark"] .cin-gp-pos {
+  color: #42fa42;
+}
+html[data-theme="dark"] .cin-gp-neg {
+  color: #fb7373;
+}
+html[data-theme="dark"] .cin-grid .ts-control {
+  background: #151a20;
+}
+html[data-theme="dark"] .cin-grid tr.cost-locked td.cost input {
+  background: #20262e;
+}
+html[data-theme="dark"] .cin-card {
+  border: 1px solid #2c343d;
+  background: #151a20;
+}
+html[data-theme="dark"] .cin-sum-h > div {
+  color: #8097bc;
+  border-bottom: 2px solid #323439;
+}
+html[data-theme="dark"] .cin-sum-h > div small {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .cin-sum-r {
+  border-bottom: 1px dotted #323439;
+}
+html[data-theme="dark"] .cin-sum-r .c.sale {
+  border-left: 1px solid #2d3035;
+}
+html[data-theme="dark"] .cin-sum-r .c span {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .cin-sum-r .c b {
+  color: #8097bc;
+}
+html[data-theme="dark"] .cin-sum-r.tot .c.cost {
+  background: #192027;
+}
+html[data-theme="dark"] .cin-sum-r.tot .c.sale {
+  background: #11182e;
+}
+html[data-theme="dark"] .cin-sum-r.tot .c.sale b {
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .cin-sum-r.gp {
+  border-top: 2px solid #323439;
+}
+html[data-theme="dark"] .cin-sum-r.gp.neg {
+  border-top-color: #323439;
+}
+html[data-theme="dark"] .cin-sum-r.gp .c span {
+  color: #8097bc;
+}
+html[data-theme="dark"] .cin-sum-r .c b.cin-gp-pos {
+  color: #42fa42;
+}
+html[data-theme="dark"] .cin-sum-r .c b.cin-gp-neg {
+  color: #fb7373;
+}
+html[data-theme="dark"] .cin-note {
+  color: #8e9cb1;
+}

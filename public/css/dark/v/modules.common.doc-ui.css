@@ -1,0 +1,176 @@
+/* GENERATED: modules.common.doc-ui */
+html[data-theme="dark"] .doc-ui .offcanvas-header {
+  border-bottom: 1px solid #2d303d;
+  background: linear-gradient(90deg, #11152e, #10132a 60%, #151a20) !important;
+}
+html[data-theme="dark"] .doc-ui .dh-sub {
+  background: #131633;
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .doc-ui .invoice-no-heading {
+  color: #8598b7;
+}
+html[data-theme="dark"] .doc-ui .section {
+  background: #151a20;
+  border: 1px solid #2b2d3a;
+}
+html[data-theme="dark"] .doc-ui .section h6 {
+  color: #8598b7;
+  background: linear-gradient(90deg, #11152e, #10132a 70%);
+  border-bottom: 1px solid #2b2d3a;
+}
+html[data-theme="dark"] .doc-ui .info-grid > div {
+  border-bottom: 1px solid #282a36;
+}
+html[data-theme="dark"] .doc-ui .info-grid > div:hover {
+  background: #10132a;
+}
+html[data-theme="dark"] .doc-ui .info-grid strong {
+  color: #bbbec9;
+}
+html[data-theme="dark"] .doc-ui .info-grid span {
+  color: #849ab8;
+}
+html[data-theme="dark"] .doc-ui table.table th {
+  background: #171927;
+  border-color: #2b2d3a;
+  border-bottom: 2px solid #262a4f;
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .doc-ui table.table td {
+  border-color: #282a36;
+}
+html[data-theme="dark"] .doc-ui .section-totals {
+  border-top: 1px dashed #292d44;
+}
+html[data-theme="dark"] .doc-ui .total-table tr.table-secondary > * {
+  background: #11152e !important;
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .doc-ui .cn-tabs .nav-link.active,
+html[data-theme="dark"] .doc-ui .nav-tabs .nav-link.active {
+  color: #9b96ee;
+}
+html[data-theme="dark"] .doc-ui .cn-tabs .nav-link:hover:not(.active),
+html[data-theme="dark"] .doc-ui .nav-tabs .nav-link:hover:not(.active) {
+  color: #9b96ee;
+}
+html[data-theme="dark"] .doc-ui .tab-pane > .section:only-child > .table-responsive {
+  border: 1px solid #2b2d3a;
+}
+html[data-theme="dark"] .doc-ui .doc-tile.t-blue {
+  background: #11182e;
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .doc-ui .doc-tile.t-green {
+  background: #122f21;
+  color: #48f4c3;
+}
+html[data-theme="dark"] .doc-ui .doc-tile.t-amber {
+  background: #2f2912;
+  color: #f29c59;
+}
+html[data-theme="dark"] .doc-ui .doc-tile.t-red {
+  background: #2c1111;
+  color: #e87c7c;
+}
+html[data-theme="dark"] .doc-ui .doc-tile.t-slate {
+  background: #192027;
+  color: #879ab5;
+}
+html[data-theme="dark"] .doc-ui table.ci-lines th.col-cost {
+  background: #20262e;
+  color: #879ab5;
+}
+html[data-theme="dark"] .doc-ui table.ci-lines td.col-cost {
+  background: #171e24;
+  color: #879ab5;
+}
+html[data-theme="dark"] .doc-ui table.ci-lines th.col-sale {
+  background: #131633;
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .doc-ui table.ci-lines td.col-sale {
+  background: #10132a;
+}
+html[data-theme="dark"] .doc-ui .ci-src.src-s {
+  background: #3e3617;
+  color: #f29c59;
+}
+html[data-theme="dark"] .doc-ui .ci-src.src-q {
+  background: #131633;
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .doc-ui .ci-tax {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .doc-ui .dhero .btn-outline-danger {
+  background: #331313;
+  color: #e87c7c;
+}
+html[data-theme="dark"] .doc-ui .dhero-chip .bi-circle-fill {
+  color: #fadb8a;
+}
+html[data-theme="dark"] .doc-ui .dhero-stat.total {
+  background: #151a20;
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .doc-ui .da-soft,
+html[data-theme="dark"] .doc-ui .da-cancel {
+  background: #151a20;
+  border-color: #3b3f43;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .doc-ui .da-soft:hover,
+html[data-theme="dark"] .doc-ui .da-cancel:hover {
+  background: #1e2023;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .doc-ui .da-cancel i {
+  color: #ec9898;
+}
+html[data-theme="dark"] .doc-ui .da-icon {
+  border: 1px solid #3b3f43;
+  background: #151a20;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .doc-ui .da-icon:hover {
+  background: #1e2023;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .doc-ui .entry-voucher h6 .entry-date {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .doc-ui .entry-chip {
+  background: #131633;
+  color: #a5a0e3;
+}
+html[data-theme="dark"] .doc-ui .entry-chip.warn {
+  background: #3e3617;
+  color: #f29c59;
+}
+html[data-theme="dark"] .doc-ui .entry-chip.bad {
+  background: #331313;
+  color: #e87c7c;
+}
+html[data-theme="dark"] .doc-ui .entry-narr {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .doc-ui .entry-dr {
+  color: #48f4c3;
+}
+html[data-theme="dark"] .doc-ui .entry-cr {
+  color: #f29c59;
+}
+html[data-theme="dark"] .doc-ui .entry-table tfoot td {
+  background: #171927;
+  color: #8598b7;
+  border-top: 2px solid #262a4f;
+}
+html[data-theme="dark"] .doc-ui .entry-grand .eg-label i {
+  color: #98ebca;
+}
+html[data-theme="dark"] .doc-ui .ci-vatex {
+  background: #3e3617;
+  color: #ea8c52;
+}

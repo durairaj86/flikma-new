@@ -1,0 +1,14 @@
+/* GENERATED: modules.bl.seaway.print */
+html[data-theme="dark"] .section-title {
+  border-bottom: 1px solid #363b41;
+}
+html[data-theme="dark"] th,
+html[data-theme="dark"] td {
+  border: 1px solid #363b41;
+}
+html[data-theme="dark"] th {
+  background-color: #1b2129;
+}
+html[data-theme="dark"] .footer {
+  border-top: 1px solid #363b41;
+}

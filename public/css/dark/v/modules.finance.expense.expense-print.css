@@ -1,0 +1,22 @@
+/* GENERATED: modules.finance.expense.expense-print */
+html[data-theme="dark"] body {
+  color: #e8e8e8;
+}
+html[data-theme="dark"] .header h1 {
+  color: #839eb9;
+}
+html[data-theme="dark"] .expense-info h3,
+html[data-theme="dark"] .supplier-info h3,
+html[data-theme="dark"] .customer-info h3 {
+  border-bottom: 1px solid #2d3137;
+}
+html[data-theme="dark"] th,
+html[data-theme="dark"] td {
+  border: 1px solid #363b41;
+}
+html[data-theme="dark"] th {
+  background-color: #1b2129;
+}
+html[data-theme="dark"] .terms {
+  border-top: 1px solid #2d3137;
+}

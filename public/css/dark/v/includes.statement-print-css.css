@@ -1,0 +1,25 @@
+/* GENERATED: includes.statement-print-css */
+html[data-theme="dark"] .stmt-band {
+  background: #191e27;
+}
+html[data-theme="dark"] .stmt-card {
+  border-top: 3px solid #373f48;
+}
+html[data-theme="dark"] .stmt-card:last-child {
+  background: #1a212b;
+}
+html[data-theme="dark"] .stmt-table td {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .stmt-table tbody tr:nth-child(even) td {
+  background: #171e24;
+}
+html[data-theme="dark"] .stmt-table tr.stmt-bf td {
+  background: #181d23;
+}
+html[data-theme="dark"] .stmt-table tfoot td {
+  background: #1a212b;
+}
+html[data-theme="dark"] .stmt-signatures {
+  color: #8d9ab0;
+}

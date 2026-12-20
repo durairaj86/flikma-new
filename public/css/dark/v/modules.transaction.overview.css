@@ -1,0 +1,94 @@
+/* GENERATED: modules.transaction.overview */
+html[data-theme="dark"] body {
+  background: #171e24;
+}
+html[data-theme="dark"] .to-card {
+  background: #151a20;
+  border: 1px solid #2d3239;
+}
+html[data-theme="dark"] .to-card-h .t {
+  color: #849ab8;
+}
+html[data-theme="dark"] .to-card-h .tag {
+  color: #c5c9cf;
+  background: #1e2023;
+}
+html[data-theme="dark"] .to-ico {
+  background: color-mix(in srgb, var(--c) 12%, #151a20);
+}
+html[data-theme="dark"] .to-seg {
+  background: #1d2227;
+}
+html[data-theme="dark"] .to-seg a {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .to-seg a.on {
+  background: #151a20;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .to-seg a:not(.on):hover {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .to-kpi .lbl {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .to-kpi .val {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .to-kpi .val small {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .to-kpi .sub {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .to-kpi .sub b {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] .to-delta.up {
+  background: #143620;
+  color: #63d990;
+}
+html[data-theme="dark"] .to-delta.down {
+  background: #331313;
+  color: #e06363;
+}
+html[data-theme="dark"] .to-strip > div {
+  border-left: 1px solid #2d3035;
+}
+html[data-theme="dark"] .to-strip .v {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .to-strip .l {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .to-row + .to-row {
+  border-top: 1px solid #2a2e34;
+}
+html[data-theme="dark"] .to-row-name {
+  color: #849ab8;
+}
+html[data-theme="dark"] .to-row-val {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .to-row-sub {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .to-bar {
+  background: #1d2227;
+}
+html[data-theme="dark"] .to-rank {
+  background: #1e2023;
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .to-stack {
+  background: #1d2227;
+}
+html[data-theme="dark"] .to-leg {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .to-leg b {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .to-empty {
+  color: #adb2bc;
+}

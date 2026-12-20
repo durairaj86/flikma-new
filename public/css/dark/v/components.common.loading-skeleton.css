@@ -1,0 +1,7 @@
+/* GENERATED: components.common.loading-skeleton */
+html[data-theme="dark"] .cs-card {
+  background: #151a20;
+}
+html[data-theme="dark"] .cs-sk {
+  background: linear-gradient(90deg, #1e242d 25%, #242b36 50%, #1e242d 75%);
+}

@@ -1,0 +1,27 @@
+/* GENERATED: modules.settings.company */
+html[data-theme="dark"] #logoCropModal .crop-stage {
+  background: #1c2025;
+}
+html[data-theme="dark"] .company-setup-page {
+  background: #171e24;
+}
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .bootstrap-select .dropdown-toggle,
+html[data-theme="dark"] .tom-select .ts-control {
+  border-color: #3a3e44;
+}
+html[data-theme="dark"] .upload-box,
+html[data-theme="dark"] .signature-box {
+  border: 2px dashed #3a3e44;
+  background: #151a20;
+}
+html[data-theme="dark"] .upload-text,
+html[data-theme="dark"] .signature-box span {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .bank-details-note {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .bank-details-note strong {
+  color: #d2d7dd;
+}

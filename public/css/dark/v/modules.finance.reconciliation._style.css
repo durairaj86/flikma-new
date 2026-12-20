@@ -1,0 +1,35 @@
+/* GENERATED: modules.finance.reconciliation._style */
+html[data-theme="dark"] .imp-crumb {
+  color: #8e9baf;
+}
+html[data-theme="dark"] .imp-crumb a {
+  color: #89b7fb;
+}
+html[data-theme="dark"] .imp-h1 {
+  color: #809abc;
+}
+html[data-theme="dark"] .imp-sub {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .imp-card {
+  background: #151a20;
+}
+html[data-theme="dark"] .imp-card h6 {
+  color: #809abc;
+}
+html[data-theme="dark"] .imp-help {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .rc-steps li {
+  color: #8e9baf;
+}
+html[data-theme="dark"] .rc-steps li::before {
+  background: #121d2f;
+  color: #89b7fb;
+}
+html[data-theme="dark"] .rc-steps li b {
+  color: #809abc;
+}
+html[data-theme="dark"] .rc-lbl {
+  color: #c3c8d1;
+}

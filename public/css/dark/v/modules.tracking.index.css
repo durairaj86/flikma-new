@@ -1,0 +1,19 @@
+/* GENERATED: modules.tracking.index */
+html[data-theme="dark"] .trk-card {
+  border: 1px solid #2f3337;
+}
+html[data-theme="dark"] .trk-step {
+  color: #bbbfc4;
+}
+html[data-theme="dark"] .trk-step::before {
+  background: #272b2e;
+}
+html[data-theme="dark"] .trk-dot {
+  background: #272b2e;
+}
+html[data-theme="dark"] .trk-step.done {
+  color: #edeef0;
+}
+html[data-theme="dark"] .trk-step.skip {
+  color: #f2926b;
+}

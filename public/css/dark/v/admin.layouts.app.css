@@ -1,0 +1,82 @@
+/* GENERATED: admin.layouts.app */
+html[data-theme="dark"] {
+  --line: #323439;
+}
+html[data-theme="dark"] body {
+  background: #1a1e21;
+  color: #849ab8;
+}
+html[data-theme="dark"] .sidebar {
+  background: #151a20;
+}
+html[data-theme="dark"] .sidebar .logo .admin-chip {
+  background: #11182e;
+}
+html[data-theme="dark"] .sidebar .nav-link {
+  color: #8d9ab0;
+}
+html[data-theme="dark"] .sidebar .nav-link:hover,
+html[data-theme="dark"] .sidebar .nav-link:focus-visible {
+  background: #1e2023;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .sidebar .nav-link.active {
+  background: #11182e;
+}
+html[data-theme="dark"] .sidebar .nav-link i {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .sidebar .nav-section {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .topbar {
+  background: #151a20;
+}
+html[data-theme="dark"] .topbar .breadcrumb a {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .topbar .breadcrumb .active {
+  color: #7a91c2;
+}
+html[data-theme="dark"] .topbar .breadcrumb-item + .breadcrumb-item::before {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .topbar-icon {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .topbar-icon:hover {
+  background: #1e2023;
+  color: #7a91c2;
+}
+html[data-theme="dark"] .card {
+  background: #151a20;
+}
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .form-select {
+  border: 1.5px solid #2c343d;
+}
+html[data-theme="dark"] .table th {
+  color: #c0c8d2;
+  background-color: #171e24 !important;
+}
+html[data-theme="dark"] .table td {
+  color: #879ab5;
+}
+html[data-theme="dark"] .ad-stat {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .ad-stat:hover {
+  border-color: #222b4f;
+}
+html[data-theme="dark"] .ad-stat-lbl {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .ad-box {
+  background: #151a20;
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .pagination .page-link {
+  border: 1px solid #323439;
+  color: #8d9ab0;
+}

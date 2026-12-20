@@ -1,0 +1,29 @@
+/* GENERATED: portal.layout */
+html[data-theme="dark"] body {
+  background: #191d26;
+}
+html[data-theme="dark"] .portal-nav {
+  background: #151a20;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .portal-nav .nav-link {
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .portal-nav .nav-link.active {
+  color: #9b96ee;
+}
+html[data-theme="dark"] .p-card {
+  background: #151a20;
+}
+html[data-theme="dark"] .p-kpi small {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .table th {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .step:not(:last-child)::before {
+  background: #272b2e;
+}
+html[data-theme="dark"] .dot {
+  background: #272b2e;
+}

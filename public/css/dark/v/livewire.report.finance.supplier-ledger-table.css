@@ -1,0 +1,114 @@
+/* GENERATED: livewire.report.finance.supplier-ledger-table */
+html[data-theme="dark"] .gl-stat-neutral {
+  background: #171e24;
+  border-color: #2c343d;
+}
+html[data-theme="dark"] .gl-stat-neutral .gl-stat-label {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .gl-stat-neutral .gl-stat-value {
+  color: #728cca;
+}
+html[data-theme="dark"] .gl-stat-debit {
+  background: #111d2d;
+  border-color: #233852;
+}
+html[data-theme="dark"] .gl-stat-debit .gl-stat-label {
+  color: #95adee;
+}
+html[data-theme="dark"] .gl-stat-debit .gl-stat-value {
+  color: #7791e4;
+}
+html[data-theme="dark"] .gl-stat-credit {
+  background: #122d1a;
+  border-color: #255636;
+}
+html[data-theme="dark"] .gl-stat-credit .gl-stat-label {
+  color: #5ce08d;
+}
+html[data-theme="dark"] .gl-stat-credit .gl-stat-value {
+  color: #63d990;
+}
+html[data-theme="dark"] .gl-account-block {
+  background: #151a20;
+}
+html[data-theme="dark"] .gl-table-head {
+  background: #171e24;
+}
+html[data-theme="dark"] .gl-table-head th {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .gl-th-sub {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .gl-opening-row {
+  background: #171e24;
+}
+html[data-theme="dark"] .gl-opening-row td {
+  color: #c0c8d2;
+  border-bottom: 1px solid #252e38;
+}
+html[data-theme="dark"] .gl-row-alt {
+  background: #171e24;
+}
+html[data-theme="dark"] tbody tr:not(.gl-opening-row):hover {
+  background: #11182e !important;
+}
+html[data-theme="dark"] tbody td {
+  border-bottom: 1px solid #252e38;
+}
+html[data-theme="dark"] .gl-date {
+  color: #8e9cb1;
+}
+html[data-theme="dark"] .gl-voucher {
+  color: #879ab5;
+}
+html[data-theme="dark"] .gl-ref {
+  color: #c0c8d2;
+}
+html[data-theme="dark"] .gl-desc {
+  color: #879ab5;
+}
+html[data-theme="dark"] .gl-dr-val {
+  color: #95adee;
+}
+html[data-theme="dark"] .gl-cr-val {
+  color: #5ce08d;
+}
+html[data-theme="dark"] .gl-bal-val {
+  color: #9b96ee;
+}
+html[data-theme="dark"] .gl-bal-dir {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .gl-vt-ci {
+  background: #111d2d;
+  color: #95adee;
+}
+html[data-theme="dark"] .gl-vt-si {
+  background: #3e3617;
+  color: #ea8c52;
+}
+html[data-theme="dark"] .gl-vt-pv {
+  background: #122d1a;
+  color: #5ce08d;
+}
+html[data-theme="dark"] .gl-vt-cr {
+  background: #122d1a;
+  color: #5ce08d;
+}
+html[data-theme="dark"] .gl-vt-jv {
+  background: #1e102b;
+  color: #b591f2;
+}
+html[data-theme="dark"] .gl-vt-ex {
+  background: #2e2111;
+  color: #f2926b;
+}
+html[data-theme="dark"] .gl-vt-default {
+  background: #192027;
+  color: #8e9cb1;
+}
+html[data-theme="dark"] .gl-acc-total-label {
+  color: #b6c0ce;
+}

@@ -1,0 +1,49 @@
+/* GENERATED: modules.rate-sheet.view-overview */
+html[data-theme="dark"] .rtv {
+  --rtv-ink: #889eb5;
+  --rtv-muted: #c5c9cf;
+  --rtv-line: #323439;
+}
+html[data-theme="dark"] .rtv-good {
+  color: #5ce08d !important;
+}
+html[data-theme="dark"] .rtv-bad {
+  color: #e97a72 !important;
+}
+html[data-theme="dark"] .rtv-warn {
+  color: #f29c59 !important;
+}
+html[data-theme="dark"] .rtv-dl dd.empty {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .rtv-money .sep td {
+  border-top: 1px solid #3b3f43;
+}
+html[data-theme="dark"] .rtv-note {
+  background: #1a1e21;
+}
+html[data-theme="dark"] .ci-tabs {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .ci-tabs .nav-link {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .ci-tabs .nav-link:hover {
+  color: #889eb5;
+}
+html[data-theme="dark"] .ci-tabs .nav-link.active {
+  color: #889eb5;
+}
+html[data-theme="dark"] .rt-timeline::before {
+  background: #25262a;
+}
+html[data-theme="dark"] .rt-timeline .dot {
+  background: #1e2023;
+  color: #d2d7dd;
+}
+html[data-theme="dark"] .rt-timeline .t-label {
+  color: #889eb5;
+}
+html[data-theme="dark"] .rt-timeline .t-meta {
+  color: #c5c9cf;
+}

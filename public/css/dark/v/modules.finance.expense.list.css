@@ -1,0 +1,20 @@
+/* GENERATED: modules.finance.expense.list */
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] #listTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .bg-ex-approved {
+  background-color: #16373a;
+}
+html[data-theme="dark"] .text-ex-approved {
+  color: #5ebfde;
+}
+html[data-theme="dark"] .bg-ex-draft {
+  background-color: #321315;
+}
+html[data-theme="dark"] .text-ex-draft {
+  color: #e85880;
+}

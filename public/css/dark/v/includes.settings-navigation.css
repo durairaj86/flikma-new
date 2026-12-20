@@ -1,0 +1,24 @@
+/* GENERATED: includes.settings-navigation */
+html[data-theme="dark"] #back-to-dashboard {
+  border-bottom: 1px solid #35393d;
+}
+html[data-theme="dark"] #back-to-dashboard:hover {
+  color: #89b7fb !important;
+}
+html[data-theme="dark"] #settings-navigation .nav-link {
+  color: #e8e8e8;
+}
+html[data-theme="dark"] #settings-navigation .nav-link:hover {
+  background-color: #1a2129;
+  color: #89b7fb;
+}
+html[data-theme="dark"] #settings-navigation .nav-link.active {
+  background-color: #121f30 !important;
+  color: #89b7fb !important;
+}
+html[data-theme="dark"] #settings-navigation .nav-link.active i {
+  color: #89b7fb !important;
+}
+html[data-theme="dark"] #settings-navigation button.nav-link:hover {
+  background-color: #1a2129;
+}

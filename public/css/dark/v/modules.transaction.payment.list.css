@@ -1,0 +1,40 @@
+/* GENERATED: modules.transaction.payment.list */
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+}
+html[data-theme="dark"] .bg-pay-approved {
+  background-color: #3e3617;
+}
+html[data-theme="dark"] .text-pay-approved {
+  color: #ea8c52;
+}
+html[data-theme="dark"] .bg-pay-draft {
+  background-color: #382915;
+}
+html[data-theme="dark"] .text-pay-draft {
+  color: #e77a55;
+}
+html[data-theme="dark"] .wf-box.wf-neutral {
+  background: #1b1e21;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .wf-box.wf-pending {
+  background: #2d2511;
+  color: #f5c847;
+}
+html[data-theme="dark"] .wf-box.wf-action {
+  background: #111e2d;
+  color: #4b8ef1;
+}
+html[data-theme="dark"] .wf-box.wf-success {
+  background: #112d18;
+  color: #5fdda2;
+}
+html[data-theme="dark"] .wf-box.wf-danger {
+  background: #2b1010;
+  color: #d66670;
+}
+html[data-theme="dark"] .wf-box.wf-decision {
+  background: #20112d;
+  color: #9171cb;
+}

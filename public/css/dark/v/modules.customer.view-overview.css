@@ -1,0 +1,15 @@
+/* GENERATED: modules.customer.view-overview */
+html[data-theme="dark"] .cuv {
+  --cuv-ink: #889eb5;
+  --cuv-muted: #c5c9cf;
+  --cuv-line: #323439;
+}
+html[data-theme="dark"] .cuv-due {
+  color: #e97a72;
+}
+html[data-theme="dark"] .cuv-dl dd.empty {
+  color: #adb2bc;
+}
+html[data-theme="dark"] .cuv-dl a {
+  color: #95adee;
+}

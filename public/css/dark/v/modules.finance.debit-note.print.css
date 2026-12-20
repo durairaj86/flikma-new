@@ -1,0 +1,23 @@
+/* GENERATED: modules.finance.debit-note.print */
+html[data-theme="dark"] body {
+  color: #849ab8;
+}
+html[data-theme="dark"] .head h1 {
+  color: #ec9898;
+}
+html[data-theme="dark"] .muted {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .box h4 {
+  color: #c5c9cf;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] table.items th {
+  background: #1e2023;
+}
+html[data-theme="dark"] table.items td {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .sign div {
+  color: #c5c9cf;
+}

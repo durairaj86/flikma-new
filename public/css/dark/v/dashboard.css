@@ -1,0 +1,200 @@
+/* GENERATED: dashboard */
+html[data-theme="dark"] .kpi-list {
+  background: rgba(21,26,32,0.75);
+}
+html[data-theme="dark"] .kpi-list-row {
+  color: #7791c6;
+}
+html[data-theme="dark"] .kpi-list-name small {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .kpi-month-static {
+  color: #c3c8d1;
+  background: rgba(21,26,32,0.7);
+}
+html[data-theme="dark"] .kpi-cost-row {
+  color: #8e9baf;
+}
+html[data-theme="dark"] .kpi-cost-row b {
+  color: #7791c6;
+}
+html[data-theme="dark"] .kpi-modes {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .kpi-modes span {
+  background: rgba(21,26,32,0.75);
+}
+html[data-theme="dark"] .kpi-modes b {
+  color: #7791c6;
+}
+html[data-theme="dark"] .kpi-tall-foot {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .kpi-table thead th {
+  background: #171e24;
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .wd-month-btn {
+  background: rgba(21,26,32,0.8);
+  color: #8899b4;
+}
+html[data-theme="dark"] .wd-month-btn:hover,
+html[data-theme="dark"] .wd-month-btn.is-open {
+  background: #151a20;
+}
+html[data-theme="dark"] .wd-month-caret {
+  color: #a9b2c0;
+}
+html[data-theme="dark"] .wd-month-menu {
+  background: #151a20;
+  border: 1px solid #2e3137;
+}
+html[data-theme="dark"] .wd-month-item {
+  color: #8899b4;
+}
+html[data-theme="dark"] .wd-month-item:hover {
+  background: #1c2025;
+}
+html[data-theme="dark"] .wd-month-item.active {
+  background: color-mix(in srgb, var(--kc, #2563eb) 12%, #151a20);
+}
+html[data-theme="dark"] .kpi-title {
+  color: #8e9baf;
+}
+html[data-theme="dark"] .kpi-month {
+  border: 1px solid #31343a;
+  background: #1a1e21;
+  color: #8899b4;
+}
+html[data-theme="dark"] .kpi-value {
+  color: #7791c6;
+}
+html[data-theme="dark"] .kpi-pill.up {
+  background: #163521;
+  color: #4bf1ab;
+}
+html[data-theme="dark"] .kpi-pill.down {
+  background: #331613;
+  color: #e97a72;
+}
+html[data-theme="dark"] .kpi-note {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .kpi-legend {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .kpi-legend span {
+  background: rgba(21,26,32,0.75);
+}
+html[data-theme="dark"] .kpi-legend b {
+  color: #7791c6;
+}
+html[data-theme="dark"] .kpi-legend .dot-b {
+  background: #2d3035;
+}
+html[data-theme="dark"] .apple-widget {
+  background: linear-gradient(145deg, #151a20 0%, var(--aw-tint) 140%);
+  border: 1px solid rgba(37,40,45,0.7);
+}
+html[data-theme="dark"] .aw-label {
+  color: #cbcbce;
+}
+html[data-theme="dark"] .aw-value {
+  color: #f1f1f2;
+}
+html[data-theme="dark"] .aw-sub {
+  color: #c0c0c3;
+}
+html[data-theme="dark"] .aw-sub.aw-up {
+  color: #69d483;
+}
+html[data-theme="dark"] .aw-sub.aw-down {
+  color: #fb6b79;
+}
+html[data-theme="dark"] .stat-box .stat-label {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .right-card {
+  background: #151a20;
+}
+html[data-theme="dark"] .right-card h6 {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .muted-sm {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .table thead th {
+  color: #d8dbde;
+}
+html[data-theme="dark"] .dash-handle {
+  color: #a9b2c0;
+  background: rgba(21,26,32,0.85);
+}
+html[data-theme="dark"] .dash-remove {
+  border: 2px solid #25282d;
+}
+html[data-theme="dark"] .dash-empty {
+  color: #a9b2c0;
+}
+html[data-theme="dark"] .dash-welcome-title {
+  color: #7791c6;
+}
+html[data-theme="dark"] .dash-welcome-sub {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .wp-panel {
+  background: #151a20;
+  border: 1px solid #2e3137;
+}
+html[data-theme="dark"] .wp-head {
+  border-bottom: 1px solid #292d34;
+}
+html[data-theme="dark"] .wp-foot {
+  border-top: 1px solid #292d34;
+}
+html[data-theme="dark"] .wp-group-title {
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .wp-count {
+  color: #a9b2c0;
+}
+html[data-theme="dark"] .wp-item:hover {
+  background: #171e24;
+}
+html[data-theme="dark"] .wp-icon {
+  background: #11182e;
+  color: #9b96ee;
+}
+html[data-theme="dark"] .wp-name {
+  color: #8899b4;
+}
+html[data-theme="dark"] .wp-size {
+  background: #1c2025;
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .wp-size-small {
+  background: #122f1e;
+  color: #4bf1ab;
+}
+html[data-theme="dark"] .wp-size-medium {
+  background: #11212d;
+  color: #8aafef;
+}
+html[data-theme="dark"] .wp-size-large {
+  background: #2b1225;
+  color: #ed78b9;
+}
+html[data-theme="dark"] .wp-chip {
+  border: 1.5px solid #3a3e44;
+  background: #151a20;
+  color: #c3c8d1;
+}
+html[data-theme="dark"] .wp-chip:not(.wp-chip-none):hover {
+  color: #9b96ee;
+}
+html[data-theme="dark"] .wp-chip.added::after {
+  border: 1.5px solid #25282d;
+}
+html[data-theme="dark"] footer.small {
+  color: #babdc2;
+}

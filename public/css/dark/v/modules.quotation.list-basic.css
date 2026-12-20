@@ -1,0 +1,58 @@
+/* GENERATED: modules.quotation.list-basic */
+html[data-theme="dark"] #basicListTabs .status-btn:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .qt-reply.accept {
+  background: #1b2f21;
+  color: #5ce08d;
+  border-color: #355340;
+}
+html[data-theme="dark"] .qt-reply.revise {
+  background: #372b15;
+  color: #faaf42;
+  border-color: #6b592f;
+}
+html[data-theme="dark"] .qt-reply.cancel {
+  background: #311313;
+  color: #e87c7c;
+  border-color: #522727;
+}
+html[data-theme="dark"] .qt-reply.question,
+html[data-theme="dark"] .qt-reply.other {
+  background: #142734;
+  color: #4bb7f1;
+  border-color: #244454;
+}
+html[data-theme="dark"] #basicQuotationTable thead th {
+  background-color: #1b1e21 !important;
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] #basicQuotationTable thead th.qt-hl {
+  background-color: #111b2e !important;
+  color: #89b7fb;
+}
+html[data-theme="dark"] #basicQuotationTable tbody td.qt-hl {
+  background: #0f1a29;
+}
+html[data-theme="dark"] .qt-tile {
+  border: 1px solid #2f3337;
+  background: #151a20;
+}
+html[data-theme="dark"] .qt-tile small {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .qt-tile em {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .qt-sub {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .qt-late {
+  color: #eb99a1;
+}
+html[data-theme="dark"] .qt-mode {
+  background: #121f30;
+  color: #89b7fb;
+}

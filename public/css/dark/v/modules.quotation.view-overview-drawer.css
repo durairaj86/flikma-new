@@ -1,0 +1,53 @@
+/* GENERATED: modules.quotation.view-overview-drawer */
+html[data-theme="dark"] .tab-pane[id^="quotation"] {
+  color: #889eb5;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .section h6 {
+  color: #c5c9cf;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .info-grid div {
+  border-bottom: 1px solid #2d2f33;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .info-grid strong {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .info-grid span {
+  color: #889eb5;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .info-grid span a {
+  color: #95adee;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] table.table th {
+  color: #c5c9cf;
+  border-bottom: 1px solid #3b3f43;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] table.table td {
+  border-color: #323439;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] table.table tfoot td {
+  color: #889eb5;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .qtn-timeline li::before {
+  background: #25262a;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .qtn-timeline .dot {
+  background: #151a20;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .qtn-timeline .t-label {
+  color: #889eb5;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .qtn-timeline .t-meta {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .qh-chip i {
+  color: #fadb8a;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .qh-line i {
+  background: #151a20;
+  color: #9b96ee;
+}
+html[data-theme="dark"] .tab-pane[id^="quotation"] .qh-stat.total {
+  background: #151a20;
+  color: #a5a0e3;
+}

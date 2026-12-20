@@ -1,0 +1,43 @@
+/* GENERATED: modules.enquiry.view-overview-drawer */
+html[data-theme="dark"] .tab-pane[id^="enquiry"] {
+  color: #889eb5;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .section h6 {
+  color: #c5c9cf;
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .info-grid div {
+  border-bottom: 1px solid #2d2f33;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .info-grid strong {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .info-grid span {
+  color: #889eb5;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .enq-strip {
+  border: 1px solid #323439;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .enq-strip > div {
+  border-inline-start: 1px solid #323439;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .enq-strip small {
+  color: #c5c9cf;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .enq-strip a {
+  color: #95adee;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .qtn-timeline li::before {
+  background: #25262a;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .qtn-timeline .dot {
+  background: #151a20;
+}
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .qtn-timeline .t-meta {
+  color: #c5c9cf;
+}
+@media (max-width: 700px) {
+html[data-theme="dark"] .tab-pane[id^="enquiry"] .enq-strip > div:nth-child(n+3) {
+  border-top: 1px solid #323439;
+}
+}

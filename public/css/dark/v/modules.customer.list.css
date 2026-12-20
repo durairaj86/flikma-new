@@ -1,0 +1,42 @@
+/* GENERATED: modules.customer.list */
+html[data-theme="dark"] #listTabs .status-btn[id="confirmed"]:not(.active),
+html[data-theme="dark"] #listTabs .status-btn[id="blocked"]:not(.active),
+html[data-theme="dark"] #listTabs .status-btn[id="overdue"]:not(.active) {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] #dataTable thead th {
+  background-color: #1b1e21 !important;
+  color: #c7cbce;
+  border-bottom: 1px solid #2f3337;
+}
+html[data-theme="dark"] #dataTable tbody td {
+  border-bottom: 1px solid #2b2f33;
+}
+html[data-theme="dark"] #dataTable thead th.cl-hl-h {
+  background: #11182e !important;
+  color: #a3aadf;
+}
+html[data-theme="dark"] #dataTable tbody td.cl-hl {
+  background: #0f1529;
+}
+html[data-theme="dark"] .cus-tile {
+  border: 1px solid #2f3337;
+  background: #151a20;
+}
+html[data-theme="dark"] .cus-tile small {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .cus-tile em {
+  color: #b6c0ce;
+}
+html[data-theme="dark"] .cl-sub {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .cl-code {
+  background: #1e2124;
+  color: #d8dbde;
+}
+html[data-theme="dark"] .cl-bar {
+  background: #222528;
+}

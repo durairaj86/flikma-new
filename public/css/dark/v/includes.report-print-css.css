@@ -1,0 +1,17 @@
+/* GENERATED: includes.report-print-css */
+html[data-theme="dark"] .stmt-print {
+  color: #ffffff;
+  background: #151a20;
+}
+html[data-theme="dark"] .stmt-print .stmt-sub {
+  color: #e8e8e8;
+}
+html[data-theme="dark"] .stmt-print .stmt-table th {
+  background: #1c222b;
+}
+html[data-theme="dark"] .stmt-print .stmt-table tfoot td {
+  background: #1c222b;
+}
+html[data-theme="dark"] .stmt-print .stmt-footnote {
+  color: #e0e0e0;
+}

@@ -1,0 +1,55 @@
+/* GENERATED: livewire.report.finance.supplier-statement */
+html[data-theme="dark"] .cs-stat {
+  background: #2c1f11;
+}
+html[data-theme="dark"] .cs-stat span {
+  color: #c7cbce;
+}
+html[data-theme="dark"] .cs-stat-main {
+  background: #382915;
+}
+html[data-theme="dark"] .cs-bar {
+  background: #222528;
+}
+html[data-theme="dark"] .bg-supplier-subtle {
+  background-color: #3e3617 !important;
+}
+html[data-theme="dark"] .border-supplier-subtle {
+  border-color: #675b2c !important;
+}
+html[data-theme="dark"] .avatar-ui {
+  background: #3e3617;
+}
+html[data-theme="dark"] .bg-light-orange {
+  background-color: #2f2912;
+}
+html[data-theme="dark"] #supplier-statement-print {
+  --ink: #7a91c2;
+  --muted: #c5c9cf;
+  --line: #3b3f43;
+  background: #151a20;
+}
+html[data-theme="dark"] #supplier-statement-print .stmt-band {
+  background: #191e27;
+}
+html[data-theme="dark"] #supplier-statement-print .stmt-card {
+  border-top: 3px solid #373f48;
+}
+html[data-theme="dark"] #supplier-statement-print .stmt-card:last-child {
+  background: #1a212b;
+}
+html[data-theme="dark"] #supplier-statement-print .stmt-table td {
+  border-bottom: 1px solid #323439;
+}
+html[data-theme="dark"] #supplier-statement-print .stmt-table tbody tr:nth-child(even) td {
+  background: #171e24;
+}
+html[data-theme="dark"] #supplier-statement-print .stmt-table tr.stmt-bf td {
+  background: #181d23;
+}
+html[data-theme="dark"] #supplier-statement-print .stmt-table tfoot td {
+  background: #1a212b;
+}
+html[data-theme="dark"] #supplier-statement-print .stmt-signatures {
+  color: #8d9ab0;
+}
