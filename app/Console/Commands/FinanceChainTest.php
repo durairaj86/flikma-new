@@ -599,7 +599,9 @@ class FinanceChainTest extends Command
         $bs = LedgerReports::balanceSheet(self::AS_OF);
         $this->chk('Balance sheet', 'Assets = liabilities + equity', $bs['total_assets'], $bs['total_liabilities_equity']);
         $bsText = $this->livewire(\App\Livewire\Report\Finance\BalanceSheetTable::class, [], true);
-        $this->has('Balance sheet', 'Page shows total assets', $bsText, number_format($bs['total_assets'], 2));
+        // the page was set to the test period, so it shows the balance sheet as of the period end (not AS_OF)
+        $bsPage = LedgerReports::balanceSheet(self::TO);
+        $this->has('Balance sheet', 'Page shows total assets', $bsText, number_format($bsPage['total_assets'], 2));
 
         // VAT return
         $vr = VatReturn::compute(self::FROM, self::TO);
