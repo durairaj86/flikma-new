@@ -136,7 +136,7 @@ class BookingController extends Controller
         } else {
             $booking = new Booking();
             $year = Carbon::parse(formDate($v['booking_date']))->format('Y');
-            $booking->unique_row_no = (Booking::whereYear('booking_date', $year)->max('unique_row_no') ?? 0) + 1;
+            $booking->unique_row_no = (Booking::withTrashed()->whereYear('booking_date', $year)->max('unique_row_no') ?? 0) + 1;
             $booking->row_no = 'BK-' . Carbon::parse(formDate($v['booking_date']))->format('y') . '-' . sprintf('%04d', $booking->unique_row_no);
             $booking->status = BookingEnum::PENDING->value;
             $this->setBaseColumns($booking);

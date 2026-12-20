@@ -162,7 +162,7 @@ PROMPT;
         }
 
         $supplier = new Supplier();
-        $supplier->unique_row_no = sprintf('%03d', (Supplier::max('unique_row_no') ?? 26000) + 1);
+        $supplier->unique_row_no = sprintf('%03d', (Supplier::withTrashed()->max('unique_row_no') ?? 26000) + 1);
         $supplier->row_no = 'SP' . $supplier->unique_row_no;
         $supplier->user_id = auth()->id();
         $supplier->company_id = companyId();

@@ -1064,7 +1064,7 @@ class QuotationController extends Controller
         $customer->currency = 'SAR';
         $customer->business_type = 'unregistered';
         $customer->status = \App\Enums\CustomerStatusEnum::CONFIRMED->value;
-        $customer->unique_row_no = sprintf("%03d", (Customer::max('unique_row_no') ?? 0) + 1);
+        $customer->unique_row_no = sprintf("%03d", (Customer::withTrashed()->max('unique_row_no') ?? 0) + 1);
         $customer->row_no = 'CS' . $customer->unique_row_no;
         $this->setBaseColumns($customer);
         $customer->save();

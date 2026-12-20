@@ -215,7 +215,7 @@ class OpeningBalanceImportController extends Controller
         $model = $kind === 'customer' ? Customer::class : Supplier::class;
         $company = DB::table('companies')->where('id', companyId())->first(['country', 'currency']);
         $country = collect(countries())->first(fn($n, $code) => strcasecmp($code, (string) $company?->country) === 0 || strcasecmp($n, (string) $company?->country) === 0) ?? 'Saudi Arabia';
-        $next = (int) ($model::lockForUpdate()->max('unique_row_no') ?? ($kind === 'customer' ? 0 : 26000)) + 1;
+        $next = (int) ($model::withTrashed()->lockForUpdate()->max('unique_row_no') ?? ($kind === 'customer' ? 0 : 26000)) + 1;
 
         $party = new $model();
         $this->setBaseColumns($party);

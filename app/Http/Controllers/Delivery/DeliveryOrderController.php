@@ -123,7 +123,7 @@ class DeliveryOrderController extends Controller
         } else {
             $order = new DeliveryOrder();
             $date = Carbon::parse(formDate($v['do_date']));
-            $order->unique_row_no = (DeliveryOrder::whereYear('do_date', $date->year)->max('unique_row_no') ?? 0) + 1;
+            $order->unique_row_no = (DeliveryOrder::withTrashed()->whereYear('do_date', $date->year)->max('unique_row_no') ?? 0) + 1;
             $order->row_no = 'DO-' . $date->format('y') . '-' . sprintf('%04d', $order->unique_row_no);
             $order->status = DeliveryOrderEnum::PENDING->value;
             $this->setBaseColumns($order);

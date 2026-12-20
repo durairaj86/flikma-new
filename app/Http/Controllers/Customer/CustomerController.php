@@ -244,7 +244,7 @@ class CustomerController extends Controller
 
         // Create new customer
         $customer = new Customer();
-        $customer->unique_row_no = sprintf("%03d", (Customer::max('unique_row_no') ?? 0) + 1);
+        $customer->unique_row_no = sprintf("%03d", (Customer::withTrashed()->max('unique_row_no') ?? 0) + 1);
         $customer->row_no = 'CS' . $customer->unique_row_no;
 
         // Set base columns
@@ -375,7 +375,7 @@ class CustomerController extends Controller
             }
         } else {
             $customer = new Customer();
-            $customer->unique_row_no = sprintf("%03d", (Customer::max('unique_row_no') ?? 0) + 1);
+            $customer->unique_row_no = sprintf("%03d", (Customer::withTrashed()->max('unique_row_no') ?? 0) + 1);
             $customer->row_no = 'CS' . $customer->unique_row_no;
             $customer->status = CustomerStatusEnum::CONFIRMED->value; // new customers are active straight away
 

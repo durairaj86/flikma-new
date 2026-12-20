@@ -216,7 +216,7 @@ class PartyImportController extends Controller
         DB::beginTransaction();
         try {
             // Same numbering as the create form: CS / SP + running number.
-            $next = (int) ($model::lockForUpdate()->max('unique_row_no') ?? ($kind === 'customer' ? 0 : 26000));
+            $next = (int) ($model::withTrashed()->lockForUpdate()->max('unique_row_no') ?? ($kind === 'customer' ? 0 : 26000));
             foreach ($rows as $r) {
                 $party = new $model();
                 $this->setBaseColumns($party);

@@ -133,7 +133,7 @@ class EnquiryController extends Controller
             $enquiry = Enquiry::findOrFail($request->input('data-id'));
             $enquiry->update($enquiryData);
         } else {
-            $extraData['unique_row_no'] = sprintf("%03d", (Enquiry::max('unique_row_no') ?? 0) + 1);
+            $extraData['unique_row_no'] = sprintf("%03d", (Enquiry::withTrashed()->max('unique_row_no') ?? 0) + 1);
             $extraData['row_no'] = 'ENQ' . $extraData['unique_row_no'];
             $extraData['user_id'] = Auth::id();
             $extraData['company_id'] = companyId();
