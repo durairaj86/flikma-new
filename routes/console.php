@@ -23,6 +23,8 @@ Artisan::command('inspire', function () {
 })->everyMinute()->name('newsletters:send-due')->withoutOverlapping(10);
 // Finance redesign phase 1: keep the new ledger reporting columns filled until PostingService writes them (docs/finance-ledger-design.md)
 \Illuminate\Support\Facades\Schedule::command('finance:sync-columns')->hourly()->withoutOverlapping(30);
+// the ports / airports each company uses most come first in its POL / POD searches
+\Illuminate\Support\Facades\Schedule::command('ports:rank')->hourly()->withoutOverlapping(30);
 // Finance redesign phase 2: keep finance_allocations current until PostingService writes them
 \Illuminate\Support\Facades\Schedule::command('finance:sync-allocations')->hourly()->withoutOverlapping(30);
 // CRM: one email a day per user with the follow-ups due today or overdue, sent once the company's local time passes 07:00

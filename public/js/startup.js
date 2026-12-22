@@ -2734,6 +2734,8 @@ function initTomSelectSearch(selector, dbName = 'sea', maxLength = 100, preLoad 
         preload: preLoad ? 'focus' : false,
         hideSelected: false,
         searchField: ['code', 'name'],
+        // keep the server's order: the ports this company uses most come first (port_ranks), not the closest text match
+        sortField: [{field: 'rank_pos'}, {field: '$order'}, {field: '$score'}],
 
         plugins: [
             'dropdown_input',
@@ -2741,6 +2743,8 @@ function initTomSelectSearch(selector, dbName = 'sea', maxLength = 100, preLoad 
         ].filter(Boolean),
 
         onInitialize() {
+            // the form's own options sort after anything a search returns (see load), in the order they came
+            Object.values(this.options).forEach((o, n) => { if (o.rank_pos === undefined) o.rank_pos = 100000 + n; });
             // Same is-invalid sync as initTomSelectForm() — without this,
             // form-validation.js correctly marks the hidden native <select>
             // as invalid, but that never reaches the visible TomSelect
@@ -2784,9 +2788,20 @@ function initTomSelectSearch(selector, dbName = 'sea', maxLength = 100, preLoad 
                             id: String(item.id),
                             name: item.name,
                             code: item.code,
+                            uses: item.uses || 0,
                             // a directory without codes (shipping lines, airlines) has just its name as the value
                             combined_value: item.code ? `${item.code} - ${item.name}` : item.name
                         }));
+                    // sort by this answer's order (most used first): options the box already had (the form's own list) get their
+                    // place and use count from it, or go after it; nothing is removed, so the highlighted item and typing survive
+                    const pos = {};
+                    data.forEach((d, i) => { d.rank_pos = i; pos[d.combined_value] = d; });
+                    let after = 100000;
+                    Object.keys(this.options).forEach(v => {
+                        const o = this.options[v];
+                        if (pos[v]) { o.rank_pos = pos[v].rank_pos; o.uses = pos[v].uses; } else { o.rank_pos = after++; }
+                    });
+                    this.clearCache();
                     callback(data);
                 })
                 .catch(() => callback());
@@ -2797,9 +2812,13 @@ function initTomSelectSearch(selector, dbName = 'sea', maxLength = 100, preLoad 
                     return '<div class="ts-divider">──────────</div>';
                 }
 
-                const subtext = data.code
-                    ? `<div class="ts-subtext">${escape(data.code)}</div>`
+                // a port this company uses regularly says so (how often), so the usual ones stand out
+                const used = Number(data.uses) > 0
+                    ? ` <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis ms-1" style="font-size:10px;font-weight:600">${escape(trans('Used :n×').replace(':n', data.uses))}</span>`
                     : '';
+                const subtext = data.code
+                    ? `<div class="ts-subtext">${escape(data.code)}${used}</div>`
+                    : (used ? `<div class="ts-subtext">${used}</div>` : '');
 
                 // IMPORTANT: The data-value is correctly set to 'id' here,
                 // but the selected VALUE of the component will be 'name'

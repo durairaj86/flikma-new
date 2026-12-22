@@ -29,30 +29,47 @@ class DropdownListSearchController extends Controller
 
     public function sea($search)
     {
-        if (!$search) {
-            return \App\Services\Common\RecentPorts::get('sea');   // before typing: the ports this company used last
-        }
-        $port = Port::when($search, function ($q) use ($search) {
-            $q->where('code', 'LIKE', "%{$search}%")->orWhere('name', 'LIKE', "%{$search}%");
-        })->select('id', 'name', 'code')->orderBy('code')->limit(100)->get();
-        if ($port->count() == 0) {
-            return collect(['No Data Found']);
-        }
-        return $port;
+        return $this->ports(Port::class, 'sea', $search);
     }
 
     public function air($search)
     {
+        return $this->ports(Airport::class, 'air', $search);
+    }
+
+    /**
+     * POL / POD / origin / destination search: the ports this company uses most first (port_ranks, kept by `ports:rank`),
+     * then an exact code, then by code. Before typing: its most used ones, filled up with the ones used last.
+     */
+    private function ports(string $model, string $mode, $search)
+    {
+        $companyId = (int) companyId();
+        \App\Services\Common\PortRanking::ensure($companyId);
+        $table = (new $model)->getTable();
+        $rank = fn ($col) => DB::table('port_ranks')->select($col)->whereColumn('port_ranks.port_id', $table . '.id')
+            ->where('port_ranks.company_id', $companyId)->where('port_ranks.mode', $mode)->limit(1);
+
         if (!$search) {
-            return \App\Services\Common\RecentPorts::get('air');
+            $top = $model::query()->select($table . '.id', $table . '.name', $table . '.code')
+                ->addSelect(['uses' => $rank('uses'), 'rank_no' => $rank('rank')])
+                ->whereIn($table . '.id', DB::table('port_ranks')->where('company_id', $companyId)->where('mode', $mode)->orderBy('rank')->limit(20)->pluck('port_id'))
+                ->orderBy('rank_no')->get();
+            if ($top->count() >= 20) {
+                return $top;
+            }
+            $fill = \App\Services\Common\RecentPorts::get($mode)->reject(fn ($p) => $top->contains('id', $p->id));
+
+            return $top->concat($fill)->take(20)->values();
         }
-        $port = Airport::when($search, function ($q) use ($search) {
-            $q->where('code', 'LIKE', "%{$search}%")->orWhere('name', 'LIKE', "%{$search}%");
-        })->select('id', 'name', 'code')->orderBy('code')->limit(100)->get();
-        if ($port->count() == 0) {
-            return collect(['No Data Found']);
-        }
-        return $port;
+
+        $found = $model::query()->select($table . '.id', $table . '.name', $table . '.code')
+            ->addSelect(['uses' => $rank('uses'), 'rank_no' => $rank('rank')])
+            ->where(fn ($q) => $q->where($table . '.code', 'LIKE', "%{$search}%")->orWhere($table . '.name', 'LIKE', "%{$search}%"))
+            ->orderByRaw('rank_no is null')->orderBy('rank_no')
+            ->orderByRaw($table . '.code = ? desc', [strtoupper(trim($search))])
+            ->orderBy($table . '.code')->limit(100)->get();
+
+        return $found->isEmpty() ? collect(['No Data Found']) : $found;
     }
 
     public function seaLines($search)
