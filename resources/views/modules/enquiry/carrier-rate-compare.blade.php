@@ -17,7 +17,10 @@
     .br-card{position:relative;border:1px solid #e5e7eb;border-radius:14px;padding:18px 16px 16px;background:#fff;display:flex;flex-direction:column}
     .br-card.best{border:2px solid #6366f1;box-shadow:0 10px 28px rgba(99,102,241,.18)}
     .br-ribbon{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#6366f1;color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 12px;white-space:nowrap}
-    .br-rank{font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+    .br-card.second{border:2px solid #0ea5e9;box-shadow:0 6px 18px rgba(14,165,233,.14)}
+    .br-ribbon.second{background:#0ea5e9}
+    .br-second-why{font-size:12px;color:#0369a1;background:#f0f9ff;border-radius:8px;padding:6px 8px;margin-top:8px}
+        .br-rank{font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
     .br-name{font-weight:700;font-size:15px;line-height:1.25}
     .br-agent{font-size:12px;color:#6c757d}
     .br-price{font-size:22px;font-weight:800;color:#111827;font-variant-numeric:tabular-nums;line-height:1.15}
@@ -61,6 +64,8 @@
         <button type="button" class="btn btn-sm br-info ms-1" data-bs-toggle="collapse" data-bs-target="#brWhy" aria-expanded="false" aria-controls="brWhy"
                 title="{{ __('Why this is the best rate') }}"><i class="bi bi-info-circle"></i> {{ __('Why?') }}</button>
         @if($leads->isNotEmpty())<span class="d-block small mt-1">{{ __('Leads on: :list', ['list' => $leads->implode(', ')]) }}</span>@endif
+        @php($secondRow = collect($rows)->firstWhere('second', true))
+        @if($secondRow)<span class="d-block small mt-1"><i class="bi bi-2-circle me-1"></i>{{ __('Second choice') }}: <b>{{ $secondRow['rate']->carrier }}</b> · {{ $secondRow['score'] }}/100 · {{ implode(' · ', $secondRow['second_reason']) }}</span>@endif
         <div class="collapse" id="brWhy">
             <ul class="br-why-list">
                 @foreach($why['points'] as [$icon, $text, $plus])
@@ -79,8 +84,9 @@
             @php($r = $row['rate'])
             @php($received = $r->receivedByCurrency($cur))
             @php($foreign = count(array_diff_key($received, [$cur => 1])) > 0)
-            <div class="br-card {{ $row['best'] ? 'best' : '' }}">
+            <div class="br-card {{ $row['best'] ? 'best' : '' }} {{ !empty($row['second']) ? 'second' : '' }}">
                 @if($row['best'])<span class="br-ribbon"><i class="bi bi-star-fill me-1"></i>{{ __('Best value') }}</span>@endif
+                @if(!empty($row['second']))<span class="br-ribbon second"><i class="bi bi-2-circle me-1"></i>{{ __('Second choice') }}</span>@endif
                 <div class="br-rank">#{{ $i + 1 }}@if($r->isExpired()) <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis ms-1" style="text-transform:none;letter-spacing:0">{{ __('Expired') }}</span>@endif @if($r->isPending()) <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis ms-1 text-none" style="text-transform:none;letter-spacing:0"><i class="bi bi-envelope-paper me-1"></i>{{ __('Read from email, not confirmed') }}</span>@endif</div>
                 <div class="br-name">{{ $r->carrier }}</div>
                 <div class="br-agent">@if($row['agent']){{ $row['agent']->name }}@if($row['agent']->country) · {{ $row['agent']->country }}@endif @else{{ __('Not linked to an agent') }}@endif</div>
@@ -95,6 +101,7 @@
                     @endif
                 </div>
 
+                @if(!empty($row['second']))<div class="br-second-why"><i class="bi bi-lightbulb me-1"></i>{{ implode(' · ', $row['second_reason']) }}</div>@endif
                 <div class="br-score" title="{{ __('Score out of 100') }}">
                     <div class="br-bar"><span style="width: {{ $row['score'] }}%"></span></div><b>{{ $row['score'] }}/100</b>
                 </div>
@@ -105,7 +112,7 @@
                     <li class="{{ $row['facts']['trust'] ? '' : 'muted' }}"><i class="bi bi-shield-check"></i><span>{{ __('Trust') }} @if($row['facts']['trust'])<span class="st">{{ $stars($row['facts']['trust']) }}</span>@else{{ __('not rated') }}@endif</span></li>
                     <li class="{{ $row['facts']['service'] ? '' : 'muted' }}"><i class="bi bi-headset"></i><span>{{ __('Service') }} @if($row['facts']['service'])<span class="st">{{ $stars($row['facts']['service']) }}</span>@else{{ __('not rated') }}@endif</span></li>
                     <li class="{{ $row['facts']['wins'] ? '' : 'muted' }}"><i class="bi bi-briefcase"></i><span>{{ $row['facts']['wins'] ? trans_choice('Chosen once before|Chosen :n times before', $row['facts']['wins'], ['n' => $row['facts']['wins']]) : __('No past business yet') }}</span></li>
-                    <li><i class="bi bi-patch-check"></i><span>{{ $r->ai_confidence !== null ? __('Read from email, :p% sure', ['p' => (int) round($row['facts']['confidence'] * 100)]) : __('Entered by staff') }}</span></li>
+                    <li><i class="bi bi-patch-check"></i><span>{{ $r->ai_confidence !== null ? __('Read from email, :p% sure', ['p' => (int) round($row['facts']['confidence'] * 100)]) : ($r->isPending() && $r->source === 'Email' ? __('Read from email, not checked yet') : __('Entered by staff')) }}</span></li>
                 </ul>
 
                 @if($r->is_selected)

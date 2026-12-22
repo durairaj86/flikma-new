@@ -35,7 +35,12 @@ class CarrierRateScorer
         foreach ($rates as $r) {
             $agent = $r->agent_id ? $agents->get($r->agent_id) : null;
             $wins = self::wins($r, $enquiryId);
-            $confidence = $r->ai_confidence !== null ? (float) $r->ai_confidence : 1.0;   // typed in or confirmed by a person: full
+            // how sure the reading was; typed in or confirmed by a person: full; read from email before readings were scored: 0.8
+            $confidence = match (true) {
+                $r->ai_confidence !== null => (float) $r->ai_confidence,
+                $r->isPending() && $r->source === 'Email' => 0.8,
+                default => 1.0,
+            };
 
             $parts = [
                 'price' => $minCost > 0 && $r->cost_total > 0 ? $minCost / (float) $r->cost_total : 0.0,
@@ -61,6 +66,7 @@ class CarrierRateScorer
         usort($rows, fn ($a, $b) => [(int) $a['rate']->isExpired(), $b['score'], $a['rate']->cost_total] <=> [(int) $b['rate']->isExpired(), $a['score'], $b['rate']->cost_total]);
         if ($rows && !$rows[0]['rate']->isExpired()) {
             $rows[0]['best'] = true;
+            self::markSecond($rows);
         }
 
         return $rows;
@@ -121,9 +127,11 @@ class CarrierRateScorer
         // past business and confidence
         $w = $best['facts']['wins'];
         $points[] = ['bi-briefcase', $w ? trans_choice('Past business: chosen once before on another enquiry.|Past business: chosen :n times before on other enquiries.', $w, ['n' => $w]) : __('No past business with it yet.'), $w > 0];
-        $points[] = ['bi-patch-check', $b->ai_confidence !== null
-            ? __('Read from the agent\'s email; the reading was :p% sure.', ['p' => (int) round($best['facts']['confidence'] * 100)])
-            : __('Entered or checked by your staff, so fully trusted.'), $b->ai_confidence === null || $best['facts']['confidence'] >= 0.8];
+        $points[] = ['bi-patch-check', match (true) {
+            $b->ai_confidence !== null => __('Read from the agent\'s email; the reading was :p% sure.', ['p' => (int) round($best['facts']['confidence'] * 100)]),
+            $b->isPending() && $b->source === 'Email' => __('Read from the agent\'s email, not checked yet.'),
+            default => __('Entered or checked by your staff, so fully trusted.'),
+        }, $best['facts']['confidence'] >= 0.8];
 
         // where it gains and loses points against each other offer
         $names = ['price' => __('rate'), 'days' => __('transit days'), 'trust' => __('trust'), 'service' => __('service'), 'history' => __('past business'), 'confidence' => __('confidence')];
@@ -143,6 +151,65 @@ class CarrierRateScorer
         }
 
         return ['points' => $points, 'versus' => $versus];
+    }
+
+    /** points behind the best within which the runner-up is always worth a look */
+    public const SECOND_CLOSE = 15;
+
+    /** points behind within which it is still worth it when it beats the best on price, days or the agent's stars */
+    public const SECOND_EDGE = 25;
+
+    /**
+     * With three rates or more, the runner-up is marked as the second choice when it is worth it: close to the best, or better
+     * on something that matters (cheaper, faster, a better-rated agent). Never an expired one. Adds 'second' and 'second_reason'.
+     */
+    private static function markSecond(array &$rows): void
+    {
+        foreach ($rows as &$r) {
+            $r['second'] = false;
+            $r['second_reason'] = [];
+        }
+        unset($r);
+        if (count($rows) < 3 || !isset($rows[1]) || $rows[1]['rate']->isExpired()) {
+            return;
+        }
+        $best = $rows[0];
+        $two = $rows[1];
+        $gap = $best['score'] - $two['score'];
+        $base = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
+        $fmt = fn ($v) => $base . ' ' . number_format(abs((float) $v), decimals());
+
+        $edges = [];
+        $costDiff = (float) $two['rate']->cost_total - (float) $best['rate']->cost_total;
+        if ($costDiff < 0) {
+            $edges[] = __(':a cheaper', ['a' => $fmt($costDiff)]);
+        }
+        if ($two['facts']['days_known'] && $best['facts']['days_known'] && $two['rate']->transit_days < $best['rate']->transit_days) {
+            $edges[] = __(':n days faster', ['n' => $best['rate']->transit_days - $two['rate']->transit_days]);
+        }
+        if (($two['facts']['trust'] ?? 0) > ($best['facts']['trust'] ?? 0)) {
+            $edges[] = __('more trusted agent');
+        }
+        if (($two['facts']['service'] ?? 0) > ($best['facts']['service'] ?? 0)) {
+            $edges[] = __('better service');
+        }
+        if ($gap > self::SECOND_CLOSE && !($edges && $gap <= self::SECOND_EDGE)) {
+            return;
+        }
+        // what it costs you against the best, so the choice is clear
+        $trade = [];
+        if ($costDiff > 0) {
+            $trade[] = __(':a more', ['a' => $fmt($costDiff)]);
+        }
+        if ($two['facts']['days_known'] && $best['facts']['days_known'] && $two['rate']->transit_days > $best['rate']->transit_days) {
+            $trade[] = __(':n days slower', ['n' => $two['rate']->transit_days - $best['rate']->transit_days]);
+        }
+        $rows[1]['second'] = true;
+        $rows[1]['second_reason'] = array_merge(
+            [__(':n points behind the best', ['n' => $gap])],
+            $edges,
+            $trade
+        );
     }
 
     /** Times this agent (or, with no agent, a carrier of the same name) was the selected rate on another enquiry. */

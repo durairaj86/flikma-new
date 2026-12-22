@@ -7332,5 +7332,15 @@
     "Date / validity": "التاريخ / الصلاحية",
     "Days / transit": "الأيام / العبور",
     "Surcharge / condition": "رسم إضافي / شرط",
-    "Question": "سؤال"
+    "Question": "سؤال",
+    "Read from the agent's email, not checked yet.": "مقروء من بريد الوكيل، لم يُراجع بعد.",
+    "Read from email, not checked yet": "مقروء من البريد، لم يُراجع بعد",
+    "Second choice": "الخيار الثاني",
+    ":a cheaper": "أرخص بـ :a",
+    ":n days faster": "أسرع بـ :n يوم",
+    "more trusted agent": "وكيل موثوق أكثر",
+    "better service": "خدمة أفضل",
+    ":a more": "أغلى بـ :a",
+    ":n days slower": "أبطأ بـ :n يوم",
+    ":n points behind the best": "متأخر بـ :n نقطة عن الأفضل"
 }
