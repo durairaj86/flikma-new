@@ -26,7 +26,8 @@ class CarrierRateController extends Controller
             'selected' => $confirmed->firstWhere('is_selected', true),
             'currency' => optional(authUserCompany())->base_currency ?: 'SAR',
             'selling' => (float) ($enquiry->approx_selling ?? 0),
-            'comparable' => $valid->count(),
+            // Best rate compares every unexpired rate, also the ones read from email and not confirmed yet
+            'comparable' => $rates->reject->isExpired()->reject(fn ($r) => $r->needsExchangeRate(optional(authUserCompany())->base_currency ?: 'SAR'))->count(),
         ];
         // the quotation made from this enquiry (a confirmed one keeps its own price), if any
         $locked = \App\Models\Quotation\Quotation::where('enquiry_id', $enquiry->id)
@@ -122,17 +123,22 @@ class CarrierRateController extends Controller
     public function compare($enquiryId)
     {
         $enquiry = Enquiry::findOrFail($enquiryId);
-        $rates = EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->where('status', '!=', EnquiryCarrierRate::PENDING)->get()->reject->isExpired()->values();
+        $cur = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
+        // every unexpired rate, confirmed or still waiting for confirmation; one without a real exchange rate has no true company-currency
+        // cost, so it is left out (and named) instead of spoiling the comparison
+        $all = EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->get()->reject->isExpired();
+        $skipped = $all->filter(fn ($r) => $r->needsExchangeRate($cur))->values();
+        $rates = $all->reject(fn ($r) => $r->needsExchangeRate($cur))->values();
         $locked = \App\Models\Quotation\Quotation::where('enquiry_id', $enquiry->id)
             ->whereIn('status', [\App\Enums\QuotationEnum::ACCEPTED->value, \App\Enums\QuotationEnum::CONVERTED->value])->exists();
 
-        $cur = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
         $rows = $rates->count() >= 2 ? \App\Services\Sales\CarrierRateScorer::rank($rates, $enquiry->id) : [];
 
         return view('modules.enquiry.carrier-rate-compare', [
             'enquiry' => $enquiry,
             'rows' => $rows,
             'why' => $rows ? \App\Services\Sales\CarrierRateScorer::explain($rows, $cur) : null,
+            'skipped' => $skipped,
             'weights' => \App\Services\Sales\CarrierRateScorer::WEIGHTS,
             'cur' => strtoupper(optional(authUserCompany())->base_currency ?: 'SAR'),
             'locked' => $locked,

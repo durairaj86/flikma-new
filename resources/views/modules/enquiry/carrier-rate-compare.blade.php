@@ -1,6 +1,7 @@
 {{--
     Best rate (linked sub drawer of the enquiry): the confirmed, unexpired carrier rates as plan cards, best value first,
-    then the same scores as a table. Needs: $enquiry, $rows (CarrierRateScorer::rank), $weights, $cur, $locked.
+    then the same scores as a table. Needs: $enquiry, $rows (CarrierRateScorer::rank), $weights, $cur, $locked, $why, $skipped.
+    Rates read from email and not confirmed yet are compared too; their button confirms and selects in one go.
 --}}
 @php
     $fmt = fn ($v) => number_format((float) $v, decimals());
@@ -48,7 +49,7 @@
 @if(!$rows)
     <div class="text-center text-muted py-5">
         <i class="bi bi-trophy fs-2 d-block mb-2"></i>
-        {{ __('Best rate needs at least two confirmed rates that have not expired. Confirm the rates read from emails first.') }}
+        {{ __('Best rate needs at least two rates that have not expired and have their exchange rate.') }}
     </div>
 @else
     <div class="br-why mb-4">
@@ -67,6 +68,9 @@
         </div>
     </div>
 
+    @if($skipped->isNotEmpty())
+        <div class="alert alert-warning small py-2 px-3 mb-3"><i class="bi bi-exclamation-triangle me-1"></i>{{ __('Left out until their exchange rate is entered: :list.', ['list' => $skipped->pluck('carrier')->implode(', ')]) }}</div>
+    @endif
     <div class="br-grid mb-4" id="brBox" data-msg-selected="{{ __('Selected') }}">
         @foreach($rows as $i => $row)
             @php($r = $row['rate'])
@@ -74,7 +78,7 @@
             @php($foreign = count(array_diff_key($received, [$cur => 1])) > 0)
             <div class="br-card {{ $row['best'] ? 'best' : '' }}">
                 @if($row['best'])<span class="br-ribbon"><i class="bi bi-star-fill me-1"></i>{{ __('Best value') }}</span>@endif
-                <div class="br-rank">#{{ $i + 1 }}</div>
+                <div class="br-rank">#{{ $i + 1 }}@if($r->isPending()) <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis ms-1 text-none" style="text-transform:none;letter-spacing:0"><i class="bi bi-envelope-paper me-1"></i>{{ __('Read from email, not confirmed') }}</span>@endif</div>
                 <div class="br-name">{{ $r->carrier }}</div>
                 <div class="br-agent">@if($row['agent']){{ $row['agent']->name }}@if($row['agent']->country) · {{ $row['agent']->country }}@endif @else{{ __('Not linked to an agent') }}@endif</div>
 
@@ -103,8 +107,8 @@
                 @if($r->is_selected)
                     <button type="button" class="btn btn-success w-100 rounded-pill" disabled><i class="bi bi-check2-circle me-1"></i>{{ __('Selected') }}</button>
                 @else
-                    <button type="button" class="btn {{ $row['best'] ? 'btn-primary' : 'btn-outline-primary' }} w-100 rounded-pill br-use" data-id="{{ $r->id }}" @disabled($locked)
-                            title="{{ $locked ? __('A quotation from this enquiry is already accepted.') : __('Use this carrier for the quotation') }}">{{ __('Use this rate') }}</button>
+                    <button type="button" class="btn {{ $row['best'] ? 'btn-primary' : 'btn-outline-primary' }} w-100 rounded-pill br-use" data-id="{{ $r->id }}" data-pending="{{ $r->isPending() ? 1 : 0 }}" @disabled($locked)
+                            title="{{ $locked ? __('A quotation from this enquiry is already accepted.') : ($r->isPending() ? __('Confirms this rate read from email, then uses it for the quotation') : __('Use this carrier for the quotation')) }}">{{ $r->isPending() ? __('Confirm and use') : __('Use this rate') }}</button>
                 @endif
             </div>
         @endforeach
@@ -131,5 +135,5 @@
             </tbody>
         </table>
     </div>
-    <p class="small text-muted mb-0">{{ __('Rate and transit days compare with the cheapest and fastest offer. Trust and Service come from the agent\'s stars in Sales > Agents; past business counts the times the agent was chosen on other enquiries. Anything not recorded counts as average.') }}</p>
+    <p class="small text-muted mb-0">{{ __('Rates read from email count as they were read; check them before you confirm.') }} {{ __('Rate and transit days compare with the cheapest and fastest offer. Trust and Service come from the agent\'s stars in Sales > Agents; past business counts the times the agent was chosen on other enquiries. Anything not recorded counts as average.') }}</p>
 @endif

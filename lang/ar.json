@@ -7298,5 +7298,11 @@
     "This test email was sent through your own SMTP server :host. Your quotations, statements and reminders will be sent this way.": "أُرسل هذا البريد التجريبي عبر خادم SMTP الخاص بك :host. ستُرسل عروض الأسعار والكشوف والتذكيرات بهذه الطريقة.",
     "The test email could not be sent: :e": "تعذر إرسال البريد التجريبي: :e",
     "Test email sent to :to. Check that inbox.": "أُرسل البريد التجريبي إلى :to. تحقق من صندوق الوارد.",
-    "Enter the server name only, for example smtp.office365.com.": "أدخل اسم الخادم فقط، مثل smtp.office365.com."
+    "Enter the server name only, for example smtp.office365.com.": "أدخل اسم الخادم فقط، مثل smtp.office365.com.",
+    "Best rate needs at least two rates that have not expired and have their exchange rate.": "تحتاج مقارنة أفضل سعر إلى سعرين على الأقل غير منتهيين ولهما سعر صرف.",
+    "Left out until their exchange rate is entered: :list.": "مستبعدة حتى يُدخل سعر الصرف: :list.",
+    "Read from email, not confirmed": "مقروء من البريد، غير مؤكد",
+    "Confirms this rate read from email, then uses it for the quotation": "يؤكد هذا السعر المقروء من البريد، ثم يستخدمه لعرض السعر",
+    "Confirm and use": "تأكيد واستخدام",
+    "Rates read from email count as they were read; check them before you confirm.": "تُحتسب الأسعار المقروءة من البريد كما قُرئت؛ راجعها قبل التأكيد."
 }

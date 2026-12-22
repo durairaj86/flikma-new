@@ -743,12 +743,15 @@ ENQUIRY = {
     // Best rate drawer: "Use this rate" selects it for the quotation, then the drawer closes and the rates list reloads
     $doc.off('click.bruse', '.br-use').on('click.bruse', '.br-use', function () {
         const $b = $(this).prop('disabled', true);
-        $.post('/sales/enquiry/carrier-rate/' + $b.data('id') + '/select', r => {
+        const id = $b.data('id');
+        // a rate read from email is confirmed first (only a confirmed rate can be selected)
+        const confirmFirst = Number($b.data('pending')) === 1 ? $.post('/sales/enquiry/carrier-rate/' + id + '/confirm') : $.Deferred().resolve().promise();
+        confirmFirst.then(() => $.post('/sales/enquiry/carrier-rate/' + id + '/select')).then(r => {
             toastr.success(r.message);
             const sub = document.getElementById('linkedDrawer');
             if (sub) bootstrap.Offcanvas.getInstance(sub)?.hide();
             load();
-        }).fail(xhr => { toastr.error(ajaxMsg(xhr)); $b.prop('disabled', false); });
+        }, xhr => { toastr.error(ajaxMsg(xhr)); $b.prop('disabled', false); });
     });
     // picking an agent names the carrier after it when the carrier is still empty
     $doc.off('change.cragent', '#crAgent').on('change.cragent', '#crAgent', function () {
