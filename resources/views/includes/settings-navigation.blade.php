@@ -66,6 +66,14 @@
                 </a>
             </li>
 
+            <!-- Email Sending -->
+            <li class="nav-item" data-url="/settings/email">
+                <a href="{{ url('/settings/email') }}"
+                   class="nav-link d-flex align-items-center py-2 {{ request()->is('settings/email*') ? 'active' : 'text-dark' }}">
+                    <i class="bi bi-send text-secondary me-2"></i> {{ __('Email Sending') }}
+                </a>
+            </li>
+
             {{--<li class="nav-item" data-url="/settings/tax">
                 <a href="{{ url('/settings/tax') }}"
                    class="nav-link d-flex align-items-center py-2 {{ request()->is('settings/tax*') ? 'active' : 'text-dark' }}">

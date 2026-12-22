@@ -19,6 +19,12 @@
     </div>
     <div class="modal-body">
         <div class="row g-3">
+            <div class="col-12"><label class="form-label">{{ __('Agent') }}</label>
+                <select name="agent_id" id="crAgent" class="form-select tom-select" data-live-search="true">
+                    <option value="">{{ __('Not from an agent in the list') }}</option>
+                    @foreach(\App\Models\Sales\Agent::options() as $a)<option value="{{ $a->id }}" data-name="{{ $a->name }}" @selected((int) $rate->agent_id === (int) $a->id)>{{ $a->name }}@if($a->country) · {{ $a->country }}@endif</option>@endforeach
+                </select>
+                <div class="form-text">{{ __('Its Trust and Service stars and your past business with it count in the Best rate comparison.') }}</div></div>
             <div class="col-md-4"><label class="form-label">{{ __('Carrier') }} <span class="text-danger">*</span></label>
                 <input type="text" name="carrier" class="form-control" maxlength="100" value="{{ $rate->carrier }}" autocomplete="off"></div>
             <div class="col-md-4"><label class="form-label">{{ __('Contact') }}</label>
@@ -58,7 +64,7 @@
                     @include('modules.enquiry.carrier-rate-line', ['l' => $l])
                 @endforeach
                 </tbody>
-                <tfoot><tr class="fw-semibold"><td colspan="5" class="text-end">{{ __('Total cost') }} ({{ $base }})</td><td class="text-end" id="crTotal">0.00</td><td></td></tr></tfoot>
+                <tfoot><tr class="fw-semibold"><td colspan="5" class="text-end">{{ __('Total cost') }}</td><td class="text-end" id="crTotal">0.00</td><td></td></tr></tfoot>
             </table>
             <table class="d-none"><tbody id="crLineTpl">@include('modules.enquiry.carrier-rate-line', ['l' => ['description' => '', 'currency' => $base, 'ex_rate' => 1, 'rate' => '', 'qty' => 1], 'tpl' => true])</tbody></table>
             <div class="small text-danger mb-2" id="crFxHint" style="display:none">{{ __('A line is in a foreign currency with exchange rate 1. Enter the exchange rate so the total is correct.') }}</div>

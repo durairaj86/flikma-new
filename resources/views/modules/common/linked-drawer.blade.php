@@ -1,8 +1,10 @@
 {{-- Sub drawer that slides out beside a main view drawer (#moduleDrawer) when a linked record is clicked.
      Any element with class "open-linked" and data-type / data-id (+ optional data-title) inside the main drawer opens it.
      Usage: @include('modules.common.linked-drawer', ['mainWidth' => 60, 'subWidth' => 35]) --}}
+{{-- 'measure' => true: the main drawer's width is not a percentage (the enquiry drawer), so sit beside its real width. --}}
 @php($mainWidth = $mainWidth ?? 55)
 @php($subWidth = $subWidth ?? 40)
+@php($measure = $measure ?? false)
 <div class="offcanvas offcanvas-end customer-drawer" tabindex="-1" id="linkedDrawer" data-bs-backdrop="false">
     <div class="offcanvas-header border-bottom bg-light px-4 py-3 d-flex justify-content-between align-items-center">
         <div class="flex-grow-1">
@@ -61,6 +63,8 @@
 
         // Where each kind of record loads from, and the tabs its content is split into (if any).
         const TYPES = {
+            rate_compare: {wide: true, title: @json(__('Best rate')), url: id => '/sales/enquiry/' + id + '/carrier-rates/compare'},
+            rate_email: {narrow: true, title: @json(__('Email received')), url: id => '/sales/enquiry/carrier-rate/' + id + '/email'},
             enquiry: {
                 title: @json(__('Enquiry Details')), url: id => '/sales/enquiry/' + id + '/overview-drawer',
                 tabs: [['enquiryGeneralTab', 'bi-info-circle', @json(__('General'))], ['enquiryTimeFrameTab', 'bi-clock-history', @json(__('Time Frame')), true]]
@@ -126,10 +130,19 @@
             // Short content (customer) keeps the default width; long content (job, collection, credit note) fills the rest of the screen.
             // Sit beside whichever drawer the link was clicked in.
             const sideBySide = window.matchMedia('(min-width: 992px)').matches;
-            if (sideBySide && hostEl !== mainEl) {
-                const hw = hostEl.offsetWidth;
-                subEl.style.insetInlineEnd = hw + 'px';
-                subEl.style.width = def.narrow ? '' : Math.max(360, window.innerWidth - hw) + 'px';
+            if (sideBySide && (hostEl !== mainEl || {{ $measure ? 'true' : 'false' }})) {
+                const hw = hostEl.offsetWidth, room = window.innerWidth - hw;
+                // room it needs beside the host: a wide one (Best rate cards) needs more than an email or a customer
+                if (room < (def.wide ? 720 : 420)) {
+                    // the host drawer fills the screen: the sub drawer floats over its right edge instead of sitting beside it
+                    subEl.style.insetInlineEnd = '0';
+                    subEl.style.width = def.narrow ? 'min(480px, 92vw)' : (def.wide ? 'min(960px, 96vw)' : '');
+                    subEl.style.setProperty('z-index', '1110', 'important');
+                } else {
+                    subEl.style.removeProperty('z-index');
+                    subEl.style.insetInlineEnd = hw + 'px';
+                    subEl.style.width = def.narrow ? '' : Math.max(360, room) + 'px';
+                }
             } else {
                 subEl.style.insetInlineEnd = '';
                 subEl.style.width = sideBySide ? (def.narrow ? '' : (100 - {{ $mainWidth }}) + '%') : '';

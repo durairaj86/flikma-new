@@ -43,12 +43,19 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::get('/enquiry/{id}/overview', [\App\Http\Controllers\Enquiry\EnquiryController::class, 'overview']);
     Route::get('/enquiry/{id}/overview-drawer', [\App\Http\Controllers\Enquiry\EnquiryController::class, 'overviewDrawer']);
     Route::get('/enquiry/{id}/print', [EnquiryController::class, 'print']);
+    // email the enquiry to agents (asks for their rates)
+    Route::get('/enquiry/{id}/email-data', [EnquiryController::class, 'emailData'])->whereNumber('id');
+    Route::post('/enquiry/{id}/send-email', [EnquiryController::class, 'sendEmail'])->whereNumber('id');
+    Route::get('/enquiry/{id}/emails', [\App\Http\Controllers\Enquiry\EnquiryController::class, 'emails'])->whereNumber('id');
+    Route::post('/enquiry/{id}/emails/{emailId}/retry', [\App\Http\Controllers\Enquiry\EnquiryController::class, 'retryEmail'])->whereNumber(['id', 'emailId']);
     Route::get('/enquiry/{id}/get-data', [EnquiryController::class, 'getEnquiryData']);
     // carrier rates on an enquiry (internal costs compared before the quotation)
     Route::get('/enquiry/new-rates', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'loginSummary']);
     Route::get('/enquiry/{enquiryId}/carrier-rates', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'index'])->whereNumber('enquiryId');
     Route::get('/enquiry/{enquiryId}/carrier-rates/form/{id?}', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'show'])->whereNumber('enquiryId');
     Route::post('/enquiry/{enquiryId}/carrier-rates/{id?}', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'store'])->whereNumber('enquiryId');
+    Route::get('/enquiry/{enquiryId}/carrier-rates/compare', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'compare'])->whereNumber('enquiryId');
+    Route::get('/enquiry/carrier-rate/{id}/email', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'email'])->whereNumber('id');
     Route::post('/enquiry/carrier-rate/{id}/select', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'select'])->whereNumber('id');
     Route::post('/enquiry/carrier-rate/{id}/confirm', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'confirm'])->whereNumber('id');
     Route::delete('/enquiry/carrier-rate/{id}', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'destroy'])->whereNumber('id');
@@ -89,6 +96,17 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::post('/rate-sheet/{id}/duplicate', [\App\Http\Controllers\Sales\RateSheetController::class, 'duplicate']);
     Route::get('/rate-sheet/{id}/overview', [\App\Http\Controllers\Sales\RateSheetController::class, 'overview']);
     Route::delete('/rate-sheet/{id}', [\App\Http\Controllers\Sales\RateSheetController::class, 'delete'])->whereNumber('id');
+
+    // Agents: who an enquiry's rate request is emailed to
+    Route::view('/agents', 'modules.agent.list')->name('agents');
+    Route::post('/agent/data', [\App\Http\Controllers\Sales\AgentController::class, 'fetchAllRows'])->name('agents.data');
+    Route::get('/agent/create', [\App\Http\Controllers\Sales\AgentController::class, 'modal']);
+    Route::post('/agent/create', [\App\Http\Controllers\Sales\AgentController::class, 'store']);
+    Route::get('/agent/{id}/create', [\App\Http\Controllers\Sales\AgentController::class, 'edit'])->whereNumber('id');
+    Route::post('/agent/{id}/create', [\App\Http\Controllers\Sales\AgentController::class, 'store'])->whereNumber('id');
+    Route::get('/agent/{id}/actions', [\App\Http\Controllers\Sales\AgentController::class, 'actions'])->whereNumber('id');
+    Route::post('/agent/{id}/status/{status}', [\App\Http\Controllers\Sales\AgentController::class, 'updateStatus'])->whereNumber('id');
+    Route::delete('/agent/{id}', [\App\Http\Controllers\Sales\AgentController::class, 'destroy'])->whereNumber('id');
 
     // Quotation terms (were under Masters until 2026-11-27)
     Route::view('/quotation-terms', 'modules.master.quotation-term.list')->name('quotation-terms');

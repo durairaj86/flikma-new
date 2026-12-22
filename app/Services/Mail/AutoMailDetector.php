@@ -481,8 +481,12 @@ class AutoMailDetector
         $base = strtoupper((string) (DB::table('companies')->where('id', $companyId)->value('base_currency') ?: 'SAR'));
         $foreign = false;
         foreach ($x['lines'] as &$line) {
-            $line['currency'] = $line['currency'] ?: $base;
-            $foreign = $foreign || $line['currency'] !== $base;
+            $line['currency'] = strtoupper($line['currency'] ?: $base);
+            if ($line['currency'] !== $base) {
+                $foreign = true;
+                // a rate read from an email carries no exchange rate: use today's, or leave it for the person to enter
+                $line['ex_rate'] = \App\Services\Common\ExchangeRate::rate($line['currency'], $base);
+            }
         }
         unset($line);
         [$lines, $freight, $other] = EnquiryCarrierRate::totalLines($x['lines'], $base);
@@ -497,6 +501,10 @@ class AutoMailDetector
             'note' => $this->rateNote($message, $foreign),
             'lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2),
             'status' => EnquiryCarrierRate::PENDING, 'created_by' => $userId,
+            'ai_confidence' => round(min(1, max(0, (float) $analysis['confidence'])), 2),
+            // the agent of Sales > Agents that sent it (matched by its email address), so its stars and history count in the comparison
+            'agent_id' => ($sender = $this->normalizeEmail($message['from_email'] ?? null))
+                ? DB::table('agents')->where('company_id', $companyId)->whereNull('deleted_at')->whereRaw('lower(email) = ?', [strtolower($sender)])->value('id') : null,
         ]);
         $rate->company_id = $companyId;
         $rate->save();

@@ -189,6 +189,132 @@ class EnquiryController extends Controller
         }*/
     }
 
+    /**
+     * The "Send Email" drawer of an enquiry: a ready subject and message asking for rates. The agents' replies are matched to the enquiry by the
+     * customer's reference in the subject (see AutoMailDetector::enquiryOfAnswer), so the reference is kept in it. Written in English: it goes to partners abroad.
+     */
+    public function emailData($id): \Illuminate\Http\JsonResponse
+    {
+        $enquiry = Enquiry::findOrFail($id);
+
+        $route = trim(($enquiry->pol ?: ($enquiry->origin_city ?: '?')) . ' > ' . ($enquiry->pod ?: ($enquiry->destination_city ?: '?')));
+        $mode = trim(implode(' ', array_filter([ucfirst((string) $enquiry->shipment_mode), (string) $enquiry->shipment_category])));
+        $subject = 'Rate request ' . $enquiry->row_no . ($enquiry->reference_no ? ' / ' . $enquiry->reference_no : '') . ' - ' . $route . ($mode ? ' (' . $mode . ')' : '');
+
+        $lines = array_filter([
+            'Shipment: ' . ($mode ?: '-'),
+            'Route: ' . $route,
+            $enquiry->commodity ? 'Commodity: ' . $enquiry->commodity : null,
+            $enquiry->weight ? 'Weight: ' . rtrim(rtrim(number_format((float) $enquiry->weight, 2, '.', ''), '0'), '.') . ' kg' : null,
+            $enquiry->volume ? 'Volume: ' . rtrim(rtrim(number_format((float) $enquiry->volume, 3, '.', ''), '0'), '.') . ' cbm' : null,
+            $enquiry->incoterm ? 'Incoterm: ' . $enquiry->incoterm : null,
+            $enquiry->pickup_date ? 'Ready date: ' . Carbon::parse($enquiry->pickup_date)->format('d M Y') : null,
+        ]);
+
+        $body = "Dear Partner,\n\nKindly quote your best rate and transit time for the shipment below:\n\n"
+            . implode("\n", $lines)
+            . "\n\nPlease keep the reference in the subject when you reply.\n\nBest regards,";
+
+        return response()->json(['subject' => $subject, 'body' => $body, 'enquiry_no' => $enquiry->row_no]);
+    }
+
+    /** Email the enquiry to the chosen agents: one email each (they never see each other's address), queued for the mail worker. */
+    public function sendEmail(Request $request, $id): \Illuminate\Http\JsonResponse
+    {
+        $enquiry = Enquiry::findOrFail($id);
+
+        $request->validate([
+            'to' => ['nullable', 'array', 'max:30'],
+            'to.*' => ['required', 'email', 'max:191'],
+            'to_manual' => ['nullable', 'string', 'max:2000'],
+            'cc' => ['nullable', 'string', 'max:500'],
+            'subject' => ['required', 'string', 'max:200'],
+            'body' => ['required', 'string', 'max:10000'],
+            'attachment.*' => ['nullable', 'file', 'max:10240'],
+        ], [], ['to' => __('To'), 'to.*' => __('To'), 'to_manual' => __('To'), 'subject' => __('Subject'), 'body' => __('Message')]);
+
+        // agents picked + addresses typed: one list, each address once (an agent also typed by hand is not mailed twice)
+        $typed = preg_split('/[,;\s]+/', (string) $request->input('to_manual'), -1, PREG_SPLIT_NO_EMPTY);
+        foreach ($typed as $address) {
+            if (!filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                return response()->json(['message' => __(':a is not a valid email address.', ['a' => $address]), 'errors' => ['to_manual' => [__('Enter valid email addresses.')]]], 422);
+            }
+        }
+        $recipients = collect((array) $request->input('to'))->merge($typed)->map(fn ($a) => strtolower(trim($a)))->filter()->unique()->values();
+        if ($recipients->isEmpty()) {
+            return response()->json(['message' => __('Select at least one agent or type an email address.'), 'errors' => ['to' => [__('Select at least one agent or type an email address.')]]], 422);
+        }
+        if ($recipients->count() > 30) {
+            return response()->json(['message' => __('Send to at most 30 addresses at a time.'), 'errors' => ['to' => [__('Send to at most 30 addresses at a time.')]]], 422);
+        }
+
+        $cc = collect(preg_split('/[,;\s]+/', (string) $request->input('cc'), -1, PREG_SPLIT_NO_EMPTY))->unique()->values();
+        foreach ($cc as $address) {
+            if (!filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                return response()->json(['message' => __('The CC address :a is not a valid email.', ['a' => $address]), 'errors' => ['cc' => [__('Enter valid email addresses.')]]], 422);
+            }
+        }
+
+        // Attachments are kept on disk once; every email points at the same files.
+        $attachments = [];
+        foreach ((array) $request->file('attachment') as $file) {
+            $path = $file->store('email-attachments', 'public');
+            $attachments[] = ['path' => storage_path('app/public/' . $path), 'name' => $file->getClientOriginalName(), 'mime' => $file->getClientMimeType()];
+        }
+
+        $data = ['body' => $request->input('body'), 'signature' => \App\Services\Mail\EmailSignature::forRequest($request)];
+        $queue = app(\App\Services\Mail\EmailQueueService::class);
+        $sent = 0;
+        foreach ($recipients as $to) {
+            $queue->enqueue($to, $request->input('subject'), 'emails.generic', $data, [
+                'type' => 'enquiry-rate-request',
+                'related_type' => 'enquiry', 'related_id' => $enquiry->id,
+                'cc' => $cc->isNotEmpty() ? $cc->implode(',') : null,
+                'attachments' => $attachments,
+            ] + \App\Services\Mail\EmailSender::forRequest($request));
+            $sent++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'status' => 'success',
+            'message' => trans_choice('{1} Email has been queued for sending.|[2,*] :n emails have been queued for sending.', $sent, ['n' => $sent]),
+            'enquiry_id' => $enquiry->id,
+        ]);
+    }
+
+    /** The rate-request emails of this enquiry, one row per recipient, with where each one stands (Emails tab of the drawer). */
+    public function emails($id)
+    {
+        $enquiry = Enquiry::findOrFail($id);
+        $emails = \App\Models\EmailQueue::where('company_id', companyId())->where('related_type', 'enquiry')->where('related_id', $enquiry->id)
+            ->orderByDesc('id')->get(['id', 'to', 'cc', 'from_address', 'subject', 'status', 'attempts', 'error_message', 'available_at', 'sent_at', 'failed_at', 'created_by', 'created_at']);
+        $agents = \App\Models\Sales\Agent::withTrashed()->whereIn(\Illuminate\Support\Facades\DB::raw('lower(email)'), $emails->pluck('to')->map(fn ($e) => strtolower($e))->unique()->values())
+            ->get(['name', 'email', 'country'])->keyBy(fn ($a) => strtolower($a->email));
+        $senders = \App\Models\User::whereIn('id', $emails->pluck('created_by')->filter()->unique())->pluck('name', 'id');
+        $max = \App\Services\Mail\EmailQueueService::MAX_ATTEMPTS;
+        $state = fn ($e) => match (true) {
+            $e->status === 'sent' => 'sent',
+            $e->status === 'failed' && $e->attempts >= $max => 'failed',
+            $e->status === 'failed' => 'retrying',
+            $e->status === 'skipped' => 'skipped',
+            default => 'waiting',
+        };
+
+        return view('modules.enquiry.enquiry-emails', compact('enquiry', 'emails', 'agents', 'senders', 'state'));
+    }
+
+    /** Send a failed rate-request email again (three new tries). */
+    public function retryEmail($id, $emailId)
+    {
+        $enquiry = Enquiry::findOrFail($id);
+        $email = \App\Models\EmailQueue::where('company_id', companyId())->where('related_type', 'enquiry')->where('related_id', $enquiry->id)->findOrFail($emailId);
+        abort_unless($email->status === 'failed', 422, __('Only a failed email can be sent again.'));
+        $email->update(['status' => 'pending', 'attempts' => 0, 'available_at' => null, 'error_message' => null, 'failed_at' => null]);
+
+        return response()->json(['status' => 'success', 'message' => __('The email will be sent again.')]);
+    }
+
     public function fetchAllRows(Request $request): \Illuminate\Http\JsonResponse
     {
         $filter = $request->filterData ?? [];
@@ -283,6 +409,26 @@ class EnquiryController extends Controller
 
         return DataTables::eloquent($rows)
             ->addIndexColumn()
+            // the one search box finds an enquiry by its number, the customer's reference (e.g. AL/12/263789, also typed as AL-12-263789 or
+            // AL 12 263789, because mail clients show it differently), the customer / prospect, the ports, the commodity or its quotation
+            ->filterColumn('row_no', function ($q, $keyword) {
+                $keyword = trim($keyword);
+                $plain = preg_replace('/[^A-Za-z0-9]/', '', $keyword);
+                $q->where(function ($w) use ($keyword, $plain) {
+                    $w->where('enquiries.row_no', 'like', "%{$keyword}%")
+                        ->orWhere('enquiries.reference_no', 'like', "%{$keyword}%")
+                        ->orWhere('enquiries.pol', 'like', "%{$keyword}%")
+                        ->orWhere('enquiries.pod', 'like', "%{$keyword}%")
+                        ->orWhere('enquiries.commodity', 'like', "%{$keyword}%");
+                    if (strlen($plain) >= 3) {
+                        $w->orWhereRaw("REPLACE(REPLACE(REPLACE(REPLACE(enquiries.reference_no, '/', ''), '-', ''), ' ', ''), '.', '') like ?", ["%{$plain}%"]);
+                    }
+                    $w->orWhereHas('customer', fn ($c) => $c->where('name_en', 'like', "%{$keyword}%")->orWhere('name_ar', 'like', "%{$keyword}%")->orWhere('row_no', 'like', "%{$keyword}%"))
+                        ->orWhereHas('prospect', fn ($c) => $c->where('name', 'like', "%{$keyword}%")->orWhere('row_no', 'like', "%{$keyword}%"))
+                        ->orWhereExists(fn ($e) => $e->select(DB::raw(1))->from('quotations')->whereColumn('quotations.enquiry_id', 'enquiries.id')
+                            ->whereNull('quotations.deleted_at')->where('quotations.row_no', 'like', "%{$keyword}%"));
+                });
+            })
             ->setRowAttr([
                 'data-id' => fn($model) => $model->id,
                 'data-name' => fn($model) => $model->row_no,

@@ -22,13 +22,16 @@ class EmailQueueService
 
     /**
      * Store an email.
-     * options: type, cc, from_address, from_name, attachments [[path,name,mime]], sensitive (bool), expires_at, send_after, company_id
+     * options: type, cc, from_address, from_name, attachments [[path,name,mime]], sensitive (bool), expires_at, send_after, company_id,
+     *          related_type / related_id (the record it was sent for, which lists it with its status)
      */
     public function enqueue(string $to, string $subject, string $view, array $data = [], array $options = []): EmailQueue
     {
         return EmailQueue::create([
             'company_id' => $options['company_id'] ?? (function_exists('companyId') ? (companyId() ?: null) : null),
             'type' => $options['type'] ?? null,
+            'related_type' => $options['related_type'] ?? null,
+            'related_id' => $options['related_id'] ?? null,
             'to' => $to,
             'cc' => $options['cc'] ?? null,
             'from_address' => $options['from_address'] ?? null,
@@ -70,8 +73,14 @@ class EmailQueueService
         $email->refresh();
 
         try {
-            Mail::to(array_map('trim', explode(',', $email->to)))->when($email->cc, fn($m) => $m->cc(array_map('trim', explode(',', $email->cc))))
-                ->sendNow(new DynamicMail($email->subject, $email->view, $email->data_json ?? [], $email->attachments_json ?? [], $email->from_address, $email->from_name));
+            // a business email of a company with its own SMTP server (Settings › Email Sending) goes through that; every other one through .env
+            $own = CompanySmtp::mailerFor($email->company_id, $email->type);
+            [$fromAddress, $fromName] = $email->from_address ? [$email->from_address, $email->from_name]
+                : ($own ? CompanySmtp::sender($email->company_id) : [null, null]);
+            $mail = new DynamicMail($email->subject, $email->view, $email->data_json ?? [], $email->attachments_json ?? [], $fromAddress, $fromName);
+            ($own ?? Mail::mailer())->to(array_map('trim', explode(',', $email->to)))
+                ->when($email->cc, fn($m) => $m->cc(array_map('trim', explode(',', $email->cc))))
+                ->send($mail);
         } catch (\Throwable $e) {
             $final = !$retry || $email->attempts >= self::MAX_ATTEMPTS;
             $this->finishFailed($email, $e->getMessage(), $final);

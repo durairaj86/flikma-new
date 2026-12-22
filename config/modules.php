@@ -63,6 +63,7 @@ return [
             'enquiries' => ['label' => 'Enquiries', 'prefixes' => ['sales/enquiries', 'sales/enquiry'], 'status_enum' => EnquiryEnum::class],
             'quotations' => ['label' => 'Quotations', 'prefixes' => ['sales/quotations', 'sales/quotation']],
             'rate-sheets' => ['label' => 'Rate Sheets', 'prefixes' => ['sales/rate-sheets', 'sales/rate-sheet']],
+            'agents' => ['label' => 'Agents', 'prefixes' => ['sales/agents', 'sales/agent']],
             // under Masters until 2026-11-27: a department keeps what it had saved there until its rights are saved again
             'quotation-terms' => ['label' => 'Quotation Terms', 'prefixes' => ['sales/quotation-terms', 'sales/quotation-term'], 'inherits' => 'masters.quotation-terms'],
             'reports' => ['label' => 'Sales Reports', 'prefixes' => [
@@ -224,6 +225,7 @@ return [
             'crm' => ['label' => 'CRM Settings', 'prefixes' => ['settings/crm'], 'actions' => ['edit']],
             'finance' => ['label' => 'Finance Settings', 'prefixes' => ['settings/finance'], 'actions' => ['edit']],
             'mail' => ['label' => 'Auto Mail Detect', 'prefixes' => ['settings/mail'], 'actions' => ['edit']],
+            'email' => ['label' => 'Email Sending', 'prefixes' => ['settings/email'], 'actions' => ['edit']],
             'zatca' => ['label' => 'ZATCA', 'prefixes' => ['settings/zatca']],
         ],
     ],

@@ -997,7 +997,7 @@ class QuotationController extends Controller
         ]);
 
         // "Include accept / reject link": a button to the customer's page for this quotation (only while it waits for an answer)
-        $data = ['body' => $request->body];
+        $data = ['body' => $request->body, 'signature' => \App\Services\Mail\EmailSignature::forRequest($request)];
         if ($request->boolean('customer_link') && $request->filled('quotation_id')) {
             $quotation = Quotation::findOrFail((int) $request->quotation_id);
             if ((int) $quotation->status !== QuotationEnum::PENDING->value) {
@@ -1019,7 +1019,7 @@ class QuotationController extends Controller
         // Store the email; the worker sends it within a minute.
         app(\App\Services\Mail\EmailQueueService::class)->enqueue(
             $request->to, $request->subject, 'emails.generic', $data,
-            ['type' => 'quotation', 'cc' => $request->cc, 'attachments' => $attachments]
+            ['type' => 'quotation', 'cc' => $request->cc, 'attachments' => $attachments] + \App\Services\Mail\EmailSender::forRequest($request)
         );
 
         return response()->json([

@@ -25,9 +25,9 @@
     <div class="row g-2 mb-3">
         <div class="col-6"><div class="cr-tile"><small>{{ __('Rates received') }}</small><b>{{ $summary['count'] }}</b></div></div>
         <div class="col-6"><div class="cr-tile"><small>{{ __('Selected') }}</small>
-            @if($summary['selected'])<b>{{ $summary['selected']->carrier }}</b><em>{{ $fmt($summary['selected']->cost_total) }} {{ $cur }}</em>@else<b class="text-muted">—</b>@endif</div></div>
+            @if($summary['selected'])<b>{{ $summary['selected']->carrier }}</b><em>{{ $cur }} {{ $fmt($summary['selected']->cost_total) }}</em>@else<b class="text-muted">—</b>@endif</div></div>
         <div class="col-6"><div class="cr-tile"><small>{{ __('Lowest cost') }}</small>
-            @if($summary['lowest'])<b class="text-success">{{ $fmt($summary['lowest']->cost_total) }}</b><em>{{ $cur }} · {{ $summary['lowest']->carrier }}</em>@else<b class="text-muted">—</b>@endif</div></div>
+            @if($summary['lowest'])<b class="text-success">{{ $cur }} {{ $fmt($summary['lowest']->cost_total) }}</b><em>{{ $summary['lowest']->carrier }}</em>@else<b class="text-muted">—</b>@endif</div></div>
         <div class="col-6"><div class="cr-tile"><small>{{ __('Fastest') }}</small>
             @if($summary['fastest'])<b>{{ $summary['fastest']->transit_days }} {{ __('days') }}</b><em>{{ $summary['fastest']->carrier }}</em>@else<b class="text-muted">—</b>@endif</div></div>
         @if($summary['selected'] && $summary['selling'] > 0)
@@ -42,7 +42,13 @@
             <button type="button" class="btn btn-outline-primary active" data-mode="">{{ __('All modes') }}</button>
             @foreach($modeLabels as $k => $label)<button type="button" class="btn btn-outline-primary" data-mode="{{ $k }}">{{ $label }}</button>@endforeach
         </div>
+        <div class="d-flex gap-2">
+        @if($summary['comparable'] >= 2)
+            <a href="#" class="open-linked btn btn-sm btn-warning rounded-pill px-3 fw-semibold" id="crBest" data-type="rate_compare" data-id="{{ $enquiry->id }}" data-title="{{ $enquiry->row_no }}" accesskey="b"
+               title="{{ __('Compare the rates and see the best value') }}"><i class="bi bi-trophy me-1"></i>{{ __('Best rate') }}</a>
+        @endif
         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" id="crAdd" accesskey="n"><i class="bi bi-plus-lg me-1"></i>{{ __('Add carrier rate') }}</button>
+        </div>
     </div>
 
     @if($summary['pending'])
@@ -73,15 +79,27 @@
                     </td>
                     <td class="hl">@if($r->mode)<span class="cr-mode">{{ strtoupper($modeLabels[$r->mode] ?? $r->mode) }}</span>@endif<span title="{{ $r->origin }}">{{ \Illuminate\Support\Str::before($r->origin ?: '—', ' - ') }}</span> &rarr; <span title="{{ $r->destination }}">{{ \Illuminate\Support\Str::before($r->destination ?: '—', ' - ') }}</span>
                         @if($r->equipment)<span class="cr-sub">{{ $r->equipment }}</span>@endif</td>
-                    <td class="hl text-end"><b class="{{ $summary['lowest'] && $summary['lowest']->id === $r->id ? 'text-success' : '' }}">{{ $fmt($r->cost_total) }}</b>
-                        <span class="cr-sub">{{ __('Freight') }} {{ $fmt($r->freight_total) }} · {{ __('Other') }} {{ $fmt($r->other_total) }}</span></td>
+                    @php($received = $r->receivedByCurrency($cur))
+                    @php($isForeign = count(array_diff_key($received, [$cur => 1])) > 0)
+                    <td class="hl text-end">
+                        @if($isForeign)
+                            @foreach($received as $code => $amt)<span class="d-block fw-bold text-primary">{{ $code }} {{ $fmt($amt) }}</span>@endforeach
+                            @if($r->needsExchangeRate($cur))
+                                <span class="cr-sub text-danger fw-semibold" title="{{ __('Open this rate and enter the exchange rate.') }}"><i class="bi bi-exclamation-triangle me-1"></i>{{ __('Exchange rate missing, not converted to :c', ['c' => $cur]) }}</span>
+                            @else
+                                <span class="cr-sub {{ $summary['lowest'] && $summary['lowest']->id === $r->id ? 'text-success fw-semibold' : '' }}">= {{ $cur }} {{ $fmt($r->cost_total) }}</span>
+                            @endif
+                        @else
+                            <b class="{{ $summary['lowest'] && $summary['lowest']->id === $r->id ? 'text-success' : '' }}">{{ $cur }} {{ $fmt($r->cost_total) }}</b>
+                        @endif
+                        @unless($isForeign && $r->needsExchangeRate($cur))<span class="cr-sub">{{ __('Freight') }} {{ $cur }} {{ $fmt($r->freight_total) }} · {{ __('Other') }} {{ $cur }} {{ $fmt($r->other_total) }}</span>@endunless</td>
                     <td class="hl">{{ $r->transit_days !== null ? $r->transit_days . ' ' . __('days') : '—' }}@if($r->frequency)<span class="cr-sub">{{ $r->frequency }}</span>@endif</td>
                     <td class="hl">{{ $r->valid_until ? $r->valid_until->format('d-m-Y') : '—' }}
                         @if($r->valid_until)<span class="badge rounded-pill {{ $expired ? 'bg-danger-subtle text-danger-emphasis' : ($days <= 7 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis') }}">{{ $expired ? __('Expired') : $days . ' ' . __('days left') }}</span>@endif</td>
                     <td class="small" style="max-width:220px;">
                         @if(filled($r->note))
-                            <details><summary class="text-muted" style="cursor:pointer;">{{ \Illuminate\Support\Str::limit(strtok($r->note, "\n"), 60) }}</summary>
-                                <div style="white-space:pre-line;max-height:260px;overflow:auto;">{{ $r->note }}</div></details>
+                            <a href="#" class="open-linked cr-mail text-muted text-decoration-none d-inline-block" data-type="rate_email" data-id="{{ $r->id }}" data-title="{{ $r->carrier }}" title="{{ __('Open the email') }}">
+                                <i class="bi bi-caret-right-fill me-1"></i>{{ \Illuminate\Support\Str::limit(strtok($r->note, "\n"), 60) }}</a>
                         @endif
                     </td>
                     <td>

@@ -207,6 +207,11 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a href="/sales/agents" class="nav-link {{ $submenu == 'agents' ? 'active' : '' }}">
+                                <p>{{ __('Agents') }}</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a href="/sales/quotation-terms" class="nav-link {{ $submenu == 'quotation-terms' ? 'active' : '' }}">
                                 <p>{{ __('Quotation Terms') }}</p>
                             </a>

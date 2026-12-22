@@ -192,7 +192,7 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">{{ __('Origin') }}</label>
-                                <select id="pol" name="pol" class="tom-select-search" autocomplete="off" required
+                                <select id="pol" name="pol" class="tom-select-search" autocomplete="off"
                                         data-placeholder="{{ __('--Select Origin--') }}">
                                     <option value="">{{ __('--Select Origin--') }}</option>
                                     @if($quotation->pol)
@@ -205,7 +205,7 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">{{ __('Destination') }}</label>
-                                <select id="pod" name="pod" class="tom-select-search" autocomplete="off" required
+                                <select id="pod" name="pod" class="tom-select-search" autocomplete="off"
                                         data-placeholder="{{ __('--Select Destination--') }}">
                                     <option value="" @selected(!$quotation->pod)>{{ __('--Select Destination--') }}
                                     </option>

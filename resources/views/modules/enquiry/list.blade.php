@@ -24,6 +24,9 @@
         .enq-sub{font-size:12px;color:#6c757d}
         /* enquiry created automatically from an email */
         .enq-auto{display:inline-block;font-size:9px;font-weight:600;line-height:1.2;border-radius:4px;padding:0 4px;background:#e0f2fe;color:#075985;border:1px solid #bae6fd;vertical-align:1px;white-space:nowrap}
+        /* one standard drawer width for General and Carrier rates, wide enough for the whole rate table */
+        #moduleDrawer{width:min(1040px,96vw) !important}
+        .cr-mail{font-size:13px}
         /* agent rates waiting for confirmation */
         .enq-newrate{display:inline-block;max-width:100%;font-size:11px;font-weight:600;line-height:1.25;border-radius:8px;padding:2px 8px;background:#fff1d6;color:#9a5b00;border:1px solid #f1d28a;cursor:pointer}
         .enq-newrate:hover,.enq-newrate:focus{background:#ffe4b0;outline:0}
@@ -244,8 +247,8 @@
         </div>
     </main>
     @include('modules.enquiry.enquiry-view')
-    @include('modules.common.linked-drawer', ['mainWidth' => 45, 'subWidth' => 50])
-    @include('modules.email.send-email')
+    @include('modules.common.linked-drawer', ['mainWidth' => 45, 'subWidth' => 40, 'measure' => true])
+    @include('modules.email.send-email', ['agentPicker' => true])
 
     <style>
         .wf-box {

@@ -15,7 +15,7 @@ class EnquiryCarrierRate extends Model
     protected $fillable = [
         'enquiry_id', 'carrier', 'contact', 'mode', 'origin', 'destination', 'equipment', 'transit_days', 'frequency',
         'valid_until', 'source', 'note', 'lines', 'freight_total', 'other_total', 'cost_total', 'is_selected', 'created_by',
-        'status', 'confirmed_by', 'confirmed_at',
+        'status', 'confirmed_by', 'confirmed_at', 'agent_id', 'ai_confidence',
     ];
 
     protected $casts = ['lines' => 'array', 'valid_until' => 'date', 'is_selected' => 'boolean', 'confirmed_at' => 'datetime'];
@@ -28,6 +28,32 @@ class EnquiryCarrierRate extends Model
     public function getNameAttribute(): ?string
     {
         return $this->carrier;
+    }
+
+    /** What the carrier quoted in each currency (rate x qty per line), e.g. ['USD' => 1200.0, 'SAR' => 300.0]. */
+    public function receivedByCurrency(string $base): array
+    {
+        $base = strtoupper($base);
+        $out = [];
+        foreach ($this->lines ?? [] as $l) {
+            $cur = strtoupper($l['currency'] ?? $base);
+            $out[$cur] = ($out[$cur] ?? 0) + (float) ($l['rate'] ?? 0) * (float) ($l['qty'] ?? 1);
+        }
+
+        return $out;
+    }
+
+    /** A line in another currency still has no real exchange rate (1 or none), so the company-currency total is not converted. */
+    public function needsExchangeRate(string $base): bool
+    {
+        $base = strtoupper($base);
+        foreach ($this->lines ?? [] as $l) {
+            if (strtoupper($l['currency'] ?? $base) !== $base && (float) ($l['ex_rate'] ?? 0) <= 1.0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function isPending(): bool

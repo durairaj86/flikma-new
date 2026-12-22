@@ -117,6 +117,7 @@ ENQUIRY = {
             $.get('/sales/enquiry/' + enquiryId + '/overview-drawer', function (data) {
                 $('#moduleOverview').html(data);
                 if (tab === 'rates') bootstrap.Tab.getOrCreateInstance(document.getElementById('enquiry-rates-tab')).show();
+                if (tab === 'emails') bootstrap.Tab.getOrCreateInstance(document.getElementById('enquiry-emails-tab')).show();
             }).fail(function () {
                 $('#moduleOverview').html('<div class="alert alert-danger m-3">' + trans('Failed to load enquiry details.') + '</div>');
             });
@@ -384,9 +385,61 @@ ENQUIRY = {
                 });
             },
             email(row) {
+                // asks the agents for their rates: the agents of Sales > Agents come first in the To list
                 $('#row_email').off().on('click', function () {
-                    let drawer = new bootstrap.Offcanvas(document.getElementById('sendEmailDrawer'));
-                    drawer.show();
+                    const id = row.attr('data-id');
+                    $.get(GLOBAL_FN.buildUrl('sales/enquiry/' + id + '/email-data'), function (d) {
+                        const drawerEl = document.getElementById('sendEmailDrawer');
+                        $('#emailSubject').val(d.subject);
+                        $('#emailBody').val(d.body);
+                        $('#emailCc').val('');
+                        $('#emailAttachment').val('');
+                        if (window.emailToSelect) {
+                            window.emailToSelect.clear(true);
+                        }
+                        $('#emailToManual').val('');
+                        bootstrap.Offcanvas.getOrCreateInstance(drawerEl).show();
+                        $(drawerEl).off('shown.bs.offcanvas.enqmail').one('shown.bs.offcanvas.enqmail', function () {
+                            if (window.emailToSelect) window.emailToSelect.focus();
+                        });
+
+                        $('#sendEmailForm').off('submit').on('submit', function (e) {
+                            e.preventDefault();
+                            const form = this;
+                            if (window.emailToSelect && !window.emailToSelect.items.length && !$.trim($('#emailToManual').val())) {
+                                toastr.error(trans('Select at least one agent or type an email address.'));
+                                window.emailToSelect.focus();
+                                return;
+                            }
+                            const btn = $(form).find('button[type="submit"]');
+                            const original = btn.html();
+                            btn.html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> ' + trans('Sending...')).prop('disabled', true);
+                            $.ajax({
+                                url: GLOBAL_FN.buildUrl('sales/enquiry/' + id + '/send-email'),
+                                type: 'POST',
+                                data: new FormData(form),
+                                processData: false,
+                                contentType: false,
+                                success: function (response) {
+                                    bootstrap.Offcanvas.getOrCreateInstance(drawerEl).hide();
+                                    toastr.success(response.message);
+                                    // show where each email stands: the enquiry drawer opens on its Emails tab
+                                    drawerEl.addEventListener('hidden.bs.offcanvas', () => ENQUIRY.list.openDrawer(id, row.attr('data-name') || '', 'emails'), {once: true});
+                                    form.reset();
+                                    try { const from = localStorage.getItem('emailFromChoice'); if (from) $('#emailFrom').val(from).trigger('change'); } catch (err) {}
+                                    if (window.emailToSelect) window.emailToSelect.clear(true);
+                                },
+                                error: function (xhr) {
+                                    toastr.error((xhr.responseJSON && xhr.responseJSON.message) || trans('An error occurred while sending the email.'));
+                                },
+                                complete: function () {
+                                    btn.html(original).prop('disabled', false);
+                                }
+                            });
+                        });
+                    }).fail(function () {
+                        toastr.error(trans('An error occurred while sending the email.'));
+                    });
                 });
             }
         }
@@ -572,6 +625,36 @@ ENQUIRY = {
     },
 };
 
+/* Emails tab of the enquiry drawer: the rate-request emails, one per recipient, with their status. While any is still waiting
+   to be sent (or retrying) the list reloads every 5 seconds, only while the tab is open. */
+(function () {
+    const $doc = $(document);
+    let timer = null;
+    const pane = () => $('#enquiryEmailsTab');
+    function stop() { if (timer) { clearTimeout(timer); timer = null; } }
+    function load() {
+        stop();
+        const id = pane().data('enquiry');
+        if (!id) return;
+        $.get('/sales/enquiry/' + id + '/emails', html => {
+            pane().html(html);
+            if (Number($('#enqEmails').data('open')) > 0 && pane().hasClass('active')) timer = setTimeout(load, 5000);
+        });
+    }
+    $doc.off('shown.bs.tab.em', '#enquiry-emails-tab').on('shown.bs.tab.em', '#enquiry-emails-tab', function () {
+        pane().html('<div class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm"></div></div>');
+        load();
+    });
+    $doc.off('hidden.bs.tab.em', '#enquiry-emails-tab').on('hidden.bs.tab.em', '#enquiry-emails-tab', stop);
+    $doc.off('hidden.bs.offcanvas.em', '#moduleDrawer').on('hidden.bs.offcanvas.em', '#moduleDrawer', stop);
+    $doc.off('click.em', '#enqEmailsRefresh').on('click.em', '#enqEmailsRefresh', load);
+    $doc.off('click.em', '.enq-email-retry').on('click.em', '.enq-email-retry', function () {
+        const $b = $(this).prop('disabled', true);
+        $.post('/sales/enquiry/' + pane().data('enquiry') + '/emails/' + $b.data('id') + '/retry', r => { toastr.success(r.message); load(); })
+            .fail(xhr => { toastr.error((xhr.responseJSON && xhr.responseJSON.message) || trans('Something went wrong!')); $b.prop('disabled', false); });
+    });
+})();
+
 /* Carrier rates tab of the enquiry drawer: load the list, add / edit in a modal, pick the carrier the quotation uses, delete.
    The texts come from the rendered partial (data-msg-*), so they are translated on the server. */
 (function () {
@@ -604,6 +687,7 @@ ENQUIRY = {
             initTomSelectForm($(el));
             if (window.flatpickr) flatpickr('#crValid', {dateFormat: 'd-m-Y', allowInput: true, disableMobile: true});
             recalc();
+            $(el).find('#crLines .cr-line').each(function () { fillRate($(this)); });
             const show = () => {
                 bootstrap.Modal.getOrCreateInstance(el).show();
                 setTimeout(() => $(el).find('[name=carrier]').trigger('focus'), 300);
@@ -619,9 +703,20 @@ ENQUIRY = {
     }
 
     const num = v => parseFloat(String(v).replace(/,/g, '')) || 0;
+    // a foreign-currency line with no real exchange rate (1) gets the current rate filled in; the person can still change it
+    function fillRate($r) {
+        const base = $('#crForm').data('base'), cur = $r.find('.cr-cur').val();
+        if (!cur || cur === base || num($r.find('.cr-ex').val()) > 1) return;
+        $.get('/currency/rate/' + cur + '/' + base, r => {
+            const x = parseFloat(r && r.conversion_rate);
+            if (x > 0 && $r.find('.cr-cur').val() === cur && num($r.find('.cr-ex').val()) <= 1) { $r.find('.cr-ex').val(x); recalc(); }
+        });
+    }
+    const money = v => (+v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     function recalc() {
         const base = $('#crForm').data('base');
         let total = 0, fxMissing = false;
+        const received = {};
         $('#crLines .cr-line').each(function () {
             const $r = $(this);
             if ($r.find('.cr-cur').val() === base) $r.find('.cr-ex').val(1).prop('readonly', true).removeClass('is-invalid');
@@ -631,15 +726,36 @@ ENQUIRY = {
                 $r.find('.cr-ex').toggleClass('is-invalid', bad);
                 fxMissing = fxMissing || bad;
             }
-            const amt = num($r.find('.cr-rate').val()) * (num($r.find('.cr-qty').val()) || 1) * (num($r.find('.cr-ex').val()) || 1);
-            $r.find('.cr-amt').text(amt.toFixed(2));
+            const cur = $r.find('.cr-cur').val();
+            const orig = num($r.find('.cr-rate').val()) * (num($r.find('.cr-qty').val()) || 1);
+            const amt = orig * (num($r.find('.cr-ex').val()) || 1);
+            // main = what the carrier quoted, the company currency below it when that is another currency
+            $r.find('.cr-amt').html(cur === base ? money(amt) : '<b>' + cur + ' ' + money(orig) + '</b><small class="d-block text-muted">' + base + ' ' + money(amt) + '</small>');
+            received[cur] = (received[cur] || 0) + orig;
             total += amt;
         });
-        $('#crTotal').text(total.toFixed(2));
+        const main = Object.keys(received).map(c => c + ' ' + money(received[c]));
+        $('#crTotal').html(Object.keys(received).some(c => c !== base) ? '<b>' + main.join(' + ') + '</b><small class="d-block text-muted">' + base + ' ' + money(total) + '</small>' : base + ' ' + money(total));
         $('#crFxHint').toggle(fxMissing);
     }
 
     $doc.off('shown.bs.tab.cr', '#enquiry-rates-tab').on('shown.bs.tab.cr', '#enquiry-rates-tab', load);
+    // Best rate drawer: "Use this rate" selects it for the quotation, then the drawer closes and the rates list reloads
+    $doc.off('click.bruse', '.br-use').on('click.bruse', '.br-use', function () {
+        const $b = $(this).prop('disabled', true);
+        $.post('/sales/enquiry/carrier-rate/' + $b.data('id') + '/select', r => {
+            toastr.success(r.message);
+            const sub = document.getElementById('linkedDrawer');
+            if (sub) bootstrap.Offcanvas.getInstance(sub)?.hide();
+            load();
+        }).fail(xhr => { toastr.error(ajaxMsg(xhr)); $b.prop('disabled', false); });
+    });
+    // picking an agent names the carrier after it when the carrier is still empty
+    $doc.off('change.cragent', '#crAgent').on('change.cragent', '#crAgent', function () {
+        const name = $(this).find('option:selected').data('name');
+        const $c = $('#crForm [name=carrier]');
+        if (name && !$c.val()) $c.val(name);
+    });
     $doc.off('click.cr', '#crAdd').on('click.cr', '#crAdd', () => openForm());
     $doc.on('click.cr', '.cr-edit', function () { openForm($(this).data('id')); });
     $doc.on('click.cr', '#crModes [data-mode]', function () {
@@ -670,6 +786,7 @@ ENQUIRY = {
 
     // modal form
     $doc.on('input.cr change.cr', '#crLines input, #crLines select', recalc);
+    $doc.on('change.crfx', '#crLines .cr-cur', function () { $(this).closest('.cr-line').find('.cr-ex').val(1); fillRate($(this).closest('.cr-line')); });
     // picking a name from the master replaces the name read from the email
     $doc.on('change.cr', '#crLines .cr-desc', function () { if (this.value) $(this).closest('td').find('.cr-orig, .cr-orig-note').remove(); });
     $doc.on('click.cr', '#crAddLine', function () {

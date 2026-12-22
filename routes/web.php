@@ -203,6 +203,12 @@ Route::post('/queue/retry-failed-jobs', [\App\Http\Controllers\QueueController::
 require __DIR__ . '/auth.php';
 
 Route::get('/search/global', [\App\Http\Controllers\Common\GlobalSearchController::class, 'search'])->middleware('auth')->name('search.global');
+// the signed-in user's own email signature (Send Email drawer)
+Route::middleware('auth')->prefix('profile/email-signature')->name('email-signature.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Common\EmailSignatureController::class, 'show'])->name('show');
+    Route::post('/', [\App\Http\Controllers\Common\EmailSignatureController::class, 'save'])->name('save');
+});
+
 Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Common\NotificationController::class, 'index'])->name('index');
     Route::get('/count', [\App\Http\Controllers\Common\NotificationController::class, 'count'])->name('count');

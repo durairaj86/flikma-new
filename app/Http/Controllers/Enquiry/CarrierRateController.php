@@ -26,6 +26,7 @@ class CarrierRateController extends Controller
             'selected' => $confirmed->firstWhere('is_selected', true),
             'currency' => optional(authUserCompany())->base_currency ?: 'SAR',
             'selling' => (float) ($enquiry->approx_selling ?? 0),
+            'comparable' => $valid->count(),
         ];
         // the quotation made from this enquiry (a confirmed one keeps its own price), if any
         $locked = \App\Models\Quotation\Quotation::where('enquiry_id', $enquiry->id)
@@ -65,6 +66,7 @@ class CarrierRateController extends Controller
         $enquiry = Enquiry::findOrFail($enquiryId);
         $data = $request->validate([
             'carrier' => 'required|string|max:100',
+            'agent_id' => 'nullable|integer',
             'contact' => 'nullable|string|max:100',
             'mode' => 'nullable|in:sea,air,land',
             'origin' => 'nullable|string|max:150',
@@ -104,7 +106,7 @@ class CarrierRateController extends Controller
             $rate->company_id = companyId();
         }
         $rate->fill([
-            'carrier' => $data['carrier'], 'contact' => $data['contact'] ?? null, 'mode' => $data['mode'] ?? null,
+            'carrier' => $data['carrier'], 'agent_id' => !empty($data['agent_id']) ? \App\Models\Sales\Agent::findOrFail($data['agent_id'])->id : null, 'contact' => $data['contact'] ?? null, 'mode' => $data['mode'] ?? null,
             'origin' => $data['origin'] ?? null, 'destination' => $data['destination'] ?? null, 'equipment' => $data['equipment'] ?? null,
             'transit_days' => $data['transit_days'] ?? null, 'frequency' => $data['frequency'] ?? null,
             'valid_until' => !empty($data['valid_until']) ? \Carbon\Carbon::createFromFormat('d-m-Y', $data['valid_until'])->toDateString() : null,
@@ -114,6 +116,41 @@ class CarrierRateController extends Controller
         $rate->save();
 
         return response()->json(['status' => 'success', 'message' => __('Carrier rate saved.')]);
+    }
+
+    /** Best rate: the confirmed, unexpired rates side by side with a 0-100 score each, the best marked. Shown in the linked sub drawer. */
+    public function compare($enquiryId)
+    {
+        $enquiry = Enquiry::findOrFail($enquiryId);
+        $rates = EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->where('status', '!=', EnquiryCarrierRate::PENDING)->get()->reject->isExpired()->values();
+        $locked = \App\Models\Quotation\Quotation::where('enquiry_id', $enquiry->id)
+            ->whereIn('status', [\App\Enums\QuotationEnum::ACCEPTED->value, \App\Enums\QuotationEnum::CONVERTED->value])->exists();
+
+        $cur = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
+        $rows = $rates->count() >= 2 ? \App\Services\Sales\CarrierRateScorer::rank($rates, $enquiry->id) : [];
+
+        return view('modules.enquiry.carrier-rate-compare', [
+            'enquiry' => $enquiry,
+            'rows' => $rows,
+            'why' => $rows ? \App\Services\Sales\CarrierRateScorer::explain($rows, $cur) : null,
+            'weights' => \App\Services\Sales\CarrierRateScorer::WEIGHTS,
+            'cur' => strtoupper(optional(authUserCompany())->base_currency ?: 'SAR'),
+            'locked' => $locked,
+        ]);
+    }
+
+    /** The email a rate was read from (its saved note): subject / sender lines on top, the text below. Shown in the linked sub drawer. */
+    public function email($id)
+    {
+        $rate = EnquiryCarrierRate::findOrFail($id);
+        $text = trim(str_replace("\r", '', (string) $rate->note));
+        $cut = preg_match('/\n\s*\n/', $text, $m, PREG_OFFSET_CAPTURE) ? $m[0][1] : null;
+
+        return view('modules.enquiry.carrier-rate-email', [
+            'rate' => $rate,
+            'head' => array_filter(explode("\n", $cut === null ? $text : substr($text, 0, $cut)), fn ($l) => trim($l) !== ''),
+            'body' => $cut === null ? '' : trim(substr($text, $cut)),
+        ]);
     }
 
     /** Mark this rate as the one the quotation uses (only one per enquiry); expired rates cannot be selected. */

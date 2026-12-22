@@ -999,6 +999,29 @@ QUOTATION = {
             initTomSelectSearch('#pol', port, 50, preLoad);
             initTomSelectSearch('#pod', port, 50, preLoad);
             initTomSelectSearch('#carrier', port + 'Lines', 50, preLoad);
+            QUOTATION.form.portGuard();
+        },
+        // Origin / destination are optional, but their port list follows the department: with none chosen yet, say so and go there.
+        // Caught at the page (capture phase) so it survives the boxes being rebuilt when the department changes; set up once.
+        portGuard() {
+            if (window.__qtPortGuard) return;
+            window.__qtPortGuard = true;
+            let busy = false;
+            const guard = e => {
+                const box = e.target.closest && e.target.closest('#pol + .ts-wrapper, #pod + .ts-wrapper');
+                if (!box || !$('#activity-id').length || $('#activity-id').val()) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (busy) return;   // one message per attempt: moving the focus below must not set this off again
+                busy = true;
+                toastr.warning(trans('Choose the department first.'));
+                const dep = document.querySelector('#activity-id');
+                setTimeout(() => {
+                    if (dep && dep.tomselect) dep.tomselect.focus(); else if (dep) dep.focus();
+                    setTimeout(() => { busy = false; }, 600);
+                }, 0);
+            };
+            ['mousedown', 'click', 'focusin'].forEach(type => document.addEventListener(type, guard, true));
         },
         // Suggest freight from the Rate Sheets module for the chosen origin / destination.
         rateSheets() {

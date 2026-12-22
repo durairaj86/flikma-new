@@ -29,6 +29,11 @@ Route::prefix('settings')->group(function () {
     Route::post('/mail/test', [MailSettingsController::class, 'test'])->name('settings.mail.test');
     Route::post('/mail/run', [MailSettingsController::class, 'run'])->name('settings.mail.run');
 
+    // Email Sending: the company's business emails through its own SMTP server (software emails always use .env)
+    Route::get('/email', [\App\Http\Controllers\Master\Settings\EmailSendingSettingsController::class, 'edit'])->name('settings.email');
+    Route::post('/email', [\App\Http\Controllers\Master\Settings\EmailSendingSettingsController::class, 'store'])->name('settings.email.store');
+    Route::post('/email/test', [\App\Http\Controllers\Master\Settings\EmailSendingSettingsController::class, 'test'])->name('settings.email.test');
+
 
     Route::post('/company', [CompanyController::class, 'store'])->name('settings.company.store');
     Route::get('/company', [CompanyController::class, 'edit'])->name('settings.company.edit');
