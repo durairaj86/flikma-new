@@ -143,8 +143,27 @@ class CarrierRateController extends Controller
 
         $rows = $rates->count() >= 2 ? \App\Services\Sales\CarrierRateScorer::rank($rates, $enquiry->id) : [];
 
+        // every charge side by side: one row per charge (same name = same row), one column per rate in the cards' order
+        $charges = [];
+        foreach ($rows as $row) {
+            foreach ($row['rate']->lines ?? [] as $l) {
+                $label = trim((string) ($l['description'] ?? '')) ?: __('Other charge');
+                $k = mb_strtolower(preg_replace('/\s+/', ' ', $label));
+                $charges[$k]['label'] ??= $label;
+                $cell = &$charges[$k]['cells'][$row['rate']->id];
+                $amount = (float) ($l['rate'] ?? 0) * (float) ($l['qty'] ?? 1);
+                $lc = strtoupper($l['currency'] ?? $cur);
+                $cell['quoted'][$lc] = ($cell['quoted'][$lc] ?? 0) + $amount;
+                $cell['local'] = ($cell['local'] ?? 0) + (float) ($l['local'] ?? 0);
+                unset($cell);
+            }
+        }
+        // freight first, then the rest by name
+        uasort($charges, fn ($a, $b) => [!preg_match('/freight/i', $a['label']), $a['label']] <=> [!preg_match('/freight/i', $b['label']), $b['label']]);
+
         return view('modules.enquiry.carrier-rate-compare', [
             'enquiry' => $enquiry,
+            'charges' => $charges,
             'rows' => $rows,
             'why' => $rows ? \App\Services\Sales\CarrierRateScorer::explain($rows, $cur) : null,
             'skipped' => $skipped,

@@ -2812,13 +2812,9 @@ function initTomSelectSearch(selector, dbName = 'sea', maxLength = 100, preLoad 
                     return '<div class="ts-divider">──────────</div>';
                 }
 
-                // a port this company uses regularly says so (how often), so the usual ones stand out
-                const used = Number(data.uses) > 0
-                    ? ` <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis ms-1" style="font-size:10px;font-weight:600">${escape(trans('Used :n×').replace(':n', data.uses))}</span>`
-                    : '';
                 const subtext = data.code
-                    ? `<div class="ts-subtext">${escape(data.code)}${used}</div>`
-                    : (used ? `<div class="ts-subtext">${used}</div>` : '');
+                    ? `<div class="ts-subtext">${escape(data.code)}</div>`
+                    : '';
 
                 // IMPORTANT: The data-value is correctly set to 'id' here,
                 // but the selected VALUE of the component will be 'name'

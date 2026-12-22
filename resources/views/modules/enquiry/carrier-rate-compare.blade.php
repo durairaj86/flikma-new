@@ -151,5 +151,43 @@
             </tbody>
         </table>
     </div>
+    {{-- every charge side by side: the lowest of each charge in green, "—" where a rate does not quote it --}}
+    @if($charges)
+        <div class="fw-semibold small text-uppercase text-muted mb-2 mt-4"><i class="bi bi-list-columns me-1"></i>{{ __('Charges side by side') }}</div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-2" id="brCharges">
+                <thead><tr>
+                    <th>{{ __('Charge') }}</th>
+                    @foreach($rows as $row)<th class="text-end {{ $row['best'] ? 'br-col-best' : '' }}">{{ \Illuminate\Support\Str::limit($row['rate']->carrier, 18) }}</th>@endforeach
+                </tr></thead>
+                <tbody>
+                @foreach($charges as $ch)
+                    @php($locals = collect($ch['cells'])->pluck('local')->filter(fn ($v) => $v > 0))
+                    @php($low = $locals->count() > 1 ? $locals->min() : null)
+                    <tr>
+                        <td>{{ $ch['label'] }}</td>
+                        @foreach($rows as $row)
+                            @php($cell = $ch['cells'][$row['rate']->id] ?? null)
+                            <td class="text-end {{ $row['best'] ? 'br-col-best' : '' }}">
+                                @if($cell)
+                                    <span class="{{ $low !== null && abs($cell['local'] - $low) < 0.005 ? 'text-success fw-semibold' : '' }}">{{ collect($cell['quoted'])->map(fn ($a, $c) => $c . ' ' . $fmt($a))->implode(' + ') }}</span>
+                                    @if(count($cell['quoted']) > 1 || !isset($cell['quoted'][$cur]))<span class="d-block text-muted" style="font-size:11px">{{ $cur }} {{ $fmt($cell['local']) }}</span>@endif
+                                @else
+                                    <span class="text-muted" title="{{ __('Not quoted by this agent') }}">—</span>
+                                @endif
+                            </td>
+                        @endforeach
+                    </tr>
+                @endforeach
+                <tr class="fw-bold border-top">
+                    <td>{{ __('Total') }} ({{ $cur }})</td>
+                    @foreach($rows as $row)<td class="text-end {{ $row['best'] ? 'br-col-best' : '' }}">{{ $cur }} {{ $fmt($row['rate']->cost_total) }}</td>@endforeach
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-muted">{{ __('Green is the lowest for that charge. "—" means the agent did not quote it: ask, or allow for it, before you compare totals.') }}</p>
+    @endif
+
     <p class="small text-muted mb-0">{{ __('Rates read from email count as they were read; check them before you confirm.') }} {{ __('Rate and transit days compare with the cheapest and fastest offer. Trust and Service come from the agent\'s stars in Sales > Agents. On-time delivery looks at past jobs made from this agent\'s rates (arrival against the ETA, one day of grace); past business counts the times the agent was chosen; confirmed before is the share of their past rates you confirmed; reply speed is how fast they answered your rate requests. Anything not recorded counts as average.') }}</p>
 @endif
