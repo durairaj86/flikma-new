@@ -67,6 +67,28 @@ class EnquiryCarrierRate extends Model
         return false;
     }
 
+    /**
+     * Lines and totals with today's exchange rate filled in for every foreign line that has none (rate 1 or empty).
+     * Null when a currency has no rate today. Nothing is saved: [lines, freight total, other total].
+     */
+    public function withTodaysRates(string $base): ?array
+    {
+        $base = strtoupper($base);
+        $lines = [];
+        foreach ($this->lines ?? [] as $l) {
+            $lc = strtoupper($l['currency'] ?? $base);
+            if ($lc !== $base && (float) ($l['ex_rate'] ?? 0) <= 1.0) {
+                $l['ex_rate'] = \App\Services\Common\ExchangeRate::rate($lc, $base);
+                if (!$l['ex_rate']) {
+                    return null;
+                }
+            }
+            $lines[] = $l;
+        }
+
+        return self::totalLines($lines, $base);
+    }
+
     public function isPending(): bool
     {
         return $this->status === self::PENDING;

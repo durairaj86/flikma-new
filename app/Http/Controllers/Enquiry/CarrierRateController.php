@@ -124,9 +124,18 @@ class CarrierRateController extends Controller
     {
         $enquiry = Enquiry::findOrFail($enquiryId);
         $cur = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
-        // every rate, confirmed or still waiting for confirmation, expired ones too (shown, not selectable); one without a real exchange
-        // rate has no true company-currency cost, so it is left out (and named) instead of spoiling the comparison
+        // every rate, confirmed or still waiting for confirmation, expired ones too (shown, not selectable). A line in another currency
+        // that has no real exchange rate yet (often a rate read from email) is converted at today's rate for the comparison only:
+        // nothing is saved, and the card says so. Only a rate whose currency has no rate at all is left out (and named).
         $all = EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->get();
+        foreach ($all as $r) {
+            if (!$r->needsExchangeRate($cur) || !($today = $r->withTodaysRates($cur))) {
+                continue;   // already converted, or a currency with no rate today (stays left out)
+            }
+            [$conv, $freight, $other] = $today;
+            $r->setRawAttributes(array_merge($r->getAttributes(), ['lines' => json_encode($conv), 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2)]));
+            $r->fx_today = true;   // shown on the card; never saved (this collection is only read)
+        }
         $skipped = $all->filter(fn ($r) => $r->needsExchangeRate($cur))->values();
         $rates = $all->reject(fn ($r) => $r->needsExchangeRate($cur))->values();
         $locked = \App\Models\Quotation\Quotation::where('enquiry_id', $enquiry->id)
@@ -175,7 +184,10 @@ class CarrierRateController extends Controller
             ->orderByDesc('id')->get(['id', 'to', 'cc', 'from_address', 'subject', 'data_json', 'status', 'attempts', 'sent_at', 'created_at', 'created_by']);
         $users = \App\Models\User::whereIn('id', $sent->pluck('created_by')->filter()->unique())->pluck('name', 'id');
 
-        return view('modules.enquiry.carrier-rate-email', compact('rate', 'head', 'body', 'quoted', 'sent', 'users'));
+        // the important parts of the answer: amounts, dates, days, surcharges and questions, highlighted and listed on top
+        $highlight = \App\Services\Sales\RateEmailHighlighter::analyse($body);
+
+        return view('modules.enquiry.carrier-rate-email', compact('rate', 'head', 'body', 'quoted', 'sent', 'users', 'highlight'));
     }
 
     /** Mark this rate as the one the quotation uses (only one per enquiry); expired rates cannot be selected. */
@@ -187,6 +199,15 @@ class CarrierRateController extends Controller
         }
         if ($rate->isExpired()) {
             return response()->json(['status' => 'error', 'message' => __('This rate has expired. Update its validity first.')], 422);
+        }
+        // the quotation takes this cost: a foreign line still without its exchange rate gets today's rate saved first
+        $base = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
+        if ($rate->needsExchangeRate($base)) {
+            if (!($today = $rate->withTodaysRates($base))) {
+                return response()->json(['status' => 'error', 'message' => __('Enter the exchange rate of this rate first: no rate was found for its currency today.')], 422);
+            }
+            [$lines, $freight, $other] = $today;
+            $rate->update(['lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2)]);
         }
         DB::transaction(function () use ($rate) {
             // one by one, so each change is written to the change log

@@ -89,6 +89,7 @@
                     @if($foreign)
                         @foreach($received as $code => $amt)<div class="br-price">{{ $code }} {{ $fmt($amt) }}</div>@endforeach
                         <div class="br-price-sub">= {{ $cur }} {{ $fmt($r->cost_total) }}</div>
+                        @if(!empty($r->fx_today))<div class="br-price-sub text-warning-emphasis"><i class="bi bi-info-circle me-1"></i>{{ __('Converted at today\'s rate for this comparison. Open the rate to save its exchange rate.') }}</div>@endif
                     @else
                         <div class="br-price">{{ $cur }} {{ $fmt($r->cost_total) }}</div>
                     @endif

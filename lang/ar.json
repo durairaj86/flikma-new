@@ -7323,5 +7323,14 @@
     "As quoted in the agent's reply (sent from outside Flikma, for example from Outlook).": "كما وردت في رد الوكيل (أُرسلت من خارج Flikma، مثلاً من Outlook).",
     "Not sent from Flikma, so there is no copy here. The request was probably sent from Outlook.": "لم يُرسل من Flikma، لذا لا توجد نسخة هنا. على الأرجح أُرسل الطلب من Outlook.",
     "No text.": "لا يوجد نص.",
-    "Show the quoted earlier emails": "إظهار الرسائل السابقة المقتبسة"
+    "Show the quoted earlier emails": "إظهار الرسائل السابقة المقتبسة",
+    "Converted at today's rate for this comparison. Open the rate to save its exchange rate.": "حُوّل بسعر اليوم لهذه المقارنة فقط. افتح السعر لحفظ سعر الصرف.",
+    "Enter the exchange rate of this rate first: no rate was found for its currency today.": "أدخل سعر الصرف لهذا السعر أولاً: لم يُعثر على سعر لعملته اليوم.",
+    "Questions in this email": "أسئلة في هذا البريد",
+    "Prices and percentages": "الأسعار والنسب",
+    "Surcharges and conditions": "الرسوم الإضافية والشروط",
+    "Date / validity": "التاريخ / الصلاحية",
+    "Days / transit": "الأيام / العبور",
+    "Surcharge / condition": "رسم إضافي / شرط",
+    "Question": "سؤال"
 }
