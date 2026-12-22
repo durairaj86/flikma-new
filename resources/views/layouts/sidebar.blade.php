@@ -212,6 +212,11 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a href="/sales/received-rates" class="nav-link {{ $submenu == 'received-rates' ? 'active' : '' }}">
+                                <p>{{ __('Agent Rates') }}</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a href="/sales/quotation-terms" class="nav-link {{ $submenu == 'quotation-terms' ? 'active' : '' }}">
                                 <p>{{ __('Quotation Terms') }}</p>
                             </a>

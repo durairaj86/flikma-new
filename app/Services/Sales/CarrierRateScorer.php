@@ -57,8 +57,9 @@ class CarrierRateScorer
                 ],
             ];
         }
-        usort($rows, fn ($a, $b) => [$b['score'], $a['rate']->cost_total] <=> [$a['score'], $b['rate']->cost_total]);
-        if ($rows) {
+        // an expired rate is shown for reference but cannot be used: it goes after the usable ones and is never the best
+        usort($rows, fn ($a, $b) => [(int) $a['rate']->isExpired(), $b['score'], $a['rate']->cost_total] <=> [(int) $b['rate']->isExpired(), $a['score'], $b['rate']->cost_total]);
+        if ($rows && !$rows[0]['rate']->isExpired()) {
             $rows[0]['best'] = true;
         }
 

@@ -49,8 +49,11 @@
 @if(!$rows)
     <div class="text-center text-muted py-5">
         <i class="bi bi-trophy fs-2 d-block mb-2"></i>
-        {{ __('Best rate needs at least two rates that have not expired and have their exchange rate.') }}
+        {{ __('Best rate needs at least two rates with their exchange rate.') }}
+        @if($skipped->isNotEmpty())<div class="small mt-2">{{ __('Left out until their exchange rate is entered: :list.', ['list' => $skipped->pluck('carrier')->implode(', ')]) }}</div>@endif
     </div>
+@elseif(!$best['best'])
+    <div class="alert alert-warning small">{{ __('All these rates have expired. Ask the agents for new rates.') }}</div>
 @else
     <div class="br-why mb-4">
         <i class="bi bi-trophy-fill me-1"></i>
@@ -78,7 +81,7 @@
             @php($foreign = count(array_diff_key($received, [$cur => 1])) > 0)
             <div class="br-card {{ $row['best'] ? 'best' : '' }}">
                 @if($row['best'])<span class="br-ribbon"><i class="bi bi-star-fill me-1"></i>{{ __('Best value') }}</span>@endif
-                <div class="br-rank">#{{ $i + 1 }}@if($r->isPending()) <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis ms-1 text-none" style="text-transform:none;letter-spacing:0"><i class="bi bi-envelope-paper me-1"></i>{{ __('Read from email, not confirmed') }}</span>@endif</div>
+                <div class="br-rank">#{{ $i + 1 }}@if($r->isExpired()) <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis ms-1" style="text-transform:none;letter-spacing:0">{{ __('Expired') }}</span>@endif @if($r->isPending()) <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis ms-1 text-none" style="text-transform:none;letter-spacing:0"><i class="bi bi-envelope-paper me-1"></i>{{ __('Read from email, not confirmed') }}</span>@endif</div>
                 <div class="br-name">{{ $r->carrier }}</div>
                 <div class="br-agent">@if($row['agent']){{ $row['agent']->name }}@if($row['agent']->country) · {{ $row['agent']->country }}@endif @else{{ __('Not linked to an agent') }}@endif</div>
 
@@ -107,8 +110,8 @@
                 @if($r->is_selected)
                     <button type="button" class="btn btn-success w-100 rounded-pill" disabled><i class="bi bi-check2-circle me-1"></i>{{ __('Selected') }}</button>
                 @else
-                    <button type="button" class="btn {{ $row['best'] ? 'btn-primary' : 'btn-outline-primary' }} w-100 rounded-pill br-use" data-id="{{ $r->id }}" data-pending="{{ $r->isPending() ? 1 : 0 }}" @disabled($locked)
-                            title="{{ $locked ? __('A quotation from this enquiry is already accepted.') : ($r->isPending() ? __('Confirms this rate read from email, then uses it for the quotation') : __('Use this carrier for the quotation')) }}">{{ $r->isPending() ? __('Confirm and use') : __('Use this rate') }}</button>
+                    <button type="button" class="btn {{ $row['best'] ? 'btn-primary' : 'btn-outline-primary' }} w-100 rounded-pill br-use" data-id="{{ $r->id }}" data-pending="{{ $r->isPending() ? 1 : 0 }}" @disabled($locked || $r->isExpired())
+                            title="{{ $locked ? __('A quotation from this enquiry is already accepted.') : ($r->isExpired() ? __('This rate has expired.') : ($r->isPending() ? __('Confirms this rate read from email, then uses it for the quotation') : __('Use this carrier for the quotation'))) }}">{{ $r->isPending() ? __('Confirm and use') : __('Use this rate') }}</button>
                 @endif
             </div>
         @endforeach

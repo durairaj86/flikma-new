@@ -98,6 +98,9 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::delete('/rate-sheet/{id}', [\App\Http\Controllers\Sales\RateSheetController::class, 'delete'])->whereNumber('id');
 
     // Agents: who an enquiry's rate request is emailed to
+    // Agent Rates: every rate received on every enquiry, for future reference (read only)
+    Route::view('/received-rates', 'modules.received-rate.list')->name('received-rates');
+    Route::post('/received-rates/data', [\App\Http\Controllers\Sales\ReceivedRateController::class, 'fetchAllRows'])->name('received-rates.data');
     Route::view('/agents', 'modules.agent.list')->name('agents');
     Route::post('/agent/data', [\App\Http\Controllers\Sales\AgentController::class, 'fetchAllRows'])->name('agents.data');
     Route::get('/agent/create', [\App\Http\Controllers\Sales\AgentController::class, 'modal']);

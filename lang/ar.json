@@ -7304,5 +7304,16 @@
     "Read from email, not confirmed": "مقروء من البريد، غير مؤكد",
     "Confirms this rate read from email, then uses it for the quotation": "يؤكد هذا السعر المقروء من البريد، ثم يستخدمه لعرض السعر",
     "Confirm and use": "تأكيد واستخدام",
-    "Rates read from email count as they were read; check them before you confirm.": "تُحتسب الأسعار المقروءة من البريد كما قُرئت؛ راجعها قبل التأكيد."
+    "Rates read from email count as they were read; check them before you confirm.": "تُحتسب الأسعار المقروءة من البريد كما قُرئت؛ راجعها قبل التأكيد.",
+    "Best rate needs at least two rates with their exchange rate.": "تحتاج مقارنة أفضل سعر إلى سعرين على الأقل لهما سعر صرف.",
+    "All these rates have expired. Ask the agents for new rates.": "انتهت صلاحية جميع هذه الأسعار. اطلب أسعاراً جديدة من الوكلاء.",
+    "Agent Rates": "أسعار الوكلاء",
+    "Search agent, route, enquiry...": "ابحث بالوكيل أو المسار أو الاستفسار...",
+    "Received to": "مستلم إلى",
+    "Not confirmed": "غير مؤكد",
+    "Chosen": "مختار",
+    "Agent / Carrier": "الوكيل / الناقل",
+    "Exchange rate missing": "سعر الصرف غير مُدخل",
+    "Every rate your agents and carriers sent, on every enquiry.": "كل سعر أرسله وكلاؤك والناقلون، في كل استفسار.",
+    "Kept for future reference: who quoted what, on which route, at what price, and whether you confirmed and chose it.": "محفوظ للرجوع إليه مستقبلاً: من عرض ماذا، وعلى أي مسار، وبأي سعر، وهل أكدته واخترته."
 }

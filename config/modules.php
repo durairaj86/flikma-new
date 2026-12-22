@@ -64,6 +64,8 @@ return [
             'quotations' => ['label' => 'Quotations', 'prefixes' => ['sales/quotations', 'sales/quotation']],
             'rate-sheets' => ['label' => 'Rate Sheets', 'prefixes' => ['sales/rate-sheets', 'sales/rate-sheet']],
             'agents' => ['label' => 'Agents', 'prefixes' => ['sales/agents', 'sales/agent']],
+            // every agent / carrier rate received, kept for reference (read only: rates are handled on the enquiry)
+            'received-rates' => ['label' => 'Agent Rates', 'prefixes' => ['sales/received-rates'], 'actions' => ['view']],
             // under Masters until 2026-11-27: a department keeps what it had saved there until its rights are saved again
             'quotation-terms' => ['label' => 'Quotation Terms', 'prefixes' => ['sales/quotation-terms', 'sales/quotation-term'], 'inherits' => 'masters.quotation-terms'],
             'reports' => ['label' => 'Sales Reports', 'prefixes' => [

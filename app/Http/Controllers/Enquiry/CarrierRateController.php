@@ -26,8 +26,8 @@ class CarrierRateController extends Controller
             'selected' => $confirmed->firstWhere('is_selected', true),
             'currency' => optional(authUserCompany())->base_currency ?: 'SAR',
             'selling' => (float) ($enquiry->approx_selling ?? 0),
-            // Best rate compares every unexpired rate, also the ones read from email and not confirmed yet
-            'comparable' => $rates->reject->isExpired()->reject(fn ($r) => $r->needsExchangeRate(optional(authUserCompany())->base_currency ?: 'SAR'))->count(),
+            // Best rate is offered as soon as there is more than one rate, whatever its state (confirmed, read from email, expired)
+            'comparable' => $rates->count(),
         ];
         // the quotation made from this enquiry (a confirmed one keeps its own price), if any
         $locked = \App\Models\Quotation\Quotation::where('enquiry_id', $enquiry->id)
@@ -124,9 +124,9 @@ class CarrierRateController extends Controller
     {
         $enquiry = Enquiry::findOrFail($enquiryId);
         $cur = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
-        // every unexpired rate, confirmed or still waiting for confirmation; one without a real exchange rate has no true company-currency
-        // cost, so it is left out (and named) instead of spoiling the comparison
-        $all = EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->get()->reject->isExpired();
+        // every rate, confirmed or still waiting for confirmation, expired ones too (shown, not selectable); one without a real exchange
+        // rate has no true company-currency cost, so it is left out (and named) instead of spoiling the comparison
+        $all = EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->get();
         $skipped = $all->filter(fn ($r) => $r->needsExchangeRate($cur))->values();
         $rates = $all->reject(fn ($r) => $r->needsExchangeRate($cur))->values();
         $locked = \App\Models\Quotation\Quotation::where('enquiry_id', $enquiry->id)

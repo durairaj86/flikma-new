@@ -23,6 +23,17 @@ class EnquiryCarrierRate extends Model
     public const PENDING = 'pending';
     public const CONFIRMED = 'confirmed';
 
+    public function enquiry(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Enquiry::class);
+    }
+
+    /** The agent of Sales > Agents it came from (kept when the agent is deleted later). */
+    public function agent(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Sales\Agent::class)->withTrashed();
+    }
+
     /** Read from an agent's email and not yet confirmed by a person: not compared, not selectable. */
     /** The change log (LogHistoryTrait) names a record by this. */
     public function getNameAttribute(): ?string

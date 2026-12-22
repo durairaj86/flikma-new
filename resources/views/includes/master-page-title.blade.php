@@ -9,6 +9,7 @@
     $mEmpty = [
         'masters/services' => ['bi-diagram-3', 'The departments you run, such as FCL Import, FCL Export, LCL Import, Air Export or Land Import.', 'Used on enquiries, quotations and jobs to say which department handles the shipment, and to group your reports.'],
         'masters/package/codes' => ['bi-box-seam', 'Packing types such as Carton, Pallet or Drum.', 'Used in the cargo details of quotations, jobs and bills of lading.'],
+        'sales/received-rates' => ['bi-archive', 'Every rate your agents and carriers sent, on every enquiry.', 'Kept for future reference: who quoted what, on which route, at what price, and whether you confirmed and chose it.'],
         'sales/agents' => ['bi-people', 'The overseas agents and partners you work with.', 'Used when you email an enquiry: pick the agents from this list to ask them for their rates.'],
         'sales/quotation-terms' => ['bi-file-text', 'Ready-made terms and conditions you can reuse.', 'Used at the bottom of quotations so you do not retype your terms each time.'],
         'masters/hs-tariffs' => ['bi-upc-scan', 'Harmonized System (HS) codes with their duty rate and unit.', 'Used in customs clearance work: pick the commodity code to get the duty percentage and unit on quotations and jobs.'],
