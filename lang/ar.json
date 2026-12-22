@@ -7317,5 +7317,11 @@
     "Every rate your agents and carriers sent, on every enquiry.": "كل سعر أرسله وكلاؤك والناقلون، في كل استفسار.",
     "Kept for future reference: who quoted what, on which route, at what price, and whether you confirmed and chose it.": "محفوظ للرجوع إليه مستقبلاً: من عرض ماذا، وعلى أي مسار، وبأي سعر، وهل أكدته واخترته.",
     "Unknown currency": "عملة غير معروفة",
-    "The exchange rate for :from could not be found. Enter it by hand.": "تعذر العثور على سعر صرف :from. أدخله يدوياً."
+    "The exchange rate for :from could not be found. Enter it by hand.": "تعذر العثور على سعر صرف :from. أدخله يدوياً.",
+    "Email sent": "البريد المرسل",
+    "Earlier emails in this thread": "الرسائل السابقة في هذه المحادثة",
+    "As quoted in the agent's reply (sent from outside Flikma, for example from Outlook).": "كما وردت في رد الوكيل (أُرسلت من خارج Flikma، مثلاً من Outlook).",
+    "Not sent from Flikma, so there is no copy here. The request was probably sent from Outlook.": "لم يُرسل من Flikma، لذا لا توجد نسخة هنا. على الأرجح أُرسل الطلب من Outlook.",
+    "No text.": "لا يوجد نص.",
+    "Show the quoted earlier emails": "إظهار الرسائل السابقة المقتبسة"
 }

@@ -64,7 +64,7 @@
         // Where each kind of record loads from, and the tabs its content is split into (if any).
         const TYPES = {
             rate_compare: {wide: true, title: @json(__('Best rate')), url: id => '/sales/enquiry/' + id + '/carrier-rates/compare'},
-            rate_email: {narrow: true, title: @json(__('Email received')), url: id => '/sales/enquiry/carrier-rate/' + id + '/email'},
+            rate_email: {narrow: true, title: @json(__('Emails')), url: id => '/sales/enquiry/carrier-rate/' + id + '/email'},
             enquiry: {
                 title: @json(__('Enquiry Details')), url: id => '/sales/enquiry/' + id + '/overview-drawer',
                 tabs: [['enquiryGeneralTab', 'bi-info-circle', @json(__('General'))], ['enquiryTimeFrameTab', 'bi-clock-history', @json(__('Time Frame')), true]]

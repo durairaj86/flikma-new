@@ -151,12 +151,31 @@ class CarrierRateController extends Controller
         $rate = EnquiryCarrierRate::findOrFail($id);
         $text = trim(str_replace("\r", '', (string) $rate->note));
         $cut = preg_match('/\n\s*\n/', $text, $m, PREG_OFFSET_CAPTURE) ? $m[0][1] : null;
+        $head = array_filter(explode("\n", $cut === null ? $text : substr($text, 0, $cut)), fn ($l) => trim($l) !== '');
+        $body = $cut === null ? '' : trim(substr($text, $cut));
 
-        return view('modules.enquiry.carrier-rate-email', [
-            'rate' => $rate,
-            'head' => array_filter(explode("\n", $cut === null ? $text : substr($text, 0, $cut)), fn ($l) => trim($l) !== ''),
-            'body' => $cut === null ? '' : trim(substr($text, $cut)),
-        ]);
+        // the agent's answer, and the earlier emails it quotes underneath (Outlook "From: ... Sent:", "Original Message", "On ... wrote:")
+        $quoted = '';
+        if (preg_match('/^\s*(?:-{2,}\s*Original Message|_{8,}|From:\s.+\n\s*(?:Sent|Date):|On\s.{4,120}wrote:|من:\s)/miu', $body, $q, PREG_OFFSET_CAPTURE)) {
+            $quoted = trim(substr($body, $q[0][1]));
+            $body = trim(substr($body, 0, $q[0][1]));
+        }
+
+        // the rate request(s) Flikma sent to this agent for this enquiry: by the agent's address and the sender of the reply
+        $senders = collect($head)->map(fn ($l) => preg_match('/<([^>]+@[^>]+)>/', $l, $mm) ? strtolower(trim($mm[1])) : null)->filter();
+        if ($rate->agent_id && ($agentEmail = \App\Models\Sales\Agent::withTrashed()->whereKey($rate->agent_id)->value('email'))) {
+            $senders->push(strtolower($agentEmail));
+        }
+        $senders = $senders->unique()->values();
+        $rowNo = (string) \App\Models\Enquiry\Enquiry::whereKey($rate->enquiry_id)->value('row_no');
+        $sent = $senders->isEmpty() ? collect() : \App\Models\EmailQueue::where('company_id', companyId())->where('type', 'enquiry-rate-request')
+            ->where(fn ($q) => $q->where(fn ($r) => $r->where('related_type', 'enquiry')->where('related_id', $rate->enquiry_id))
+                ->orWhere(fn ($r) => $r->whereNull('related_id')->where('subject', 'like', '%' . $rowNo . '%')))
+            ->whereIn(\Illuminate\Support\Facades\DB::raw('lower(`to`)'), $senders->all())
+            ->orderByDesc('id')->get(['id', 'to', 'cc', 'from_address', 'subject', 'data_json', 'status', 'attempts', 'sent_at', 'created_at', 'created_by']);
+        $users = \App\Models\User::whereIn('id', $sent->pluck('created_by')->filter()->unique())->pluck('name', 'id');
+
+        return view('modules.enquiry.carrier-rate-email', compact('rate', 'head', 'body', 'quoted', 'sent', 'users'));
     }
 
     /** Mark this rate as the one the quotation uses (only one per enquiry); expired rates cannot be selected. */
