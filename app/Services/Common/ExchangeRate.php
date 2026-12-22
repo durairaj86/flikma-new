@@ -24,15 +24,21 @@ class ExchangeRate
             return null;
         }
 
-        return Cache::remember("fx:{$from}:{$to}", now()->addHours(12), function () use ($from, $to, $key) {
-            try {
-                $r = Http::timeout(5)->get("https://v6.exchangerate-api.com/v6/{$key}/pair/{$from}/{$to}");
-                $x = (float) ($r->json('conversion_rate') ?? 0);
+        $cacheKey = "fx:{$from}:{$to}";
+        if ($cached = Cache::get($cacheKey)) {
+            return (float) $cached;
+        }
+        try {
+            $r = Http::timeout(5)->get("https://v6.exchangerate-api.com/v6/{$key}/pair/{$from}/{$to}");
+            $x = (float) ($r->json('conversion_rate') ?? 0);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if ($x <= 0) {
+            return null;   // not remembered: the next try asks again
+        }
+        Cache::put($cacheKey, $x, now()->addHours(12));
 
-                return $x > 0 ? $x : null;
-            } catch (\Throwable $e) {
-                return null;
-            }
-        });
+        return $x;
     }
 }

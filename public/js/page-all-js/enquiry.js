@@ -710,7 +710,7 @@ ENQUIRY = {
         $.get('/currency/rate/' + cur + '/' + base, r => {
             const x = parseFloat(r && r.conversion_rate);
             if (x > 0 && $r.find('.cr-cur').val() === cur && num($r.find('.cr-ex').val()) <= 1) { $r.find('.cr-ex').val(x); recalc(); }
-        });
+        }).fail(xhr => toastr.warning((xhr.responseJSON && xhr.responseJSON.message) || trans('Failed to fetch exchange rate')));
     }
     const money = v => (+v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     function recalc() {

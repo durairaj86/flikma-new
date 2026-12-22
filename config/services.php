@@ -50,4 +50,9 @@ return [
         'token' => env('BIOMETRIC_DEVICE_TOKEN'),
     ],
 
+    // exchangerate-api.com: today's currency rates (forms, rates read from email); USD to SAR is pegged in App\Services\Common\ExchangeRate
+    'exchangerate' => [
+        'key' => env('EXCHANGERATE_API_KEY'),
+    ],
+
 ];

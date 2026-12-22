@@ -7315,5 +7315,7 @@
     "Agent / Carrier": "الوكيل / الناقل",
     "Exchange rate missing": "سعر الصرف غير مُدخل",
     "Every rate your agents and carriers sent, on every enquiry.": "كل سعر أرسله وكلاؤك والناقلون، في كل استفسار.",
-    "Kept for future reference: who quoted what, on which route, at what price, and whether you confirmed and chose it.": "محفوظ للرجوع إليه مستقبلاً: من عرض ماذا، وعلى أي مسار، وبأي سعر، وهل أكدته واخترته."
+    "Kept for future reference: who quoted what, on which route, at what price, and whether you confirmed and chose it.": "محفوظ للرجوع إليه مستقبلاً: من عرض ماذا، وعلى أي مسار، وبأي سعر، وهل أكدته واخترته.",
+    "Unknown currency": "عملة غير معروفة",
+    "The exchange rate for :from could not be found. Enter it by hand.": "تعذر العثور على سعر صرف :from. أدخله يدوياً."
 }
