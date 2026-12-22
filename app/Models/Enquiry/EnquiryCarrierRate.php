@@ -59,7 +59,7 @@ class EnquiryCarrierRate extends Model
     {
         $base = strtoupper($base);
         foreach ($this->lines ?? [] as $l) {
-            if (strtoupper($l['currency'] ?? $base) !== $base && (float) ($l['ex_rate'] ?? 0) <= 1.0) {
+            if (strtoupper($l['currency'] ?? $base) !== $base && self::noRate($l['ex_rate'] ?? null)) {
                 return true;
             }
         }
@@ -77,7 +77,7 @@ class EnquiryCarrierRate extends Model
         $lines = [];
         foreach ($this->lines ?? [] as $l) {
             $lc = strtoupper($l['currency'] ?? $base);
-            if ($lc !== $base && (float) ($l['ex_rate'] ?? 0) <= 1.0) {
+            if ($lc !== $base && self::noRate($l['ex_rate'] ?? null)) {
                 $l['ex_rate'] = \App\Services\Common\ExchangeRate::rate($lc, $base);
                 if (!$l['ex_rate']) {
                     return null;
@@ -87,6 +87,17 @@ class EnquiryCarrierRate extends Model
         }
 
         return self::totalLines($lines, $base);
+    }
+
+    /**
+     * A foreign line's exchange rate that was never really entered: empty, zero or exactly 1. Below 1 is a real rate
+     * (1 SEK = 0.357 SAR, 1 INR = 0.04 SAR), so only exactly 1 means "not set".
+     */
+    public static function noRate($exRate): bool
+    {
+        $x = (float) ($exRate ?? 0);
+
+        return $x <= 0 || abs($x - 1.0) < 1e-9;
     }
 
     public function isPending(): bool

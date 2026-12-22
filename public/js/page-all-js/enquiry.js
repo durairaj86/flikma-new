@@ -706,10 +706,12 @@ ENQUIRY = {
     // a foreign-currency line with no real exchange rate (1) gets the current rate filled in; the person can still change it
     function fillRate($r) {
         const base = $('#crForm').data('base'), cur = $r.find('.cr-cur').val();
-        if (!cur || cur === base || num($r.find('.cr-ex').val()) > 1) return;
+        // only an empty rate or exactly 1 is "not set": below 1 is real (1 SEK = 0.357 SAR)
+        const unset = v => num(v) <= 0 || num(v) === 1;
+        if (!cur || cur === base || !unset($r.find('.cr-ex').val())) return;
         $.get('/currency/rate/' + cur + '/' + base, r => {
             const x = parseFloat(r && r.conversion_rate);
-            if (x > 0 && $r.find('.cr-cur').val() === cur && num($r.find('.cr-ex').val()) <= 1) { $r.find('.cr-ex').val(x); recalc(); }
+            if (x > 0 && $r.find('.cr-cur').val() === cur && unset($r.find('.cr-ex').val())) { $r.find('.cr-ex').val(x); recalc(); }
         }).fail(xhr => toastr.warning((xhr.responseJSON && xhr.responseJSON.message) || trans('Failed to fetch exchange rate')));
     }
     const money = v => (+v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -722,7 +724,7 @@ ENQUIRY = {
             if ($r.find('.cr-cur').val() === base) $r.find('.cr-ex').val(1).prop('readonly', true).removeClass('is-invalid');
             else {
                 $r.find('.cr-ex').prop('readonly', false);
-                const bad = num($r.find('.cr-ex').val()) === 1;
+                const bad = num($r.find('.cr-ex').val()) === 1 || num($r.find('.cr-ex').val()) <= 0;
                 $r.find('.cr-ex').toggleClass('is-invalid', bad);
                 fxMissing = fxMissing || bad;
             }
