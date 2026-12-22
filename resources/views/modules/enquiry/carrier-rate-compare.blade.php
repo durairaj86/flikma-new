@@ -6,7 +6,8 @@
 @php
     $fmt = fn ($v) => number_format((float) $v, decimals());
     $stars = fn ($n) => $n ? str_repeat('★', $n) . str_repeat('☆', 5 - $n) : null;
-    $factor = ['price' => __('Rate'), 'days' => __('Transit days'), 'trust' => __('Trust'), 'service' => __('Service'), 'history' => __('Past business'), 'confidence' => __('Confidence')];
+    $factor = ['price' => __('Rate'), 'days' => __('Transit days'), 'ontime' => __('On-time delivery'), 'trust' => __('Trust'), 'service' => __('Service'),
+        'history' => __('Past business'), 'confirmed' => __('Confirmed before'), 'response' => __('Reply speed'), 'validity' => __('Validity'), 'confidence' => __('Confidence')];
     $best = $rows[0] ?? null;
     // what the best one leads on: the factors where no other rate scores higher
     $leads = $best ? collect(array_keys($weights))->filter(fn ($k) => collect($rows)->every(fn ($o) => $o['parts'][$k] <= $best['parts'][$k] + 1e-9)
@@ -108,7 +109,11 @@
 
                 <ul class="br-list">
                     <li class="{{ $row['facts']['days_known'] ? '' : 'muted' }}"><i class="bi bi-clock"></i><span>{{ $row['facts']['days_known'] ? __('Transit') . ' ' . $r->transit_days . ' ' . __('days') : __('Transit days not given') }}</span></li>
-                    <li><i class="bi bi-calendar-check"></i><span>{{ $r->valid_until ? __('Valid until') . ' ' . $r->valid_until->format('d-m-Y') : __('No validity date') }}</span></li>
+                    <li class="{{ $r->valid_until ? '' : 'muted' }}"><i class="bi bi-calendar-check"></i><span>{{ $r->valid_until ? __('Valid until') . ' ' . $r->valid_until->format('d-m-Y') : __('No validity date') }}@if($row['facts']['days_left'] !== null && $row['facts']['days_left'] >= 0) <span class="text-muted">({{ __(':n days left', ['n' => $row['facts']['days_left']]) }})</span>@endif</span></li>
+                    @php($fx = $row['facts'])
+                    <li class="{{ $fx['jobs'] ? '' : 'muted' }}"><i class="bi bi-truck"></i><span>{{ $fx['jobs'] ? __('On time :n of :m jobs', ['n' => $fx['on_time'], 'm' => $fx['jobs']]) . ' (' . (int) round($fx['on_time'] * 100 / $fx['jobs']) . '%)' : __('No delivery history yet') }}</span></li>
+                    <li class="{{ $fx['past_rates'] ? '' : 'muted' }}"><i class="bi bi-check2-square"></i><span>{{ $fx['past_rates'] ? __('Confirmed :n of :m past rates', ['n' => $fx['past_confirmed'], 'm' => $fx['past_rates']]) : __('No past rates') }}</span></li>
+                    <li class="{{ $fx['response_hours'] !== null ? '' : 'muted' }}"><i class="bi bi-reply"></i><span>{{ $fx['response_hours'] !== null ? __('Replies in about :h hours', ['h' => $fx['response_hours']]) : __('Reply speed not known') }}</span></li>
                     <li class="{{ $row['facts']['trust'] ? '' : 'muted' }}"><i class="bi bi-shield-check"></i><span>{{ __('Trust') }} @if($row['facts']['trust'])<span class="st">{{ $stars($row['facts']['trust']) }}</span>@else{{ __('not rated') }}@endif</span></li>
                     <li class="{{ $row['facts']['service'] ? '' : 'muted' }}"><i class="bi bi-headset"></i><span>{{ __('Service') }} @if($row['facts']['service'])<span class="st">{{ $stars($row['facts']['service']) }}</span>@else{{ __('not rated') }}@endif</span></li>
                     <li class="{{ $row['facts']['wins'] ? '' : 'muted' }}"><i class="bi bi-briefcase"></i><span>{{ $row['facts']['wins'] ? trans_choice('Chosen once before|Chosen :n times before', $row['facts']['wins'], ['n' => $row['facts']['wins']]) : __('No past business yet') }}</span></li>
@@ -146,5 +151,5 @@
             </tbody>
         </table>
     </div>
-    <p class="small text-muted mb-0">{{ __('Rates read from email count as they were read; check them before you confirm.') }} {{ __('Rate and transit days compare with the cheapest and fastest offer. Trust and Service come from the agent\'s stars in Sales > Agents; past business counts the times the agent was chosen on other enquiries. Anything not recorded counts as average.') }}</p>
+    <p class="small text-muted mb-0">{{ __('Rates read from email count as they were read; check them before you confirm.') }} {{ __('Rate and transit days compare with the cheapest and fastest offer. Trust and Service come from the agent\'s stars in Sales > Agents. On-time delivery looks at past jobs made from this agent\'s rates (arrival against the ETA, one day of grace); past business counts the times the agent was chosen; confirmed before is the share of their past rates you confirmed; reply speed is how fast they answered your rate requests. Anything not recorded counts as average.') }}</p>
 @endif
