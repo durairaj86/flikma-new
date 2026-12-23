@@ -105,6 +105,13 @@ class FinanceReconcile extends Command
             }
         }
 
+        // 10. entries only on posting accounts: a group account (one with sub-accounts, e.g. 1120 Bank Accounts) never takes a line
+        $groups = DB::table('accounts')->whereNotNull('parent_id')->distinct()->pluck('parent_id');
+        $onGroups = $scope(DB::table('finance_subs as s'), 's.company_id')->join('finance as f', 'f.id', '=', 's.finance_id')->join('accounts as a', 'a.id', '=', 's.account_id')
+            ->whereIn('s.account_id', $groups)->select('f.voucher_no', 'a.code', 'a.name')->get();
+        $this->check('10. Lines posted to a group account (needs a posting account)', $onGroups->count(),
+            $onGroups->take(6)->map(fn ($r) => "{$r->voucher_no} on {$r->code} {$r->name}")->all());
+
         // 9. the finance_ledgers view agrees with the journal (phase 3)
         if (Schema::hasView('finance_ledgers')) {
             $viewTotals = $scope(DB::table('finance_ledgers'))->selectRaw('round(sum(base_debit),2) d, round(sum(base_credit),2) c, count(*) n')->first();

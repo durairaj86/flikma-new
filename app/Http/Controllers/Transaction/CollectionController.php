@@ -404,7 +404,7 @@ class CollectionController extends Controller
         $creditOnly = (($typedTotal ?? $allocated) + (float) $request->input('bank_charges', 0) + (float) $request->input('other_charges', 0)) <= 0.004
             && (collect((array) $request->input('credit_to', []))->sum(fn ($a) => (float) $a) > 0 || $allocated > 0.004);
         $validated = $request->validate([
-            'customer' => 'required|exists:customers,id',
+            'customer' => 'required|company_exists:customers,id',
             //'job_id' => 'nullable|exists:jobs,id',
             'collection_date' => 'required|date',
             'account' => $creditOnly ? 'nullable' : 'required',
@@ -422,6 +422,7 @@ class CollectionController extends Controller
             'opening_amount' => 'nullable|numeric|min:0',
             'total_received' => 'nullable|numeric|min:0',
         ]);
+        $this->assertCashBankAccounts($request->input('account'));
         $request->merge(['customer_invoice_ids' => (array) $request->input('customer_invoice_ids', []), 'invoice_amounts' => (array) $request->input('invoice_amounts', [])]);
         $openingAmount = round((float) $request->input('opening_amount', 0), 2);
         if (!$request->input('customer_invoice_ids') && $openingAmount <= 0 && ($typedTotal ?? 0) <= 0) {
@@ -782,7 +783,7 @@ class CollectionController extends Controller
         $request->merge(['customer' => decodeId($request->input('customer'))]);
         $request->merge(['amount' => is_numeric($request->input('amount')) ? round((float) $request->input('amount'), 2) : $request->input('amount')]);
         $v = $request->validate([
-            'customer' => 'required|exists:customers,id',
+            'customer' => 'required|company_exists:customers,id',
             'collection_date' => 'required|date',
             'account' => 'required',
             'amount' => 'required|numeric|gt:0',
@@ -790,6 +791,7 @@ class CollectionController extends Controller
             'notes' => 'nullable|string',
         ]);
         $this->assertPeriodOpen($v['collection_date'], 'collection_date');
+        $this->assertCashBankAccounts($v['account']);
         $cur = app(\App\Services\Finance\OpeningBalanceService::class)->baseCurrency();
 
         $collection = $request->filled('collection_id') ? Collection::findOrFail($request->input('collection_id')) : null;

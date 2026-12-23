@@ -107,7 +107,7 @@ class BookingController extends Controller
         $request->merge(['customer' => decodeId($request->input('customer'))]);
         $v = $request->validate([
             'shipment_mode' => 'required|in:sea,air,road',
-            'customer' => 'required|exists:customers,id',
+            'customer' => 'required|company_exists:customers,id',
             'job_id' => 'nullable|exists:jobs,id',
             'carrier_id' => 'nullable|exists:carrier_lines,id',
             'booking_ref' => 'nullable|string|max:100',

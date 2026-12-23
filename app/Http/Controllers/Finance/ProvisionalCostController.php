@@ -93,7 +93,7 @@ class ProvisionalCostController extends Controller
     {
         $v = $request->validate([
             'job_id' => 'required|exists:jobs,id',
-            'supplier_id' => 'required|exists:suppliers,id',
+            'supplier_id' => 'required|company_exists:suppliers,id',
             'description' => 'nullable|string|max:191',
             'amount' => 'required|numeric|gt:0',
             'currency' => 'required|string|max:10',

@@ -264,7 +264,7 @@ class CreditNoteController extends Controller
             'credit_note_type' => 'required',
             'invoice_id' => 'required|exists:customer_invoices,id',
             // the credited invoice must be this customer's: otherwise one customer's note settles another's invoice
-            'customer' => ['required', 'exists:customers,id', function ($attr, $value, $fail) use ($request) {
+            'customer' => ['required', 'company_exists:customers,id', function ($attr, $value, $fail) use ($request) {
                 $owner = CustomerInvoice::whereKey($request->input('invoice_id'))->value('customer_id');
                 if ($owner && (int) $owner !== (int) $value) {
                     $fail(__('The selected invoice belongs to another customer.'));
@@ -649,6 +649,12 @@ class CreditNoteController extends Controller
         $message = 'Credit note status updated successfully!';
         if ($locked = $this->refuseInClosedPeriod($creditNote->getRawOriginal('posted_at'), $previousStatus, $status, CreditNoteEnum::APPROVED->value)) {
             return $locked;
+        }
+        // taking back an approved credit note whose customer credit was already used on another invoice would leave that invoice paid
+        // with credit that no longer exists: the collection using it must be undone first
+        if ((int) $previousStatus === CreditNoteEnum::APPROVED->value && (int) $status !== CreditNoteEnum::APPROVED->value
+            && ($used = $this->creditUsedElsewhere($creditNote))) {
+            return response()->json(['status' => 'error', 'message' => __('The customer credit from this credit note was already used on :list. Undo that collection first.', ['list' => $used])], 422);
         }
 
         DB::beginTransaction();
@@ -1039,6 +1045,21 @@ class CreditNoteController extends Controller
     public function allPrint($id)
     {
         return CreditNote::with('creditNoteSubs', 'customer', 'job')->findOrFail($id);
+    }
+
+    /**
+     * Collections (numbers) that use customer credit drawn from this credit note's invoice, chosen or approved; empty when none.
+     * Credit is drawn per invoice, so any use of that invoice's credit blocks taking the note back.
+     */
+    private function creditUsedElsewhere(CreditNote $creditNote): string
+    {
+        if (!$creditNote->invoice_id) {
+            return '';
+        }
+        $collectionIds = DB::table('customer_credit_applications')->where('company_id', companyId())->where('from_invoice_id', $creditNote->invoice_id)
+            ->whereIn('status', [0, 1])->pluck('collection_id')->unique();
+
+        return \App\Models\Finance\Collection\Collection::whereIn('id', $collectionIds)->pluck('row_no')->implode(', ');
     }
 
     /** Delete is allowed only when nothing else points at this record (see DeletionGuard). */

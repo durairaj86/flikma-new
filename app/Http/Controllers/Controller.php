@@ -107,6 +107,21 @@ abstract class Controller
     }
 
     /**
+     * The bank / cash account money is received into or paid from (collection, payment, refund): an active cash or bank posting
+     * account of this company. A group such as 1120 Bank Accounts cannot take entries, and nothing else may stand in for the bank.
+     * Empty is fine (an entry settled only from credit / advance has no bank line).
+     * @throws ValidationException
+     */
+    protected function assertCashBankAccounts($accountIds, string $field = 'account'): void
+    {
+        foreach (collect((array) $accountIds)->filter(fn ($id) => filled($id)) as $id) {
+            if (!\App\Models\Finance\Account\Account::query()->active()->posting()->cashOrBank()->whereKey((int) $id)->exists()) {
+                throw ValidationException::withMessages([$field => __('Choose a cash or bank account (a group account such as Bank Accounts cannot take entries).')]);
+            }
+        }
+    }
+
+    /**
      * The account chosen on each line of an invoice / note / expense. The poster adds the receivable / payable, VAT and
      * cash-bank lines itself, so a line may not use those (an income line on the bank account was posted as cash), nor a
      * group account. Empty lines are fine (the poster falls back to its default account).

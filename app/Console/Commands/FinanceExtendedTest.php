@@ -56,6 +56,10 @@ class FinanceExtendedTest extends FinanceChainTest
         try {
             // invoices are made the usual way here: a company using the cost sheet is tested with it off (rolled back below)
             \App\Services\Finance\FinanceSettings::save(['cost_sheet' => 'off']);
+            // the company's own closed periods would refuse the test's older dates and its own closing step: lift them for the run
+            // (rolled back with everything else)
+            DB::table('period_closings')->where('company_id', 1)->delete();
+            \Illuminate\Support\Facades\Cache::forget('period-closing-lock:1');
             // documents to print / export, the same chain as finance:chain-test
             $this->step('Set-up (chain documents)', fn () => $this->customerChain());
             $this->step('Set-up (chain documents)', fn () => $this->supplierChain());

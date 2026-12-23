@@ -131,7 +131,7 @@ class PaymentController extends Controller
     {
         $request->merge(['supplier' => decodeId($request->input('supplier'))]);
         $validated = $request->validate([
-            'supplier' => 'required|exists:suppliers,id',
+            'supplier' => 'required|company_exists:suppliers,id',
             //'job_id' => 'nullable|exists:jobs,id',
             'payment_date' => 'required|date',
             'account' => $this->paidEntirelyFromAdvance($request) ? 'nullable' : 'required',
@@ -156,6 +156,7 @@ class PaymentController extends Controller
             'additional_transaction_types' => 'nullable|array',
             'additional_transaction_types.*' => 'in:debit,credit',
         ]);
+        $this->assertCashBankAccounts($request->input('account'));
 
         $request->merge(['supplier_invoice_ids' => (array) $request->input('supplier_invoice_ids', []), 'invoice_amounts' => (array) $request->input('invoice_amounts', [])]);
         $openingAmount = round((float) $request->input('opening_amount', 0), 2);
@@ -618,7 +619,7 @@ class PaymentController extends Controller
         $request->merge(['supplier' => decodeId($request->input('supplier'))]);
         $request->merge(['amount' => is_numeric($request->input('amount')) ? round((float) $request->input('amount'), 2) : $request->input('amount')]);
         $v = $request->validate([
-            'supplier' => 'required|exists:suppliers,id',
+            'supplier' => 'required|company_exists:suppliers,id',
             'payment_date' => 'required|date',
             'account' => 'required',
             'amount' => 'required|numeric|gt:0',
@@ -626,6 +627,7 @@ class PaymentController extends Controller
             'notes' => 'nullable|string',
         ]);
         $this->assertPeriodOpen($v['payment_date'], 'payment_date');
+        $this->assertCashBankAccounts($v['account']);
         $cur = app(\App\Services\Finance\OpeningBalanceService::class)->baseCurrency();
 
         $payment = $request->filled('payment_id') ? Payment::findOrFail($request->input('payment_id')) : null;

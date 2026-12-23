@@ -59,6 +59,11 @@ class FinanceSaudiTest extends Command
         try {
             // invoices are made the usual way here: a company using the cost sheet is tested with it off (rolled back below)
             \App\Services\Finance\FinanceSettings::save(['cost_sheet' => 'off']);
+            // the checks compare whole-month figures with hand-worked ones: the company's own documents of the test month are
+            // moved out of it for the run (rolled back with everything else; never with --keep, which commits)
+            if (!$this->option('keep')) {
+                $this->isolateTestMonth();
+            }
             $before = $this->accountTotals();
             $stmtBefore = $this->partyBalances(1, 1);
             $this->post();
@@ -329,7 +334,7 @@ class FinanceSaudiTest extends Command
         // 3. vouchers
         $vouchers = DB::table('finance')->where('narration', 'like', '%SAUDITEST%')->orWhere('reference_no', 'like', '%SAUDITEST%')->get();
         $linked = DB::table('finance')->whereIn('id', DB::table('finance_subs')->whereIn('finance_id', DB::table('finance')->where('posted_at', '>=', self::FROM)->where('posted_at', '<=', self::TO)->pluck('id'))->pluck('finance_id'))->get();
-        $dec = DB::table('finance')->whereBetween('reference_date', [self::FROM, self::TO])->get();
+        $dec = DB::table('finance')->where('company_id', 1)->whereBetween('reference_date', [self::FROM, self::TO])->get();
         $this->chk('Vouchers', 'A voucher exists for each posted document, cancelled invoice excluded (December 2026)', 17, $dec->count(), 0);
         $this->chk('Vouchers', 'Every voucher is approved', $dec->count(), $dec->where('is_approved', 1)->count(), 0);
         $this->chk('Vouchers', 'Voucher numbers are unique', $dec->count(), $dec->pluck('voucher_no')->unique()->count(), 0);
@@ -503,5 +508,32 @@ class FinanceSaudiTest extends Command
         (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($file);
 
         return $file;
+    }
+
+    /** Move the company's existing entries and documents of the test month to the day before it (inside the rolled-back run). */
+    private function isolateTestMonth(): void
+    {
+        $day = \Carbon\Carbon::parse(self::FROM)->subDay()->toDateString();
+        $range = [self::FROM, self::TO . ' 23:59:59'];
+        $vouchers = DB::table('finance')->where('company_id', 1)
+            ->where(fn ($q) => $q->whereBetween('posted_at', $range)->orWhereBetween('reference_date', $range))->get(['id', 'source_type', 'source_id']);
+        if ($vouchers->isEmpty()) {
+            return;
+        }
+        DB::table('finance')->whereIn('id', $vouchers->pluck('id'))->update(['posted_at' => $day, 'reference_date' => $day]);
+        DB::table('finance_subs')->whereIn('finance_id', $vouchers->pluck('id'))->update(['entry_date' => $day]);
+        // the VAT return reads document dates: move those too
+        $docs = ['customer_invoice' => ['customer_invoices', ['invoice_date', 'posted_at']], 'supplier_invoice' => ['supplier_invoices', ['invoice_date', 'posted_at']],
+            'credit_note' => ['credit_notes', ['posted_at']], 'debit_note' => ['debit_notes', ['posted_at']]];
+        foreach ($vouchers->groupBy('source_type') as $type => $rows) {
+            if (!isset($docs[$type])) {
+                continue;
+            }
+            [$table, $cols] = $docs[$type];
+            $cols = array_values(array_filter($cols, fn ($c) => \Illuminate\Support\Facades\Schema::hasColumn($table, $c)));
+            if ($cols) {
+                DB::table($table)->where('company_id', 1)->whereIn('id', $rows->pluck('source_id'))->update(array_fill_keys($cols, $day));
+            }
+        }
     }
 }

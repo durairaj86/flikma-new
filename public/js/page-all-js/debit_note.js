@@ -244,7 +244,7 @@ DEBIT_NOTE = {
         open() {
             $('#new').off().on('click', function () {
                 webModal.openGlobalModal({
-                    title: trans('New Debit Note'),
+                    title: trans('New Supplier Debit Note'),
                     url: GLOBAL_FN.buildUrl('adjustment/debit-note/create'),
                     content: null,
                     size: 'xl',

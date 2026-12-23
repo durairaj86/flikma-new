@@ -27,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
         // CRM actions that happen in the system (enquiry, quotation, job, invoice, collection) are logged by the system
         \App\Services\Crm\CrmAutoLog::listen();
 
+        // "company_exists:table,column": like exists, but only a row of the signed-in company counts ("exists:customers,id" alone
+        // accepted another company's customer / supplier id posted straight to a form)
+        \Illuminate\Support\Facades\Validator::extend('company_exists', function ($attribute, $value, $parameters) {
+            return \Illuminate\Support\Facades\DB::table($parameters[0])->where($parameters[1] ?? 'id', $value)->where('company_id', companyId())->exists();
+        }, trans('validation.exists'));
+
         // sign-in, "forgot password" and reset look a user up across all companies (see UnscopedEloquentUserProvider)
         Auth::provider('eloquent-unscoped', fn ($app, array $config) => new \App\Auth\UnscopedEloquentUserProvider($app['hash'], $config['model']));
 

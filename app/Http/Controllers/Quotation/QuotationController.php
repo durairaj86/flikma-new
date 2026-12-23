@@ -104,7 +104,7 @@ class QuotationController extends Controller
         }
         $validated = $request->validate([
             // Quotation
-            'customer' => 'nullable|required_without:prospect|exists:customers,id',
+            'customer' => 'nullable|required_without:prospect|company_exists:customers,id',
             // Prospect (required when customer is NOT selected)
             'prospect' => 'nullable|required_without:customer|exists:prospects,id',
             'posted_at' => 'required|date',

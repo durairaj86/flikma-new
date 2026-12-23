@@ -22,7 +22,7 @@
             <div class="col-12"><label class="form-label">{{ __('Agent') }}</label>
                 <select name="agent_id" id="crAgent" class="form-select tom-select" data-live-search="true">
                     <option value="">{{ __('Not from an agent in the list') }}</option>
-                    @foreach(\App\Models\Sales\Agent::options() as $a)<option value="{{ $a->id }}" data-name="{{ $a->name }}" @selected((int) $rate->agent_id === (int) $a->id)>{{ $a->name }}@if($a->country) · {{ $a->country }}@endif</option>@endforeach
+                    @foreach(\App\Models\Sales\Agent::options($rate->agent_id ? (int) $rate->agent_id : null) as $a)<option value="{{ $a->id }}" data-name="{{ $a->name }}" @selected((int) $rate->agent_id === (int) $a->id)>{{ $a->name }}@if($a->country) · {{ $a->country }}@endif @if($a->needs_review)({{ __('To review') }})@endif</option>@endforeach
                 </select>
                 <div class="form-text">{{ __('Its Trust and Service stars and your past business with it count in the Best rate comparison.') }}</div></div>
             <div class="col-md-4"><label class="form-label">{{ __('Carrier') }} <span class="text-danger">*</span></label>

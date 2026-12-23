@@ -502,12 +502,19 @@ class AutoMailDetector
             'lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2),
             'status' => EnquiryCarrierRate::PENDING, 'created_by' => $userId,
             'ai_confidence' => round(min(1, max(0, (float) $analysis['confidence'])), 2),
-            // the agent of Sales > Agents that sent it (matched by its email address), so its stars and history count in the comparison
-            'agent_id' => ($sender = $this->normalizeEmail($message['from_email'] ?? null))
-                ? DB::table('agents')->where('company_id', $companyId)->whereNull('deleted_at')->whereRaw('lower(email) = ?', [strtolower($sender)])->value('id') : null,
+            // the agent of Sales > Agents that sent it (by its email, else its company's domain; a new sender becomes an agent "to review"),
+            // so its stars and history count in the comparison
+            'agent_id' => $agent = $this->agentFor($companyId, $message, $x, $userId),
         ]);
         $rate->company_id = $companyId;
         $rate->save();
+
+        if ($agent && $this->newAgentId === $agent) {
+            DB::table('agents')->where('id', $agent)->update(['source_rate_id' => $rate->id]);
+            \App\Services\Notifier::toCompany($companyId, 'agent-from-email', 'bi-person-plus', __('New agent from email'),
+                __(':agent sent a rate for :no and was added to Agents to review.', ['agent' => $x['carrier'] ?: ($message['from_email'] ?? ''), 'no' => $rowNo]),
+                url('/sales/agents?tab=review'));
+        }
 
         return [
             'type' => 'carrier_rate',
@@ -515,6 +522,66 @@ class AutoMailDetector
             'related_id' => $rate->id,
             'note' => __('AI: agent rate') . ' - ' . __('Auto-fetched carrier rate for :no', ['no' => $rowNo]),
         ];
+    }
+
+    /** id of the agent agentFor() created during this message (0 = none), so the rate can be linked back to it */
+    private int $newAgentId = 0;
+
+    /**
+     * The agent of an agent's rate reply. Its email first, then another agent of the same company domain (not for free mail like
+     * gmail.com, where two addresses are two people), else a new agent made from the email and its signature, waiting for a person to
+     * confirm it: until then it is not offered in the To list of the enquiry email. The email is unique per company (also in the database),
+     * so the same sender never makes two agents.
+     */
+    private function agentFor(int $companyId, array $message, array $x, int $userId): ?int
+    {
+        $this->newAgentId = 0;
+        $sender = $this->normalizeEmail($message['from_email'] ?? null);
+        if (!$sender || !filter_var($sender, FILTER_VALIDATE_EMAIL)) {
+            return null;
+        }
+        $agents = fn () => DB::table('agents')->where('company_id', $companyId)->whereNull('deleted_at');
+
+        if ($id = $agents()->where('live_email', strtolower($sender))->value('id')) {
+            return (int) $id;
+        }
+        $domain = \App\Models\Sales\Agent::domainOf($sender);
+        if ($domain && !in_array($domain, \App\Models\Sales\Agent::FREE_MAIL_DOMAINS, true)
+            && ($id = $agents()->where('live_email', 'like', '%@' . addcslashes($domain, '%_\\'))->orderBy('id')->value('id'))) {
+            return (int) $id;
+        }
+
+        $name = $x['carrier'] ?? null;
+        if (!$name || strtolower($name) === $sender) {
+            // no company name read: the domain's first part ("maersk" of maersk.com), else the sender's own name
+            $name = $domain && !in_array($domain, \App\Models\Sales\Agent::FREE_MAIL_DOMAINS, true)
+                ? Str::title(explode('.', $domain)[0]) : (trim((string) ($message['from_name'] ?? '')) ?: $sender);
+        }
+        // the country as the agent form lists it (United Arab Emirates, not UAE / uae)
+        $country = $x['country'] ?? null;
+        if ($country) {
+            $short = ['uae' => 'United Arab Emirates', 'usa' => 'United States', 'us' => 'United States', 'uk' => 'United Kingdom', 'ksa' => 'Saudi Arabia'];
+            $country = $short[strtolower(trim($country))] ?? $country;
+            $country = collect(countries())->first(fn ($c) => strcasecmp($c, trim($country)) === 0) ?? $country;
+        }
+        try {
+            $id = DB::table('agents')->insertGetId([
+                'company_id' => $companyId, 'user_id' => $userId,
+                'name' => Str::limit(trim($name), 150, ''),
+                'email' => $sender,
+                'contact_person' => Str::limit(trim((string) ($x['contact'] ?? '') ?: (string) ($message['from_name'] ?? '')), 120, '') ?: null,
+                'phone' => $x['phone'] ?? null, 'country' => $country, 'city' => $x['city'] ?? null,
+                'notes' => Str::limit(__('Created automatically from an email') . ': ' . trim((string) ($message['subject'] ?? '')), 500, ''),
+                'is_active' => 1, 'source' => 'email', 'needs_review' => 1,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            // another run created it a moment ago
+            return ($id = $agents()->where('live_email', strtolower($sender))->value('id')) ? (int) $id : null;
+        }
+        $this->newAgentId = (int) $id;
+
+        return (int) $id;
     }
 
     /** The note of an auto-fetched rate: the subject, who wrote it and the agent's whole email as plain text. */

@@ -69,7 +69,7 @@ class JobController extends Controller
 
         $validated = $request->validate([
             // General Info
-            'customer' => 'required|exists:customers,id',
+            'customer' => 'required|company_exists:customers,id',
             'posting_date' => 'required|date',
             'salesperson_id' => 'nullable|exists:sales_persons,id',
             'services' => 'nullable|array|max:3',

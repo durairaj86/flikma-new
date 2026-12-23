@@ -8,7 +8,21 @@
         <section class="flex-grow-1 px-4 d-flex flex-column">
             @include('includes.master-page-title')
             <div class="d-flex justify-content-between align-items-start mb-3">
-                <div class="align-items-center flex-shrink-0">
+                <div class="d-flex align-items-center flex-wrap gap-2 flex-shrink-0">
+                    {{-- All agents / the ones created from an agent's email that nobody confirmed yet --}}
+                    <ul class="nav align-items-center me-2" id="listTabs" role="tablist">
+                        <li class="nav-item me-2">
+                            <button class="nav-link px-3 py-2 status-btn {{ request('tab') === 'review' ? '' : 'active' }}" type="button" id="all" data-bs-toggle="tab">
+                                <i class="bi bi-collection me-1"></i> {{ __('All') }}
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link px-3 py-2 status-btn {{ request('tab') === 'review' ? 'active' : '' }}" type="button" id="review" data-bs-toggle="tab"
+                                    title="{{ __('Agents created automatically from a rate email, waiting for you to confirm them') }}">
+                                <i class="bi bi-person-exclamation me-1"></i> {{ __('To review') }} - <span class="status-count ms-1" id="tabReviewCount">0</span>
+                            </button>
+                        </li>
+                    </ul>
                     <div class="search-box position-relative me-3">
                         <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
                         <input type="text" id="customSearch" class="form-control rounded-pill ps-5"
@@ -28,8 +42,11 @@
                             <th>{{ __('Agent') }}</th>
                             <th>{{ __('Contact person') }}</th>
                             <th>{{ __('Email') }}</th>
-                            <th>{{ __('Phone') }}</th>
                             <th>{{ __('Country') }}</th>
+                            <th class="text-end" title="{{ __('Enquiries we emailed to this agent for a rate') }}">{{ __('Enquiries sent') }}</th>
+                            <th class="text-end" title="{{ __('Rates this agent sent back, and on how many of our enquiries') }}">{{ __('Rates received') }}</th>
+                            <th class="text-end" title="{{ __('Rates of this agent that were confirmed') }}">{{ __('Confirmed') }}</th>
+                            <th class="text-end" title="{{ __('Rates of this agent chosen for a quotation') }}">{{ __('Chosen') }}</th>
                             <th>{{ __('Status') }}</th>
                             <th></th>
                         </tr>

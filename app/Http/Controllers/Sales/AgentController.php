@@ -5,15 +5,30 @@ namespace App\Http\Controllers\Sales;
 use App\Http\Controllers\Controller;
 use App\Models\Sales\Agent;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
 
 /** Sales › Agents: the agents / partners an enquiry's rate request is emailed to. */
 class AgentController extends Controller
 {
-    public function fetchAllRows()
+    public function fetchAllRows(Request $request)
     {
-        $rows = Agent::select('id', 'name', 'contact_person', 'email', 'phone', 'country', 'city', 'is_active', 'company_id');
+        $companyId = companyId();
+        $rates = fn () => DB::table('enquiry_carrier_rates as r')->whereColumn('r.agent_id', 'agents.id')->whereNull('r.deleted_at');
+        $rows = Agent::select('agents.id', 'name', 'contact_person', 'email', 'phone', 'country', 'city', 'is_active', 'needs_review', 'source', 'agents.company_id')
+            // what happened with each agent: the enquiries we emailed them (rate requests actually sent), the rates they sent back
+            // (on how many of those enquiries), and how many of their rates were confirmed / chosen for a quotation
+            ->addSelect([
+                'enquiries_sent' => DB::table('email_queues as q')->selectRaw('COUNT(DISTINCT q.related_id)')
+                    ->where('q.company_id', $companyId)->where('q.type', 'enquiry-rate-request')->where('q.related_type', 'enquiry')
+                    ->whereNotNull('q.sent_at')->whereColumn(DB::raw('LOWER(q.`to`)'), 'agents.live_email'),
+                'rates_received' => $rates()->selectRaw('COUNT(*)'),
+                'enquiries_answered' => $rates()->selectRaw('COUNT(DISTINCT r.enquiry_id)'),
+                'rates_confirmed' => $rates()->selectRaw('COUNT(*)')->where('r.status', \App\Models\Enquiry\EnquiryCarrierRate::CONFIRMED),
+                'rates_chosen' => $rates()->selectRaw('COUNT(*)')->where('r.is_selected', 1),
+            ])
+            ->when($request->input('tab') === 'review', fn ($q) => $q->where('needs_review', true));
 
         return DataTables::eloquent($rows)
             ->addIndexColumn()
@@ -24,7 +39,8 @@ class AgentController extends Controller
             ->filterColumn('name', fn($q, $k) => $q->where(fn($w) => $w->where('name', 'like', "%{$k}%")
                 ->orWhere('email', 'like', "%{$k}%")->orWhere('contact_person', 'like', "%{$k}%")
                 ->orWhere('country', 'like', "%{$k}%")->orWhere('city', 'like', "%{$k}%")))
-            ->editColumn('is_active', fn($row) => $row->is_active ? __('Active') : __('Inactive'))
+            ->addColumn('status_label', fn($row) => $row->needs_review ? __('To review') : ($row->is_active ? __('Active') : __('Inactive')))
+            ->with('reviewCount', Agent::where('needs_review', true)->count())
             ->toJson();
     }
 
@@ -81,7 +97,18 @@ class AgentController extends Controller
         $agent->trust_rating = $request->filled('trust_rating') ? (int) $request->input('trust_rating') : null;
         $agent->service_rating = $request->filled('service_rating') ? (int) $request->input('service_rating') : null;
         $agent->is_active = $request->boolean('is_active');
-        $agent->save();
+        // an agent created from an email is confirmed by the person who checks and saves it
+        if ($agent->needs_review) {
+            $agent->needs_review = false;
+            $agent->reviewed_by = auth()->id();
+            $agent->reviewed_at = now();
+        }
+        try {
+            $agent->save();
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            // the same email saved a moment ago (another user, or an agent created from an email)
+            throw \Illuminate\Validation\ValidationException::withMessages(['email' => __('This email is already used by another agent.')]);
+        }
 
         return response()->json([
             'status' => 'success',
@@ -92,9 +119,17 @@ class AgentController extends Controller
 
     public function actions($id)
     {
-        $agent = Agent::select('id', 'is_active')->findOrFail($id);
+        $agent = Agent::select('id', 'is_active', 'needs_review')->findOrFail($id);
 
-        $contextMenu = collect([[
+        $contextMenu = collect($agent->needs_review ? [[
+            'label' => __('Confirm agent'),
+            'code' => '01CSED',
+            'id' => 'row_review',
+            'class' => 'row_review',
+            'data-id' => $agent->id,
+            'type' => 'item',
+            'icon' => 'confirmed',
+        ]] : [])->concat([[
             'label' => __('Edit'),
             'code' => '01CSED',
             'id' => 'row_edit',
@@ -142,6 +177,21 @@ class AgentController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => __('Agent status updated successfully!'),
+        ]);
+    }
+
+    /** "Confirm agent": an agent created from an email is checked by a person; from now on it is offered in the enquiry email's To list. */
+    public function review($id)
+    {
+        $agent = Agent::findOrFail($id);
+        $agent->needs_review = false;
+        $agent->reviewed_by = auth()->id();
+        $agent->reviewed_at = now();
+        $agent->save();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => __('Agent confirmed'),
         ]);
     }
 

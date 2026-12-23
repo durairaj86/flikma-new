@@ -105,7 +105,8 @@ When a rate sheet is attached, read the charges from it as well as from the emai
 
 Return ONLY this JSON (null for anything not written, never guess a number):
 {"is_rate":true|false,"confidence":0.0-1.0,"reason":"one short sentence",
- "rate":{"carrier":"company name of the agent / carrier who offers the price","contact":"person who wrote it or null","mode":"sea|air|land|null",
+ "rate":{"carrier":"company name of the agent / carrier who offers the price","contact":"person who wrote it or null",
+  "phone":"the writer's phone from the signature or null","country":"the agent's country from the signature, full English name (e.g. United Arab Emirates), or null","city":"the agent's city from the signature or null","mode":"sea|air|land|null",
   "origin":"origin port / airport / city or null","destination":"destination port / airport / city or null","equipment":"e.g. FCL 40HC, LCL, 500 kg or null",
   "transit_days":null,"frequency":"e.g. Weekly or null","valid_until":"YYYY-MM-DD or null",
   "lines":[{"description":"charge name, e.g. Ocean freight, THC, Documentation","currency":"3-letter code","rate":0.0,"qty":1}]}}
@@ -241,6 +242,10 @@ PROMPT;
         return [
             'carrier' => $str($r['carrier'] ?? null, 100) ?: $str($message['from_name'] ?? null, 100) ?: $str($message['from_email'] ?? null, 100),
             'contact' => $str($r['contact'] ?? null, 100),
+            // from the signature: fills an agent created from this email
+            'phone' => $str($r['phone'] ?? null, 40),
+            'country' => $str($r['country'] ?? null, 80),
+            'city' => $str($r['city'] ?? null, 80),
             'mode' => $mode,
             'origin' => $str($r['origin'] ?? null, 150),
             'destination' => $str($r['destination'] ?? null, 150),

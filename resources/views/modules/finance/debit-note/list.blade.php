@@ -1,4 +1,4 @@
-@section('page-title', __('Debit Note'))
+@section('page-title', __('Supplier Debit Note'))
 @section('page-subtitle', __('Charges raised to suppliers against their invoices'))
 @section('js','debit_note')
 @section('hide-topbar', true)
@@ -110,7 +110,7 @@
                     @stack('page-title-action')
                 </div>
                 <div class="d-flex align-items-center gap-2 ms-auto">
-                    <button class="hb hb-main" id="new">{{ __('New Debit Note') }}</button>
+                    <button class="hb hb-main" id="new">{{ __('New Supplier Debit Note') }}</button>
                 </div>
             </div>
 

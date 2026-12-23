@@ -216,7 +216,7 @@
         'New Asset',
         'New Booking',
         'New Customer Invoice',
-        'New Debit Note', 'Customer Debit Note', 'New Customer Debit Note',
+        'New Debit Note', ':pct% replied', 'Agent confirmed', 'Something went wrong', 'Customer Debit Note', 'New Customer Debit Note', 'New Supplier Debit Note',
         'New Delivery Order',
         'New Department',
         'New Document',

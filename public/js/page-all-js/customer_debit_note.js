@@ -110,6 +110,7 @@ CUSTOMER_DEBIT_NOTE = {
                             $('#overall_sales').text(CUSTOMER_DEBIT_NOTE.list.formatNumber(s.overall_sales || 0));
                             $('#draftTotal').text(CUSTOMER_DEBIT_NOTE.list.formatNumber(s.total_draft_grand || 0));
                             $('#approvedTotal').text(CUSTOMER_DEBIT_NOTE.list.formatNumber(s.total_approved_grand || 0));
+                            $('#cancelledTotal').text(CUSTOMER_DEBIT_NOTE.list.formatNumber(s.total_cancelled_grand || 0));
                         }
 
                         // Update the tab counts — distinct ids from the KPI
@@ -281,8 +282,16 @@ CUSTOMER_DEBIT_NOTE = {
                 if (opt.attr('data-currency')) CUSTOMER_DEBIT_NOTE.form.lockCurrency(opt.attr('data-currency'));
             };
             $inv.off('change').on('change', apply);
+            // keyboard: start in the invoice box (a new note) or the date (invoice already chosen); a dropdown never takes focus by itself
+            const focus = () => setTimeout(function () {
+                const inv = $inv[0];
+                if (inv && !inv.value && inv.tomselect) inv.tomselect.focus();
+                else $('#moduleForm input[name="debit_note_date"]').filter(':visible').first().trigger('focus');
+            }, 0);
+            if (!$inv.closest('#globalModal').length || $('#globalModal').hasClass('show')) focus(); else $('#globalModal').one('shown.bs.modal', focus);
             // editing a draft, or opened from the invoice's Debit Note button: lock the currency at once
-            if ($inv.val()) apply();
+            // (after this callback the page still builds the dropdowns, so wait one tick for the currency box)
+            if ($inv.val()) setTimeout(apply, 0);
         },
         addRow() {
             $('#CUSTOMER_DEBIT_NOTE-tbody').off('click', '.add-row').on('click', '.add-row', function () {

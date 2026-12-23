@@ -13,6 +13,13 @@
             @csrf
             <input type="hidden" name="data-id" value="{{ $agent->id ?? '' }}">
             <div class="model-form-tab-div">
+                @if($agent->needs_review)
+                    {{-- created from an agent's rate email: saving the checked details confirms it --}}
+                    <div class="alert alert-warning py-2 small d-flex align-items-start gap-2">
+                        <i class="bi bi-envelope-exclamation mt-1"></i>
+                        <div>{{ __('This agent was created automatically from a rate email. Check the details; saving confirms the agent, and it is then offered in the enquiry email.') }}</div>
+                    </div>
+                @endif
                 <div class="row g-3">
                     <div class="col-6 form-group">
                         <label class="form-label required">{{ __('Agent name') }} <sup class="text-danger">*</sup></label>

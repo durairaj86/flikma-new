@@ -64,7 +64,7 @@ class CustomerDebitNoteController extends Controller
         $debitNote->setRelation('documents', collect());
         // "Debit Note" button of a customer invoice: start from that (approved) invoice
         $prefill = false;
-        if ($request->filled('invoiceId') && ($src = CustomerInvoice::where('status', 3)->find((int) $request->get('invoiceId')))) {
+        if ($request->filled('invoiceId') && ($src = CustomerInvoice::where('status', 3)->find((int) $request->query('invoiceId')))) {
             $debitNote->invoice_id = $src->id;
             $debitNote->customer_id = $src->customer_id;
             $debitNote->job_id = $src->job_id;
@@ -126,11 +126,13 @@ class CustomerDebitNoteController extends Controller
 
         $d = CustomerDebitNoteEnum::DRAFT->value;
         $a = CustomerDebitNoteEnum::APPROVED->value;
-        // company currency, so notes in different currencies add up
+        $c = CustomerDebitNoteEnum::CANCELLED->value;
+        // company currency, so notes in different currencies add up; the total leaves out cancelled notes
         $summary = $this->applyFilters(CustomerDebitNote::select([
-            DB::raw("SUM(base_grand_total) as overall_sales"),
+            DB::raw("SUM(CASE WHEN status != {$c} THEN base_grand_total ELSE 0 END) as overall_sales"),
             DB::raw("SUM(CASE WHEN status = {$d} THEN base_grand_total ELSE 0 END) as total_draft_grand"),
             DB::raw("SUM(CASE WHEN status = {$a} THEN base_grand_total ELSE 0 END) as total_approved_grand"),
+            DB::raw("SUM(CASE WHEN status = {$c} THEN base_grand_total ELSE 0 END) as total_cancelled_grand"),
         ]), $filter)->first();
 
         $decimals = decimals();

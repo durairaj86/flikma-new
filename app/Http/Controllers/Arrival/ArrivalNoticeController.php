@@ -111,7 +111,7 @@ class ArrivalNoticeController extends Controller
     {
         $request->merge(['customer' => decodeId($request->input('customer'))]);
         $v = $request->validate([
-            'customer' => 'required|exists:customers,id',
+            'customer' => 'required|company_exists:customers,id',
             'job_id' => 'nullable|exists:jobs,id',
             'notice_date' => 'required|date',
             'to_mobile' => 'nullable|string|max:50',

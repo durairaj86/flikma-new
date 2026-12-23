@@ -93,7 +93,7 @@ class DeliveryOrderController extends Controller
     {
         $request->merge(['customer' => decodeId($request->input('customer'))]);
         $v = $request->validate([
-            'customer' => 'required|exists:customers,id',
+            'customer' => 'required|company_exists:customers,id',
             'job_id' => 'nullable|exists:jobs,id',
             'do_date' => 'required|date',
             'delivery_date' => 'nullable|date',

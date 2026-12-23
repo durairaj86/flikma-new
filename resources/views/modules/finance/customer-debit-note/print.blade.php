@@ -50,7 +50,7 @@
     </div>
     <div>
         <h4>{{ __('Reference') }}</h4>
-        {{ __('Invoice') }}: <strong>{{ $debitNote->invoice_no ?: '-' }}</strong>@if($debitNote->invoice?->posted_at) <span class="muted">({{ \Carbon\Carbon::parse($debitNote->invoice->getRawOriginal('posted_at'))->format('d-m-Y') }})</span>@endif<br>
+        {{ __('Invoice') }}: <strong>{{ $debitNote->invoice_no ?: '-' }}</strong>@php($invDate = $debitNote->invoice ? ($debitNote->invoice->getRawOriginal('invoice_date') ?: $debitNote->invoice->getRawOriginal('posted_at')) : null)@if($invDate) <span class="muted">({{ \Carbon\Carbon::parse($invDate)->format('d-m-Y') }})</span>@endif<br>
         {{ __('Job') }}: <strong>{{ $debitNote->job_no ?: '-' }}</strong><br>
         {{ __('Reason') }}: <strong>{{ \App\Http\Controllers\Finance\Adjustment\CustomerDebitNoteController::reasons()[$debitNote->reason] ?? ($debitNote->reason ?: '-') }}</strong>
     </div>

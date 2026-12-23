@@ -74,7 +74,7 @@ class AirwayBillController extends Controller
         // Validate the request data
         $validated = $request->validate([
             'job_id' => 'required|exists:jobs,id',
-            'customer' => 'required|exists:customers,id',
+            'customer' => 'required|company_exists:customers,id',
             'airway_bill_date' => 'required|date',
             'delivery_date' => 'required|date',
             'delivery_address' => 'required|string',

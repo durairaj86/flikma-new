@@ -3,7 +3,7 @@
         <div class="d-flex align-items-center gap-3">
             <span class="dh-ico"><i class="bi bi-journal-plus"></i></span>
             <div>
-                <h5 id="moduleDrawerLabel" class="mb-0 fw-bold">{{ __('Debit Note Details') }}</h5>
+                <h5 id="moduleDrawerLabel" class="mb-0 fw-bold">{{ __('Supplier Debit Note Details') }}</h5>
                 <small class="dh-sub" id="drawerSubtitle"></small>
             </div>
         </div>

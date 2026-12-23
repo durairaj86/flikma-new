@@ -109,6 +109,7 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::post('/agent/{id}/create', [\App\Http\Controllers\Sales\AgentController::class, 'store'])->whereNumber('id');
     Route::get('/agent/{id}/actions', [\App\Http\Controllers\Sales\AgentController::class, 'actions'])->whereNumber('id');
     Route::post('/agent/{id}/status/{status}', [\App\Http\Controllers\Sales\AgentController::class, 'updateStatus'])->whereNumber('id');
+    Route::post('/agent/{id}/review', [\App\Http\Controllers\Sales\AgentController::class, 'review'])->whereNumber('id');
     Route::delete('/agent/{id}', [\App\Http\Controllers\Sales\AgentController::class, 'destroy'])->whereNumber('id');
 
     // Quotation terms (were under Masters until 2026-11-27)
