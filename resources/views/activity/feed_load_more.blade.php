@@ -23,17 +23,22 @@
                                 </p>
 
                                 @php
-                                    $changes = json_decode($log->changes, true);
+                                    $changes = json_decode($log->changes ?? '', true) ?: [];
                                     $newChanges = $changes['new'] ?? [];
                                     $oldChanges = $changes['old'] ?? [];
                                     unset($newChanges['updated_at'], $oldChanges['updated_at']);
-                                    $actionByLog = json_decode($log->user_id);
+                                    $actionByLog = json_decode($log->user_id ?? '');
                                 @endphp
 
                                 @if (!empty($newChanges) && $log->action == 'updated')
                                     <ul class="list-unstyled small mt-2 mb-0 ms-3 border-start ps-3 py-1">
                                         @foreach ($newChanges as $key => $newValue)
-                                            @php $oldValue = $oldChanges[$key] ?? 'N/A'; @endphp
+                                            @php
+                                                // a list / JSON column (ids, tags, settings ...) arrives as an array: show it as text, never echo the array
+                                                $asText = fn ($v) => is_array($v) || is_object($v) ? json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $v;
+                                                $oldValue = $asText($oldChanges[$key] ?? 'N/A');
+                                                $newValue = $asText($newValue);
+                                            @endphp
                                             <li class="text-muted">
                                                 <span class="fw-medium me-1 text-dark">{{ $key }}:</span>
                                                 <span class="text-decoration-line-through me-1">{{ $oldValue }}</span>
