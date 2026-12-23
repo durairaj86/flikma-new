@@ -23,7 +23,7 @@ class DeletionGuard
         'crm_activities' => 'activities',
         'enquiries' => 'enquiries', 'quotations' => 'quotations', 'jobs' => 'jobs', 'customer_invoices' => 'customer invoices',
         'supplier_invoices' => 'supplier invoices', 'proforma_invoices' => 'proforma invoices', 'credit_notes' => 'credit notes',
-        'debit_notes' => 'debit notes', 'collections' => 'collections', 'payments' => 'payments', 'expenses' => 'expenses',
+        'debit_notes' => 'debit notes', 'customer_debit_notes' => 'customer debit notes', 'collections' => 'collections', 'payments' => 'payments', 'expenses' => 'expenses',
         'finance' => 'ledger entries', 'finance_subs' => 'ledger entries', 'airway_bills' => 'airway bills', 'seaway_bills' => 'seaway bills',
         'waybills' => 'waybills', 'assets' => 'assets', 'journal_vouchers' => 'journal vouchers', 'job_clearances' => 'job clearances',
         'job_tracking' => 'job tracking', 'zatca_histories' => 'ZATCA records', 'customer_portal_users' => 'portal users',
@@ -206,6 +206,12 @@ class DeletionGuard
                 $why = $this->ledger('App\\Models\\Finance\\Adjustment\\CreditNote', $id);
                 if (DB::table('credit_notes')->where('id', $id)->where('status', '!=', 1)->exists()) {
                     $why[] = __('only a draft credit note can be deleted');
+                }
+                break;
+            case 'customer_debit_note':
+                $why = $this->ledger('App\\Models\\Finance\\Adjustment\\CustomerDebitNote', $id);
+                if (DB::table('customer_debit_notes')->where('id', $id)->where('status', '!=', 1)->exists()) {
+                    $why[] = __('only a draft debit note can be deleted');
                 }
                 break;
             case 'debit_note':

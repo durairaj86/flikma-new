@@ -120,6 +120,11 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div class="col-12 form-group crm-when-done">
+                            <label class="form-label">{{ __('What to do then') }}</label>
+                            <input type="text" name="next_notes" class="form-control" maxlength="5000"
+                                   placeholder="{{ __('For example: call back about the monthly volume') }}">
+                        </div>
                     @endif
                 </div>
             </div>

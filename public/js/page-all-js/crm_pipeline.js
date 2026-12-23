@@ -204,6 +204,18 @@ CRM_PIPELINE = {
             } else if (c.type === 'prospect') {
                 $a.append(btn('btn-outline-secondary', 'bi-arrow-counterclockwise', trans('Reopen'), () => CRM_PIPELINE.drawer.prospectStage(c.id, 'new', done)));
             }
+            // the next step of the deal, in its own screen: a lead gets an enquiry, a confirmed enquiry a quotation
+            if (c.type === 'prospect' && !['lost', 'converted'].includes(c.stage)) {
+                $a.append(btn('btn-outline-primary', 'bi-file-earmark-plus', trans('New Enquiry'), () => {
+                    window.location.href = GLOBAL_FN.buildUrl('sales/enquiries?new_for=' + encodeURIComponent(c.no || ''));
+                }));
+            }
+            if (c.type === 'enquiry' && c.stage === 2) {
+                $a.append(btn('btn-outline-primary', 'bi-arrow-repeat', trans('Convert to Quotation'), () => {
+                    try { localStorage.setItem('convert-enquiry', c.id); } catch (err) {}
+                    window.location.href = GLOBAL_FN.buildUrl('sales/quotations');
+                }));
+            }
             if (c.type === 'enquiry' && [1, 2].includes(c.stage)) {
                 $a.append(btn('btn-outline-danger', 'bi-x-circle', trans('Mark as lost'), () => CRM.lost({
                     url: GLOBAL_FN.buildUrl('sales/enquiry/' + c.id + '/status/4'), message: trans('The enquiry will be cancelled.'), onDone: done

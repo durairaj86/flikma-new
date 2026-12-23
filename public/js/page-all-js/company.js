@@ -145,7 +145,7 @@ COMPANY = {
                             if (!first) first = $f;
                         });
                         const n = marked.length || Object.keys(errors).length;
-                        let msg = trans('Validation Failed') + ': ' + n + ' field' + (n > 1 ? 's' : '') + ' need to be fixed.';
+                        let msg = trans('Validation Failed') + ': ' + (n > 1 ? trans(':n fields need to be fixed.') : trans(':n field needs to be fixed.')).replace(':n', n);
                         if (first) {
                             const label = (first.closest('[class*="col-"]').find('label').first().text() || '').replace(/\*/g, '').trim();
                             if (label) msg += ' (' + trans('First') + ': ' + label + ')';

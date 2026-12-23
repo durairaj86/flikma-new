@@ -188,6 +188,12 @@
             <button type="button" class="btn btn-sm btn-outline-danger" onclick="CUSTOMER_INVOICE.newCreditNote('{{ $customerInvoice->id }}')">
                 <i class="bi bi-receipt-cutoff me-1"></i>{{ __('Credit Note') }}
             </button>
+            @if(userCan('finances.customer-debit-notes', 'create'))
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="CUSTOMER_INVOICE.newDebitNote('{{ $customerInvoice->id }}')"
+                    title="{{ __('Add a missed charge to this invoice') }}">
+                <i class="bi bi-file-earmark-plus me-1"></i>{{ __('Debit Note') }}
+            </button>
+            @endif
         @endif
     </div>
 </div>

@@ -54,6 +54,18 @@
         .trk-sub { font-size: 12px; color: #6c757d; }
         .trk-chip { font-size: 11px; border-radius: 99px; padding: 2px 8px; display: inline-block; }
         .trk-wrap { overflow-x: auto; }
+        /* the five cards share one row when there is room and wrap evenly when not (no lone card on its own row) */
+        #trkTiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 1rem; }
+        #trkTiles > div { width: auto; max-width: none; padding: 0; }
+        #trkTiles > div:last-child { grid-column: 1 / -1; }
+        @media (min-width: 1100px) { #trkTiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } #trkTiles > div:last-child { grid-column: auto; } }
+        /* a narrow screen scrolls the table sideways instead of squeezing the names one letter per line */
+        #dataTable { min-width: 1080px; }
+        #dataTable tbody td { word-break: normal; overflow-wrap: anywhere; }
+        #dataTable th:first-child, #dataTable td:first-child { min-width: 220px; }
+        #dataTable th:nth-child(2), #dataTable td:nth-child(2) { min-width: 92px; }
+        #dataTable th:nth-child(3), #dataTable td:nth-child(3) { min-width: 96px; }
+        #dataTable th:nth-child(8), #dataTable td:nth-child(8), #dataTable th:nth-child(9), #dataTable td:nth-child(9) { min-width: 130px; }
 
     </style>
     <main class="gmail-content bg-white px-3">
@@ -64,7 +76,7 @@
                 <button type="button" class="btn btn-outline-success rounded-pill px-3" id="trkExport"><i class="bi bi-file-excel me-1"></i>{{ __('Excel') }}</button>
             </div>
         </div>
-        <div class="row g-3 pb-3" id="trkTiles">
+        <div id="trkTiles">
             <div class="col-6 col-xl"><div class="trk-card trk-blue">
                 <div class="trk-ico"><i class="bi bi-people"></i></div>
                 <div class="trk-body"><div class="trk-lbl">{{ __('Lines') }}</div><div class="trk-val" id="kpiLines">0</div><div class="trk-note" id="kpiRankA">&nbsp;</div></div>

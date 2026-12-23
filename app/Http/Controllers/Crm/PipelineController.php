@@ -22,6 +22,14 @@ use Illuminate\Support\Facades\DB;
  */
 class PipelineController extends Controller
 {
+    /** the salesperson filter value for "nobody yet" */
+    private const UNASSIGNED = 0;
+
+    private function bySalesperson($query, array $salesperson)
+    {
+        return $salesperson === [self::UNASSIGNED] ? $query->whereNull('salesperson_id') : $query->whereIn('salesperson_id', $salesperson);
+    }
+
     /** Cards per column; the column header still shows the full count and value. */
     private const LIMIT = 60;
 
@@ -39,6 +47,10 @@ class PipelineController extends Controller
         $own = \App\Services\Crm\SalesScope::ownSalespersonIds();
         // a salesman can narrow to one of his own records, never widen past them
         $salesperson = $own ? ($picked && in_array($picked, $own, true) ? [$picked] : $own) : ($picked ? [$picked] : null);
+        // "Unassigned": records nobody owns yet (leads read from emails come in this way); only for those who see everyone's
+        if (!$own && $request->input('salesperson_id') === 'none') {
+            $salesperson = [self::UNASSIGNED];
+        }
         $days = in_array((int) $request->input('days'), [30, 90, 180, 365], true) ? (int) $request->input('days') : 90;
         $since = Carbon::today()->subDays($days);
         $term = trim((string) $request->input('q'));
@@ -108,7 +120,7 @@ class PipelineController extends Controller
                 ->whereNotExists(fn($s) => $s->from('enquiries')->whereColumn('enquiries.prospect_id', 'prospects.id')->whereNull('enquiries.deleted_at'))
                 ->whereNotExists(fn($s) => $s->from('quotations')->whereColumn('quotations.prospect_id', 'prospects.id')->whereNull('quotations.deleted_at')))
             ->when($onlyId, fn($q) => $q->whereKey($onlyId))
-            ->when($salesperson, fn($q) => $q->whereIn('salesperson_id', $salesperson))
+            ->when($salesperson, fn($q) => $this->bySalesperson($q, $salesperson))
             ->when($term !== '', fn($q) => $q->where(fn($w) => $w->where('name', 'like', "%{$term}%")->orWhere('row_no', 'like', "%{$term}%")
                 ->orWhere('company_name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%")))
             ->orderByDesc('id')
@@ -140,7 +152,7 @@ class PipelineController extends Controller
             ->when($statuses, fn($q) => $q->whereIn('status', $statuses))
             ->when($since, fn($q) => $q->where('updated_at', '>=', $since))
             ->when($onlyId, fn($q) => $q->whereKey($onlyId))
-            ->when($salesperson, fn($q) => $q->whereIn('salesperson_id', $salesperson))
+            ->when($salesperson, fn($q) => $this->bySalesperson($q, $salesperson))
             ->when($term !== '', fn($q) => $this->searchParty($q, $term))
             ->orderByDesc('id')
             ->get(['id', 'row_no', 'customer_id', 'prospect_id', 'salesperson_id', 'shipment_mode', 'pol', 'pod', 'status', 'lost_reason_id', 'lost_note', 'created_at', 'updated_at']);
@@ -173,7 +185,7 @@ class PipelineController extends Controller
             ->when($statuses, fn($q) => $q->whereIn('status', $statuses))
             ->when($since, fn($q) => $q->where('updated_at', '>=', $since))
             ->when($onlyId, fn($q) => $q->whereKey($onlyId))
-            ->when($salesperson, fn($q) => $q->whereIn('salesperson_id', $salesperson))
+            ->when($salesperson, fn($q) => $this->bySalesperson($q, $salesperson))
             ->when($term !== '', fn($q) => $this->searchParty($q, $term))
             ->orderByDesc('id')
             ->get(['id', 'row_no', 'customer_id', 'prospect_id', 'enquiry_id', 'salesperson_id', 'shipment_mode', 'pol', 'pod', 'status', 'valid_until',
@@ -311,6 +323,6 @@ class PipelineController extends Controller
         $from = $code($pol);
         $to = $code($pod);
 
-        return ($from || $to) ? trim(($from ?? '?') . ' → ' . ($to ?? '?')) : null;
+        return ($from || $to) ? trim(($from ?? '—') . ' → ' . ($to ?? '—')) : null;
     }
 }

@@ -86,6 +86,15 @@
             if (path && !allowed(path, 'create')) muteButton(el);
         });
 
+        // a sub heading inside a sidebar group ("Customer", "Supplier") goes when every link under it, up to the next heading, is hidden
+        document.querySelectorAll('.app-sidebar .nav-treeview > .sidebar-subheader').forEach(function (head) {
+            var any = false, li = head.nextElementSibling;
+            while (li && !li.classList.contains('sidebar-subheader')) {
+                if (li.querySelector('a.nav-link') && !li.classList.contains('rights-hidden')) { any = true; break; }
+                li = li.nextElementSibling;
+            }
+            if (!any) hideItem(head);
+        });
         // a sidebar group with nothing left to open disappears (Customers, Payroll, Reports ...); deepest groups first,
         // so "Reports > Customers" going away can empty "Reports"
         Array.prototype.slice.call(document.querySelectorAll('.app-sidebar ul.nav-treeview')).reverse().forEach(function (ul) {

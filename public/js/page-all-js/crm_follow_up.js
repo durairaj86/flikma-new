@@ -57,9 +57,9 @@ CRM_FOLLOW_UP = {
                             const n = +row.due_in;
                             let rel = '';
                             if (row.done) rel = '<span class="fu-badge bg-success-subtle text-success">' + trans('Done') + ' ' + e(row.follow_up_done_at) + '</span>';
-                            else if (row.overdue_days > 0) rel = '<span class="fu-badge bg-danger-subtle text-danger">' + trans(':n days late').replace(':n', row.overdue_days) + '</span>';
+                            else if (row.overdue_days > 0) rel = '<span class="fu-badge bg-danger-subtle text-danger">' + (row.overdue_days === 1 ? trans('1 day late') : trans(':n days late').replace(':n', row.overdue_days)) + '</span>';
                             else if (n === 0) rel = '<span class="fu-badge bg-warning-subtle text-warning-emphasis">' + trans('Today') + '</span>';
-                            else rel = '<span class="fu-badge bg-primary-subtle text-primary">' + trans('In :n days').replace(':n', n) + '</span>';
+                            else rel = '<span class="fu-badge bg-primary-subtle text-primary">' + (n === 1 ? trans('Tomorrow') : trans('In :n days').replace(':n', n)) + '</span>';
                             return '<div class="fw-semibold ' + (!row.done && row.overdue_days > 0 ? 'fu-overdue' : '') + '">' + e(String(data || '').substring(0, 10)) + '</div>'
                                 + '<div class="fu-sub">' + e(String(data || '').substring(11)) + '</div><div class="mt-1">' + rel + '</div>';
                         }

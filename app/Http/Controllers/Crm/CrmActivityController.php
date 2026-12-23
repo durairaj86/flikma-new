@@ -68,7 +68,7 @@ class CrmActivityController extends Controller
 
         // who or what the follow-up is about, looked up once per record: name, number, contact and one line of context
         $cache = [];
-        $route = fn($pol, $pod) => ($pol || $pod) ? trim(($pol ?: '?') . ' → ' . ($pod ?: '?')) : null;
+        $route = fn($pol, $pod) => ($pol || $pod) ? trim(($pol ?: '—') . ' → ' . ($pod ?: '—')) : null;
         $subject = function (string $type, int $id) use (&$cache, $route) {
             return $cache[$type . ':' . $id] ??= match ($type) {
                 'prospect' => ($p = \App\Models\Prospect\Prospect::find($id)) ? ['no' => $p->row_no, 'name' => $p->name, 'phone' => $p->phone, 'email' => $p->email,
@@ -160,6 +160,7 @@ class CrmActivityController extends Controller
             'next_date' => ['nullable', 'required_with:next_action_id', 'date_format:d-m-Y'],
             'next_time' => ['nullable', 'date_format:H:i'],
             'next_assigned_to' => ['nullable', 'integer'],
+            'next_notes' => ['nullable', 'string', 'max:5000'],
         ], [], [
             'action_id' => __('Action'),
             'activity_date' => __('Date'),
@@ -232,7 +233,12 @@ class CrmActivityController extends Controller
                 $plan->activity_at = CrmActivity::localNowNaive();
                 $plan->follow_up_at = $nextAt;
                 $plan->assigned_to = $nextAssignee;
+                $plan->notes = trim((string) request()->input('next_notes')) ?: null;   // what to do then
                 $plan->save();
+            }
+            // a contact made with a new lead (call, mail, meeting) moves it to Contacted, so the board shows it was reached
+            if ($activity->subject_type === 'prospect' && in_array($activity->action?->category, ['outreach', 'quote'], true)) {
+                \App\Models\Prospect\Prospect::whereKey($activity->subject_id)->where('status', 'new')->update(['status' => 'contacted', 'updated_at' => now()]);
             }
         });
 
@@ -319,6 +325,8 @@ class CrmActivityController extends Controller
     public function timeline($type, $id)
     {
         abort_unless(isset(CrmActivity::SUBJECTS[$type]), 404);
+        // the record must be this company's (another company's id is a 404, not an empty history)
+        CrmActivity::SUBJECTS[$type]::findOrFail((int) $id);
         // a quotation's history covers all its versions (QTN/…, -R1, -R2)
         $ids = [(int) $id];
         $numbers = [];

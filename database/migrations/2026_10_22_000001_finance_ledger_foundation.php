@@ -18,6 +18,7 @@ return new class extends Migration
         'App\\Models\\Finance\\SupplierInvoice\\SupplierInvoice' => 'supplier_invoice',
         'App\\Models\\Finance\\Adjustment\\CreditNote' => 'credit_note',
         'App\\Models\\Finance\\Adjustment\\DebitNote' => 'debit_note',
+        'App\\Models\\Finance\\Adjustment\\CustomerDebitNote' => 'customer_debit_note',
         'App\\Models\\Finance\\Collection\\Collection' => 'collection',
         'App\\Models\\Finance\\Payment\\Payment' => 'payment',
         'App\\Models\\Finance\\Expense\\Expense' => 'expense',

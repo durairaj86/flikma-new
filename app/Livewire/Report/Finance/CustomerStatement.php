@@ -282,7 +282,7 @@ class CustomerStatement extends Component
                 // overdue days for invoices still open
                 $invoices = \App\Models\Finance\CustomerInvoice\CustomerInvoice::where('customer_id', $this->customerId)
                     ->whereIn('row_no', $lines->where('voucher_type', 'CI')->pluck('voucher_no'))->get()->keyBy('row_no');
-                $types = ['CI' => ['invoice', 'Customer Invoice'], 'CV' => ['payment', 'Payment Received'], 'CN' => ['credit_note', 'Credit Note'],
+                $types = ['CI' => ['invoice', 'Customer Invoice'], 'CV' => ['payment', 'Payment Received'], 'CN' => ['credit_note', 'Credit Note'], 'CDN' => ['debit_note', 'Debit Note'],
                     'OB' => ['opening_balance', 'Opening balance'], 'JV' => ['journal', 'Journal Voucher']];
 
                 foreach ($lines as $l) {

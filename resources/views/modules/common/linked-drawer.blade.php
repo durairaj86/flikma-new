@@ -345,7 +345,7 @@
                 e.preventDefault();
                 if (!$form.valid()) {
                     const n = $form.find('input.is-invalid, textarea.is-invalid, select.is-invalid').length || 1;
-                    toastr.error(trans('Validation Failed') + ': ' + n + ' field' + (n > 1 ? 's' : '') + ' need to be fixed.', '', {positionClass: 'toast-bottom-center'});
+                    toastr.error(trans('Validation Failed') + ': ' + (n > 1 ? trans(':n fields need to be fixed.') : trans(':n field needs to be fixed.')).replace(':n', n), '', {positionClass: 'toast-bottom-center'});
                     return;
                 }
                 // disabled fields (locked currency, ...) are still part of the save

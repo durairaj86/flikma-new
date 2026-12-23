@@ -8,6 +8,15 @@
         #dataTable thead th:first-child { border-top-left-radius: 10px; }
         #dataTable thead th:last-child { border-top-right-radius: 10px; }
         .fu-overdue { color: #b91c1c; font-weight: 600; }
+        /* the list keeps its buttons and badges on one line; a narrow screen scrolls sideways instead of breaking words */
+        .fu-done-btn, .fu-undo-btn { white-space: nowrap; }
+        /* the "Done <date time>" badge may take two lines: soft corners, not a pill, so it stays tidy */
+        .fu-badge { display: inline-block; border-radius: 8px !important; line-height: 1.3; max-width: 120px; text-align: center; }
+        #dataTable td { overflow-wrap: anywhere; word-break: normal; }
+        #dataTable th:first-child, #dataTable td:first-child { min-width: 120px; }
+        #dataTable th:nth-child(2), #dataTable td:nth-child(2) { min-width: 170px; }
+        #dataTable th:nth-child(4), #dataTable td:nth-child(4) { min-width: 130px; }
+        #dataTable th:nth-child(5), #dataTable td:nth-child(5) { min-width: 110px; }
         .fu-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border-radius: 14px; padding: 16px 18px; height: 100%; overflow: hidden; border: 1px solid transparent; }
         .fu-card .fu-ico { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; background: #fff; }
         .fu-card .fu-body { min-width: 0; flex: 1; }

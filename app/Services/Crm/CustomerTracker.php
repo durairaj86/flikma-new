@@ -231,7 +231,7 @@ class CustomerTracker
         $from = $code($pol);
         $to = $code($pod);
 
-        return ($from || $to) ? ($from ?? '?') . ' → ' . ($to ?? '?') : null;
+        return ($from || $to) ? ($from ?? '—') . ' → ' . ($to ?? '—') : null;
     }
 
     public static function statusLabel(string $status): string

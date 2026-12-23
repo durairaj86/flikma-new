@@ -331,6 +331,22 @@ ENQUIRY = {
                         history.replaceState(null, '', window.location.pathname);
                         ENQUIRY.list.openDrawer(openId, '', params.get('tab'));
                     }
+                    // "New Enquiry" on a pipeline lead (?new_for=<prospect no>): the new enquiry form with that prospect picked
+                    const newFor = params.get('new_for');
+                    if (newFor) {
+                        history.replaceState(null, '', window.location.pathname);
+                        webModal.openGlobalModal({
+                            title: trans('Add Enquiry'), url: GLOBAL_FN.buildUrl('sales/enquiry/create'), content: null, size: 'md', scroll: false,
+                            callBack: function () {
+                                setTimeout(function () {
+                                    const sel = document.getElementById('prospect');
+                                    const opt = sel && [...sel.options].find(o => o.dataset.subtext === newFor);
+                                    if (opt && sel.tomselect) sel.tomselect.setValue(opt.value);
+                                    else if (opt) $(sel).val(opt.value).trigger('change');
+                                }, 300);
+                            }
+                        });
+                    }
                 }
             });
             $('#customSearch').on('keyup input', window.debounceSearch(function () {

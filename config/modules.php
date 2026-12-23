@@ -3,6 +3,7 @@
 use App\Enums\BookingEnum;
 use App\Enums\CollectionEnum;
 use App\Enums\CreditNoteEnum;
+use App\Enums\CustomerDebitNoteEnum;
 use App\Enums\CustomerInvoiceEnum;
 use App\Enums\DebitNoteEnum;
 use App\Enums\EnquiryEnum;
@@ -101,7 +102,10 @@ return [
             'provisional-costs' => ['label' => 'Provisional Costs', 'prefixes' => ['invoice/provisional-cost'], 'actions' => ['view', 'create', 'edit', 'delete']],
             'cost-sheets' => ['label' => 'Cost Sheets', 'prefixes' => ['invoice/cost-sheets'], 'actions' => ['view', 'create', 'edit', 'delete']],
             'credit-notes' => ['label' => 'Credit Notes', 'prefixes' => ['adjustment/credit-note'], 'status_enum' => CreditNoteEnum::class],
-            'debit-notes' => ['label' => 'Debit Notes', 'prefixes' => ['adjustment/debit-note'], 'status_enum' => DebitNoteEnum::class],
+            // extra charge to a customer against their invoice (raises the receivable)
+            'customer-debit-notes' => ['label' => 'Customer Debit Notes', 'prefixes' => ['adjustment/customer-debit-note'], 'status_enum' => CustomerDebitNoteEnum::class],
+            // to a supplier against their invoice (reduces the payable)
+            'debit-notes' => ['label' => 'Supplier Debit Notes', 'prefixes' => ['adjustment/debit-note'], 'status_enum' => DebitNoteEnum::class],
             'expenses' => ['label' => 'Expenses', 'prefixes' => ['finance/expense'], 'status_enum' => ExpenseEnum::class],
             'journal-vouchers' => ['label' => 'Journal Vouchers', 'prefixes' => ['finance/journal-vouchers'], 'status_enum' => JournalVoucherStatusEnum::class],
             'transfer-vouchers' => ['label' => 'Transfer Vouchers', 'prefixes' => ['finance/transfer-vouchers'], 'status_enum' => JournalVoucherStatusEnum::class],

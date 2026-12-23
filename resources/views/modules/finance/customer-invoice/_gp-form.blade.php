@@ -753,7 +753,7 @@
                     const count = visibleBad.length || 1;
                     const firstBad = visibleBad.length ? visibleBad.first() : form.find('.is-invalid').first();
                     const label = (firstBad.closest("[class*='col-'], .form-group, td").find('label').first().text() || '').replace(/\*/g, '').trim();
-                    let msg = trans('Validation Failed') + `: ${count} field${count > 1 ? 's' : ''} need to be fixed.`;
+                    let msg = trans('Validation Failed') + ': ' + (count > 1 ? trans(':n fields need to be fixed.') : trans(':n field needs to be fixed.')).replace(':n', count);
                     if (label) msg += ` (${trans('First')}: ${label})`;
                     fail(msg);
                     return false;

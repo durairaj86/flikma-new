@@ -289,16 +289,12 @@
                                 <p>{{ __('Proforma Invoice') }}</p>
                             </a>
                         </li>
+                        {{-- documents to / from customers, then suppliers; a heading hides itself when the user may open nothing under it (user-rights.js) --}}
+                        <li class="nav-header sidebar-subheader">{{ __('Customer') }}</li>
                         <li class="nav-item">
-                            <a href="/invoice/supplier"
-                               class="nav-link {{ $submenu == 'supplier' ? 'active' : '' }}">
-                                <p>{{ __('Supplier Invoice') }}</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="/invoice/provisional-cost"
-                               class="nav-link {{ $submenu == 'provisional-cost' ? 'active' : '' }}">
-                                <p>{{ __('Provisional Cost') }}</p>
+                            <a href="/invoice/customer"
+                               class="nav-link {{ $submenu == 'customer' ? 'active' : '' }}">
+                                <p>{{ __('Customer Invoice') }}</p>
                             </a>
                         </li>
                         @if(\App\Models\Job\CostSheet::enabled())
@@ -311,15 +307,28 @@
                             </li>
                         @endif
                         <li class="nav-item">
-                            <a href="/invoice/customer"
-                               class="nav-link {{ $submenu == 'customer' ? 'active' : '' }}">
-                                <p>{{ __('Customer Invoice') }}</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
                             <a href="/adjustment/credit-note"
                                class="nav-link {{ $submenu == 'credit-note' ? 'active' : '' }}">
                                 <p>{{ __('Credit Note') }}</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/adjustment/customer-debit-note"
+                               class="nav-link {{ $submenu == 'customer-debit-note' ? 'active' : '' }}">
+                                <p>{{ __('Debit Note') }}</p>
+                            </a>
+                        </li>
+                        <li class="nav-header sidebar-subheader">{{ __('Supplier') }}</li>
+                        <li class="nav-item">
+                            <a href="/invoice/supplier"
+                               class="nav-link {{ $submenu == 'supplier' ? 'active' : '' }}">
+                                <p>{{ __('Supplier Invoice') }}</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/invoice/provisional-cost"
+                               class="nav-link {{ $submenu == 'provisional-cost' ? 'active' : '' }}">
+                                <p>{{ __('Provisional Cost') }}</p>
                             </a>
                         </li>
                         <li class="nav-item">

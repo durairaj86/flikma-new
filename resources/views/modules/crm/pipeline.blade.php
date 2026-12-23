@@ -44,6 +44,7 @@
                     @if(!$own || count($salespersons) > 1)
                         <option value="">{{ $own ? __('All mine') : __('All Salesmen') }}</option>
                     @endif
+                    @unless($own)<option value="none">{{ __('Unassigned') }}</option>@endunless
                     @foreach($salespersons as $sp)
                         <option value="{{ $sp->id }}">{{ $sp->name }}</option>
                     @endforeach

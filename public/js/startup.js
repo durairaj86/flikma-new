@@ -998,7 +998,7 @@ let webModal = {
                 const label = (firstBad.closest("[class*='col-'], .form-group, td").find('label').first().text() || '').replace(/\*/g, '').trim();
 
                 let consolidatedMessage = trans('Validation Failed')
-                    + `: ${fieldCount} field${fieldCount > 1 ? 's' : ''} need to be fixed.`;
+                    + ': ' + (fieldCount > 1 ? trans(':n fields need to be fixed.') : trans(':n field needs to be fixed.')).replace(':n', fieldCount);
                 if (label) consolidatedMessage += ` (${trans('First')}: ${label})`;
 
                 toastr.error(consolidatedMessage, '', {positionClass: 'toast-bottom-center'});

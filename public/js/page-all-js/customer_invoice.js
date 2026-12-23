@@ -499,6 +499,23 @@ CUSTOMER_INVOICE = {
             afterSave: function () { CUSTOMER_INVOICE.refreshOpenDrawer(invoiceId); },
         });
     },
+    /**
+     * "Debit Note" button of the invoice drawer: a missed charge on this (approved) invoice. Opens the New Customer Debit Note
+     * form beside the invoice, already pointing at it; the page script is loaded the first time.
+     */
+    newDebitNote(invoiceId) {
+        const open = function () {
+            window.openLinkedForm({
+                title: trans('New Customer Debit Note'),
+                url: GLOBAL_FN.buildUrl('adjustment/customer-debit-note/create'),
+                params: {invoiceId: invoiceId},
+                onReady: function () { if (typeof CUSTOMER_DEBIT_NOTE !== 'undefined') CUSTOMER_DEBIT_NOTE.form.openCallback(); },
+                afterSave: function () { CUSTOMER_INVOICE.refreshOpenDrawer(invoiceId); },
+            });
+        };
+        if (typeof CUSTOMER_DEBIT_NOTE !== 'undefined') return open();
+        $.ajax({url: hostUrl() + 'js/page-all-js/customer_debit_note.js?v=' + VERSION, dataType: 'script', cache: true}).always(open);
+    },
     form: {
         load() {
             CUSTOMER_INVOICE.form.open();

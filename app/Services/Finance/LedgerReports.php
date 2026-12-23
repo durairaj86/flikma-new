@@ -404,7 +404,7 @@ class LedgerReports
         }
         $out = [];
         $rows = FinanceLedger::query()->actual()->whereIn('job_id', $jobIds)
-            ->where(fn ($q) => $q->where(fn ($i) => $i->where('account_type', 'Income')->whereIn('voucher_type', ['CI', 'CN']))
+            ->where(fn ($q) => $q->where(fn ($i) => $i->where('account_type', 'Income')->whereIn('voucher_type', ['CI', 'CN', 'CDN']))
                 ->orWhere(fn ($c) => $c->where('account_type', 'Expense')->whereIn('voucher_type', ['SI', 'DN'])))
             ->groupBy('job_id', 'account_type')->selectRaw('job_id, account_type, SUM(base_debit) d, SUM(base_credit) c')->get();
         foreach ($rows as $r) {
@@ -423,7 +423,7 @@ class LedgerReports
     public static function jobActualLines(int $jobId)
     {
         return FinanceLedger::query()->actual()->where('job_id', $jobId)
-            ->where(fn ($q) => $q->where(fn ($i) => $i->where('account_type', 'Income')->whereIn('voucher_type', ['CI', 'CN']))
+            ->where(fn ($q) => $q->where(fn ($i) => $i->where('account_type', 'Income')->whereIn('voucher_type', ['CI', 'CN', 'CDN']))
                 ->orWhere(fn ($c) => $c->where('account_type', 'Expense')->whereIn('voucher_type', ['SI', 'DN'])))
             ->orderBy('transaction_date')->orderBy('id')->get();
     }

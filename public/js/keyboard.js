@@ -495,6 +495,10 @@
                 if (parent) path.unshift(parent.textContent.trim().replace(/\s+/g, ' '));
                 ul = ul.parentNode.closest('ul.nav-treeview');
             }
+            // and the sub heading inside the group ("Invoices › Customer"), so the two Debit Notes can be told apart
+            var li = a.closest('li'), head = li && li.previousElementSibling;
+            while (head && !head.classList.contains('sidebar-subheader')) head = head.previousElementSibling;
+            if (head && li.parentNode === head.parentNode) path.push(head.textContent.trim().replace(/\s+/g, ' '));
             out.push({text: a.textContent.trim().replace(/\s+/g, ' '), href: h, group: path.join(' › ')});
         });
         return out;

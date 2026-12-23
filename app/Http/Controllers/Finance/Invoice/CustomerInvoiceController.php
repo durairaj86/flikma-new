@@ -1053,12 +1053,14 @@ class CustomerInvoiceController extends Controller
         }
     }
 
-    /** Approved documents that settle this invoice (collections, credit notes, customer credit applied to or from it). */
+    /** Approved documents that settle or adjust this invoice (collections, credit / customer debit notes, customer credit applied to or from it). */
     private function settledBy(int $id): array
     {
         $collections = DB::table('collection_invoices as ci')->join('collections as c', 'c.id', '=', 'ci.collection_id')
             ->where('ci.customer_invoice_id', $id)->where('c.status', \App\Enums\CollectionEnum::APPROVED->value)->whereNull('c.deleted_at')->pluck('c.row_no');
         $notes = \App\Models\Finance\Adjustment\CreditNote::where('invoice_id', $id)->where('status', \App\Enums\CreditNoteEnum::APPROVED->value)->pluck('row_no');
+        // an approved customer debit note adds a charge to this invoice: it has to go first
+        $notes = $notes->merge(\App\Models\Finance\Adjustment\CustomerDebitNote::where('invoice_id', $id)->where('status', \App\Enums\CustomerDebitNoteEnum::APPROVED->value)->pluck('row_no'));
         $credit = DB::table('customer_credit_applications as a')->join('collections as c', 'c.id', '=', 'a.collection_id')->where('a.status', 1)
             ->where(fn ($q) => $q->where('a.from_invoice_id', $id)->orWhere('a.to_invoice_id', $id))->pluck('c.row_no');
 
