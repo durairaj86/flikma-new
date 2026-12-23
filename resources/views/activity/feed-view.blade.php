@@ -73,8 +73,16 @@
         padding: 1rem; /* Re-apply the padding lost from offcanvas-body p-0 */
     }
 
-    /* Only the inner container scrolls — the drawer body must not add a second scrollbar. */
-    #moduleFeedViewDrawer .offcanvas-body { overflow: hidden; }
+    /* Only the inner container scrolls — the drawer body must not add a second scrollbar. The body is a column: tabs on top,
+       the tab content takes the rest of the height, so the 100% heights below are real and the active tab can scroll
+       (without this the tab content grew with the feed and, with the body clipped, nothing scrolled at all). */
+    #moduleFeedViewDrawer .offcanvas-body { overflow: hidden; display: flex; flex-direction: column; }
+    #moduleFeedViewDrawer .offcanvas-body > .nav-tabs { flex: 0 0 auto; }
+    #moduleFeedViewDrawer .offcanvas-body > .tab-content { flex: 1 1 0; min-height: 0; }
+    #moduleFeedViewDrawer #notifTab { height: 100%; overflow-y: auto; }
+    /* long values (a JSON list of lines, ids ...) wrap inside the card instead of widening the drawer */
+    #moduleFeedViewDrawer .timeline-list .card-body,
+    #moduleFeedViewDrawer .timeline-list .card-body .flex-grow-1 { min-width: 0; overflow-wrap: anywhere; }
 
     /* Ensure the offcanvas body takes full height */
     /*.offcanvas-body {
