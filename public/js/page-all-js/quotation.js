@@ -913,22 +913,51 @@ QUOTATION = {
         // event time instead of holding a reference to the old node.
         termsAutoFill() {
             let lastAutoFilled = null;
+            // the department the form opened with (an edited quotation's saved one), to tell a real change from the first pick
+            let lastActivity = $('#activity-id').val() || null;
 
             $('#moduleForm').off('change.termsAutoFill', '#activity-id')
                 .on('change.termsAutoFill', '#activity-id', function () {
                 let activityId = $(this).val();
-                if (!activityId) return;
+                if (!activityId || activityId === lastActivity) return;
+                const changed = lastActivity !== null;   // from one department to another (not the first pick)
+                lastActivity = activityId;
+                const department = $(this).find('option:selected').text().trim();
 
                 $.get(GLOBAL_FN.buildUrl('sales/quotation-term/for-activity/' + activityId), function (res) {
                     let terms = res && res.terms ? res.terms : null;
-                    if (!terms) return;
-
                     let $terms = $('#terms');
-                    let current = $terms.val();
-                    if (!current || current === lastAutoFilled) {
+                    let current = ($terms.val() || '').trim();
+
+                    // empty, or still what we filled: just follow the department
+                    if (terms && (!current || current === (lastAutoFilled || '').trim())) {
                         $terms.val(terms);
                         lastAutoFilled = terms;
+                        if (changed && current) toastr.info(trans('Terms and conditions updated for the new department.'));
+                        return;
                     }
+                    if (!changed || !current) return;
+
+                    // the department changed and the terms on the form were typed or saved for the old one: ask
+                    if (!terms) {
+                        toastr.warning(trans('You changed the department. Check the terms and conditions: there are no terms set up for this department.'));
+                        return;
+                    }
+                    if (terms.trim() === current) return;
+                    $.confirm({
+                        title: trans('Check the terms and conditions'),
+                        content: $('<div>').text(trans('You changed the department to :d. The terms and conditions on this quotation may be for the old department.').replace(':d', department)).html(),
+                        type: 'orange',
+                        useBootstrap: false,
+                        boxWidth: 'min(480px, 92vw)',
+                        buttons: {
+                            keep: {text: trans('Keep current terms'), btnClass: 'btn-secondary'},
+                            use: {
+                                text: trans('Use the new terms'), btnClass: 'btn-primary',
+                                action: function () { $terms.val(terms); lastAutoFilled = terms; }
+                            }
+                        }
+                    });
                 });
             });
         },

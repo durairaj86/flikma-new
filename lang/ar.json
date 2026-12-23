@@ -7365,5 +7365,11 @@
     "Other charge": "رسم آخر",
     "Charges side by side": "الرسوم جنباً إلى جنب",
     "Not quoted by this agent": "لم يعرضه هذا الوكيل",
-    "Green is the lowest for that charge. \"—\" means the agent did not quote it: ask, or allow for it, before you compare totals.": "الأخضر هو الأقل لهذا الرسم. \"—\" يعني أن الوكيل لم يعرضه: اسأل عنه أو احسب حسابه قبل مقارنة الإجماليات."
+    "Green is the lowest for that charge. \"—\" means the agent did not quote it: ask, or allow for it, before you compare totals.": "الأخضر هو الأقل لهذا الرسم. \"—\" يعني أن الوكيل لم يعرضه: اسأل عنه أو احسب حسابه قبل مقارنة الإجماليات.",
+    "Terms and conditions updated for the new department.": "تم تحديث الشروط والأحكام للقسم الجديد.",
+    "You changed the department. Check the terms and conditions: there are no terms set up for this department.": "لقد غيّرت القسم. راجع الشروط والأحكام: لا توجد شروط معدّة لهذا القسم.",
+    "Check the terms and conditions": "راجع الشروط والأحكام",
+    "You changed the department to :d. The terms and conditions on this quotation may be for the old department.": "لقد غيّرت القسم إلى :d. قد تكون الشروط والأحكام في هذا العرض خاصة بالقسم السابق.",
+    "Keep current terms": "الإبقاء على الشروط الحالية",
+    "Use the new terms": "استخدام الشروط الجديدة"
 }
