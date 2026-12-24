@@ -60,7 +60,7 @@
                     <div style="font-size: 8.5pt; color: #374151; padding: 5px 10px; border: 1px solid #e5e7eb; border-top: 0; background: #f9fafb;">{{ $opt['remarks'] }}</div>
                 @endif
             </div>
-            @include('modules.quotation.print-lines', ['rows' => $opt['lines'], 'marginTop' => 4, 'emptyText' => 'No charges for this option; see the charges for all options below.',
+            @include('modules.quotation.print-lines', ['rows' => $opt['lines'], 'marginTop' => 14, 'emptyText' => 'No charges for this option; see the charges for all options below.',
                 'subtotal' => $opt['lines']->isNotEmpty() ? $opt['own'] : null, 'subtotalLabel' => ($several ? 'Option ' . $opt['no'] : 'Carrier') . ' charges'])
         @endforeach
 

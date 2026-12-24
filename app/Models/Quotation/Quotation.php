@@ -141,7 +141,7 @@ class Quotation extends Model
         if ($byType->isNotEmpty()) {
             $parts[] = $byType->implode(' & ');
         }
-        // packages: 3 CRATES, volume, chargeable / gross weight (header figures when there are no package lines)
+        // packages: 3 CRATES, volume, air chargeable weight (header figures when there are no package lines)
         $pcs = (float) $packages->sum('quantity') ?: (float) $this->no_of_pcs;
         if ($pcs > 0) {
             $types = $packages->pluck('package_type')->filter()->unique();
@@ -154,10 +154,9 @@ class Quotation extends Model
         }
         $gross = (float) $packages->sum('total_weight') ?: (float) $containers->sum('gross_weight') ?: (float) $this->gross_weight;
         $chargeable = (float) $packages->sum('chargeable_weight') ?: max((float) $this->volume_weight, 0);
+        // no gross weight on the print (user 2026-12-24); air still shows the chargeable weight
         if ($mode === 'air' && max($chargeable, $gross) > 0) {
             $parts[] = 'CW: ' . $num(max($chargeable, $gross)) . ' KG';
-        } elseif ($gross > 0) {
-            $parts[] = 'GW: ' . $num($gross) . ' ' . ($this->weight_unit ?: 'KG');
         }
         if ($mode) {
             $parts[] = strtoupper($mode);

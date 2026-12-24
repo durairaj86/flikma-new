@@ -84,12 +84,7 @@
                         </div>
                         <div class="row g-3">
                             <div class="col-md-4">
-                                <label class="form-label d-flex align-items-center">
-                                    {{ __('Customer') }}
-                                    <i class="bi bi-info-circle ms-1 text-muted" data-bs-toggle="tooltip"
-                                       data-bs-placement="right"
-                                       title="{{ __('Enter customer name or select from database') }}"></i>
-                                </label>
+                                <label class="form-label">{{ __('Customer') }}</label>
                                 <x-common.customers :value="$quotation->customer_id" :required="true"></x-common.customers>
                                 {{--<select id="customer" name="customer" autocomplete="off">
                                     @foreach(\App\Models\Customer\Customer::confirmedCustomers() as $customer)
@@ -118,22 +113,14 @@
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label d-flex align-items-center">
-                                    {{ __('Quotation Date') }}
-                                    <i class="bi bi-info-circle ms-1 text-muted" data-bs-toggle="tooltip"
-                                       data-bs-placement="right" title="{{ __('Date on which the quotation is created') }}"></i>
-                                </label>
+                                <label class="form-label">{{ __('Quotation Date') }}</label>
                                 <input type="date" class="form-control datepicker" name="posted_at"
                                        autocomplete="off"
                                        value="{{ $quotation->posted_at }}"
                                        maxlength="10">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label d-flex align-items-center">
-                                    {{ __('Valid Until') }}
-                                    <i class="bi bi-info-circle ms-1 text-muted" data-bs-toggle="tooltip"
-                                       data-bs-placement="right" title="{{ __('The last date this quotation is valid') }}"></i>
-                                </label>
+                                <label class="form-label">{{ __('Valid Until') }}</label>
                                 <input type="date" class="form-control datepicker" name="valid_until" autocomplete="off"
                                        value="{{ $quotation->valid_until }}"
                                        maxlength="10">
@@ -253,8 +240,7 @@
                                           class="form-control rounded-3">{{ $quotation->pickup_address }}</textarea>
                             </div>
                             {{--<div class="col-md-6 ">
-                                <label class="form-label d-flex align-items-center">
-                                    Carrier / Line
+                                <label class="form-label">Carrier / Line
                                     <i class="bi bi-info-circle ms-1 text-muted" data-bs-toggle="tooltip"
                                        data-bs-placement="right" title="Enter carrier name, suggestions will appear"></i>
                                 </label>
@@ -334,10 +320,7 @@
                                 </select>
                             </div>
                             <div class="col-md-8">
-                                <label class="form-label d-flex align-items-center" for="q_cargo_summary">{{ __('Cargo Summary (print)') }}
-                                    <i class="bi bi-info-circle ms-1 text-muted" data-bs-toggle="tooltip" data-bs-placement="right"
-                                       title="{{ __('Leave empty to build it from volume, mode, category, stackable, cargo type and weight') }}"></i>
-                                </label>
+                                <label class="form-label d-flex align-items-center" for="q_cargo_summary">{{ __('Cargo Summary (print)') }}</label>
                                 <input type="text" class="form-control" name="cargo_summary" id="q_cargo_summary" autocomplete="off" maxlength="255"
                                        value="{{ $quotation->cargo_summary }}" placeholder="{{ $quotation->exists ? $quotation->cargoSummaryLine() : __('e.g. 3 Crates / CW: 1568 KG / STACKABLE / NON-DG / GENERAL CARGO') }}">
                             </div>

@@ -110,6 +110,10 @@
         ],
         'sales/quotations' => [
             'prospect' => 'Use when quoting someone who is not a customer yet. Pick either a customer or a prospect.',
+            'valid_until' => 'After this date the customer can no longer accept the quotation online and it shows as expired.',
+            'subject' => 'Printed as the subject line of the quotation. Leave empty if not needed.',
+            'customer_ref' => 'The customer\'s own enquiry or PO number, printed on the quotation.',
+            'cargo_summary' => 'One line printed under the subject. Leave empty to build it from the containers and packages.',
             'services[]' => 'The services you are quoting for. They decide which charges you can add below.',
             'activity_id' => 'The department that will handle the shipment, for example FCL Export or Air Import.',
             'place_of_receipt' => 'Where the carrier takes the cargo over, if different from the origin port.',
@@ -247,7 +251,9 @@
             $(root).find('input[name], select[name], textarea[name]').each(function () {
                 var name = this.getAttribute('name');
                 var text = hints[name];
-                if (!text || this.type === 'hidden') return;
+                // A date field's real input is hidden by flatpickr: hint it under the visible input flatpickr adds after it.
+                var isDate = this.type === 'hidden' && this.classList.contains('flatpickr-input');
+                if (!text || (this.type === 'hidden' && !isDate)) return;
                 var $el = $(this);
                 // Each field is hinted exactly once (radios: once per name). A flag on the field itself, not a lookup in
                 // its wrapper, so a hint placed outside the wrapper can never be added again by the observer.
@@ -261,6 +267,7 @@
                 // Radios: the hint goes inside the field's own column, under the last option (never as a sibling of the column).
                 if (this.type === 'radio' && group.length) anchor = group.find('.form-check').last();
                 if (!anchor.length) anchor = $el;
+                if (isDate && $el.next('input').length) anchor = $el.next('input');
                 var ts = $el.next('.ts-wrapper');
                 if (ts.length) anchor = ts;
                 var $hint = $('<div class="field-hint-wrap"><div class="field-hint" tabindex="0"></div></div>').attr('data-full', text);
