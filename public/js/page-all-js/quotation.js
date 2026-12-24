@@ -886,7 +886,10 @@ QUOTATION = {
             QUOTATION.form.addContainer();
             QUOTATION.form.addPackage();
             QUOTATION.form.removeRow();
+            QUOTATION.form.initOptions();
             QUOTATION.form.initCharges();
+            QUOTATION.form.carrierRatePicker();
+            QUOTATION.form.termSections();
             QUOTATION.form.rateSheets();
             QUOTATION.form.shipmentMode();
             setTimeout(function () {
@@ -897,69 +900,260 @@ QUOTATION = {
             QUOTATION.form.polPodLoad();
             QUOTATION.form.termsAutoFill();
         },
-        // Prefills Terms & Conditions from the Quotation Terms master
-        // (activity-specific term if one exists, else the general term)
-        // whenever Activity changes. Only overwrites the textarea when it's
-        // still empty or still holds the last value *we* auto-filled — never
-        // clobbers text the user actually typed.
+        // Term sections from the Quotation Terms master: every active term of the department (its own first, then the general ones),
+        // one section each. Filled when the department is picked and the sections are still empty or still what we filled; after
+        // typing, a department change asks first. "Load department terms" does the same on demand.
         //
-        // Bound via delegation on the form (not directly on #activity-id):
-        // GLOBAL_FN.activity.activityChange() reinitializes the shipment-mode
-        // TomSelects (loadJs('form.shipmentMode', true)) whenever the
-        // selected activity's shipment type changes, which replaces
-        // #activity-id's TomSelect instance and silently detaches any
-        // listener bound directly to the old element. Delegation survives
-        // that because it re-resolves the selector against the live DOM at
-        // event time instead of holding a reference to the old node.
+        // Bound via delegation on the form (not directly on #activity-id): GLOBAL_FN.activity.activityChange() rebuilds the
+        // department's TomSelect when the shipment type changes, which would drop a listener bound to the old element.
         termsAutoFill() {
             let lastAutoFilled = null;
-            // the department the form opened with (an edited quotation's saved one), to tell a real change from the first pick
             let lastActivity = $('#activity-id').val() || null;
-
-            $('#moduleForm').off('change.termsAutoFill', '#activity-id')
-                .on('change.termsAutoFill', '#activity-id', function () {
-                let activityId = $(this).val();
-                if (!activityId || activityId === lastActivity) return;
-                const changed = lastActivity !== null;   // from one department to another (not the first pick)
-                lastActivity = activityId;
-                const department = $(this).find('option:selected').text().trim();
-
-                $.get(GLOBAL_FN.buildUrl('sales/quotation-term/for-activity/' + activityId), function (res) {
-                    let terms = res && res.terms ? res.terms : null;
-                    let $terms = $('#terms');
-                    let current = ($terms.val() || '').trim();
-
-                    // empty, or still what we filled: just follow the department
-                    if (terms && (!current || current === (lastAutoFilled || '').trim())) {
-                        $terms.val(terms);
-                        lastAutoFilled = terms;
-                        if (changed && current) toastr.info(trans('Terms and conditions updated for the new department.'));
+            const current = () => JSON.stringify(QUOTATION.form.termSectionValues());
+            const isEmpty = () => QUOTATION.form.termSectionValues().every(s => !s.body.trim());
+            const load = function (activityId, ask) {
+                $.get(GLOBAL_FN.buildUrl('sales/quotation-term/sections/' + activityId), function (res) {
+                    const sections = (res && res.sections) || [];
+                    if (!sections.length) {
+                        if (ask) toastr.warning(trans('There are no terms set up for this department.'));
                         return;
                     }
-                    if (!changed || !current) return;
-
-                    // the department changed and the terms on the form were typed or saved for the old one: ask
-                    if (!terms) {
-                        toastr.warning(trans('You changed the department. Check the terms and conditions: there are no terms set up for this department.'));
-                        return;
-                    }
-                    if (terms.trim() === current) return;
+                    const apply = () => { QUOTATION.form.setTermSections(sections); lastAutoFilled = current(); };
+                    if (isEmpty() || current() === lastAutoFilled) { apply(); return; }
                     $.confirm({
                         title: trans('Check the terms and conditions'),
-                        content: $('<div>').text(trans('You changed the department to :d. The terms and conditions on this quotation may be for the old department.').replace(':d', department)).html(),
-                        type: 'orange',
-                        useBootstrap: false,
-                        boxWidth: 'min(480px, 92vw)',
+                        content: $('<div>').text(trans('Replace the terms sections on this quotation with the terms of the department?')).html(),
+                        type: 'orange', useBootstrap: false, boxWidth: 'min(480px, 92vw)',
                         buttons: {
                             keep: {text: trans('Keep current terms'), btnClass: 'btn-secondary'},
-                            use: {
-                                text: trans('Use the new terms'), btnClass: 'btn-primary',
-                                action: function () { $terms.val(terms); lastAutoFilled = terms; }
-                            }
+                            use: {text: trans('Use the new terms'), btnClass: 'btn-primary', action: apply}
                         }
                     });
                 });
+            };
+
+            $('#moduleForm').off('change.termsAutoFill', '#activity-id')
+                .on('change.termsAutoFill', '#activity-id', function () {
+                    const activityId = $(this).val();
+                    if (!activityId || activityId === lastActivity) return;
+                    lastActivity = activityId;
+                    load(activityId, false);
+                });
+            $('#btnLoadTerms').off('click').on('click', function () {
+                const activityId = $('#activity-id').val();
+                if (!activityId) { toastr.warning(trans('Choose the department first.')); return; }
+                load(activityId, true);
             });
+            // a new quotation with a department already set (from an enquiry) starts with its terms
+            if (lastActivity && isEmpty()) load(lastActivity, false);
+        },
+        termSectionValues() {
+            return $('#termSections .term-section').map(function () {
+                return {title: String($(this).find('[name="term_title[]"]').val() || ''), body: String($(this).find('[name="term_body[]"]').val() || '')};
+            }).get();
+        },
+        setTermSections(sections) {
+            const $wrap = $('#termSections');
+            const $tpl = $wrap.find('.term-section:first').clone();
+            $wrap.empty();
+            (sections.length ? sections : [{title: '', body: ''}]).forEach(function (sec) {
+                const $s = $tpl.clone();
+                $s.find('[name="term_title[]"]').val(sec.title || '');
+                $s.find('[name="term_body[]"]').val(sec.body || '');
+                $wrap.append($s);
+            });
+        },
+        termSections() {
+            $('#btnAddTermSection').off('click').on('click', function () {
+                const $s = $('#termSections .term-section:first').clone();
+                $s.find('input, textarea').val('');
+                $('#termSections').append($s);
+                $s.find('input').trigger('focus');
+            });
+            $('#termSections').off('click', '.term-remove').on('click', '.term-remove', function () {
+                const $all = $('#termSections .term-section');
+                const $s = $(this).closest('.term-section');
+                if ($all.length > 1) $s.remove(); else $s.find('input, textarea').val('');
+            });
+        },
+        // Carrier options (Option 1, 2 ...): rows are numbered in order; the Option dropdown on every charge line follows the numbers
+        // (a line keeps pointing at the same option when one above it is removed; lines of a removed option go back to "All options").
+        initOptions() {
+            const $body = $('#optionsBody');
+            const renumber = function (removedNo) {
+                const map = {};
+                $body.find('.option-row').each(function (i) {
+                    const old = parseInt($(this).find('.opt-no').val(), 10);
+                    map[old] = i + 1;
+                    $(this).find('.opt-no').val(i + 1);
+                    $(this).find('.opt-no-label').text(i + 1);
+                    $(this).find('.opt-primary').val(i + 1);
+                });
+                if (!$body.find('.opt-primary:checked').length) $body.find('.opt-primary:first').prop('checked', true);
+                const count = $body.find('.option-row').length;
+                $('#chargesBody .chg-option').each(function () {
+                    let v = parseInt($(this).val(), 10) || 0;
+                    v = v === removedNo ? 0 : (map[v] || (v > count ? 0 : v));
+                    let html = '<option value="0">' + trans('All options') + '</option>';
+                    for (let n = 1; n <= count; n++) html += '<option value="' + n + '">' + trans('Option :n').replace(':n', n) + '</option>';
+                    $(this).html(html).val(String(v));
+                });
+                QUOTATION.form.chargeTotals();
+            };
+            QUOTATION.form.renumberOptions = renumber;
+            const addRow = function () {
+                const $row = $body.find('.option-row:first').clone();
+                $row.find('input[type=text], input.opt-rate-id').val('');
+                $row.find('.opt-primary').prop('checked', false);
+                $row.find('.opt-no').val(999);
+                $body.append($row);
+                renumber();
+                return $row;
+            };
+            QUOTATION.form.addOptionRow = addRow;
+            $body.off('click.opt').on('click.opt', '.opt-add-row', function () {
+                addRow().find('.opt-carrier').trigger('focus');
+            }).on('click.opt', '.opt-remove-row', function () {
+                const $row = $(this).closest('.option-row');
+                const no = parseInt($row.find('.opt-no').val(), 10);
+                // the option's own charge lines go with it (left behind they would count for every option)
+                const $lines = $('#chargesBody .charge-row').filter(function () { return parseInt($(this).find('.chg-option').val(), 10) === no; });
+                const remove = function () {
+                    $lines.each(function () {
+                        if ($('#chargesBody .charge-row').length > 1) $(this).find('.chg-remove-row').trigger('click');
+                        else { $(this).find('.chg-remove-row').trigger('click'); $(this).find('.chg-option').val('0'); }
+                    });
+                    if ($body.find('.option-row').length > 1) {
+                        $row.remove();
+                    } else {
+                        $row.find('input[type=text], input.opt-rate-id').val('');
+                    }
+                    renumber(no);
+                };
+                if (!$lines.length) { remove(); return; }
+                $.confirm({
+                    title: trans('Remove option'),
+                    content: $('<div>').text(trans('Remove Option :n and its :c charge lines?').replace(':n', no).replace(':c', $lines.length)).html(),
+                    type: 'red', useBootstrap: false, boxWidth: 'min(440px, 92vw)',
+                    buttons: {
+                        cancel: {text: trans('Cancel'), btnClass: 'btn-secondary'},
+                        remove: {text: trans('Remove'), btnClass: 'btn-danger', action: remove}
+                    }
+                });
+            }).on('change.opt', '.opt-primary', function () { QUOTATION.form.chargeTotals(); })
+              .on('input.opt', '.opt-carrier', function () { QUOTATION.form.chargeTotals(); });
+
+            // the wording follows the department's mode: air = airline / AOL / AOD, land = transporter + truck type, sea = shipping line + free time at POD
+            const labels = function () {
+                const m = String($('#activity-id-hidden').val() || '').toLowerCase();
+                const air = m === 'air', land = m === 'land' || m === 'road';
+                $('#optionsTable .opt-lbl-carrier').text(air ? trans('Airline') : (land ? trans('Transport Company') : trans('Shipping Line')));
+                $('#optionsTable .opt-lbl-pol').text(air ? trans('AOL') : (land ? trans('Pickup Point') : trans('POL')));
+                $('#optionsTable .opt-lbl-pod').text(air ? trans('AOD') : (land ? trans('Delivery Point') : trans('POD')));
+                $('#optionsTable .opt-lbl-free').text(land ? trans('Free Time') : trans('Free Time at POD'));
+                $('#optionsTable .opt-col-truck').toggle(land);
+                $('#optionsTable .opt-col-etd').toggle(!land);
+            };
+            labels();
+            setTimeout(labels, 400);   // the department's mode box is filled a moment after the form opens
+            $(document).off('change.qtOptLabel', '#activity-id').on('change.qtOptLabel', '#activity-id', function () { setTimeout(labels, 50); });
+        },
+        // Totals under the charges: the chosen option (common fixed lines + its own) in the footer, every option's total on the line below
+        chargeTotals() {
+            const $rows = $('#chargesBody .charge-row');
+            const opts = $('#optionsBody .option-row').map(function () {
+                return {no: parseInt($(this).find('.opt-no').val(), 10), carrier: String($(this).find('.opt-carrier').val() || '').trim(),
+                    primary: $(this).find('.opt-primary').is(':checked')};
+            }).get().filter(o => o.carrier || $('#optionsBody .option-row').length > 1);
+            const sum = function (no) {
+                let f = 0, l = 0;
+                $rows.each(function () {
+                    if ($(this).find('.chg-basis').val() !== 'fixed') return;
+                    const o = parseInt($(this).find('.chg-option').val(), 10) || 0;
+                    if (o !== 0 && o !== no) return;
+                    f += parseNum($(this).find('.chg-fcy-amount').val()) || 0;
+                    l += parseNum($(this).find('.chg-local-amount').val()) || 0;
+                });
+                return {f, l};
+            };
+            const primary = opts.find(o => o.primary) || opts[0];
+            const t = sum(primary ? primary.no : 0);
+            $('#chgGrandFcy').text(t.f.toFixed(2));
+            $('#chgGrandLocal').text(t.l.toFixed(2));
+            $('#chgTotalsFor').text(primary && opts.length > 1 ? '(' + trans('Option :n').replace(':n', primary.no) + (primary.carrier ? ' - ' + primary.carrier : '') + ')' : '');
+            if (opts.length > 1) {
+                $('#chgOptionTotals').html(opts.map(function (o) {
+                    return '<span class="me-3">' + $('<span>').text(trans('Option :n').replace(':n', o.no) + (o.carrier ? ' (' + o.carrier + ')' : '')).html()
+                        + ': <b>' + sum(o.no).l.toFixed(2) + '</b></span>';
+                }).join(''));
+                $('#chgOptionTotalsRow').show();
+            } else {
+                $('#chgOptionTotalsRow').hide();
+            }
+        },
+        // "Pick from carrier rates": the enquiry's confirmed carrier rates; each one picked becomes a new option with its cost lines as charges
+        carrierRatePicker() {
+            const $btn = $('#btnPickCarrierRates'), $panel = $('#carrierRatePanel');
+            if (!$btn.length) return;
+            let rates = [];
+            const esc = v => $('<span>').text(v == null ? '' : String(v)).html();
+            const render = function () {
+                if (!rates.length) {
+                    $panel.html('<div class="text-muted small p-2">' + esc(trans('No confirmed carrier rates on this enquiry yet.')) + '</div>');
+                    return;
+                }
+                $panel.html(rates.map(function (r, i) {
+                    const used = $('#optionsBody .opt-rate-id').filter(function () { return String($(this).val()) === String(r.id); }).length > 0;
+                    return '<div class="d-flex align-items-center justify-content-between gap-3 py-2 ' + (i ? 'border-top' : '') + '">'
+                        + '<div><div class="fw-semibold">' + esc(r.carrier || trans('Carrier')) + (r.selected ? ' <span class="badge bg-success-subtle text-success-emphasis">' + esc(trans('Selected')) + '</span>' : '')
+                        + (r.expired ? ' <span class="badge bg-danger-subtle text-danger-emphasis">' + esc(trans('Expired')) + '</span>' : '') + '</div>'
+                        + '<div class="small text-muted">' + esc([r.origin, r.destination].filter(Boolean).join(' → '))
+                        + (r.transit_days ? ' · ' + esc(trans(':n days').replace(':n', r.transit_days)) : '') + (r.equipment ? ' · ' + esc(r.equipment) : '')
+                        + ' · ' + esc(trans('Cost')) + ' ' + Number(r.cost_total).toFixed(2) + (r.valid_until ? ' · ' + esc(trans('Valid until')) + ' ' + esc(r.valid_until) : '') + '</div></div>'
+                        + '<button type="button" class="btn btn-sm ' + (used ? 'btn-outline-secondary' : 'btn-primary') + ' rounded-pill px-3 cr-add" data-i="' + i + '"' + (used ? ' disabled' : '') + '>'
+                        + esc(used ? trans('Added') : trans('Add as option')) + '</button></div>';
+                }).join(''));
+            };
+            const addRate = function (r) {
+                // fill the first empty option row, else add one
+                let $opt = $('#optionsBody .option-row').filter(function () {
+                    return !$(this).find('input[type=text]').filter(function () { return $(this).val(); }).length;
+                }).first();
+                if (!$opt.length) $opt = QUOTATION.form.addOptionRow();
+                const no = parseInt($opt.find('.opt-no').val(), 10);
+                $opt.find('.opt-carrier').val(r.carrier || '');
+                $opt.find('.opt-rate-id').val(r.id);
+                $opt.find('[name="opt_transit[]"]').val(r.transit_days ? trans(':n days approx.').replace(':n', r.transit_days) : '');
+                const $tbody = $('#chargesBody');
+                (r.lines || []).forEach(function (l) {
+                    let $row = $tbody.find('.charge-row').filter(function () {
+                        return !$(this).find('.chg-description').val() && !parseNum($(this).find('.chg-amt-qty').val());
+                    }).first();
+                    if (!$row.length) {
+                        $tbody.find('.charge-row:first .chg-add-row').trigger('click');
+                        $row = $tbody.find('.charge-row:last');
+                    }
+                    const $d = $row.find('.chg-description');
+                    if (!$d.find('option').filter(function () { return $(this).val() === l.description; }).length) $d.append($('<option>').val(l.description).text(l.description));
+                    $d.val(l.description);
+                    $row.find('.chg-option').val(String(no));
+                    $row.find('.chg-basis').val('fixed').trigger('change');
+                    if ($row.find('.chg-currency option[value="' + l.currency + '"]').length) $row.find('.chg-currency').val(l.currency);
+                    $row.find('.chg-qty').val(l.qty);
+                    $row.find('.chg-ex-rate').val(l.ex_rate);
+                    $row.find('.chg-amt-qty').val(Number(l.rate).toFixed(4)).trigger('input');
+                });
+                QUOTATION.form.chargeTotals();
+                toastr.success(trans(':carrier added as Option :n. Add your margin to its charges.').replace(':carrier', r.carrier || trans('Carrier')).replace(':n', no));
+                render();
+            };
+            $btn.off('click').on('click', function () {
+                if ($panel.is(':visible')) { $panel.hide(); return; }
+                $panel.html('<div class="text-muted small p-2">' + esc(trans('Loading...')) + '</div>').show();
+                $.getJSON('/sales/quotation/carrier-rates/' + $btn.data('enquiry')).done(function (res) { rates = res.rates || []; render(); })
+                    .fail(() => $panel.html('<div class="text-danger small p-2">' + esc(trans('Something went wrong.')) + '</div>'));
+            });
+            $panel.off('click').on('click', '.cr-add', function () { addRate(rates[parseInt($(this).data('i'), 10)]); });
         },
         customerProspectToggle() {
             $('#customer').on('change', function () {
@@ -1184,13 +1378,16 @@ QUOTATION = {
             }
 
             function calcFooterTotals() {
-                let tf = 0, tl = 0;
-                $tbody.find('.charge-row').each(function () {
-                    tf += parseNum($(this).find('.chg-fcy-amount').val())   || 0;
-                    tl += parseNum($(this).find('.chg-local-amount').val()) || 0;
-                });
-                $('#chgGrandFcy').text(tf.toFixed(2));
-                $('#chgGrandLocal').text(tl.toFixed(2));
+                QUOTATION.form.chargeTotals();
+            }
+
+            // "As per actual" has no amount: the rate box is cleared and locked
+            function applyBasis($row) {
+                const actual = $row.find('.chg-basis').val() === 'actual';
+                const $amt = $row.find('.chg-amt-qty');
+                if (actual) $amt.val('');
+                $amt.prop('readonly', actual).toggleClass('bg-light', actual).attr('placeholder', actual ? trans('Actual') : '0.0000');
+                calcRow($row);
             }
 
             function renumberRows() {
@@ -1208,7 +1405,11 @@ QUOTATION = {
                     $newRow.find('select option[data-off]').remove();
                     $newRow.find('.chg-qty').val(1);
                     $newRow.find('.chg-ex-rate').val(1);
+                    $newRow.find('.chg-amt-qty').prop('readonly', false).removeClass('bg-light').attr('placeholder', '0.0000');
                 }
+                // a clone keeps the option and basis it was copied from (jQuery clone does not copy a select's chosen value)
+                $newRow.find('.chg-option').val(clearValues ? '0' : $src.find('.chg-option').val());
+                $newRow.find('.chg-basis').val(clearValues ? 'fixed' : $src.find('.chg-basis').val());
                 $newRow.find('.chg-fcy-amount, .chg-local-amount').val('');
                 bindRowEvents($newRow);
                 return $newRow;
@@ -1219,6 +1420,8 @@ QUOTATION = {
                 $row.find('.chg-qty, .chg-ex-rate, .chg-amt-qty').off('input.chg').on('input.chg', function () {
                     calcRow($row);
                 });
+                $row.find('.chg-basis').off('change.chg').on('change.chg', function () { applyBasis($row); });
+                $row.find('.chg-option').off('change.chg').on('change.chg', calcFooterTotals);
 
                 /* Add new empty row at the end (matches the Container/
                    Package tabs' "+" icon: always clones the first row with
@@ -1249,6 +1452,7 @@ QUOTATION = {
                         $row.find('.chg-qty').val(1);
                         $row.find('.chg-ex-rate').val(1);
                         $row.find('.chg-fcy-amount, .chg-local-amount').val('');
+                        applyBasis($row);
                     }
                     renumberRows();
                     calcFooterTotals();
@@ -1262,7 +1466,7 @@ QUOTATION = {
 
             /* initial totals */
             $tbody.find('.charge-row').each(function () {
-                calcRow($(this));
+                applyBasis($(this));
             });
         }
     },

@@ -74,7 +74,7 @@ class CustomerTracker
             }
         }
         $quotations = [];
-        foreach (Quotation::withSum('charges as charges_total', 'local_amount')
+        foreach (Quotation::withSum('valueCharges as charges_total', 'local_amount')
                      ->get(['id', 'customer_id', 'prospect_id', 'status', 'grand_total', 'base_grand_total', 'currency_rate']) as $q) {
             $key = $party($q->customer_id, $q->prospect_id);
             // activities on an old version (revised) still belong to the customer; only the deal counts skip it

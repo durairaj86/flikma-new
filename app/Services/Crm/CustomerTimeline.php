@@ -64,7 +64,7 @@ class CustomerTimeline
 
         $out = ['canSales' => userCan('sales.quotations'), 'canJobs' => userCan('operations.jobs'), 'canActivities' => userCan('sales.activities')];
         if ($out['canSales']) {
-            $open = Quotation::tap($party)->where('status', QuotationEnum::PENDING->value)->withSum('charges as total', 'local_amount')->get(['id']);
+            $open = Quotation::tap($party)->where('status', QuotationEnum::PENDING->value)->withSum('valueCharges as total', 'local_amount')->get(['id']);
             $won = Quotation::tap($party)->whereIn('status', [QuotationEnum::ACCEPTED->value, QuotationEnum::CONVERTED->value])->where('updated_at', '>=', $since)->count();
             $lost = Quotation::tap($party)->whereIn('status', [QuotationEnum::CANCELLED->value, QuotationEnum::EXPIRED->value])->where('updated_at', '>=', $since)->count();
             $out += [
@@ -146,7 +146,7 @@ class CustomerTimeline
     {
         $prospects = $this->prospectIds();
         $rows = Quotation::where(fn($w) => $w->where('customer_id', $this->customer->id)->when($prospects, fn($x) => $x->orWhereIn('prospect_id', $prospects)))
-            ->withSum('charges as total', 'local_amount')
+            ->withSum('valueCharges as total', 'local_amount')
             ->when($before, fn($q) => $q->where('created_at', '<', $before))
             ->orderByDesc('created_at')->limit($limit)
             ->get(['id', 'row_no', 'status', 'pol', 'pod', 'created_at', 'customer_status', 'customer_response_at', 'customer_response_note', 'lost_reason_id', 'lost_note', 'revision_notes']);

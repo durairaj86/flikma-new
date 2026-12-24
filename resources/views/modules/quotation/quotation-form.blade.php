@@ -54,7 +54,7 @@
                         <button class="nav-link px-3 py-2 d-flex align-items-center justify-content-between status-btn"
                                 data-bs-toggle="tab" data-bs-target="#other"
                                 type="button">
-                            <i class="bi bi bi-collection me-1"></i> {{ __('Other Info') }}
+                            <i class="bi bi bi-collection me-1"></i> {{ __('Notes & Terms') }}
                         </button>
                     </li>
                     <li class="nav-item me-2">
@@ -146,6 +146,16 @@
                                 <label class="form-label">{{ __('Salesman') }}</label>
                                 <x-common.salesperson
                                     :value="$quotation->salesperson_id"></x-common.salesperson>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label" for="q_subject">{{ __('Subject') }}</label>
+                                <input type="text" class="form-control" name="subject" id="q_subject" autocomplete="off" maxlength="255"
+                                       value="{{ $quotation->subject }}" placeholder="{{ __('e.g. Sea Freight from Chennai to Riyadh') }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="q_customer_ref">{{ __('Customer Ref / PO') }}</label>
+                                <input type="text" class="form-control" name="customer_ref" id="q_customer_ref" autocomplete="off" maxlength="100"
+                                       value="{{ $quotation->customer_ref }}" placeholder="{{ __('e.g. PO 4500020996') }}">
                             </div>
                             {{--<div class="col-md-4">
                                 <label class="form-label">Prepared By</label>
@@ -287,6 +297,49 @@
                                 <label class="form-label">{{ __('Commodity') }}</label>
                                 <input type="text" name="commodity" id="commodity" class="form-control rounded-3"
                                        value="{{ $quotation->commodity }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="q_shipment_category">{{ __('Shipment Category') }}</label>
+                                <select class="tom-select" name="shipment_category" id="q_shipment_category">
+                                    <option value="">{{ __('Select') }}</option>
+                                    @foreach(shipmentCategory() as $categoryId => $categoryName)
+                                        <option value="{{ $categoryId }}" @selected($quotation->shipment_category == $categoryId)>{{ __($categoryName) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="q_stackable">{{ __('Stackable') }}</label>
+                                <select class="tom-select" name="stackable" id="q_stackable">
+                                    <option value="">{{ __('Select') }}</option>
+                                    <option value="1" @selected($quotation->stackable === true)>{{ __('Stackable') }}</option>
+                                    <option value="0" @selected($quotation->stackable === false)>{{ __('Non-stackable') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="q_cargo_type">{{ __('Cargo Type') }}</label>
+                                <select class="tom-select" name="cargo_type" id="q_cargo_type">
+                                    <option value="">{{ __('Select') }}</option>
+                                    @foreach(\App\Models\Quotation\Quotation::CARGO_TYPES as $k => $label)
+                                        <option value="{{ $k }}" @selected($quotation->cargo_type === $k)>{{ __($label) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="q_weight_class">{{ __('Weight') }}</label>
+                                <select class="tom-select" name="weight_class" id="q_weight_class">
+                                    <option value="">{{ __('Select') }}</option>
+                                    @foreach(\App\Models\Quotation\Quotation::WEIGHT_CLASSES as $k => $label)
+                                        <option value="{{ $k }}" @selected($quotation->weight_class === $k)>{{ __($label) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label d-flex align-items-center" for="q_cargo_summary">{{ __('Cargo Summary (print)') }}
+                                    <i class="bi bi-info-circle ms-1 text-muted" data-bs-toggle="tooltip" data-bs-placement="right"
+                                       title="{{ __('Leave empty to build it from volume, mode, category, stackable, cargo type and weight') }}"></i>
+                                </label>
+                                <input type="text" class="form-control" name="cargo_summary" id="q_cargo_summary" autocomplete="off" maxlength="255"
+                                       value="{{ $quotation->cargo_summary }}" placeholder="{{ $quotation->exists ? $quotation->cargoSummaryLine() : __('e.g. 3 Crates / CW: 1568 KG / STACKABLE / NON-DG / GENERAL CARGO') }}">
                             </div>
                             {{--<div class="col-md-6 ">
                                 <label class="form-label d-flex align-items-center">
@@ -563,12 +616,98 @@
                         </script>
                     @endif
                     <div id="rateSheetPanel" class="border rounded-3 p-2 mb-3 bg-light" style="display:none;"></div>
+
+                    {{-- Carrier options: the same lane with different carriers (Option 1 MSC, Option 2 Maersk ...). Each charge line below
+                         belongs to one option or to all of them. Leave the row empty for a quotation with a single carrier. --}}
+                    @php
+                        $options = $quotation->relationLoaded('options') && $quotation->options->count() ? $quotation->options->values() : collect([null]);
+                        $optNoById = $quotation->relationLoaded('options') ? $quotation->options->pluck('option_no', 'id')->all() : [];
+                    @endphp
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <h6 class="mb-0 fw-semibold"><i class="bi bi-signpost-split me-1"></i>{{ __('Carrier Options') }}</h6>
+                        <span class="small text-muted">{{ __('Same route, different carriers. Each option prints with its transit details and rates.') }}</span>
+                        @if($quotation->enquiry_id)
+                            <button type="button" id="btnPickCarrierRates" class="btn btn-sm btn-outline-primary rounded-pill px-3 ms-auto"
+                                    data-enquiry="{{ $quotation->enquiry_id }}">
+                                <i class="bi bi-truck me-1"></i>{{ __('Pick from carrier rates') }}
+                            </button>
+                        @endif
+                    </div>
+                    <div id="carrierRatePanel" class="border rounded-3 p-2 mb-2 bg-light" style="display:none;"></div>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered table-sm align-middle" id="optionsTable">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width:62px" title="{{ __('The option the customer chose (counts in the quotation value and the job)') }}">{{ __('Chosen') }}</th>
+                                <th class="text-center" style="width:62px">{{ __('Option') }}</th>
+                                <th style="min-width:150px" class="opt-lbl-carrier">{{ __('Carrier') }}</th>
+                                <th style="min-width:120px" class="opt-lbl-pol">{{ __('POL') }}</th>
+                                <th style="min-width:120px" class="opt-lbl-pod">{{ __('POD') }}</th>
+                                <th style="min-width:110px">{{ __('Transit Time') }}</th>
+                                <th style="min-width:100px" class="opt-lbl-free">{{ __('Free Time at POD') }}</th>
+                                <th style="min-width:100px" class="opt-col-etd">{{ __('Tentative ETD') }}</th>
+                                <th style="min-width:120px">{{ __('Routing') }}</th>
+                                <th style="min-width:110px" class="opt-col-truck">{{ __('Truck Type') }}</th>
+                                <th style="min-width:160px">{{ __('Remarks') }}</th>
+                                <th style="width:70px" class="text-center">{{ __('Action') }}</th>
+                            </tr>
+                            </thead>
+                            <tbody id="optionsBody">
+                            @foreach($options as $i => $opt)
+                                <tr class="option-row">
+                                    <td class="text-center">
+                                        <input type="radio" class="form-check-input opt-primary" name="opt_primary" value="{{ $i + 1 }}"
+                                               aria-label="{{ __('Chosen') }}" @checked($opt ? $opt->is_primary : $i === 0)>
+                                    </td>
+                                    <td class="text-center fw-semibold">
+                                        <span class="opt-no-label">{{ $i + 1 }}</span>
+                                        <input type="hidden" name="opt_no[]" class="opt-no" value="{{ $i + 1 }}">
+                                        <input type="hidden" name="opt_rate_id[]" class="opt-rate-id" value="{{ $opt->carrier_rate_id ?? '' }}">
+                                    </td>
+                                    <td><input type="text" name="opt_carrier[]" class="form-control form-control-sm opt-carrier" maxlength="100" autocomplete="off"
+                                               value="{{ $opt->carrier ?? '' }}" placeholder="{{ __('e.g. MSC') }}"></td>
+                                    <td><input type="text" name="opt_pol[]" class="form-control form-control-sm" maxlength="100" autocomplete="off"
+                                               value="{{ $opt->pol ?? '' }}" placeholder="{{ __('Same as route') }}"></td>
+                                    <td><input type="text" name="opt_pod[]" class="form-control form-control-sm" maxlength="100" autocomplete="off"
+                                               value="{{ $opt->pod ?? '' }}" placeholder="{{ __('Same as route') }}"></td>
+                                    <td><input type="text" name="opt_transit[]" class="form-control form-control-sm" maxlength="50" autocomplete="off"
+                                               value="{{ $opt->transit_time ?? '' }}" placeholder="{{ __('e.g. 26 days approx.') }}"></td>
+                                    <td><input type="text" name="opt_free_time[]" class="form-control form-control-sm" maxlength="50" autocomplete="off"
+                                               value="{{ $opt->free_time ?? '' }}" placeholder="{{ __('e.g. 14 days') }}"></td>
+                                    <td class="opt-col-etd"><input type="text" name="opt_etd[]" class="form-control form-control-sm" maxlength="50" autocomplete="off"
+                                               value="{{ $opt->etd ?? '' }}" placeholder="{{ __('e.g. 20th Dec') }}"></td>
+                                    <td><input type="text" name="opt_routing[]" class="form-control form-control-sm" maxlength="100" autocomplete="off"
+                                               value="{{ $opt->routing ?? '' }}" placeholder="{{ __('Direct / Via Khor Fakkan') }}"></td>
+                                    <td class="opt-col-truck"><input type="text" name="opt_truck[]" class="form-control form-control-sm" maxlength="50" autocomplete="off"
+                                               list="truckTypeList" value="{{ $opt->truck_type ?? '' }}" placeholder="{{ __('e.g. 3 Ton') }}"></td>
+                                    <td><input type="text" name="opt_remarks[]" class="form-control form-control-sm" maxlength="500" autocomplete="off"
+                                               value="{{ $opt->remarks ?? '' }}" placeholder="{{ __('e.g. Subject to EEC USD 200/CTNS') }}"></td>
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-center gap-2">
+                                            <button type="button" class="btn btn-link p-0 opt-add-row" title="{{ __('Add option') }}" aria-label="{{ __('Add option') }}"><i class="bi bi-plus-circle text-muted"></i></button>
+                                            <button type="button" class="btn btn-link p-0 opt-remove-row" title="{{ __('Remove option') }}" aria-label="{{ __('Remove option') }}"><i class="bi bi-trash text-danger"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                        <datalist id="truckTypeList">
+                            @foreach(\App\Models\Quotation\QuotationOption::TRUCK_TYPES as $truck)
+                                <option value="{{ $truck }}"></option>
+                            @endforeach
+                        </datalist>
+                    </div>
+                    <h6 class="fw-semibold mb-2"><i class="bi bi-receipt me-1"></i>{{ __('Charges') }}
+                        <span class="small text-muted fw-normal ms-2">{{ __('Fixed lines are counted; Approx. prints the amount as approximate; As per actual prints no amount.') }}</span></h6>
                     <div class="table-responsive">
                         <table class="table table-bordered table-sm align-middle" id="chargesTable">
                             <thead class="table-light">
                             <tr>
                                 <th class="text-center" style="width:38px">#</th>
                                 <th style="min-width:200px">{{ __('Charge Description') }}</th>
+                                <th style="min-width:110px">{{ __('Option') }}</th>
+                                <th style="min-width:110px">{{ __('Basis') }}</th>
                                 <th style="min-width:110px">{{ __('Unit') }}</th>
                                 <th style="min-width:60px">{{ __('Qty') }}</th>
                                 <th style="min-width:85px">{{ __('Currency') }}</th>
@@ -598,6 +737,24 @@
                                                     @selected(($charge->charge_description ?? '') === $desc->description)>
                                                     {{ $desc->description }}
                                                 </option>
+                                            @endforeach
+                                        </select>
+                                    </td>
+                                    <td>
+                                        @php
+                                            $chgOptNo = !$charge ? 0 : ($charge->option_id ? (int) ($optNoById[$charge->option_id] ?? 0) : (int) ($charge->option_no ?? 0));
+                                        @endphp
+                                        <select name="chg_option[]" class="form-select form-select-sm chg-option" data-value="{{ $chgOptNo }}">
+                                            <option value="0">{{ __('All options') }}</option>
+                                            @foreach($options as $oi => $opt)
+                                                <option value="{{ $oi + 1 }}" @selected($chgOptNo === $oi + 1)>{{ __('Option :n', ['n' => $oi + 1]) }}</option>
+                                            @endforeach
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <select name="chg_basis[]" class="form-select form-select-sm chg-basis">
+                                            @foreach(\App\Models\Quotation\QuotationCharge::BASES as $bk => $bl)
+                                                <option value="{{ $bk }}" @selected(($charge->basis ?? 'fixed') === $bk)>{{ __($bl) }}</option>
                                             @endforeach
                                         </select>
                                     </td>
@@ -682,23 +839,56 @@
                             </tbody>
                             <tfoot>
                             <tr class="table-light fw-semibold small">
-                                <td colspan="7" class="text-end pe-2">{{ __('Totals:') }}</td>
+                                <td colspan="9" class="text-end pe-2">{{ __('Totals:') }} <span class="fw-normal text-muted" id="chgTotalsFor"></span></td>
                                 <td><span id="chgGrandFcy">0.00</span></td>
                                 <td><span id="chgGrandLocal">0.00</span></td>
                                 <td colspan="3"></td>
+                            </tr>
+                            <tr class="small" id="chgOptionTotalsRow" style="display:none;">
+                                <td colspan="14" class="text-end pe-2" id="chgOptionTotals"></td>
                             </tr>
                             </tfoot>
                         </table>
                     </div>
                 </div>
 
-                <!-- Other Info Tab -->
+                <!-- Other Info Tab: notes and the printed term sections -->
                 <div class="tab-pane" id="other" role="tabpanel">
-                    <div class="row">
-                        <div class="col-12 g-3">
-                            <label class="form-label">{{ __('Terms & Conditions') }}</label>
-                            <textarea class="form-control h-100" id="terms" rows="3" name="terms" autocomplete="off"
-                                      maxlength="500">{{ $quotation->terms ?? (isset($enquiryData->id) ? __('This quotation was created from Enquiry :no', ['no' => $quotation->row_no]) . (isset($enquiryData->prospect) && $quotation->prospect_id ? "\n" . __('Prospect Customer: :name (:code)', ['name' => $quotation->prospect->name, 'code' => $quotation->prospect->row_no]) : '') : '') }}</textarea>
+                    <div class="row g-3 mt-1">
+                        <div class="col-12">
+                            <label class="form-label" for="q_notes">{{ __('Notes') }}</label>
+                            <textarea class="form-control" id="q_notes" name="notes" rows="3" maxlength="5000" style="min-height: 80px;"
+                                      placeholder="{{ __('Printed right after the rates, e.g. X-Ray rate excludes ETD, EDD, PHS and VCK') }}">{{ $quotation->notes }}</textarea>
+                        </div>
+                        <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+                            <h6 class="mb-0 fw-semibold">{{ __('Terms Sections') }}</h6>
+                            <span class="small text-muted">{{ __('Each section prints with its title and one bullet per line.') }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 ms-auto" id="btnLoadTerms">
+                                <i class="bi bi-arrow-repeat me-1"></i>{{ __('Load department terms') }}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnAddTermSection">
+                                <i class="bi bi-plus-lg me-1"></i>{{ __('Add section') }}
+                            </button>
+                        </div>
+                        @php
+                            $termSections = $quotation->termSectionsList();
+                            if (!$termSections && isset($enquiryData) && $enquiryData) {
+                                $termSections = [['title' => 'Terms & Conditions', 'body' => '']];
+                            }
+                            $termSections = $termSections ?: [['title' => 'Terms & Conditions', 'body' => '']];
+                        @endphp
+                        <div class="col-12" id="termSections">
+                            @foreach($termSections as $sec)
+                                <div class="term-section border rounded-3 p-2 mb-2">
+                                    <div class="d-flex gap-2 mb-2">
+                                        <input type="text" name="term_title[]" class="form-control form-control-sm fw-semibold" maxlength="150"
+                                               value="{{ $sec['title'] ?? '' }}" placeholder="{{ __('Section title, e.g. Documents Required') }}" aria-label="{{ __('Section title') }}">
+                                        <button type="button" class="btn btn-sm btn-outline-danger term-remove" title="{{ __('Remove section') }}" aria-label="{{ __('Remove section') }}"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                    <textarea name="term_body[]" class="form-control form-control-sm" rows="6" maxlength="10000" style="min-height: 130px;"
+                                              aria-label="{{ __('Section text') }}" placeholder="{{ __('One line per point') }}">{{ $sec['body'] ?? '' }}</textarea>
+                                </div>
+                            @endforeach
                         </div>
                     </div>
                 </div>

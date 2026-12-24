@@ -230,6 +230,7 @@ return [
             'tax' => ['label' => 'Tax', 'prefixes' => ['settings/tax']],
             'crm' => ['label' => 'CRM Settings', 'prefixes' => ['settings/crm'], 'actions' => ['edit']],
             'finance' => ['label' => 'Finance Settings', 'prefixes' => ['settings/finance'], 'actions' => ['edit']],
+            'quotation' => ['label' => 'Quotation Settings', 'prefixes' => ['settings/quotation'], 'actions' => ['edit']],
             'mail' => ['label' => 'Auto Mail Detect', 'prefixes' => ['settings/mail'], 'actions' => ['edit']],
             'email' => ['label' => 'Email Sending', 'prefixes' => ['settings/email'], 'actions' => ['edit']],
             'zatca' => ['label' => 'ZATCA', 'prefixes' => ['settings/zatca']],

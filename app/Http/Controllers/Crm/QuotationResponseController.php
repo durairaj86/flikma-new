@@ -53,7 +53,18 @@ class QuotationResponseController extends Controller
         $request->validate([
             'decision' => ['required', 'in:accept,reject'],
             'note' => ['nullable', 'string', 'max:1000'],
+            'option_id' => ['nullable', 'integer'],
         ]);
+        // with several carrier options, accepting means choosing one of them
+        $options = $quotation->options;
+        $optionId = null;
+        if ($request->input('decision') === 'accept' && $options->count() > 1) {
+            $optionId = (int) $request->input('option_id');
+            if (!$options->firstWhere('id', $optionId)) {
+                return redirect()->to(url('/q/' . $token) . ($request->input('lang') === 'ar' ? '?lang=ar' : ''))
+                    ->withErrors(['option_id' => __('Choose the option you accept.')])->withInput();
+            }
+        }
         $back = url('/q/' . $token) . ($request->input('lang') === 'ar' ? '?lang=ar' : '');
         if ($why = $this->closedReason($quotation)) {
             return redirect()->to($back)->with('notice', $why);
@@ -63,7 +74,15 @@ class QuotationResponseController extends Controller
         $note = trim((string) $request->input('note')) ?: null;
         $now = CrmActivity::localNowNaive((int) $quotation->company_id);
 
-        DB::transaction(function () use ($quotation, $accepted, $note, $now) {
+        $chosen = $optionId ? $options->firstWhere('id', $optionId) : null;
+        if ($chosen) {
+            $note = trim(__('Chosen: Option :n (:carrier)', ['n' => $chosen->option_no, 'carrier' => $chosen->carrier ?: '-']) . ($note ? "\n" . $note : ''));
+        }
+
+        DB::transaction(function () use ($quotation, $accepted, $note, $now, $optionId) {
+            if ($accepted && $optionId) {
+                $quotation->refreshOptionTotals($optionId);
+            }
             $quotation->customer_status = $accepted ? Quotation::CUSTOMER_ACCEPTED : Quotation::CUSTOMER_REJECTED;
             $quotation->customer_response_note = $note;
             $quotation->customer_response_at = $now;
@@ -97,7 +116,7 @@ class QuotationResponseController extends Controller
 
     private function find(string $token): Quotation
     {
-        return Quotation::withoutGlobalScopes()->with(['charges', 'containers', 'packages'])
+        return Quotation::withoutGlobalScopes()->with(['charges', 'containers', 'packages', 'options'])
             ->whereNull('deleted_at')->where('customer_token', $token)->firstOrFail();
     }
 
@@ -139,6 +158,9 @@ class QuotationResponseController extends Controller
             'company' => $company,
             'party' => $party,
             'total' => $quotation->chargesTotal(),
+            // each option's value: the lines for every option + its own (fixed lines, company currency)
+            'optionTotals' => $quotation->options->mapWithKeys(fn($o) => [$o->id => round((float) $quotation->charges
+                ->filter(fn($c) => ($c->basis ?? 'fixed') === 'fixed' && (!$c->option_id || (int) $c->option_id === (int) $o->id))->sum('local_amount'), 2)])->all(),
             'currency' => $company->base_currency ?? 'SAR',
             'closed' => $this->closedReason($quotation),
             'rtl' => App::getLocale() === 'ar',

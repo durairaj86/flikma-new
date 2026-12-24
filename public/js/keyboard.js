@@ -20,8 +20,8 @@
     if (window.__ffKeyboard) return;
     window.__ffKeyboard = true;
 
-    var ADD_SEL = '.add-row, .addContainerRow, .addPackageRow, .chg-add-row, .add-document-row';
-    var REMOVE_SEL = '.remove-row, .chg-remove-row';
+    var ADD_SEL = '.add-row, .addContainerRow, .addPackageRow, .chg-add-row, .opt-add-row, .add-document-row';
+    var REMOVE_SEL = '.remove-row, .chg-remove-row, .opt-remove-row';
     var FIELD_SEL = 'input:not([type=hidden]):not([type=file]):not(.dropdown-input):not(.ts-hidden-accessible), select, textarea';
 
     // ---- Tom Select: Tab accepts the highlighted option ---------------------------------------------------------

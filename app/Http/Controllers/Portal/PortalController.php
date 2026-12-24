@@ -128,7 +128,7 @@ class PortalController extends Controller
 
     public function quotations()
     {
-        $quotations = $this->pendingQuotations()->withSum('charges as total', 'local_amount')->orderByDesc('id')->get();
+        $quotations = $this->pendingQuotations()->withSum('valueCharges as total', 'local_amount')->orderByDesc('id')->get();
 
         return view('portal.quotations', $this->base(['quotations' => $quotations]));
     }

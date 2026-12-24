@@ -1652,7 +1652,7 @@ class AutocheckRunner
                 ['customer_id', null, null, 'customers'],
             ];
             $children = [
-                'quotations' => ['quotation_containers', 'quotation_packages', 'quotation_charges'],
+                'quotations' => ['quotation_containers', 'quotation_packages', 'quotation_charges', 'quotation_options'],
                 'jobs' => ['job_containers', 'job_packages', 'job_charges'],
             ];
             foreach ($docs as [$key, $subTable, $subKey, $table]) {

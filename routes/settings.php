@@ -21,6 +21,8 @@ Route::prefix('settings')->group(function () {
     Route::post('/crm', [\App\Http\Controllers\Master\Settings\CrmSettingsController::class, 'store'])->name('settings.crm.store');
     Route::get('/finance', [\App\Http\Controllers\Master\Settings\FinanceSettingsController::class, 'edit'])->name('settings.finance');
     Route::post('/finance', [\App\Http\Controllers\Master\Settings\FinanceSettingsController::class, 'store'])->name('settings.finance.store');
+    Route::get('/quotation', [\App\Http\Controllers\Master\Settings\QuotationSettingsController::class, 'edit'])->name('settings.quotation');
+    Route::post('/quotation', [\App\Http\Controllers\Master\Settings\QuotationSettingsController::class, 'store'])->name('settings.quotation.store');
 
     // Auto Mail Detect: choose a provider, then configure its mailbox and what may be read from it
     Route::get('/mail', [MailSettingsController::class, 'edit'])->name('settings.mail');

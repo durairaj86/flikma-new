@@ -61,16 +61,21 @@ class QuotationController extends Controller
             $enquiryData = $quotation->enquiry_id;
 
             // the carrier selected on the enquiry (Carrier rates tab): its cost lines fill the charges, to be marked up here
+            // it becomes Option 1 (carrier + transit); more carriers are added on the Charges tab with "Pick from carrier rates"
             $rate = \App\Models\Enquiry\EnquiryCarrierRate::where('enquiry_id', $quotation->enquiry_id)->where('is_selected', true)->first();
             if ($rate && !$rate->isExpired()) {
                 $quotation->carrier = $rate->carrier;
                 $quotation->carrier_rate_id = $rate->id;
                 $quotation->cost_total = $rate->cost_total;
-                $quotation->setRelation('charges', collect($rate->lines ?? [])->map(fn ($l) => new \App\Models\Quotation\QuotationCharge([
+                $quotation->setRelation('options', collect([new \App\Models\Quotation\QuotationOption([
+                    'option_no' => 1, 'carrier' => $rate->carrier, 'carrier_rate_id' => $rate->id, 'is_primary' => true,
+                    'transit_time' => $rate->transit_days ? $rate->transit_days . ' days approx.' : null,
+                ])]));
+                $quotation->setRelation('charges', collect($rate->lines ?? [])->map(fn ($l) => (new \App\Models\Quotation\QuotationCharge([
                     'charge_description' => $l['description'], 'qty' => max(1, (int) round($l['qty'])), 'currency' => $l['currency'],
                     'ex_rate' => $l['ex_rate'], 'amount_per_qty' => $l['rate'], 'fcy_amount' => round($l['rate'] * max(1, (int) round($l['qty'])), 4),
-                    'local_amount' => round($l['rate'] * max(1, (int) round($l['qty'])) * $l['ex_rate'], 4), 'remarks' => $rate->carrier,
-                ])));
+                    'local_amount' => round($l['rate'] * max(1, (int) round($l['qty'])) * $l['ex_rate'], 4), 'basis' => 'fixed',
+                ]))->setAttribute('option_no', 1)));
                 $chargeDescriptions = Description::pickable([], $quotation->charges->pluck('charge_description')->all());
             }
         }
@@ -85,9 +90,25 @@ class QuotationController extends Controller
         return $this->modal($request);
     }
 
+    /** The enquiry's confirmed carrier rates for "Pick from carrier rates" on the quotation form: each one can become an option with its lines. */
+    public function carrierRates($enquiryId): \Illuminate\Http\JsonResponse
+    {
+        $enquiry = Enquiry::findOrFail($enquiryId);
+        $rates = \App\Models\Enquiry\EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->orderByDesc('is_selected')->orderBy('cost_total')->get()
+            ->reject->isPending()->values()->map(fn($r) => [
+                'id' => $r->id, 'carrier' => $r->carrier, 'origin' => $r->origin, 'destination' => $r->destination, 'equipment' => $r->equipment,
+                'transit_days' => $r->transit_days, 'valid_until' => $r->valid_until?->format('d-m-Y'), 'expired' => $r->isExpired(),
+                'selected' => (bool) $r->is_selected, 'cost_total' => round((float) $r->cost_total, 2), 'note' => $r->note,
+                'lines' => collect($r->lines ?? [])->map(fn($l) => ['description' => $l['description'] ?? '', 'currency' => $l['currency'] ?? 'SAR',
+                    'ex_rate' => (float) ($l['ex_rate'] ?? 1), 'rate' => (float) ($l['rate'] ?? 0), 'qty' => max(1, (int) round((float) ($l['qty'] ?? 1)))])->values(),
+            ]);
+
+        return response()->json(['rates' => $rates, 'currency' => optional(authUserCompany())->base_currency ?: 'SAR']);
+    }
+
     public function edit($id)
     {
-        $quotation = Quotation::with('containers', 'packages', 'charges')->findOrFail($id);
+        $quotation = Quotation::with('containers', 'packages', 'charges', 'options')->findOrFail($id);
         $polPod = preloadPOLAndPOD($quotation->shipment_type);
         $chargeDescriptions = Description::pickable([], $quotation->charges->pluck('charge_description')->all());
         return view('modules.quotation.quotation-form', compact('polPod', 'quotation', 'chargeDescriptions'));
@@ -121,7 +142,30 @@ class QuotationController extends Controller
             'carrier' => 'nullable|string|max:100',
             'prepared_by' => 'nullable|string|max:50',
             'salesperson_id' => 'nullable|integer|max:50',
-            'terms' => 'nullable|string|max:500',
+            'terms' => 'nullable|string|max:20000',
+            'subject' => 'nullable|string|max:255',
+            'customer_ref' => 'nullable|string|max:100',
+            'stackable' => 'nullable|in:0,1',
+            'cargo_type' => 'nullable|in:' . implode(',', array_keys(Quotation::CARGO_TYPES)),
+            'weight_class' => 'nullable|in:' . implode(',', array_keys(Quotation::WEIGHT_CLASSES)),
+            'cargo_summary' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:5000',
+            'term_title.*' => 'nullable|string|max:150',
+            'term_body.*' => 'nullable|string|max:10000',
+
+            // Carrier options (Option 1, 2 ...): same lane, different carriers; charges point at them by option number
+            'opt_no.*' => 'nullable|integer|min:1|max:99',
+            'opt_carrier.*' => 'nullable|string|max:100',
+            'opt_pol.*' => 'nullable|string|max:100',
+            'opt_pod.*' => 'nullable|string|max:100',
+            'opt_transit.*' => 'nullable|string|max:50',
+            'opt_free_time.*' => 'nullable|string|max:50',
+            'opt_etd.*' => 'nullable|string|max:50',
+            'opt_routing.*' => 'nullable|string|max:100',
+            'opt_truck.*' => 'nullable|string|max:50',
+            'opt_remarks.*' => 'nullable|string|max:500',
+            'opt_rate_id.*' => 'nullable|integer',
+            'opt_primary' => 'nullable|integer',
             'shipper' => 'nullable|string|max:100',
             //'volume' => 'nullable|numeric|min:0|max:999999.99',
             'pickup_date' => 'nullable|date',
@@ -161,7 +205,21 @@ class QuotationController extends Controller
             'chg_amt_qty.*' => 'nullable|numeric|min:0|max:999999999.99',
             'chg_tax_group.*' => 'nullable|string|max:50',
             'chg_remarks.*' => 'nullable|string|max:500',
+            'chg_option.*' => 'nullable|integer|min:0|max:99',
+            'chg_basis.*' => 'nullable|in:' . implode(',', array_keys(\App\Models\Quotation\QuotationCharge::BASES)),
+        ], [], [
+            'opt_carrier.*' => __('Option carrier'), 'opt_transit.*' => __('Transit time'), 'opt_free_time.*' => __('Free time'),
+            'opt_etd.*' => __('Tentative ETD'), 'opt_routing.*' => __('Routing'), 'term_body.*' => __('Term section'), 'chg_option.*' => __('Option'), 'chg_basis.*' => __('Basis'),
         ]);
+
+        // the options that will be kept (a row with nothing in it is dropped), numbered 1, 2 ... in the order on the form
+        $optionRows = $this->optionRows($request);
+        $optionNos = array_column($optionRows, 'option_no');
+        foreach ((array) $request->input('chg_option', []) as $i => $no) {
+            if ((int) $no > 0 && filled($request->chg_description[$i] ?? null) && !in_array((int) $no, $optionNos, true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['chg_option.' . $i => __('Line :n points at Option :o, which has no carrier details.', ['n' => $i + 1, 'o' => (int) $no])]);
+            }
+        }
 
         if (isset($request['data-id']) and filled($request['data-id'])) {
             $quotation = Quotation::findOrFail($request->input('data-id'));
@@ -205,13 +263,33 @@ class QuotationController extends Controller
         $quotation->carrier = $request->carrier;
         $quotation->prepared_by = $request->prepared_by;
         $quotation->salesperson_id = $request->salesperson_id;
-        $quotation->terms = $request->terms;
+        // term sections (Terms & Conditions, Documents Required, General Notes ...); terms keeps them as one text for the email and portal
+        $sections = [];
+        foreach ((array) $request->input('term_body', []) as $i => $body) {
+            if (trim((string) $body) === '') continue;
+            $sections[] = ['title' => trim((string) ($request->term_title[$i] ?? '')), 'body' => rtrim((string) $body)];
+        }
+        if ($request->has('term_body')) {
+            $quotation->term_sections = $sections ?: null;
+            $quotation->terms = collect($sections)->map(fn($sec) => trim(($sec['title'] ? $sec['title'] . "\n" : '') . $sec['body']))->implode("\n\n") ?: null;
+        } else {
+            $quotation->terms = $request->terms;
+        }
+        $quotation->subject = $request->subject;
+        $quotation->customer_ref = $request->customer_ref;
+        $quotation->stackable = $request->filled('stackable') ? (bool) $request->stackable : null;
+        $quotation->cargo_type = $request->cargo_type ?: null;
+        $quotation->weight_class = $request->weight_class ?: null;
+        $quotation->cargo_summary = $request->cargo_summary;
+        $quotation->notes = $request->notes;
         $quotation->shipper = $request->shipper;
         $quotation->commodity = $request->commodity;
         $quotation->pickup_date = $request->pickup_date;
         $quotation->pickup_address = $request->pickup_address;
-        // the carrier rate this quotation was priced from (its cost is read from the rate, not from the form)
-        $carrierRate = $request->filled('carrier_rate_id') ? \App\Models\Enquiry\EnquiryCarrierRate::find((int) $request->carrier_rate_id) : null;
+        // the carrier rate this quotation was priced from (its cost is read from the rate, not from the form): the primary option's, else the one picked on the enquiry
+        $primaryRow = collect($optionRows)->firstWhere('is_primary', true);
+        $rateId = $primaryRow['carrier_rate_id'] ?? null ?: ($request->filled('carrier_rate_id') ? (int) $request->carrier_rate_id : null);
+        $carrierRate = $rateId ? \App\Models\Enquiry\EnquiryCarrierRate::find($rateId) : null;
         if ($carrierRate) {
             $quotation->carrier_rate_id = $carrierRate->id;
             $quotation->cost_total = $carrierRate->cost_total;
@@ -288,42 +366,84 @@ class QuotationController extends Controller
             }
         }
 
-        // ✅ Insert charges
-        $descriptions = $request->chg_description ?? [];
-        if (!empty(array_filter($descriptions))) {
-            $charges = [];
-            foreach ($descriptions as $index => $desc) {
-                $qty = (int)($request->chg_qty[$index] ?? 1);
-                $exRate = (float)($request->chg_ex_rate[$index] ?? 1);
-                $amtQty = (float)($request->chg_amt_qty[$index] ?? 0);
-                // a charge line keeps up to 4 decimals; only the quotation totals are rounded to 2
-                $fcy = $amtQty ? round($qty * $amtQty, 4) : null;
-                $local = $fcy ? round($fcy * $exRate, 4) : null;
-                $charges[] = [
-                    'quotation_id' => $quotation->id,
-                    'line_no' => $index + 1,
-                    'charge_description' => $desc,
-                    'unit' => $request->chg_unit[$index] ?? null,
-                    'qty' => $qty,
-                    'currency' => $request->chg_currency[$index] ?? 'SAR',
-                    'ex_rate' => $exRate,
-                    'amount_per_qty' => $amtQty ?: null,
-                    'fcy_amount' => $fcy,
-                    'local_amount' => $local,
-                    'tax_group_code' => $request->chg_tax_group[$index] ?? null,
-                    'remarks' => $request->chg_remarks[$index] ?? null,
-                    'sort_order' => $index,
-                ];
+        // ✅ Options, then the charges (a line belongs to an option by its number, or to every option with none)
+        DB::transaction(function () use ($request, $quotation, $optionRows) {
+            if ($request->has('opt_no')) {
+                \App\Models\Quotation\QuotationOption::where('quotation_id', $quotation->id)->delete();
             }
-            DB::table('quotation_charges')->where('quotation_id', $quotation->id)->delete();
-            DB::table('quotation_charges')->insert($charges);
-        }
+            $optionIds = [];
+            foreach ($request->has('opt_no') ? $optionRows : [] as $row) {
+                $optionIds[$row['option_no']] = \App\Models\Quotation\QuotationOption::create($row + ['quotation_id' => $quotation->id])->id;
+            }
+            if (!$request->has('opt_no')) {
+                $optionIds = \App\Models\Quotation\QuotationOption::where('quotation_id', $quotation->id)->pluck('id', 'option_no')->all();
+            }
+
+            $descriptions = $request->chg_description ?? [];
+            if ($request->has('chg_description')) {
+                $charges = [];
+                foreach ($descriptions as $index => $desc) {
+                    if (!filled($desc)) continue;
+                    $qty = (int)($request->chg_qty[$index] ?? 1) ?: 1;
+                    $exRate = (float)($request->chg_ex_rate[$index] ?? 1);
+                    $basis = $request->chg_basis[$index] ?? 'fixed';
+                    // "as per actual" has no amount; approx keeps its amount to print it but is not counted
+                    $amtQty = $basis === 'actual' ? 0 : (float)($request->chg_amt_qty[$index] ?? 0);
+                    // a charge line keeps up to 4 decimals; only the quotation totals are rounded to 2
+                    $fcy = $amtQty ? round($qty * $amtQty, 4) : null;
+                    $local = $fcy ? round($fcy * $exRate, 4) : null;
+                    $optionNo = (int) ($request->chg_option[$index] ?? 0);
+                    $charges[] = [
+                        'quotation_id' => $quotation->id,
+                        'option_id' => $optionNo ? ($optionIds[$optionNo] ?? null) : null,
+                        'basis' => $basis,
+                        'in_total' => $basis === 'fixed',
+                        'line_no' => count($charges) + 1,
+                        'charge_description' => $desc,
+                        'unit' => $request->chg_unit[$index] ?? null,
+                        'qty' => $qty,
+                        'currency' => $request->chg_currency[$index] ?? 'SAR',
+                        'ex_rate' => $exRate,
+                        'amount_per_qty' => $amtQty ?: null,
+                        'fcy_amount' => $fcy,
+                        'local_amount' => $local,
+                        'tax_group_code' => $request->chg_tax_group[$index] ?? null,
+                        'remarks' => $request->chg_remarks[$index] ?? null,
+                        'sort_order' => $index,
+                    ];
+                }
+                DB::table('quotation_charges')->where('quotation_id', $quotation->id)->delete();
+                if ($charges) {
+                    DB::table('quotation_charges')->insert($charges);
+                }
+            }
+            $quotation->refreshOptionTotals(isset($optionIds[(int) $request->opt_primary]) ? $optionIds[(int) $request->opt_primary] : null);
+        });
 
         return response()->json([
             'status' => 'success',
             'message' => __('Quotation created successfully'),
             'quotation_id' => $quotation->id,
         ]);
+    }
+
+    /** The carrier option rows posted with the form (opt_* arrays, numbered 1, 2 ... by the form); a row with no carrier and no details is left out. */
+    private function optionRows(Request $request): array
+    {
+        $rows = [];
+        foreach ((array) $request->input('opt_no', []) as $i => $no) {
+            $get = fn($k) => trim((string) ($request->input($k)[$i] ?? '')) ?: null;
+            $row = [
+                'carrier' => $get('opt_carrier'), 'pol' => $get('opt_pol'), 'pod' => $get('opt_pod'), 'transit_time' => $get('opt_transit'),
+                'free_time' => $get('opt_free_time'), 'etd' => $get('opt_etd'), 'routing' => $get('opt_routing'), 'truck_type' => $get('opt_truck'),
+                'remarks' => $get('opt_remarks'),
+            ];
+            if (!array_filter($row)) continue;
+            $rateId = (int) ($request->input('opt_rate_id')[$i] ?? 0);
+            $rows[] = $row + ['option_no' => (int) $no, 'carrier_rate_id' => $rateId && \App\Models\Enquiry\EnquiryCarrierRate::whereKey($rateId)->exists() ? $rateId : null,
+                'is_primary' => (int) $request->input('opt_primary') === (int) $no];
+        }
+        return $rows;
     }
 
     public function fetchAllRows(Request $request): \Illuminate\Http\JsonResponse
@@ -422,7 +542,7 @@ class QuotationController extends Controller
             ->leftJoin('jobs', 'jobs.id', '=', 'quotations.job_id')
             ->leftJoin('enquiries as source_enquiries', 'source_enquiries.id', '=', 'quotations.enquiry_id')
             ->leftJoin('quotations as parent_q', fn ($j) => $j->on('parent_q.id', '=', 'quotations.parent_quotation_id')->on('parent_q.company_id', '=', 'quotations.company_id'))
-            ->withSum('charges as charges_total', 'local_amount')
+            ->withSum('valueCharges as charges_total', 'local_amount')
             // the "Cancelled / Expired" tab also holds expired quotations and versions replaced by a revision
             // "Email Replies" tab: quotations of any status with a customer email reply waiting
             ->when($request->tab === 'replies', fn ($q) => $q->tap($hasPendingReplies), fn ($q) => $q->whereIn('quotations.status', $request->tab === 'cancelled'
@@ -452,7 +572,7 @@ class QuotationController extends Controller
         $openIds = (clone $open)->pluck('quotations.id');
         $summary = [
             'open_count' => $openIds->count(),
-            'open_value' => round((float) DB::table('quotation_charges')->whereIn('quotation_id', $openIds)->sum('local_amount'), 2),
+            'open_value' => round((float) DB::table('quotation_charges')->whereIn('quotation_id', $openIds)->where('in_total', true)->sum('local_amount'), 2),
             'expiring' => (clone $open)->whereNotNull('quotations.valid_until')
                 ->where('quotations.valid_until', '>=', Carbon::today()->toDateString())
                 ->where('quotations.valid_until', '<=', Carbon::today()->addDays(7)->toDateString())->count(),
@@ -566,6 +686,17 @@ class QuotationController extends Controller
                     $job->$field = $value;
                 } else {
                     $job->$field = $quotation->$field;
+                }
+            }
+        }
+
+        // the chosen carrier option: its carrier, and its own POL / POD when it goes to another port than the quotation's route
+        $chosen = \App\Models\Quotation\QuotationOption::where('quotation_id', $quotation->id)->where('is_primary', true)->first();
+        if ($chosen) {
+            $job->carrier = $chosen->carrier ?: $job->carrier;
+            foreach (['pol', 'pod'] as $field) {
+                if (filled($chosen->$field)) {
+                    $job->$field = $chosen->$field;
                 }
             }
         }
@@ -869,9 +1000,11 @@ class QuotationController extends Controller
     /** The quotation as a printable page (FastFatoora quotation layout); the list prints it in a hidden frame, PDF and email use it too. */
     public function print($id)
     {
-        $quotation = Quotation::with(['charges', 'customer', 'prospect', 'containers', 'packages'])->findOrFail($id);
+        $quotation = Quotation::with(['charges', 'options', 'customer', 'prospect', 'containers', 'packages'])->findOrFail($id);
+        // Settings › Quotation picks the layout; ?style=letter|table prints the other one once
+        $style = in_array(request('style'), ['letter', 'table'], true) ? request('style') : \App\Services\Sales\QuotationSettings::get('print_style');
 
-        return view('modules.quotation.print', $this->printData($quotation));
+        return view($style === 'table' ? 'modules.quotation.print' : 'modules.quotation.print-letter', $this->printData($quotation));
     }
 
     /** Everything the quotation print shows: company, party, the charge lines with VAT, totals, notes, terms, bank. */
@@ -882,8 +1015,10 @@ class QuotationController extends Controller
 
         // the quotation is printed in the currency it was quoted in: when every charge line is in one currency (USD ...) the lines show
         // that currency's own amounts; a quotation mixing currencies is printed in the company currency (local_amount) with the quoted amount under each line
-        $charges = $quotation->charges;
-        $lineCurrencies = $charges->pluck('currency')->filter()->map(fn($c) => strtoupper($c))->unique()->values();
+        // the table layout has one total: the lines for every option + the chosen option's (the other options print in the letter layout)
+        $primaryOptionId = optional(($quotation->relationLoaded('options') ? $quotation->options : $quotation->options()->get())->firstWhere('is_primary', true))->id;
+        $charges = $quotation->charges->filter(fn($c) => !$c->option_id || (int) $c->option_id === (int) $primaryOptionId)->values();
+        $lineCurrencies = $charges->filter(fn($c) => ($c->basis ?? 'fixed') !== 'actual')->pluck('currency')->filter()->map(fn($c) => strtoupper($c))->unique()->values();
         $currency = $lineCurrencies->count() === 1 ? $lineCurrencies->first() : $base;
         $inQuotedCurrency = $lineCurrencies->count() === 1 && $currency !== $base;
 
@@ -894,6 +1029,13 @@ class QuotationController extends Controller
             $beforeVat = round((float) ($inQuotedCurrency ? ($c->fcy_amount ?? $c->local_amount) : $c->local_amount), 2);
             $pct = vatPercent($c->tax_group_code);
             $remarks = $c->remarks;
+            // approx. and "as per actual" lines are listed but not added up
+            if (($c->basis ?? 'fixed') !== 'fixed') {
+                $label = $c->basis === 'actual' ? 'As per actual' : 'Approx. ' . $quoted . ' ' . number_format((float) $c->fcy_amount, 2) . ', billed as actual';
+                $remarks = trim($label . ($remarks ? ' - ' . $remarks : ''));
+                $beforeVat = 0.0;
+                $mixed = false;
+            }
             if ($mixed) {
                 $note = $quoted . ' ' . number_format((float) $c->fcy_amount, 2) . ' @ ' . rtrim(rtrim(number_format((float) $c->ex_rate, 6, '.', ''), '0'), '.');
                 $remarks = trim($remarks . ' ' . '(' . $note . ')');
@@ -951,6 +1093,97 @@ class QuotationController extends Controller
             'terms' => $terms,
             'bank' => \App\Models\Master\Bank::orderBy('sort')->first(),
             'accentColor' => '#4338ca',
+        ] + $this->letterData($quotation, $company);
+    }
+
+    /**
+     * What the letter print adds: the greeting / opening / closing texts, the cargo summary line, each carrier option with its facts and rate
+     * sentences, the lines for every option (fixed / approx. / actual), the term sections and who prepared it.
+     */
+    private function letterData(Quotation $quotation, $company): array
+    {
+        $mode = strtolower((string) $quotation->shipment_mode);
+        $mode = $mode === 'road' ? 'land' : $mode;
+        $unitRows = DB::table('units')->where(fn($q) => $q->where('company_id', $quotation->company_id)->orWhereNull('company_id'))
+            ->get(['id', 'unit_name', 'unit_symbol']);
+        $units = $unitRows->mapWithKeys(fn($u) => [mb_strtolower($u->unit_name) => $u->unit_symbol ?: $u->unit_name]);
+        $unitsById = $unitRows->mapWithKeys(fn($u) => [(int) $u->id => $u->unit_symbol ?: $u->unit_name]);
+        $unitLabel = function ($unit) use ($units, $unitsById) {
+            if (!filled($unit)) return null;
+            // older lines kept the unit's id
+            $label = (string) (is_numeric($unit) ? ($unitsById[(int) $unit] ?? null) : ($units[mb_strtolower($unit)] ?? $unit));
+            if ($label === '') return null;
+            return preg_match('/^[a-z]{1,4}$/', $label) ? strtoupper($label) : $label;
+        };
+        $place = function ($v) use ($quotation) {
+            if (!filled($v) || !is_numeric($v)) return $v;
+            $model = strtolower((string) $quotation->shipment_mode) === 'air' ? Airport::class : Port::class;
+            return $model::whereKey($v)->value('name') ?? $v;
+        };
+        $amount = fn($v) => rtrim(rtrim(number_format((float) $v, 4, '.', ','), '0'), '.');
+
+        // one charge as the sentence the customer reads: "Sea freight EXW charges from China till Jeddah port: 8080 USD / 20'"
+        $sentence = function ($c) use ($unitLabel, $amount) {
+            $basis = $c->basis ?: 'fixed';
+            $unit = $unitLabel($c->unit);
+            $vat = vatPercent($c->tax_group_code) > 0 ? ' + VAT' : '';
+            if ($basis === 'actual' || (float) $c->amount_per_qty <= 0) {
+                $value = 'As per actual';
+            } else {
+                $value = $amount($c->amount_per_qty) . ' ' . strtoupper((string) $c->currency) . ($unit ? ' / ' . $unit : '')
+                    // "x 2" for counted units (containers, trucks, BLs); a per-KG / CBM / W/M rate shows only the rate, as forwarders quote it
+                    . ((int) $c->qty > 1 && !in_array(strtoupper((string) $unit), ['KG', 'G', 'CBM', 'W/M', 'M3'], true) ? ' x ' . (int) $c->qty : '')
+                    . ($basis === 'approx' ? ' approx.' : '') . $vat;
+            }
+            return ['label' => (string) $c->charge_description, 'value' => $value, 'remarks' => $c->remarks, 'basis' => $basis];
+        };
+
+        $charges = $quotation->charges->sortBy(fn($c) => [(int) $c->line_no, $c->id])->values();
+        $options = $quotation->relationLoaded('options') ? $quotation->options : $quotation->options()->get();
+        $isAir = $mode === 'air';
+        $isLand = $mode === 'land';
+        $optionBlocks = $options->map(function ($o) use ($charges, $sentence, $quotation, $place, $isAir, $isLand) {
+            $facts = array_filter([
+                [$isAir ? 'Airline' : ($isLand ? 'Transporter' : 'Carrier'), $o->carrier],
+                [$isAir ? 'AOL' : ($isLand ? 'Pickup' : 'POL'), $o->pol ? $place($o->pol) : null],
+                [$isAir ? 'AOD' : ($isLand ? 'Delivery' : 'POD'), $o->pod ? $place($o->pod) : null],
+                [$isLand ? 'Type of Truck/Trailer' : null, $isLand ? $o->truck_type : null],
+                ['Transit Time', $o->transit_time],
+                [$isLand ? 'Free Time' : 'Free time at POD', $o->free_time],
+                [$isLand ? null : 'Tentative ETD', $isLand ? null : $o->etd],
+                ['Routing', $o->routing],
+            ], fn($f) => $f[0] && filled($f[1]));
+            return [
+                'no' => (int) $o->option_no, 'primary' => (bool) $o->is_primary, 'remarks' => $o->remarks, 'facts' => array_values($facts),
+                'lines' => $charges->where('option_id', $o->id)->map($sentence)->values()->all(),
+            ];
+        })->values()->all();
+
+        $common = $charges->whereNull('option_id')->map($sentence)->values();
+        $ownerId = $quotation->followUpOwnerId();
+        $preparer = $ownerId ? \Illuminate\Support\Facades\DB::table('users')->where('company_id', $quotation->company_id)->where('id', $ownerId)->first(['name', 'email', 'phone']) : null;
+
+        return [
+            'mode' => $mode,
+            'greeting' => \App\Services\Sales\QuotationSettings::text('greeting', $company->name),
+            'opening' => \App\Services\Sales\QuotationSettings::text('opening', $company->name),
+            'closing' => \App\Services\Sales\QuotationSettings::text('closing', $company->name),
+            'openingAr' => \App\Services\Sales\QuotationSettings::text('opening_ar', $company->name_ar ?: $company->name),
+            'closingAr' => \App\Services\Sales\QuotationSettings::text('closing_ar', $company->name_ar ?: $company->name),
+            'signOff' => \App\Services\Sales\QuotationSettings::text('sign_off', $company->name),
+            'cargoLine' => $quotation->cargoSummaryLine(),
+            'route' => array_filter([$place($quotation->pol), $place($quotation->pod)]),
+            'optionBlocks' => $optionBlocks,
+            // no options: the carrier picked on the General tab still prints
+            'headerFacts' => !$optionBlocks && filled($quotation->carrier) ? [[$isAir ? 'Airline' : ($isLand ? 'Transporter' : 'Carrier'), $quotation->carrier]] : [],
+            'commonLines' => $common->where('basis', '!=', 'approx')->values()->all(),
+            'approxLines' => $common->where('basis', 'approx')->values()->all(),
+            'termSections' => collect($quotation->termSectionsList())->map(fn($sec) => [
+                'title' => $sec['title'] ?? '',
+                'items' => collect(preg_split('/\R+/u', trim(html_entity_decode(strip_tags((string) $sec['body'])))))
+                    ->map(fn($t) => trim(preg_replace('/^(?:[•\-\*·▪●]|o(?=\s))\s*/u', '', trim($t))))->filter()->values()->all(),
+            ])->filter(fn($sec) => $sec['items'])->values()->all(),
+            'preparer' => $preparer,
         ];
     }
 

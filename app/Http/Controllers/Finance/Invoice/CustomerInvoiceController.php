@@ -1772,7 +1772,8 @@ class CustomerInvoiceController extends Controller
         $quotes = \App\Models\Quotation\Quotation::where('job_id', $jobId)
             ->whereIn('status', [\App\Enums\QuotationEnum::ACCEPTED->value, \App\Enums\QuotationEnum::CONVERTED->value])   // approved only
             ->orderBy('id')->get(['id', 'row_no', 'quotation_no', 'currency', 'currency_rate', 'grand_total', 'status']);
-        $charges = DB::table('quotation_charges')->whereIn('quotation_id', $quotes->pluck('id'))->orderBy('sort_order')->orderBy('line_no')->get()->groupBy('quotation_id');
+        // the lines that make the quotation value (common + the chosen carrier option's fixed lines); approx. / actual lines are billed later from the bills
+        $charges = DB::table('quotation_charges')->whereIn('quotation_id', $quotes->pluck('id'))->where('in_total', true)->orderBy('sort_order')->orderBy('line_no')->get()->groupBy('quotation_id');
 
         // which customer invoices already used these (cancelled ones do not count)
         $used = fn (string $type, $ids) => DB::table('customer_invoice_subs as s')

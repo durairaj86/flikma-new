@@ -168,6 +168,23 @@ class QuotationTermController extends Controller
         ]);
     }
 
+    /**
+     * Every active term for the department as print sections (title + text): the department's own terms first, then the general ones.
+     * A quotation prints them in this order (Terms & Conditions, Documents Required, General Notes ...).
+     */
+    public function sections($activityId)
+    {
+        $companyId = companyId();
+        $rows = QuotationTerm::where('is_active', true)
+            ->where(fn($q) => $q->where('company_id', $companyId)->orWhereNull('company_id'))
+            ->where(fn($q) => $q->where('activity_id', $activityId)->orWhere('is_general', true))
+            ->orderByRaw('activity_id IS NULL')->orderBy('id')->get(['id', 'title', 'terms', 'activity_id']);
+
+        return response()->json([
+            'sections' => $rows->map(fn($t) => ['title' => (string) $t->title, 'body' => $this->htmlToPlainText((string) $t->terms)])->values(),
+        ]);
+    }
+
     private function htmlToPlainText(string $html): string
     {
         $text = preg_replace('/<\/(p|div|h[1-6]|li)>|<br\s*\/?>/i', "\n", $html);

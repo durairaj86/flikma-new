@@ -540,7 +540,7 @@
             // quotation module, which isn't loaded as this page's module. Load it just for those helpers.
             function bindQuotationFormHelpers() {
                 if (!window.QUOTATION || !QUOTATION.form) return;
-                ['addContainer', 'addPackage', 'removeRow', 'initCharges', 'rateSheets', 'customerAddressFetch', 'termsAutoFill', 'portGuard'].forEach(function (fn) {
+                ['addContainer', 'addPackage', 'removeRow', 'initOptions', 'initCharges', 'carrierRatePicker', 'termSections', 'rateSheets', 'customerAddressFetch', 'termsAutoFill', 'portGuard'].forEach(function (fn) {
                     try { if (typeof QUOTATION.form[fn] === 'function') QUOTATION.form[fn](); } catch (e) { console.error('QUOTATION.form.' + fn, e); }
                 });
             }

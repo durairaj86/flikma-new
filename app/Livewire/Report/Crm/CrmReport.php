@@ -75,7 +75,7 @@ abstract class CrmReport extends PackReport
     /** Charge-line total of each quotation (the quotation amount, as in the quotation drawer). */
     protected function chargesSub(): string
     {
-        return '(SELECT quotation_id, SUM(local_amount) amt FROM quotation_charges GROUP BY quotation_id)';
+        return '(SELECT quotation_id, SUM(local_amount) amt FROM quotation_charges WHERE in_total = 1 GROUP BY quotation_id)';
     }
 
     protected function base(string $table, string $alias)

@@ -50,11 +50,25 @@ class QuotationRevision
             $new->user_id = auth()->id();
             $new->save();
 
+            // carrier options first: the copied charge lines point at the new version's options
+            $optionMap = [];
+            foreach (DB::table('quotation_options')->where('quotation_id', $old->id)->orderBy('option_no')->get() as $o) {
+                $o = (array) $o;
+                $oldId = $o['id'];
+                unset($o['id']);
+                $o['quotation_id'] = $new->id;
+                $o['created_at'] = $o['updated_at'] = now();
+                $optionMap[$oldId] = DB::table('quotation_options')->insertGetId($o);
+            }
+
             foreach (['quotation_containers', 'quotation_packages', 'quotation_charges'] as $table) {
-                $rows = DB::table($table)->where('quotation_id', $old->id)->get()->map(function ($r) use ($new) {
+                $rows = DB::table($table)->where('quotation_id', $old->id)->get()->map(function ($r) use ($new, $optionMap) {
                     $r = (array) $r;
                     unset($r['id']);
                     $r['quotation_id'] = $new->id;
+                    if (array_key_exists('option_id', $r) && $r['option_id']) {
+                        $r['option_id'] = $optionMap[$r['option_id']] ?? null;
+                    }
                     $r['created_at'] = $r['updated_at'] = now();
 
                     return $r;

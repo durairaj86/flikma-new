@@ -67,7 +67,7 @@
         $partyName = $pc->name_en ?? $pp->name ?? '-';
         $partyEmail = $pc->email ?? $pp->email ?? '-';
         $partyPhone = $pc->phone ?? $pp->phone ?? '-';
-        $qTotal = $quotation->charges ? $quotation->charges->sum('local_amount') : 0;
+        $qTotal = $quotation->chargesTotal();
     ?>
     <div class="qh">
         <div class="qh-top">
@@ -314,12 +314,23 @@
 
 <!-- Charges Tab -->
 <div class="tab-pane fade" id="quotationChargesTab" role="tabpanel">
+    @php($drawerOptions = $quotation->options()->get()->keyBy('id'))
+    @if($drawerOptions->count())
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            @foreach($drawerOptions as $opt)
+                <span class="badge rounded-pill {{ $opt->is_primary ? 'bg-primary' : 'bg-light text-dark border' }} px-3 py-2">
+                    {{ __('Option :n', ['n' => $opt->option_no]) }}: {{ $opt->carrier ?: '-' }}@if($opt->transit_time) · {{ $opt->transit_time }}@endif
+                    @if($opt->is_primary) · {{ __('Chosen') }}@endif
+                </span>
+            @endforeach
+        </div>
+    @endif
     @if($quotation->charges && $quotation->charges->count())
         <div class="table-responsive q-tbl">
             <table class="table table-sm align-middle">
                 <thead>
                 <tr>
-                    <th>#</th><th>{{ __('Charge Description') }}</th><th>{{ __('Unit') }}</th><th class="text-end">{{ __('Qty') }}</th>
+                    <th>#</th><th>{{ __('Charge Description') }}</th>@if($drawerOptions->count())<th>{{ __('Option') }}</th>@endif<th>{{ __('Unit') }}</th><th class="text-end">{{ __('Qty') }}</th>
                     <th class="text-end">{{ __('Rate') }}</th><th>{{ __('Currency') }}</th><th class="text-end">{{ __('FCY Amount') }}</th><th class="text-end">{{ __('Local Amount') }}</th>
                 </tr>
                 </thead>
@@ -327,7 +338,8 @@
                 @foreach($quotation->charges as $i => $charge)
                     <tr>
                         <td>{{ $i + 1 }}</td>
-                        <td>{{ $charge->charge_description }}</td>
+                        <td>{{ $charge->charge_description }}@if(($charge->basis ?? 'fixed') !== 'fixed') <span class="badge bg-warning-subtle text-warning-emphasis">{{ __(\App\Models\Quotation\QuotationCharge::BASES[$charge->basis] ?? $charge->basis) }}</span>@endif</td>
+                        @if($drawerOptions->count())<td>{{ $charge->option_id ? __('Option :n', ['n' => $drawerOptions[$charge->option_id]->option_no ?? '?']) : __('All options') }}</td>@endif
                         <td>{{ $charge->unit ?? '-' }}</td>
                         <td class="text-end">{{ $charge->qty }}</td>
                         <td class="text-end">{{ number_format($charge->amount_per_qty ?? 0, lineDecimals()) }}</td>
@@ -339,8 +351,8 @@
                 </tbody>
                 <tfoot>
                 <tr class="fw-bold">
-                    <td colspan="7" class="text-end">{{ __('Total') }}</td>
-                    <td class="text-end">{{ number_format($quotation->charges->sum('local_amount'), 2) }}</td>
+                    <td colspan="{{ $drawerOptions->count() ? 8 : 7 }}" class="text-end">{{ $drawerOptions->count() ? __('Total (chosen option)') : __('Total') }}</td>
+                    <td class="text-end">{{ number_format($quotation->chargesTotal(), 2) }}</td>
                 </tr>
                 </tfoot>
             </table>

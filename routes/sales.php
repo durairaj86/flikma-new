@@ -70,6 +70,7 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::post('/quotation/data', [\App\Http\Controllers\Quotation\QuotationController::class, 'fetchAllRows'])->name('quotations.data');
     Route::get('/quotation/create', [\App\Http\Controllers\Quotation\QuotationController::class, 'modal']);
     Route::get('/quotation/create/from-enquiry/{enquiry_id}', [\App\Http\Controllers\Quotation\QuotationController::class, 'createFromEnquiry']);
+    Route::get('/quotation/carrier-rates/{enquiryId}', [QuotationController::class, 'carrierRates'])->whereNumber('enquiryId');
     Route::post('/quotation/create', [\App\Http\Controllers\Quotation\QuotationController::class, 'store']);
     Route::get('/quotation/{id}/create', [\App\Http\Controllers\Quotation\QuotationController::class, 'edit']);
     Route::delete('/quotation/{id}', [\App\Http\Controllers\Quotation\QuotationController::class, 'delete'])->whereNumber('id');
@@ -122,4 +123,5 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::get('/quotation-term/{id}/actions', [\App\Http\Controllers\Master\QuotationTermController::class, 'actions']);
     Route::delete('/quotation-term/{id}', [\App\Http\Controllers\Master\QuotationTermController::class, 'destroy']);
     Route::get('/quotation-term/for-activity/{activityId}', [\App\Http\Controllers\Master\QuotationTermController::class, 'forActivity']);
+    Route::get('/quotation-term/sections/{activityId}', [\App\Http\Controllers\Master\QuotationTermController::class, 'sections']);
 });

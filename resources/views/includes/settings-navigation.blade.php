@@ -58,6 +58,14 @@
                 </a>
             </li>
 
+            <!-- Quotation Settings -->
+            <li class="nav-item" data-url="/settings/quotation">
+                <a href="{{ url('/settings/quotation') }}"
+                   class="nav-link d-flex align-items-center py-2 {{ request()->is('settings/quotation*') ? 'active' : 'text-dark' }}">
+                    <i class="bi bi-file-earmark-text text-secondary me-2"></i> {{ __('Quotation Settings') }}
+                </a>
+            </li>
+
             <!-- Auto Mail Detect -->
             <li class="nav-item" data-url="/settings/mail">
                 <a href="{{ url('/settings/mail') }}"

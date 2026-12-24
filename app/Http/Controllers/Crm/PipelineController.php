@@ -181,7 +181,7 @@ class PipelineController extends Controller
     {
         $rows = Quotation::with(['customer:id,name_en', 'prospect:id,name', 'salesperson:id,name'])
             // grand_total is not kept up to date by the quotation form: the charge lines are the amount (as in the quotation drawer)
-            ->withSum('charges as charges_total', 'local_amount')
+            ->withSum('valueCharges as charges_total', 'local_amount')
             ->when($statuses, fn($q) => $q->whereIn('status', $statuses))
             ->when($since, fn($q) => $q->where('updated_at', '>=', $since))
             ->when($onlyId, fn($q) => $q->whereKey($onlyId))
