@@ -71,7 +71,11 @@ class JobController extends Controller
             // General Info
             'customer' => 'required|company_exists:customers,id',
             'posting_date' => 'required|date',
-            'salesperson_id' => 'nullable|exists:sales_persons,id',
+            'salesperson_id' => ['nullable', 'integer', function ($attribute, $value, $fail) {
+                if (!\App\Models\Master\Salesperson\Salesperson::whereKey($value)->exists()) {
+                    $fail(__('Choose a salesperson from the list.'));
+                }
+            }],
             'services' => 'nullable|array|max:3',
             'shipping_reference_no' => 'nullable|string|max:255',
             'remarks' => 'nullable|string|max:1000',

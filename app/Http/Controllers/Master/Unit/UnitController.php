@@ -123,6 +123,9 @@ class UnitController extends Controller
             $this->setBaseColumns($unit);
             $unit->company_id = $currentCompanyId; // Set the company ID on creation
         }
+        if ($shared = $this->refuseShared($unit)) {
+            return $shared;
+        }
 
         $unit->unit_name = $request->input('unit_name');
         $unit->unit_symbol = $request->input('unit_symbol');

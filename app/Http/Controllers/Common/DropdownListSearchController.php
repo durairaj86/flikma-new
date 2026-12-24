@@ -18,8 +18,8 @@ class DropdownListSearchController extends Controller
         $search = $request->get('query');
         $db = $request->get('db');
 
-        // Check if the function exists in this class
-        if (method_exists($this, $db)) {
+        // only the lookups below: the name comes from the request, so never any other method of the controller
+        if (in_array($db, ['sea', 'air', 'seaLines', 'airLines', 'job'], true)) {
             return $this->$db($search);
         }
 
@@ -67,6 +67,9 @@ class DropdownListSearchController extends Controller
             ->where(fn ($q) => $q->where($table . '.code', 'LIKE', "%{$search}%")->orWhere($table . '.name', 'LIKE', "%{$search}%"))
             ->orderByRaw('rank_no is null')->orderBy('rank_no')
             ->orderByRaw($table . '.code = ? desc', [strtoupper(trim($search))])
+            // a name that starts with what was typed first ("jed" → Jeddah before Jebel Dhanna / Jedlina-Zdroj), then the rest by code
+            ->orderByRaw($table . '.name LIKE ? desc', [trim($search) . '%'])
+            ->orderByRaw('CHAR_LENGTH(' . $table . '.name)')
             ->orderBy($table . '.code')->limit(100)->get();
 
         return $found->isEmpty() ? collect(['No Data Found']) : $found;

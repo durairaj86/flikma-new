@@ -141,7 +141,11 @@ class QuotationController extends Controller
             'final_destination' => 'nullable|string|max:100',
             'carrier' => 'nullable|string|max:100',
             'prepared_by' => 'nullable|string|max:50',
-            'salesperson_id' => 'nullable|integer|max:50',
+            'salesperson_id' => ['nullable', 'integer', function ($attribute, $value, $fail) {
+                if (!\App\Models\Master\Salesperson\Salesperson::whereKey($value)->exists()) {
+                    $fail(__('Choose a salesperson from the list.'));
+                }
+            }],
             'terms' => 'nullable|string|max:20000',
             'subject' => 'nullable|string|max:255',
             'customer_ref' => 'nullable|string|max:100',

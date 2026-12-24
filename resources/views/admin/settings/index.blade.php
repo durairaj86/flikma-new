@@ -256,9 +256,9 @@
                 </div>
                 <div class="col-lg-6">
                     <div class="row g-2">
-                        <div class="col-4"><label class="form-label small mb-0">CPU above %</label><input type="number" min="50" max="100" name="alert_monitor_cpu" class="form-control form-control-sm" value="{{ old('alert_monitor_cpu', $mon['cpu']) }}"></div>
-                        <div class="col-4"><label class="form-label small mb-0">Memory above %</label><input type="number" min="50" max="100" name="alert_monitor_memory" class="form-control form-control-sm" value="{{ old('alert_monitor_memory', $mon['memory']) }}"></div>
-                        <div class="col-4"><label class="form-label small mb-0">Disk free below %</label><input type="number" min="1" max="50" name="alert_monitor_disk" class="form-control form-control-sm" value="{{ old('alert_monitor_disk', $mon['disk']) }}"></div>
+                        <div class="col-4"><label class="form-label small mb-0">CPU above %</label><input type="text" inputmode="numeric" min="50" max="100" name="alert_monitor_cpu" class="form-control form-control-sm integer" value="{{ old('alert_monitor_cpu', $mon['cpu']) }}"></div>
+                        <div class="col-4"><label class="form-label small mb-0">Memory above %</label><input type="text" inputmode="numeric" min="50" max="100" name="alert_monitor_memory" class="form-control form-control-sm integer" value="{{ old('alert_monitor_memory', $mon['memory']) }}"></div>
+                        <div class="col-4"><label class="form-label small mb-0">Disk free below %</label><input type="text" inputmode="numeric" min="1" max="50" name="alert_monitor_disk" class="form-control form-control-sm integer" value="{{ old('alert_monitor_disk', $mon['disk']) }}"></div>
                     </div>
                 </div>
                 <div class="col-lg-3 d-flex align-items-center gap-3">

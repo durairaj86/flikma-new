@@ -69,7 +69,7 @@ class SalespersonController extends Controller
 
     public function edit($id)
     {
-        $salesperson = Salesperson::find($id);
+        $salesperson = Salesperson::findOrFail($id);
         return view('modules.master.salesperson.salesperson-form')->with('salesperson', $salesperson);
     }
 
@@ -133,7 +133,7 @@ class SalespersonController extends Controller
         Cache::forget(self::$cache . cacheName());
         return response()->json([
             'status' => 'success',
-            'message' => __('Salesperson created successfully'),
+            'message' => __('Salesperson saved successfully'),
             'module_id' => $salesperson->id,
         ]);
     }

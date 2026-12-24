@@ -68,6 +68,9 @@ class HsTariffController extends Controller
             $hsTariff = new HsTariff();
             $this->setBaseColumns($hsTariff);
         }
+        if ($shared = $this->refuseShared($hsTariff)) {
+            return $shared;
+        }
 
         $hsTariff->hs_code = $validated['hs_code'];
         $hsTariff->description = $validated['description'];

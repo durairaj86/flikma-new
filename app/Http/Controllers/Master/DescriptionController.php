@@ -68,7 +68,7 @@ class DescriptionController extends Controller
         $purchaseParents = Account::where('type', '!=', 'Equity')->where('is_active', 1)->orderBy('name')->get();//2=>Bank & Cash sub accounts
         $purchaseSubAccounts = Account::where('type', '!=', 'Equity')->where('is_grouped', 0)->orderBy('name')->get();
 
-        $model = Description::find($id);
+        $model = Description::findOrFail($id);
         return view('modules.master.description.description-form', [
             'description' => $model,
             'salesParents' => $salesParents,
@@ -116,6 +116,9 @@ class DescriptionController extends Controller
             $description = new Description();
             $this->setBaseColumns($description);
         }
+        if ($shared = $this->refuseShared($description)) {
+            return $shared;
+        }
 
         $description->description = $request->input('description');
         $description->description_local = $request->input('description_local');
@@ -125,7 +128,7 @@ class DescriptionController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => __('Description created successfully'),
+            'message' => __('Description saved successfully'),
             'module_id' => $description->id,
         ]);
     }

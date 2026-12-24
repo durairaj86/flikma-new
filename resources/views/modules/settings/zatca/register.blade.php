@@ -105,7 +105,7 @@
                                                     </div>
                                                     <div class="col-md-6">
                                                         <label class="form-label small fw-bold">{{ __('Device Serial Number') }} <span class="text-danger">*</span></label>
-                                                        <input type="text" name="serial" class="form-control" placeholder="e.g. AD-RIYADH"
+                                                        <input type="text" name="serial" class="form-control" placeholder="{{ __('e.g. :example', ['example' => 'AD-RIYADH']) }}"
                                                                value="{{ 'AD-' . strtoupper(preg_replace('/\s+/', '', (string) $zCompany->city ?: 'EGS')) . '-' . rand(100, 999) }}" required>
                                                         <div class="form-text">{{ __('Unique identifier for this EGS device.') }}</div>
                                                     </div>

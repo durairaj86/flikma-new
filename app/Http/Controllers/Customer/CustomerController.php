@@ -315,7 +315,11 @@ class CustomerController extends Controller
             'plot_no' => 'nullable|max:10',
             'postal_code' => 'nullable|string|max:20',
             'country' => 'required|string|max:25',
-            'salesperson_id' => 'nullable',
+            'salesperson_id' => ['nullable', 'integer', function ($attribute, $value, $fail) {
+                if (!\App\Models\Master\Salesperson\Salesperson::whereKey($value)->exists()) {
+                    $fail(__('Choose a salesperson from the list.'));
+                }
+            }],
             'rank' => 'nullable|in:' . implode(',', array_keys(\App\Services\Crm\CrmSettings::RANKS)),
 
             // Contact

@@ -114,7 +114,7 @@
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label fw-medium" for="imap_port">{{ __('IMAP port') }}</label>
-                                        <input type="number" id="imap_port" name="imap_port" class="form-control" min="1" max="65535" value="{{ $settings['imap_port'] ?: 993 }}">
+                                        <input type="text" inputmode="numeric" id="imap_port" name="imap_port" class="form-control integer" maxlength="5" min="1" max="65535" value="{{ $settings['imap_port'] ?: 993 }}">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label fw-medium" for="imap_encryption">{{ __('IMAP encryption') }}</label>

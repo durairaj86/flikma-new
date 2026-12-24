@@ -11,6 +11,38 @@ class LogActivityController extends Controller
 {
     private const ACTIVITY_LIMIT = 10; // The default limit
 
+    /** The section each logged model belongs to: a user only sees the activity of sections they may view. */
+    private const MODULES = [
+        'App\\Models\\Customer\\Customer' => 'customers.list',
+        'App\\Models\\Prospect\\Prospect' => 'customers.prospects',
+        'App\\Models\\Supplier\\Supplier' => 'suppliers.list',
+        'App\\Models\\Enquiry\\Enquiry' => 'sales.enquiries',
+        'App\\Models\\Enquiry\\EnquiryCarrierRate' => 'sales.enquiries',
+        'App\\Models\\Quotation\\Quotation' => 'sales.quotations',
+        'App\\Models\\Sales\\RateSheet' => 'sales.rate-sheets',
+        'App\\Models\\Master\\Salesperson\\Salesperson' => 'masters.salesperson',
+        'App\\Models\\Job\\Job' => 'operations.jobs',
+        'App\\Models\\Booking\\Booking' => 'operations.bookings',
+        'App\\Models\\Delivery\\DeliveryOrder' => 'operations.delivery-orders',
+        'App\\Models\\Arrival\\ArrivalNotice' => 'operations.arrival-notices',
+        'App\\Models\\Job\\CostSheet' => 'finances.cost-sheets',
+        'App\\Models\\Job\\CostSheetSub' => 'finances.cost-sheets',
+        'App\\Models\\Finance\\SupplierInvoice\\SupplierInvoice' => 'finances.supplier-invoices',
+        'App\\Models\\Finance\\CustomerInvoice\\CustomerInvoice' => 'finances.customer-invoices',
+        'App\\Models\\Finance\\ProformaInvoice\\ProformaInvoice' => 'finances.proforma',
+        'App\\Models\\Finance\\ProvisionalCost' => 'finances.provisional-costs',
+        'App\\Models\\Finance\\Adjustment\\CreditNote' => 'finances.credit-notes',
+        'App\\Models\\Finance\\Adjustment\\DebitNote' => 'finances.debit-notes',
+        'App\\Models\\Finance\\Expense\\Expense' => 'finances.expenses',
+        'App\\Models\\Finance\\JournalVoucher\\JournalVoucher' => 'finances.journal-vouchers',
+        'App\\Models\\Finance\\Payment\\Payment' => 'transactions.payments',
+        'App\\Models\\Finance\\Collection\\Collection' => 'transactions.collections',
+        'App\\Models\\Fleet\\Driver' => 'fleet.drivers',
+        'App\\Models\\Fleet\\Vehicle' => 'fleet.vehicles',
+        'App\\Models\\Fleet\\Trip' => 'fleet.trips',
+        'App\\Models\\Master\\PeriodClosing' => 'masters.period-closing',
+    ];
+
     /**
      * Helper function to fetch and process logs based on offset.
      */
@@ -18,6 +50,7 @@ class LogActivityController extends Controller
     {
         $logs = DB::table('log_histories')
             ->where('company_id', companyId())
+            ->when(!isSuperUser(), fn($query) => $query->whereIn('loggable_type', array_keys(array_filter(self::MODULES, fn($module) => userCan($module)))))
             ->orderBy('created_at', 'desc')
             ->offset($offset) // Skip records based on offset
             ->limit($limit)   // Limit the number of records returned
@@ -92,14 +125,12 @@ class LogActivityController extends Controller
     {
         // ... (unchanged)
         $parts = explode('\\', $type);
-        return end($parts);
+        return __(\Illuminate\Support\Str::headline(end($parts)));
     }
 
     protected function formatChanges(string $action, ?string $changesJson): string
     {
         // ... (unchanged)
-        if ($action === 'created') { return 'was **created**'; }
-        // ...
-        return 'was **updated**';
+        return '<strong>' . e($action === 'created' ? __('was created') : __('was updated')) . '</strong>';
     }
 }

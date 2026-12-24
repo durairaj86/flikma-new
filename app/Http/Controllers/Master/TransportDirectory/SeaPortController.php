@@ -32,7 +32,7 @@ class SeaPortController extends Controller
 
     public function edit($id)
     {
-        $seaport = Port::find($id);
+        $seaport = Port::findOrFail($id);
         return view('modules.master.transport-directory.seaport.seaport-form')->with('seaport', $seaport);
     }
 
@@ -45,7 +45,8 @@ class SeaPortController extends Controller
                 'required',
                 'string',
                 'max:5',
-                Rule::unique('ports', 'code')->ignore($request['data-id']), // <-- adjust model or id reference
+                // unique within this company and the shared list, not across other companies
+                Rule::unique('ports', 'code')->where(fn ($q) => $q->where(fn ($w) => $w->where('company_id', companyId())->orWhereNull('company_id')))->ignore($request['data-id']),
             ],
             'country' => 'required|string|max:32',
         ];
@@ -61,6 +62,9 @@ class SeaPortController extends Controller
             $port = new Port();
             $port->company_id = companyId();
         }
+        if ($shared = $this->refuseShared($port)) {
+            return $shared;
+        }
 
         $port->name = $request->input('port_name');
         $port->code = $request->input('port_code');
@@ -69,37 +73,26 @@ class SeaPortController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => __('Port created successfully'),
+            'message' => __('Port saved successfully'),
             'module_id' => $port->id,
         ]);
     }
 
     public function actions($id)
     {
-        $port = Port::select('id')->findOrFail($id);
+        $port = Port::select('id', 'company_id')->findOrFail($id);
 
-        $contextMenu = collect([]);
-
-        // Direct menu items
-
-        $contextMenu->push([
+        // the shared list (company_id NULL) is used by every company: only the company's own entries can be edited
+        $contextMenu = collect([[
             'label' => __('Edit'),
             'code' => '01CSED',
             'id' => 'row_edit',
             'class' => 'row_edit',
             'data-id' => $port->id,
             'type' => 'item',
-            'icon' => 'edit'
-        ], [
-            'label' => __('Delete'),
-            'code' => '01CSDL',
-            'id' => 'row_delete',
-            'class' => 'row_delete',
-            'data-id' => $port->id,
-            'type' => 'item',
-            'icon' => 'delete'
-        ]);
-
+            'icon' => 'edit',
+            'disabled' => $port->company_id === null,
+        ]]);
 
         return response()->json($contextMenu->values());
     }

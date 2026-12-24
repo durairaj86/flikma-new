@@ -56,12 +56,13 @@ class CreditNoteController extends Controller
         $parents = Account::where('type', '!=', 'Equity')->where('is_active', 1)->orderBy('name')->get();//2=>Bank & Cash sub accounts
 
         $subAccounts = Account::where('type', '!=', 'Equity')->where('is_grouped', 0)->orderBy('name')->get();
-        return view('modules.finance.credit-note.credit-note-form', compact('creditNote', 'jobs', 'parents', 'subAccounts'));
+        $customerInvoices = CustomerInvoice::where('status', 3)->with('customer:id,name_en')->get();
+        return view('modules.finance.credit-note.credit-note-form', compact('creditNote', 'jobs', 'parents', 'subAccounts', 'customerInvoices'));
     }
 
     public function listBasedOnJob($job_id)
     {
-        $job = Job::select('row_no')->find(decodeId($job_id));
+        $job = Job::select('row_no')->findOrFail(decodeId($job_id));
         $job_no = $job->row_no;
         return view('modules.finance.credit-note.list', compact('job_id', 'job_no'));
     }

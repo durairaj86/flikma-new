@@ -29,7 +29,7 @@
                     </div>
                     <div class="col-12 form-group mt-3">
                         <label class="form-label">{{ __('Port Code') }}</label>
-                        <input type="text" name="port_code" class="form-control" required
+                        <input type="text" name="port_code" class="form-control" maxlength="5" required
                                value="{{ $airport->code ?? '' }}">
                     </div>
                     <div class="col-12 form-group mt-3">

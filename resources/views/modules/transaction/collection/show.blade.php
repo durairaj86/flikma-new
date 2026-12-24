@@ -128,7 +128,7 @@
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h6 class="mb-0 fw-bold"><i class="bi bi-table me-2 text-customer"></i>{{ __('Invoices Collected') }}</h6>
                     <span class="badge bg-customer-subtle text-customer border border-customer-subtle px-3 py-2">
-                        {{ count($collection->collectionInvoices) }} {{ Str::plural('invoice', count($collection->collectionInvoices)) }}
+                        {{ count($collection->collectionInvoices) }} {{ __(Str::plural('invoice', count($collection->collectionInvoices))) }}
                     </span>
                 </div>
                 <div class="table-responsive">

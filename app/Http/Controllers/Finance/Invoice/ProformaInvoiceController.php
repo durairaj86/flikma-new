@@ -42,12 +42,13 @@ class ProformaInvoiceController extends Controller
     {
         $proforma = ProformaInvoice::with('proformaInvoiceSubs')->findOrFail($id);
         $jobs = Job::select('id', 'row_no', 'customer_id')->with('customer:id,name_en')->get();
-        return view('modules.finance.proforma-invoice.proforma-invoice-form', compact('proforma', 'jobs'));
+        $job_customer_id = $job_id = null;
+        return view('modules.finance.proforma-invoice.proforma-invoice-form', compact('proforma', 'jobs', 'job_customer_id', 'job_id'));
     }
 
     public function listBasedOnJob($job_id)
     {
-        $job = Job::select('row_no')->find(decodeId($job_id));
+        $job = Job::select('row_no')->findOrFail(decodeId($job_id));
         $job_no = $job->row_no;
         return view('modules.finance.proforma-invoice.list', compact('job_id', 'job_no'));
     }

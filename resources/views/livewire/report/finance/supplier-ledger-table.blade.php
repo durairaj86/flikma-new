@@ -46,7 +46,7 @@
             <div class="gl-stat-label">{{ __('Net Balance') }}</div>
             <div class="gl-stat-value tabular-nums">
                 {{ number_format(abs($netBalance), 2) }}
-                <span style="font-size:.7rem;font-weight:700;opacity:.7;">{{ $netBalance >= 0 ? __('DR') : __('CR') }}</span>
+                <span style="font-size:.7rem;font-weight:700;opacity:.7;">{{ $netBalance >= 0 ? __('DR') : mb_strtoupper(__('Cr')) }}</span>
             </div>
         </div>
     </div>
@@ -80,7 +80,7 @@
                         <span class="d-block gl-th-sub">{{ __('Debit') }}</span>{{ __('DR') }}
                     </th>
                     <th class="text-end border-0 gl-th-num">
-                        <span class="d-block gl-th-sub">{{ __('Credit') }}</span>{{ __('CR') }}
+                        <span class="d-block gl-th-sub">{{ __('Credit') }}</span>{{ mb_strtoupper(__('Cr')) }}
                     </th>
                     <th class="text-end pe-4 border-0 gl-th-num">
                         <span class="d-block gl-th-sub">{{ __('Running') }}</span>{{ __('Balance') }}
@@ -131,7 +131,7 @@
                             </td>
                             <td class="text-end pe-4 tabular-nums gl-bal-val fw-semibold">
                                 {{ number_format($bal, 2) }}
-                                <span class="gl-bal-dir">{{ $bal >= 0 ? __('DR') : __('CR') }}</span>
+                                <span class="gl-bal-dir">{{ $bal >= 0 ? __('DR') : mb_strtoupper(__('Cr')) }}</span>
                             </td>
                         </tr>
                     @empty
@@ -153,7 +153,7 @@
                     <td class="text-end tabular-nums gl-acc-total-cr">{{ number_format($totalCr, 2) }}</td>
                     <td class="text-end pe-4 tabular-nums gl-acc-total-bal">
                         {{ number_format(abs($closing), 2) }}
-                        <span class="gl-bal-dir">{{ $closing >= 0 ? __('DR') : __('CR') }}</span>
+                        <span class="gl-bal-dir">{{ $closing >= 0 ? __('DR') : mb_strtoupper(__('Cr')) }}</span>
                     </td>
                 </tr>
                 </tfoot>
@@ -173,7 +173,7 @@
             <td class="text-end tabular-nums gl-gt-cr" style="width:15%">{{ number_format($grandTotalCredit, 2) }}</td>
             <td class="text-end pe-4 tabular-nums gl-gt-net" style="width:15%">
                 {{ number_format(abs($netBalance), 2) }}
-                <span style="font-size:.65rem;opacity:.7;">{{ $netBalance >= 0 ? __('DR') : __('CR') }}</span>
+                <span style="font-size:.65rem;opacity:.7;">{{ $netBalance >= 0 ? __('DR') : mb_strtoupper(__('Cr')) }}</span>
             </td>
         </tr>
         </tfoot>
@@ -260,7 +260,7 @@
             <td colspan="4">{{ __('Grand Total') }}</td>
             <td class="text-end">{{ number_format($grandTotalDebit, 2) }}</td>
             <td class="text-end">{{ number_format($grandTotalCredit, 2) }}</td>
-            <td class="text-end">{{ number_format(abs($netBalance), 2) }} {{ $netBalance >= 0 ? __('DR') : __('CR') }}</td>
+            <td class="text-end">{{ number_format(abs($netBalance), 2) }} {{ $netBalance >= 0 ? __('DR') : mb_strtoupper(__('Cr')) }}</td>
         </tr>
         </tfoot>
     </table>

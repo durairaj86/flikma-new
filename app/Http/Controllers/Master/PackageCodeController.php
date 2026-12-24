@@ -36,7 +36,7 @@ class PackageCodeController extends Controller
 
     public function edit($id)
     {
-        $packageCode = PackageCode::find($id);
+        $packageCode = PackageCode::findOrFail($id);
         return view('modules.master.package-code.package-code-form')->with('packageCode', $packageCode);
     }
 
@@ -49,7 +49,7 @@ class PackageCodeController extends Controller
                 'string',
                 'max:255',
                 // Unique rule, ignore current record if editing
-                Rule::unique('package_codes', 'name')->ignore($request->input('data-id')),
+                Rule::unique('package_codes', 'name')->where(fn ($q) => $q->where(fn ($w) => $w->where('company_id', companyId())->orWhereNull('company_id')))->ignore($request->input('data-id')),
             ],
             'description' => 'nullable|string|max:255',
         ];
@@ -64,6 +64,9 @@ class PackageCodeController extends Controller
             $packageCode = new PackageCode();
             $this->setBaseColumns($packageCode);
         }
+        if ($shared = $this->refuseShared($packageCode)) {
+            return $shared;
+        }
 
         $packageCode->name = $request->input('package_name');
         $packageCode->description = $request->input('description');
@@ -71,37 +74,26 @@ class PackageCodeController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => __('Package created successfully'),
+            'message' => __('Package code saved successfully'),
             'module_id' => $packageCode->id,
         ]);
     }
 
     public function actions($id)
     {
-        $packageCode = PackageCode::select('id', 'status')->findOrFail($id);
+        $packageCode = PackageCode::select('id', 'company_id')->findOrFail($id);
 
-        $contextMenu = collect([]);
-
-        // Direct menu items
-
-        $contextMenu->push([
+        // the shared list (company_id NULL) is used by every company: only the company's own entries can be edited (there is no delete)
+        $contextMenu = collect([[
             'label' => __('Edit'),
             'code' => '01CSED',
             'id' => 'row_edit',
             'class' => 'row_edit',
             'data-id' => $packageCode->id,
             'type' => 'item',
-            'icon' => 'edit'
-        ], [
-            'label' => __('Delete'),
-            'code' => '01CSDL',
-            'id' => 'row_delete',
-            'class' => 'row_delete',
-            'data-id' => $packageCode->id,
-            'type' => 'item',
-            'icon' => 'delete'
-        ]);
-
+            'icon' => 'edit',
+            'disabled' => $packageCode->company_id === null,
+        ]]);
 
         return response()->json($contextMenu->values());
     }

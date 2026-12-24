@@ -155,6 +155,13 @@ class AutocheckRunner
     }
 
     /** Call a controller method the way the router would. */
+    /** A salesperson of the company (leads need one); the run's transaction / cleanup removes one it had to create. */
+    private function salespersonId(): int
+    {
+        return (int) (\App\Models\Master\Salesperson\Salesperson::value('id')
+            ?? \App\Models\Master\Salesperson\Salesperson::forceCreate(['name' => 'AUTOCHECK Salesperson', 'company_id' => companyId(), 'user_id' => auth()->id(), 'status' => 1])->id);
+    }
+
     private function call(object $controller, string $method, array $payload = [], array $args = []): array
     {
         $request = Request::create('/autocheck-internal', 'POST', $payload);
@@ -344,7 +351,7 @@ class AutocheckRunner
         $this->call(app(ProspectController::class), 'quickStore', [
             'quick_prospect_name' => $name, 'quick_prospect_email' => 'autocheck.prospect@example.com',
             'quick_prospect_phone' => '+966500008888', 'quick_prospect_address' => 'Riyadh',
-            'salesperson_id' => encodeId(auth()->id()),   // a lead must have a salesperson (CRM)
+            'salesperson_id' => encodeId($this->salespersonId()),   // a lead must have a salesperson (CRM)
         ]);
         $p = Prospect::where('name', $name)->latest('id')->first();
         $this->check($checks, 'Prospect saved', (bool) $p, $p?->row_no . ' — ' . $name);
@@ -943,7 +950,7 @@ class AutocheckRunner
         $cust = Customer::where('name_en', "AUTOCHECK Orphan Customer $tag")->latest('id')->first();
         $this->call(app(SupplierController::class), 'store', ['name_en' => "AUTOCHECK Orphan Supplier $tag", 'name_ar' => 'مورد', 'currency' => 'SAR', 'business_type' => 'unregistered', 'country' => 'SA', 'phone' => '+966500005678']);
         $sup = Supplier::where('name_en', "AUTOCHECK Orphan Supplier $tag")->latest('id')->first();
-        $this->call(app(ProspectController::class), 'quickStore', ['quick_prospect_name' => "AUTOCHECK Orphan Prospect $tag", 'quick_prospect_email' => 'orphanp@example.com', 'quick_prospect_phone' => '+966500009876', 'salesperson_id' => encodeId(auth()->id())]);
+        $this->call(app(ProspectController::class), 'quickStore', ['quick_prospect_name' => "AUTOCHECK Orphan Prospect $tag", 'quick_prospect_email' => 'orphanp@example.com', 'quick_prospect_phone' => '+966500009876', 'salesperson_id' => encodeId($this->salespersonId())]);
         $pro = Prospect::where('name', "AUTOCHECK Orphan Prospect $tag")->latest('id')->first();
 
         // Pending enquiry + pending quotation for the orphan customer.

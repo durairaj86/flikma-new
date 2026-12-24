@@ -62,7 +62,7 @@ class SupplierInvoiceController extends Controller
 
     public function listBasedOnJob($job_id)
     {
-        $job = Job::select('row_no')->find(decodeId($job_id));
+        $job = Job::select('row_no')->findOrFail(decodeId($job_id));
         $job_no = $job->row_no;
         return view('modules.finance.supplier-invoice.list', compact('job_id', 'job_no'));
     }

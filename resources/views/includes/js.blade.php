@@ -27,7 +27,7 @@
 @endif--}}
 @php
     $i18nKeys = [
-        'Pickup Point', 'Delivery Point',
+        'Pickup Point', 'Delivery Point', 'Action', 'Unit', 'Rank',
         'Remove Option :n and its :c charge lines?', 'Remove option',
         ':carrier added as Option :n. Add your margin to its charges.', ':n days approx.', 'AOD', 'AOL', 'Add as option', 'All options', 'Free Time at POD', 'No confirmed carrier rates on this enquiry yet.', 'Option :n', 'Replace the terms sections on this quotation with the terms of the department?', 'There are no terms set up for this department.', 'Airline', 'Transport Company', 'Shipping Line', 'POL', 'POD', 'Free Time', 'Selected', ':n days', 'Valid until', 'Added', 'Actual',
         'Dispose / Sell Asset', 'Undo disposal', 'The disposal entry is removed and the asset is active again. Continue?', 'Run Depreciation', 'Undo last depreciation month', 'The latest depreciation month is removed for all assets so it can be run again. Continue?', 'Continue', 'Failed',

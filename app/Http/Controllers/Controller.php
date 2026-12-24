@@ -76,6 +76,18 @@ abstract class Controller
      * @param int|null $companyId
      * @return void
      */
+    /** A row of the shared list (company_id NULL) is used by every company: nobody may change it, only add their own. */
+    protected function refuseShared($model): ?\Illuminate\Http\JsonResponse
+    {
+        if ($model && $model->exists && $model->company_id === null) {
+            $message = __('This entry is part of the shared list used by every company and cannot be changed. Add your own entry instead.');
+
+            return response()->json(['status' => 'error', 'message' => $message, 'errors' => ['shared' => [$message]]], 422);
+        }
+
+        return null;
+    }
+
     protected function setBaseColumns($model, $companyId = null): void
     {
         $model->user_id = Auth::id();

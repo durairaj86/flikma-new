@@ -594,8 +594,8 @@ class ExpenseController extends Controller
 
     public function destroy($id)
     {
+        $expense = Expense::findOrFail($id);   // another company's / a removed expense: 404, not a 500
         try {
-            $expense = Expense::findOrFail($id);
             if ($locked = $this->refuseInClosedPeriod($expense->getRawOriginal('posted_at'), ExpenseEnum::PENDING->value, (int) $expense->getRawOriginal('status'), ExpenseEnum::APPROVED->value)) {
                 return $locked;
             }

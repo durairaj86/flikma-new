@@ -92,7 +92,7 @@
             <span class="d-block rpt-th-sub">{{ __('Debit') }}</span>{{ __('DR') }}
         </th>
         <th class="text-end border-0 rpt-th-num">
-            <span class="d-block rpt-th-sub">{{ __('Credit') }}</span>{{ __('CR') }}
+            <span class="d-block rpt-th-sub">{{ __('Credit') }}</span>{{ mb_strtoupper(__('Cr')) }}
         </th>
         <th class="text-end pe-4 border-0 rpt-th-num">
             <span class="d-block rpt-th-sub">{{ __('Net') }}</span>{{ __('Balance') }}
@@ -156,7 +156,7 @@
                     <td class="text-end pe-4 tabular-nums fw-semibold {{ $net > 0 ? 'rpt-dr-val' : ($net < 0 ? 'rpt-cr-val' : 'rpt-zero') }}">
                         @if($net != 0)
                             {{ number_format(abs($net), 2) }}
-                            <span class="rpt-dir-label">{{ $net > 0 ? __('DR') : __('CR') }}</span>
+                            <span class="rpt-dir-label">{{ $net > 0 ? __('DR') : mb_strtoupper(__('Cr')) }}</span>
                         @else
                             —
                         @endif
@@ -178,7 +178,7 @@
                 <td class="text-end pe-4 tabular-nums fw-bold">
                     @php $sn = $typeTotals[$type]['debit'] - $typeTotals[$type]['credit']; @endphp
                     <span class="{{ $sn > 0 ? 'rpt-dr-val' : ($sn < 0 ? 'rpt-cr-val' : 'rpt-zero') }}">
-                        {{ $sn != 0 ? number_format(abs($sn), 2) . ' ' . ($sn > 0 ? __('DR') : __('CR')) : '—' }}
+                        {{ $sn != 0 ? number_format(abs($sn), 2) . ' ' . ($sn > 0 ? __('DR') : mb_strtoupper(__('Cr'))) : '—' }}
                     </span>
                 </td>
             </tr>

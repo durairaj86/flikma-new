@@ -40,7 +40,7 @@ class LogisticActivityController extends Controller
 
     public function edit($id)
     {
-        $logisticActivity = LogisticActivity::find($id);
+        $logisticActivity = LogisticActivity::findOrFail($id);
         return view('modules.master.logistics-activity.activity-form')->with('logisticActivity', $logisticActivity);
     }
 
@@ -59,6 +59,9 @@ class LogisticActivityController extends Controller
         $logisticActivity = $request->filled('data-id')
             ? LogisticActivity::findOrFail($request->input('data-id'))
             : new LogisticActivity();
+        if ($shared = $this->refuseShared($logisticActivity)) {
+            return $shared;
+        }
 
         if (!$logisticActivity->exists) {
             $this->setBaseColumns($logisticActivity);
@@ -108,7 +111,7 @@ class LogisticActivityController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => __('Department saved successfully'),
+            'message' => __('Activity saved successfully'),
             'activity_id' => $logisticActivity->id,
         ]);
     }
@@ -125,30 +128,19 @@ class LogisticActivityController extends Controller
 
     public function actions($id)
     {
-        $logisticActivity = LogisticActivity::findOrFail($id);
+        $logisticActivity = LogisticActivity::select('id', 'company_id')->findOrFail($id);
 
-        $contextMenu = collect([]);
-
-        // Direct menu items
-
-        $contextMenu->push([
+        // the shared list (company_id NULL) is used by every company: only the company's own entries can be edited (there is no delete)
+        $contextMenu = collect([[
             'label' => __('Edit'),
             'code' => '01CSED',
             'id' => 'row_edit',
             'class' => 'row_edit',
             'data-id' => $logisticActivity->id,
             'type' => 'item',
-            'icon' => 'edit'
-        ], [
-            'label' => __('Delete'),
-            'code' => '01CSDL',
-            'id' => 'row_delete',
-            'class' => 'row_delete',
-            'data-id' => $logisticActivity->id,
-            'type' => 'item',
-            'icon' => 'delete'
-        ]);
-
+            'icon' => 'edit',
+            'disabled' => $logisticActivity->company_id === null,
+        ]]);
 
         return response()->json($contextMenu->values());
     }

@@ -161,7 +161,7 @@
                         ."Date: {$supplierInvoice->invoice_date}\n"
                         ."Total: ".amountFormat($supplierInvoice->grand_total)." {$supplierInvoice->currency}";
                 @endphp
-                {!! QrCode::size(100)->generate($qrData) !!}
+                {!! QrCode::encoding('UTF-8')->size(100)->generate($qrData) !!}
             </div>
             <table class="total-table">
                 <tr>

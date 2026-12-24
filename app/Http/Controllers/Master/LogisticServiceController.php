@@ -86,6 +86,9 @@ class LogisticServiceController extends Controller
 
             $logisticService->code = $prefix;
         }
+        if ($shared = $this->refuseShared($logisticService)) {
+            return $shared;
+        }
 
 // Assign fields
         $logisticService->company_id = auth()->user()->company_id ?? null;
@@ -104,37 +107,26 @@ class LogisticServiceController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => __('Customer created successfully'),
+            'message' => __('Service saved successfully'),
             'customer_id' => $logisticService->id,
         ]);
     }
 
     public function actions($id)
     {
-        $logisticService = LogisticServices::findOrFail($id);
+        $logisticService = LogisticServices::select('id', 'company_id')->findOrFail($id);
 
-        $contextMenu = collect([]);
-
-        // Direct menu items
-
-        $contextMenu->push([
+        // the shared list (company_id NULL) is used by every company: only the company's own entries can be edited (there is no delete)
+        $contextMenu = collect([[
             'label' => __('Edit'),
             'code' => '01CSED',
             'id' => 'row_edit',
             'class' => 'row_edit',
             'data-id' => $logisticService->id,
             'type' => 'item',
-            'icon' => 'edit'
-        ], [
-            'label' => __('Delete'),
-            'code' => '01CSDL',
-            'id' => 'row_delete',
-            'class' => 'row_delete',
-            'data-id' => $logisticService->id,
-            'type' => 'item',
-            'icon' => 'delete'
-        ]);
-
+            'icon' => 'edit',
+            'disabled' => $logisticService->company_id === null,
+        ]]);
 
         return response()->json($contextMenu->values());
     }

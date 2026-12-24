@@ -18,7 +18,7 @@ class QueueController extends Controller
     public function processEmails(Request $request)
     {
         // Optional: Add some basic security to prevent unauthorized access
-        if ($request->header('X-Queue-Secret') !== env('QUEUE_SECRET')) {
+        if (!$this->secretMatches($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
@@ -45,7 +45,7 @@ class QueueController extends Controller
     public function retryFailedJobs(Request $request)
     {
         // Optional: Add some basic security to prevent unauthorized access
-        if ($request->header('X-Queue-Secret') !== env('QUEUE_SECRET')) {
+        if (!$this->secretMatches($request)) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
@@ -67,5 +67,13 @@ class QueueController extends Controller
             'message' => "Retried {$count} failed jobs successfully",
             'count' => $count
         ]);
+    }
+
+    /** Fails closed: no secret configured (or env() empty because the config is cached) never lets a request through. */
+    private function secretMatches(Request $request): bool
+    {
+        $secret = (string) env('QUEUE_SECRET');
+
+        return $secret !== '' && hash_equals($secret, (string) $request->header('X-Queue-Secret'));
     }
 }

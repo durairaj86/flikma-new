@@ -16,7 +16,7 @@ class Finance extends Model
     /** A voucher posted or removed: the next aging / settlement report re-syncs allocations instead of waiting a minute. */
     protected static function booted(): void
     {
-        $stale = fn () => \Illuminate\Support\Facades\Cache::forget('finance-ledger-sync-fresh');
+        $stale = fn (self $finance) => \App\Services\Finance\LedgerSync::markStale($finance->company_id);
         static::saved($stale);
         static::deleted($stale);
     }

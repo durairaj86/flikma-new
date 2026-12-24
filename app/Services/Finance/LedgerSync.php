@@ -3,6 +3,7 @@
 namespace App\Services\Finance;
 
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -12,13 +13,26 @@ use Illuminate\Support\Facades\Schema;
  */
 class LedgerSync
 {
+    /** A voucher was posted or removed: the next report re-syncs at once instead of waiting for the minute to pass. */
+    public static function markStale($companyId = null): void
+    {
+        $companyId = (int) ($companyId ?: companyId()) ?: null;
+        Cache::forget('finance-ledger-sync-fresh:' . ($companyId ?? 'all'));
+        Cache::forget('finance-ledger-sync-fresh:all');
+    }
+
     public static function ensureFresh(): void
     {
         // one company at a time: a report page only fills its own company's rows (the hourly commands do all companies)
         $companyId = (int) companyId() ?: null;
-        if (!Cache::add('finance-ledger-sync-fresh:' . ($companyId ?? 'all'), 1, 60)) {
+        // a voucher posted, changed or removed since the last sync (also by raw queries that fire no model events) re-syncs at once
+        $print = implode(':', (array) DB::table('finance')->when($companyId, fn ($q) => $q->where('company_id', $companyId))
+            ->selectRaw('COUNT(*) n, MAX(id) i, MAX(updated_at) u')->first());
+        $key = 'finance-ledger-sync-fresh:' . ($companyId ?? 'all');
+        if (Cache::get($key) === $print) {
             return;
         }
+        Cache::put($key, $print, 60);
         // The foundation migration is a local-only step (migration files are not always deployed): run it when the file is
         // there, and never fail a report page because it is not. Without the allocations table there is nothing to sync.
         $file = database_path('migrations/2026_10_22_000001_finance_ledger_foundation.php');

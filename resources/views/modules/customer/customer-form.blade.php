@@ -226,12 +226,12 @@
                                 </div>
                                 <div class="col-md-4 form-group">
                                     <label class="form-label">{{ __('Building Number') }}</label>
-                                    <input type="text" name="building_number" id="building_number" class="form-control"
+                                    <input type="text" name="building_number" id="building_number" class="form-control" maxlength="10"
                                            value="{{ $customer->building_number }}">
                                 </div>
                                 <div class="col-md-4 form-group">
                                     <label class="form-label">{{ __('Plot No') }}</label>
-                                    <input type="text" name="plot_no" id="plot_no" class="form-control"
+                                    <input type="text" name="plot_no" id="plot_no" class="form-control" maxlength="10"
                                            value="{{ $customer->plot_no }}">
                                 </div>
                                 <div class="col-md-4 form-group">

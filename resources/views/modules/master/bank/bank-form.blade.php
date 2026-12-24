@@ -81,7 +81,7 @@
                     <!-- Sort Code -->
                     <div class="col-4 form-group">
                         <label class="form-label">{{ __('Sort Code') }}</label>
-                        <input type="text" name="sort_code" id="sort-code" class="form-control"
+                        <input type="text" name="sort_code" id="sort-code" class="form-control" maxlength="2"
                                value="{{ $bank->sort ?? '' }}">
                     </div>
 

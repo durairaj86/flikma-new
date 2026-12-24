@@ -99,8 +99,8 @@
                     </li>
                 @endforeach
             </ul>
-            <div class="d-flex align-items-center gap-2">
-                <div id="fuFilters" class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div id="fuFilters" class="d-flex align-items-center gap-2 flex-wrap">
                 <div style="width:170px"><select id="fuOwner" class="tom-select" aria-label="{{ __('Whose follow-ups') }}">
                     <option value="mine">{{ __('My follow-ups') }}</option>
                     <option value="all">{{ __('Everyone') }}</option>

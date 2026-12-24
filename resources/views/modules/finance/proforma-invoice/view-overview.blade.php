@@ -151,7 +151,7 @@
                         ."Date: {$proforma->posted_at}\n"
                         ."Total: ".amountFormat($proforma->grand_total)." {$proforma->currency}";
                 @endphp
-                {!! QrCode::size(100)->generate($qrData) !!}
+                {!! QrCode::encoding('UTF-8')->size(100)->generate($qrData) !!}
             </div>
             <table class="total-table">
                 <tr>

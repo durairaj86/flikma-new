@@ -785,7 +785,12 @@ class FinanceModuleAudit extends FinanceChainTest
         if (!$pr) return;
         $this->none($A, 'Draft payroll', PayrollRecord::class, $pr->id);
 
-        $msg = $this->redirectMessage($runs->pay($this->request(['bank_account_id' => self::GROUP_BANK, 'payment_date' => '2026-11-18']), $pr));
+        // the refusal comes back as a validation error (the browser gets it as a redirect with the message)
+        try {
+            $msg = $this->redirectMessage($runs->pay($this->request(['bank_account_id' => self::GROUP_BANK, 'payment_date' => '2026-11-18']), $pr));
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $msg = implode(' ', $e->validator->errors()->all());
+        }
         $this->ok($A, 'Paying from a group account is refused', $pr->fresh()->status !== 'paid', $msg);
 
         $runs->pay($this->request(['bank_account_id' => self::BANK, 'payment_date' => '2026-11-18']), $pr);

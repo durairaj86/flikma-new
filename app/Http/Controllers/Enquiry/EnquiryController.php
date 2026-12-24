@@ -176,7 +176,7 @@ class EnquiryController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => __('Enquiry created successfully'),
+            'message' => __('Enquiry saved successfully'),
             'customer_id' => $enquiry->id,
         ]);
 

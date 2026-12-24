@@ -171,7 +171,11 @@ class ProspectController extends Controller
             'quick_prospect_phone' => 'required|string|max:20',
             'quick_prospect_address' => 'nullable|string|max:500',
             // the salesperson owns the lead: without one it shows on nobody's pipeline (only under "All Salesmen")
-            'salesperson_id' => 'required|integer',
+            'salesperson_id' => ['required', 'integer', function ($attribute, $value, $fail) {
+                if (!\App\Models\Master\Salesperson\Salesperson::whereKey($value)->exists()) {
+                    $fail(__('Choose a salesperson from the list.'));
+                }
+            }],
             'contact_person' => 'nullable|string|max:100',
             'rank' => 'nullable|in:' . implode(',', array_keys(\App\Services\Crm\CrmSettings::RANKS)),
             'city' => 'nullable|string|max:255',

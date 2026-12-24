@@ -70,11 +70,13 @@ class DepartmentController extends Controller
             $department = new Department();
             $department->company_id = companyId();
         }
-
-        $department->name = $request->input('name');
-        $department->code = $request->input('code');
-        $department->is_active = (bool) $request->input('is_active');
-        $department->save();
+        // a shared default department (company_id NULL) keeps its name / code / status for every company: only this company's rights are saved
+        if ($department->company_id !== null || !$department->exists) {
+            $department->name = $request->input('name');
+            $department->code = $request->input('code');
+            $department->is_active = (bool) $request->input('is_active');
+            $department->save();
+        }
 
         $this->saveRights($department, (array) $request->input('rights', []));
 
@@ -135,11 +137,13 @@ class DepartmentController extends Controller
 
     public function actions($id)
     {
-        $department = Department::select('id', 'is_active')->findOrFail($id);
+        $department = Department::select('id', 'is_active', 'company_id')->findOrFail($id);
 
         $contextMenu = collect([]);
 
-        if ($department->is_active) {
+        if ($department->company_id === null) {
+            // shared default department: its status is the same for every company; only its rights (Edit) are the company's own
+        } elseif ($department->is_active) {
             $contextMenu->push([
                 'label' => __('In-Active'),
                 'code' => '01CSED',
@@ -179,6 +183,9 @@ class DepartmentController extends Controller
     public function updateStatus($id, $status)
     {
         $department = Department::findOrFail($id);
+        if ($shared = $this->refuseShared($department)) {
+            return $shared;
+        }
         $department->is_active = (bool) $status;
         $department->save();
 
