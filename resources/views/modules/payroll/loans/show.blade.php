@@ -187,6 +187,11 @@
     </div>
 </div>
 <script>
+    (function () {
+        var go = function () { if (typeof datepicker === 'function') datepicker(); };
+        if (document.readyState === 'complete') { go(); } else { window.addEventListener('load', go); }
+    })();
+
     function confirmLoanPayment() {
         var f = document.getElementById('payInstForm');
         if (!f.reportValidity()) return;

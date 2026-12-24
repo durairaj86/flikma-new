@@ -20,10 +20,10 @@
     </div>
     <div class="col-md-6">
         <label class="form-label small fw-bold required">{{ __('Effective From') }}</label>
-        <input type="text" name="effective_from" id="{{ $id('from') }}" class="form-control datepicker" required>
+        <input type="text" name="effective_from" id="{{ $id('from') }}" class="form-control datepicker" data-min-date="01-01-2000" data-max-date="31-12-2099" required>
     </div>
     <div class="col-md-6">
         <label class="form-label small fw-bold">{{ __('Effective To') }}</label>
-        <input type="text" name="effective_to" id="{{ $id('to') }}" class="form-control datepicker">
+        <input type="text" name="effective_to" id="{{ $id('to') }}" class="form-control datepicker" data-min-date="01-01-2000" data-max-date="31-12-2099">
     </div>
 </div>

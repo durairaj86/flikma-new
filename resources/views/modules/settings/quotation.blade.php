@@ -18,6 +18,14 @@
                         <div class="form-text">{{ __('Table shows each carrier option as its own table with qty, VAT, an option comparison and the grand total. Letter writes the rates as sentences, like a forwarder email.') }}</div>
                     </div>
                     <div class="col-lg-4">
+                        <label class="form-label fw-medium" for="qs_bank_details">{{ __('Bank details on the print') }}</label>
+                        <select name="bank_details" id="qs_bank_details" class="tom-select" required>
+                            @foreach(\App\Services\Sales\QuotationSettings::BANK_DETAILS as $k => $label)
+                                <option value="{{ $k }}" @selected($settings['bank_details'] === $k)>{{ __($label) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-lg-4">
                         <label class="form-label fw-medium" for="qs_greeting">{{ __('Greeting') }}</label>
                         <input type="text" name="greeting" id="qs_greeting" class="form-control" maxlength="100" value="{{ $settings['greeting'] }}">
                     </div>

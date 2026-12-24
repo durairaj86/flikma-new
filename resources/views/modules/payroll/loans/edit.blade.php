@@ -47,11 +47,11 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small fw-bold">{{ __('Start Date') }}</label>
-                        <input type="text" name="start_date" class="form-control datepicker" value="{{ $employeeLoan->start_date->format('d-m-Y') }}" required>
+                        <input type="text" name="start_date" class="form-control datepicker" data-min-date="01-01-2000" data-max-date="31-12-2099" value="{{ $employeeLoan->start_date->format('d-m-Y') }}" required>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small fw-bold">{{ __('End Date') }}</label>
-                        <input type="text" name="end_date" class="form-control datepicker" value="{{ $employeeLoan->end_date?->format('d-m-Y') }}">
+                        <input type="text" name="end_date" class="form-control datepicker" data-min-date="01-01-2000" data-max-date="31-12-2099" value="{{ $employeeLoan->end_date?->format('d-m-Y') }}">
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small fw-bold">{{ __('Status') }}</label>
@@ -89,9 +89,12 @@
         </div>
     </div>
 <script>
-    // TomSelect for this page's dropdowns (content sits outside #content-wrapper; also re-runs after in-place swaps).
+    // TomSelect and date pickers for this page (content sits outside #content-wrapper; also re-runs after in-place swaps).
     (function () {
-        var go = function () { if (typeof initTomSelectForm === 'function') { initTomSelectForm($('form')); } };
+        var go = function () {
+            if (typeof initTomSelectForm === 'function') { initTomSelectForm($('form')); }
+            if (typeof datepicker === 'function') { datepicker(); }
+        };
         if (document.readyState === 'complete') { go(); } else { window.addEventListener('load', go); }
     })();
 </script>

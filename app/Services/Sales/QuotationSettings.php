@@ -15,8 +15,15 @@ class QuotationSettings
         'letter' => 'Letter - rates as sentences, carrier options, no totals (like a forwarder quote)',
     ];
 
+    /** Bank details on the quotation print: off by default (payment details belong on the proforma / invoice); on for advance-payment customers. */
+    public const BANK_DETAILS = [
+        'hide' => 'Hide - payment details go on the proforma / invoice',
+        'show' => 'Show - for customers who pay in advance before booking',
+    ];
+
     public const DEFAULTS = [
         'print_style' => 'table',
+        'bank_details' => 'hide',
         'greeting' => 'Dear Sir,',
         'opening' => "Good day greetings from {company},\n\nThank you for the opportunity to provide a quote for your inquiry. Please find our best offer below for your kind consideration.",
         'closing' => "Should you have any questions or need any further assistance, do not hesitate to contact us.\n\nLooking forward to hearing from you soon with positive feedback.",

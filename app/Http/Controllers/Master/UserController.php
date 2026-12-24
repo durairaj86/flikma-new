@@ -166,6 +166,7 @@ class UserController extends Controller
             'gender' => 'nullable|integer|in:0,1,2',
             'joining_date' => 'nullable|date',
             'dob' => 'nullable|date',
+            'terminated_at' => 'nullable|date',
             'device_user_id' => ['nullable', 'string', 'max:64', \Illuminate\Validation\Rule::unique('users', 'device_user_id')->where('company_id', companyId())->ignore($request->input('data-id'))],
         ];
 
@@ -229,7 +230,8 @@ class UserController extends Controller
         foreach (['designation', 'gender', 'joining_date', 'dob', 'device_user_id'] as $f) {
             $user->{$f} = $request->filled($f) ? $request->input($f) : null;
         }
-        $user->terminated_at = $user->status === 'active' ? null : ($user->terminated_at ?? today());
+        // Last working day: the date given, else the one kept, else today (end of service is worked out to it).
+        $user->terminated_at = $user->status === 'active' ? null : ($request->filled('terminated_at') ? $request->input('terminated_at') : ($user->terminated_at ?? today()));
         if ($passwordChanged && (int) Auth::id() !== (int) $user->id) {
             // the old password may be known to someone else: end every sign-in of this person (a new token no session holds, and a new remember-me token)
             $user->login_token = \Illuminate\Support\Str::random(40);

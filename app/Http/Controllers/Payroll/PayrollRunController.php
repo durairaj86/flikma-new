@@ -215,7 +215,7 @@ class PayrollRunController extends Controller
         $first = $records->first();
 
         return redirect()->route('payroll.runs.index', ['month' => $first->month, 'year' => $first->year])
-            ->with('success', __(':count salaries paid (total :total).', ['count' => $count, 'total' => number_format($total, 2)]));
+            ->with('success', __('Salaries paid: :count (total :total).', ['count' => $count, 'total' => number_format($total, 2)]));
     }
 
     /** Work a draft record out again from the current salary structure, attendance, loans and GOSI settings. */

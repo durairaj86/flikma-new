@@ -126,4 +126,9 @@
         });
         window.addEventListener('popstate', function () { if (PayrollAjax.root()) PayrollAjax.go(location.href, null, false); });
     }
+    // Date fields get their calendar on first load too (swap() runs it again after in-place saves).
+    (function () {
+        var go = function () { if (typeof datepicker === 'function') datepicker(); };
+        if (document.readyState === 'complete') { go(); } else { window.addEventListener('load', go); }
+    })();
 </script>

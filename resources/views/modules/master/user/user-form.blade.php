@@ -191,11 +191,11 @@
                             </div>
                             <div class="col-4 form-group">
                                 <label class="form-label">{{ __('Date of Joining') }}</label>
-                                <input type="text" name="joining_date" class="form-control datepicker" value="{{ $user->joining_date?->format('d-m-Y') }}">
+                                <input type="text" name="joining_date" class="form-control datepicker" data-min-date="01-01-1970" data-max-date="31-12-2099" value="{{ $user->joining_date?->format('d-m-Y') }}">
                             </div>
                             <div class="col-4 form-group">
                                 <label class="form-label">{{ __('Date of Birth') }}</label>
-                                <input type="text" name="dob" class="form-control datepicker" value="{{ $user->dob?->format('d-m-Y') }}">
+                                <input type="text" name="dob" class="form-control datepicker" data-min-date="01-01-1930" data-max-date="31-12-2099" value="{{ $user->dob?->format('d-m-Y') }}">
                             </div>
                             <div class="col-4 form-group">
                                 <label class="form-label">{{ __('Gender') }}</label>
@@ -210,6 +210,11 @@
                                 <label class="form-label">{{ __('Machine ID (punch device)') }}</label>
                                 <input type="text" name="device_user_id" class="form-control" value="{{ $user->device_user_id }}" maxlength="64">
                                 <div class="form-text">{{ __('The ID this person uses on the fingerprint / face machine. Shift, bank, IBAN and GOSI are set under Payroll > Employee Profiles.') }}</div>
+                            </div>
+                            <div class="col-4 form-group">
+                                <label class="form-label">{{ __('Last Working Day') }}</label>
+                                <input type="text" name="terminated_at" class="form-control datepicker" data-min-date="01-01-1970" data-max-date="31-12-2099" value="{{ $user->terminated_at?->format('d-m-Y') }}">
+                                <div class="form-text">{{ __('Only for someone who has left (status Inactive); empty means today. End of service is worked out to this day.') }}</div>
                             </div>
                         </div>
                     </div>

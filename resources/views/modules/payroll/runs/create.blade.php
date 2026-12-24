@@ -60,7 +60,7 @@
 
             <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
                 <div class="card-header bg-white d-flex align-items-center justify-content-between py-3">
-                    <span class="fw-bold small text-uppercase text-muted">{{ __('Preview — :count employees', ['count' => $preview->count()]) }}</span>
+                    <span class="fw-bold small text-uppercase text-muted">{{ __('Preview — employees: :count', ['count' => $preview->count()]) }}</span>
                     <button type="submit" class="btn btn-primary btn-sm shadow-sm d-flex align-items-center gap-1" {{ $preview->where('status', 'ready')->isEmpty() ? 'disabled' : '' }}>
                         <i class="bi bi-check-circle"></i> {{ __('Generate Payroll') }}
                     </button>

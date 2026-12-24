@@ -7447,7 +7447,6 @@
     "Bill Of Lading": "بوليصة شحن",
     "saved with the invoice": "يُحفظ مع الفاتورة",
     "Company cost, not deducted from the salary.": "تكلفة على الشركة، لا تُخصم من الراتب.",
-    ":count salaries paid (total :total).": "تم صرف :count راتب (الإجمالي :total).",
     "Employee share %": "حصة الموظف %",
     "Employer share %": "حصة صاحب العمل %",
     "GOSI": "التأمينات الاجتماعية",
@@ -7645,5 +7644,11 @@
     "Pickup Point": "مكان الاستلام",
     "Delivery Point": "مكان التسليم",
     "Table - charge lines with qty, VAT and totals, one table per carrier option": "جدول - بنود الرسوم مع الكمية والضريبة والإجماليات، جدول لكل خيار ناقل",
-    "Table shows each carrier option as its own table with qty, VAT, an option comparison and the grand total. Letter writes the rates as sentences, like a forwarder email.": "الجدول يعرض كل خيار ناقل في جدول خاص مع الكمية والضريبة ومقارنة الخيارات والإجمالي. الرسالة تكتب الأسعار كجمل مثل بريد وكيل الشحن."
+    "Table shows each carrier option as its own table with qty, VAT, an option comparison and the grand total. Letter writes the rates as sentences, like a forwarder email.": "الجدول يعرض كل خيار ناقل في جدول خاص مع الكمية والضريبة ومقارنة الخيارات والإجمالي. الرسالة تكتب الأسعار كجمل مثل بريد وكيل الشحن.",
+    "Preview — employees: :count": "معاينة — عدد الموظفين: :count",
+    "Only for someone who has left (status Inactive); empty means today. End of service is worked out to this day.": "فقط لمن ترك العمل (الحالة غير نشط)؛ إذا تُرك فارغًا يُعتبر اليوم. تُحسب مكافأة نهاية الخدمة حتى هذا اليوم.",
+    "Salaries paid: :count (total :total).": "الرواتب المدفوعة: :count (الإجمالي :total).",
+    "Bank details on the print": "بيانات البنك في الطباعة",
+    "Hide - payment details go on the proforma / invoice": "إخفاء - بيانات الدفع تكون في الفاتورة المبدئية / الفاتورة",
+    "Show - for customers who pay in advance before booking": "إظهار - للعملاء الذين يدفعون مقدمًا قبل الحجز"
 }

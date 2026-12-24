@@ -1007,7 +1007,7 @@ class QuotationController extends Controller
         return view($style === 'table' ? 'modules.quotation.print' : 'modules.quotation.print-letter', $this->printData($quotation));
     }
 
-    /** Everything the quotation print shows: company, party, the charge lines with VAT, totals, notes, terms, bank. */
+    /** Everything the quotation print shows: company, party, the charge lines with VAT, totals, notes, terms. */
     public function printData(Quotation $quotation): array
     {
         $company = authUserCompany();
@@ -1136,7 +1136,8 @@ class QuotationController extends Controller
             'notes' => trim(strip_tags((string) $quotation->notes)),
             'terms' => $terms,
             'termTitles' => $termTitles,
-            'bank' => \App\Models\Master\Bank::orderBy('sort')->first(),
+            // Settings › Quotation › Bank details on the print (hidden by default)
+            'bank' => \App\Services\Sales\QuotationSettings::get('bank_details', (int) $quotation->company_id) === 'show' ? \App\Models\Master\Bank::orderBy('sort')->first() : null,
             'accentColor' => '#4338ca',
         ] + $this->letterData($quotation, $company);
     }

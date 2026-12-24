@@ -44,9 +44,9 @@
 <div class="slip">
     <div class="head">
         <div class="co">
-            @if($company?->logo_data_uri)<img src="{{ $company->logo_data_uri }}" alt="">@endif
+            @if($company?->logo)<img src="{{ companyLogo() }}" alt="">@endif
             <div>
-                <h1>{{ $company->company_name ?? '' }}</h1>
+                <h1>{{ app()->getLocale() === 'ar' && $company?->name_ar ? $company->name_ar : ($company->name ?? '') }}</h1>
                 @if($company?->phone)<div class="muted">{{ $company->phone }}</div>@endif
             </div>
         </div>

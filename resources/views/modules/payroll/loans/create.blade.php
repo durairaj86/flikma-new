@@ -37,11 +37,11 @@
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small fw-bold">{{ __('Start Date') }}</label>
-                        <input type="text" name="start_date" class="form-control datepicker" required>
+                        <input type="text" name="start_date" class="form-control datepicker" data-min-date="01-01-2000" data-max-date="31-12-2099" required>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small fw-bold">{{ __('End Date') }}</label>
-                        <input type="text" name="end_date" class="form-control datepicker">
+                        <input type="text" name="end_date" class="form-control datepicker" data-min-date="01-01-2000" data-max-date="31-12-2099">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label small fw-bold">{{ __('Paid From') }}</label>
@@ -66,9 +66,12 @@
         </div>
     </div>
 <script>
-    // TomSelect for this page's dropdowns (content sits outside #content-wrapper; also re-runs after in-place swaps).
+    // TomSelect and date pickers for this page (content sits outside #content-wrapper; also re-runs after in-place swaps).
     (function () {
-        var go = function () { if (typeof initTomSelectForm === 'function') { initTomSelectForm($('form')); } };
+        var go = function () {
+            if (typeof initTomSelectForm === 'function') { initTomSelectForm($('form')); }
+            if (typeof datepicker === 'function') { datepicker(); }
+        };
         if (document.readyState === 'complete') { go(); } else { window.addEventListener('load', go); }
     })();
 </script>

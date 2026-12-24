@@ -1,6 +1,6 @@
 {{-- Quotation print (FastFatoora quotation layout, shared with the supplier invoice and job prints): Quotation To + Details, subject and cargo,
      the charge lines with VAT (one table per carrier option with its transit details, the lines for every option, an option comparison),
-     notes + totals of the chosen option, bank + terms, signatures. --}}
+     notes + totals of the chosen option, terms (bank details only when Settings › Quotation shows them), signatures. --}}
 @extends('modules.common.print-doc.layout', [
     'pageTitle' => __('Quotation') . ' — ' . $quotation->row_no,
     'docTitle' => ['QUOTATION', 'عرض سعر'],
@@ -113,21 +113,23 @@
         'subTotal' => $subTotal, 'vatTotal' => $vatTotal, 'grandTotal' => $grandTotal, 'currency' => $currency,
     ])
 
-    {{-- bank | terms --}}
+    {{-- terms full width; bank details beside them only when Settings › Quotation says Show (payment details normally go on the proforma / invoice) --}}
     <div class="rule" style="margin-top: 16px;"></div>
-    <table style="margin-top: 8px; page-break-inside: avoid;">
+    <table style="margin-top: 8px;">
         <tr>
-            <td width="52%" valign="top" style="padding-right: 22px; border-right: 1px solid #e5e7eb;">
-                <div class="label" style="color: #111827; font-size: 9pt;">Bank Details | <span class="ar">بيانات البنك</span></div>
-                <table class="bank" style="margin-top: 8px;">
-                    <tr><td width="34%">Bank Name</td><td><b>: {{ $bank->name ?? '' }}</b></td></tr>
-                    <tr><td>Account Name</td><td>: {{ ($bank->account_name ?? null) ?: $company->name }}</td></tr>
-                    <tr><td>Account No.</td><td>: {{ $bank->account_no ?? '' }}</td></tr>
-                    <tr><td>IBAN No.</td><td>: {{ $bank->iban ?? '' }}</td></tr>
-                    <tr><td>SWIFT Code</td><td>: {{ $bank->swift ?? '' }}</td></tr>
-                </table>
-            </td>
-            <td width="48%" valign="top" style="padding-left: 22px;">
+            @if($bank)
+                <td width="40%" valign="top" style="padding-right: 22px; border-right: 1px solid #e5e7eb; page-break-inside: avoid;">
+                    <div class="label" style="color: #111827; font-size: 9pt;">Bank Details | <span class="ar">بيانات البنك</span></div>
+                    <table class="bank" style="margin-top: 8px;">
+                        <tr><td width="38%">Bank Name</td><td><b>: {{ $bank->name ?? '' }}</b></td></tr>
+                        <tr><td>Account Name</td><td>: {{ ($bank->account_name ?? null) ?: $company->name }}</td></tr>
+                        <tr><td>Account No.</td><td>: {{ $bank->account_no ?? '' }}</td></tr>
+                        <tr><td>IBAN No.</td><td>: {{ $bank->iban ?? '' }}</td></tr>
+                        <tr><td>SWIFT Code</td><td>: {{ $bank->swift ?? '' }}</td></tr>
+                    </table>
+                </td>
+            @endif
+            <td valign="top" @if($bank) style="padding-left: 22px;" @endif>
                 <div class="label" style="color: #111827; font-size: 9pt;">Terms &amp; Conditions | <span class="ar">الشروط والأحكام</span></div>
                 <ul class="terms" style="margin-top: 8px;">
                     @forelse($terms as $t)
