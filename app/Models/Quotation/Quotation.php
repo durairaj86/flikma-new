@@ -119,6 +119,15 @@ class Quotation extends Model
         return $sections;
     }
 
+    /** Sea categories that sail on their own vessel booking. Only these have a Tentative ETD (not air, LCL / consolidation, courier, land). */
+    public const ETD_CATEGORIES = ['', 'fcl', 'break-bulk'];
+
+    public function hasEtd(): bool
+    {
+        return strtolower((string) $this->shipment_mode) === 'sea'
+            && in_array(strtolower((string) $this->shipment_category), self::ETD_CATEGORIES, true);
+    }
+
     /**
      * The cargo summary line under the greeting, e.g. (2 x 20' & 1 x 40' / SEA / FCL / GENERAL CARGO / NON-DG / NORMAL WEIGHT) or
      * (3 CRATES / CW: 1568 KG / AIR / STACKABLE / ...): the typed override, else built from the containers, the packages and the cargo flags.

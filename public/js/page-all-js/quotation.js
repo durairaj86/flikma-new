@@ -1070,11 +1070,13 @@ QUOTATION = {
                 $('#optionsTable .opt-lbl-pod').text(air ? trans('AOD') : (land ? trans('Delivery Point') : trans('POD')));
                 $('#optionsTable .opt-lbl-free').text(land ? trans('Free Time') : trans('Free Time at POD'));
                 $('#optionsTable .opt-col-truck').toggle(land);
-                $('#optionsTable .opt-col-etd').toggle(!land);
+                // Tentative ETD only for sea FCL / break bulk (own vessel booking): not air, LCL / consolidation, courier or land
+                const cat = String($('#q_shipment_category').val() || '').toLowerCase();
+                $('#optionsTable .opt-col-etd').toggle(m === 'sea' && ['', 'fcl', 'break-bulk'].includes(cat));
             };
             labels();
             setTimeout(labels, 400);   // the department's mode box is filled a moment after the form opens
-            $(document).off('change.qtOptLabel', '#activity-id').on('change.qtOptLabel', '#activity-id', function () { setTimeout(labels, 50); });
+            $(document).off('change.qtOptLabel', '#activity-id, #q_shipment_category').on('change.qtOptLabel', '#activity-id, #q_shipment_category', function () { setTimeout(labels, 50); });
         },
         // Totals under the charges: the chosen option (common fixed lines + its own) in the footer, every option's total on the line below
         chargeTotals() {

@@ -1071,7 +1071,8 @@ class QuotationController extends Controller
         $mode = strtolower((string) $quotation->shipment_mode);
         $isAir = $mode === 'air';
         $isLand = in_array($mode, ['land', 'road'], true);
-        $optionTables = $options->map(function ($o) use ($rows, $commonRows, $sum, $isAir, $isLand, $primaryOptionId) {
+        $hasEtd = $quotation->hasEtd();
+        $optionTables = $options->map(function ($o) use ($rows, $commonRows, $sum, $isAir, $isLand, $hasEtd, $primaryOptionId) {
             $own = $rows->where('option_id', (int) $o->id)->values();
             return [
                 'no' => (int) $o->option_no,
@@ -1083,7 +1084,7 @@ class QuotationController extends Controller
                     ['Truck', $isLand ? $o->truck_type : null],
                     ['Transit Time', $o->transit_time],
                     [$isLand ? 'Free Time' : 'Free Time at POD', $o->free_time],
-                    ['Tentative ETD', $o->etd],
+                    ['Tentative ETD', $hasEtd ? $o->etd : null],
                     ['Routing', $o->routing],
                 ], fn($f) => filled($f[1]))),
                 'remarks' => $o->remarks,
@@ -1192,7 +1193,8 @@ class QuotationController extends Controller
         $options = $quotation->relationLoaded('options') ? $quotation->options : $quotation->options()->get();
         $isAir = $mode === 'air';
         $isLand = $mode === 'land';
-        $optionBlocks = $options->map(function ($o) use ($charges, $sentence, $quotation, $place, $isAir, $isLand) {
+        $hasEtd = $quotation->hasEtd();
+        $optionBlocks = $options->map(function ($o) use ($charges, $sentence, $quotation, $place, $isAir, $isLand, $hasEtd) {
             $facts = array_filter([
                 [$isAir ? 'Airline' : ($isLand ? 'Transporter' : 'Carrier'), $o->carrier],
                 [$isAir ? 'AOL' : ($isLand ? 'Pickup' : 'POL'), $o->pol ? $place($o->pol) : null],
@@ -1200,7 +1202,7 @@ class QuotationController extends Controller
                 [$isLand ? 'Type of Truck/Trailer' : null, $isLand ? $o->truck_type : null],
                 ['Transit Time', $o->transit_time],
                 [$isLand ? 'Free Time' : 'Free time at POD', $o->free_time],
-                [$isLand ? null : 'Tentative ETD', $isLand ? null : $o->etd],
+                [$hasEtd ? 'Tentative ETD' : null, $hasEtd ? $o->etd : null],
                 ['Routing', $o->routing],
             ], fn($f) => $f[0] && filled($f[1]));
             return [
