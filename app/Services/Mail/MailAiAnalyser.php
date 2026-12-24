@@ -91,12 +91,20 @@ PROMPT;
      *
      * @return array{ok:bool, unavailable:?string, is_rate:bool, confidence:float, reason:string, rate:array}
      */
-    public function analyseRate(array $message, string $enquiryNo, string $companyName): array
+    public function analyseRate(array $message, string $enquiryNo, string $companyName, array $cargo = []): array
     {
         $none = ['ok' => false, 'unavailable' => null, 'is_rate' => false, 'confidence' => 0.0, 'reason' => '', 'rate' => []];
 
         $subject = (string) ($message['subject'] ?? '');
         $text = Str::limit(EnquiryExtractor::plainText((string) ($message['body'] ?? '')) ?: strip_tags((string) ($message['preview'] ?? '')), 5000, '');
+
+        // the enquiry's cargo, so a per-kg / per-cbm price or a weight-break table is read for this shipment and not as a total
+        $cargoText = collect([
+            'mode' => $cargo['mode'] ?? null,
+            'gross weight kg' => $cargo['weight'] ?? null,
+            'volume cbm' => $cargo['volume'] ?? null,
+            'chargeable weight kg' => $cargo['chargeable_kg'] ?? null,
+        ])->filter(fn ($v) => $v !== null && $v !== '' && $v !== 0.0)->map(fn ($v, $k) => "{$k}: {$v}")->implode(', ') ?: 'not given';
 
         $prompt = <<<PROMPT
 You read an email that an agent / carrier / partner sent back to the freight forwarder "{$companyName}" about its enquiry {$enquiryNo}.
@@ -109,8 +117,14 @@ Return ONLY this JSON (null for anything not written, never guess a number):
   "phone":"the writer's phone from the signature or null","country":"the agent's country from the signature, full English name (e.g. United Arab Emirates), or null","city":"the agent's city from the signature or null","mode":"sea|air|land|null",
   "origin":"origin port / airport / city or null","destination":"destination port / airport / city or null","equipment":"e.g. FCL 40HC, LCL, 500 kg or null",
   "transit_days":null,"frequency":"e.g. Weekly or null","valid_until":"YYYY-MM-DD or null",
-  "lines":[{"description":"charge name, e.g. Ocean freight, THC, Documentation","currency":"3-letter code","rate":0.0,"qty":1}]}}
-"rate" is the price of ONE unit as written (per container, per shipment, per kg ...); "qty" is 1 unless the email states the quantity of that line. One line per charge. Leave "lines" empty when no price is given.
+  "lines":[{"description":"charge name, e.g. Ocean freight, THC, Documentation","currency":"3-letter code","rate":0.0,"basis":"shipment|kg|cbm|wm|container","qty":1}]}}
+"rate" is the price of ONE unit as written; "basis" is that unit: "kg" (per kg, /kg, per chargeable kg, a weight-break column), "cbm" (per cbm), "wm" (per W/M, revenue ton), "container" (per container / unit), "shipment" (per shipment, per BL / AWB, flat, lump sum). "qty" is the number of units: the containers for "container", 1 for "shipment"; for "kg", "cbm" and "wm" put the quantity only when the email states it, else 1.
+Air rates are almost always per kg (e.g. "USD 3.20/kg", "8.00 per kg"), and so are fuel / security surcharges (FSC, SSC, MYC) of air; never read such a price as the total of the shipment.
+A weight-break table (Min / -45 / +45 / +100 / +300 / +500 / +1000 kg): give ONE freight line with the rate of the break that fits the chargeable weight of the cargo below (the highest break not above it). When a minimum charge is written and the rate x chargeable weight is less than it, give the minimum instead with basis "shipment".
+One line per charge. Leave "lines" empty when no price is given.
+
+CARGO OF THE ENQUIRY
+{$cargoText}
 
 EMAIL
 From: {$this->from($message)}
@@ -226,7 +240,9 @@ PROMPT;
             }
             $cur = strtoupper(trim((string) ($l['currency'] ?? '')));
             $qty = is_numeric($l['qty'] ?? null) && (float) $l['qty'] > 0 ? (float) $l['qty'] : 1.0;
-            $lines[] = ['description' => $description, 'currency' => preg_match('/^[A-Z]{3}$/', $cur) ? $cur : '', 'rate' => round((float) $rate, 4), 'qty' => $qty];
+            $basis = strtolower(trim((string) ($l['basis'] ?? '')));
+            $lines[] = ['description' => $description, 'currency' => preg_match('/^[A-Z]{3}$/', $cur) ? $cur : '', 'rate' => round((float) $rate, 4), 'qty' => $qty,
+                'basis' => in_array($basis, ['kg', 'cbm', 'wm', 'container', 'shipment'], true) ? $basis : 'shipment'];
         }
 
         $days = $r['transit_days'] ?? null;

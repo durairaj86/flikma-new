@@ -35,7 +35,10 @@ class CarrierRateScorer
     public static function rank(Collection $rates, int $enquiryId): array
     {
         $agents = Agent::withTrashed()->whereIn('id', $rates->pluck('agent_id')->filter()->unique())->get()->keyBy('id');
-        $minCost = $rates->where('cost_total', '>', 0)->min('cost_total') ?: 0;
+        // an air rate whose freight is surely per kg but saved as the total cannot be compared on price until its qty is fixed
+        $cargo = \App\Services\Mail\AutoMailDetector::cargoOf($enquiryId);
+        $doubt = $rates->mapWithKeys(fn ($r) => [$r->id => $r->perKgSuspect($cargo['mode'], $cargo['chargeable_kg'])]);
+        $minCost = $rates->reject(fn ($r) => $doubt[$r->id])->where('cost_total', '>', 0)->min('cost_total') ?: 0;
         $minDays = $rates->whereNotNull('transit_days')->where('transit_days', '>', 0)->min('transit_days') ?: 0;
         $perf = AgentPerformance::forRates($rates, $enquiryId);
 
@@ -53,7 +56,7 @@ class CarrierRateScorer
             };
 
             $parts = [
-                'price' => $minCost > 0 && $r->cost_total > 0 ? $minCost / (float) $r->cost_total : 0.0,
+                'price' => $minCost > 0 && $r->cost_total > 0 && !$doubt[$r->id] ? min(1.0, $minCost / (float) $r->cost_total) : 0.0,
                 'days' => $minDays > 0 && $r->transit_days > 0 ? $minDays / (float) $r->transit_days : self::NEUTRAL,
                 'trust' => $agent?->trust_rating ? $agent->trust_rating / 5 : self::NEUTRAL,
                 'service' => $agent?->service_rating ? $agent->service_rating / 5 : self::NEUTRAL,
@@ -74,6 +77,7 @@ class CarrierRateScorer
             }
             $rows[] = [
                 'rate' => $r, 'agent' => $agent, 'score' => (int) round($score), 'parts' => $parts, 'best' => false,
+                'doubt' => $doubt[$r->id] ? __(':line has qty 1 but the cargo is :kg chargeable kg: the rate looks per kg. Edit the rate and enter the kg as qty.', ['line' => $doubt[$r->id], 'kg' => $cargo['chargeable_kg']]) : null,
                 'facts' => [
                     'wins' => $wins, 'trust' => $agent?->trust_rating, 'service' => $agent?->service_rating,
                     'confidence' => $confidence, 'days_known' => $r->transit_days > 0,
@@ -82,9 +86,10 @@ class CarrierRateScorer
                 ],
             ];
         }
-        // an expired rate is shown for reference but cannot be used: it goes after the usable ones and is never the best
-        usort($rows, fn ($a, $b) => [(int) $a['rate']->isExpired(), $b['score'], $a['rate']->cost_total] <=> [(int) $b['rate']->isExpired(), $a['score'], $b['rate']->cost_total]);
-        if ($rows && !$rows[0]['rate']->isExpired()) {
+        // an expired rate, or one whose per-kg price is saved as the total, is shown for reference but goes after the usable ones and is never the best
+        $out = fn ($row) => (int) ($row['rate']->isExpired() || $row['doubt']);
+        usort($rows, fn ($a, $b) => [$out($a), $b['score'], $a['rate']->cost_total] <=> [$out($b), $a['score'], $b['rate']->cost_total]);
+        if ($rows && !$out($rows[0])) {
             $rows[0]['best'] = true;
             self::markSecond($rows);
         }
@@ -112,10 +117,11 @@ class CarrierRateScorer
         ]), true];
 
         // price
-        $cheapest = collect($rows)->sortBy(fn ($x) => (float) $x['rate']->cost_total)->first();
-        if ((float) $b->cost_total <= (float) $cheapest['rate']->cost_total) {
-            $next = collect($others)->sortBy(fn ($x) => (float) $x['rate']->cost_total)->first();
-            $points[] = ['bi-cash-coin', __('Lowest price: :p, :d less than :name.', ['p' => $fmt($b->cost_total), 'd' => $fmt($next['rate']->cost_total - $b->cost_total), 'name' => $next['rate']->carrier]), true];
+        $priced = collect($rows)->reject(fn ($x) => $x['doubt']);
+        $cheapest = $priced->sortBy(fn ($x) => (float) $x['rate']->cost_total)->first();
+        if (!$cheapest || (float) $b->cost_total <= (float) $cheapest['rate']->cost_total) {
+            $next = collect($others)->reject(fn ($x) => $x['doubt'])->sortBy(fn ($x) => (float) $x['rate']->cost_total)->first();
+            $points[] = !$next ? ['bi-cash-coin', __('Lowest price: :p.', ['p' => $fmt($b->cost_total)]), true] : ['bi-cash-coin', __('Lowest price: :p, :d less than :name.', ['p' => $fmt($b->cost_total), 'd' => $fmt($next['rate']->cost_total - $b->cost_total), 'name' => $next['rate']->carrier]), true];
         } else {
             $points[] = ['bi-cash-coin', __('Not the cheapest: :d more than :name (:p), but it makes up for it on the other points below.', [
                 'd' => $fmt($b->cost_total - $cheapest['rate']->cost_total), 'name' => $cheapest['rate']->carrier, 'p' => $fmt($cheapest['rate']->cost_total)]), false];
@@ -203,7 +209,7 @@ class CarrierRateScorer
             $r['second_reason'] = [];
         }
         unset($r);
-        if (count($rows) < 3 || !isset($rows[1]) || $rows[1]['rate']->isExpired()) {
+        if (count($rows) < 3 || !isset($rows[1]) || $rows[1]['rate']->isExpired() || $rows[1]['doubt']) {
             return;
         }
         $best = $rows[0];

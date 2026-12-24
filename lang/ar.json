@@ -7669,5 +7669,9 @@
     "Package code saved successfully": "تم حفظ رمز الطرد بنجاح",
     "Port saved successfully": "تم حفظ الميناء بنجاح",
     "This entry is part of the shared list used by every company and cannot be changed. Add your own entry instead.": "هذا الإدخال جزء من القائمة المشتركة بين جميع الشركات ولا يمكن تغييره. أضف إدخالك الخاص بدلاً من ذلك.",
-    "e.g. :example": "مثال: :example"
+    "e.g. :example": "مثال: :example",
+    "Rate is per :unit but the enquiry has no weight / volume: enter the quantity before comparing.": "السعر لكل :unit لكن الاستفسار بدون وزن / حجم: أدخل الكمية قبل المقارنة.",
+    ":line has qty 1 but the cargo is :kg chargeable kg: the rate looks per kg. Edit the rate and enter the kg as qty.": "البند :line كميته 1 لكن الشحنة :kg كجم قابلة للشحن: يبدو أن السعر لكل كجم. عدّل السعر وأدخل الكيلوجرامات ككمية.",
+    "Lowest price: :p.": "أقل سعر: :p.",
+    "No rate can be chosen yet: expired, or a per-kg price saved as the total. Fix the qty on the rates marked below, or ask the agents for new rates.": "لا يمكن اختيار أي سعر بعد: منتهي الصلاحية، أو سعر لكل كجم محفوظ كإجمالي. صحّح الكمية في الأسعار المحددة أدناه، أو اطلب من الوكلاء أسعارًا جديدة."
 }

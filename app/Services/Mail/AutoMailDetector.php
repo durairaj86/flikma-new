@@ -465,7 +465,8 @@ class AutoMailDetector
             return ['type' => 'waiting', 'related_type' => null, 'related_id' => null, 'note' => (string) $this->aiUnavailable];
         }
 
-        $analysis = $this->ai->analyseRate($message, $rowNo, (string) (DB::table('companies')->where('id', $companyId)->value('name') ?: ''));
+        $cargo = self::cargoOf($enquiryId);
+        $analysis = $this->ai->analyseRate($message, $rowNo, (string) (DB::table('companies')->where('id', $companyId)->value('name') ?: ''), $cargo);
         if (!$analysis['ok']) {
             $this->aiUnavailable = $analysis['unavailable'] ?: __('no answer');
 
@@ -480,7 +481,22 @@ class AutoMailDetector
 
         $base = strtoupper((string) (DB::table('companies')->where('id', $companyId)->value('base_currency') ?: 'SAR'));
         $foreign = false;
+        // a per-kg / per-cbm price is multiplied by the enquiry's cargo, else "USD 8/kg" is compared as a USD 8 total
+        $unitQty = ['kg' => $cargo['chargeable_kg'], 'cbm' => $cargo['volume'], 'wm' => $cargo['wm']];
+        $perUnitMissing = [];
         foreach ($x['lines'] as &$line) {
+            $basis = $line['basis'] ?? 'shipment';
+            if ($basis === 'shipment' && EnquiryCarrierRate::saysPerKg((string) $line['description'])) {
+                $basis = 'kg';   // "Air freight per KG" read as a flat price
+            }
+            if (array_key_exists($basis, $unitQty) && (float) $line['qty'] === 1.0) {
+                if ($unitQty[$basis]) {
+                    $line['qty'] = $unitQty[$basis];
+                } else {
+                    $perUnitMissing[$basis] = true;
+                }
+            }
+            unset($line['basis']);
             $line['currency'] = strtoupper($line['currency'] ?: $base);
             if ($line['currency'] !== $base) {
                 $foreign = true;
@@ -498,7 +514,8 @@ class AutoMailDetector
             'equipment' => $x['equipment'], 'transit_days' => $x['transit_days'], 'frequency' => $x['frequency'],
             'valid_until' => $x['valid_until'],
             'source' => 'Email',
-            'note' => $this->rateNote($message, $foreign),
+            'note' => $this->rateNote($message, $foreign)
+                . ($perUnitMissing ? "\n" . __('Rate is per :unit but the enquiry has no weight / volume: enter the quantity before comparing.', ['unit' => implode(' / ', array_keys($perUnitMissing))]) : ''),
             'lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2),
             'status' => EnquiryCarrierRate::PENDING, 'created_by' => $userId,
             'ai_confidence' => round(min(1, max(0, (float) $analysis['confidence'])), 2),
@@ -524,8 +541,26 @@ class AutoMailDetector
         ];
     }
 
+    /**
+     * The enquiry's cargo for reading an agent's rate: gross kg, cbm, air chargeable kg (volume at 167 kg per cbm, IATA 1:6000)
+     * and sea / land W/M (the larger of cbm and tonnes). Null where the enquiry does not say.
+     *
+     * @return array{mode: ?string, weight: ?float, volume: ?float, chargeable_kg: ?float, wm: ?float}
+     */
+    public static function cargoOf(int $enquiryId): array
+    {
+        $e = DB::table('enquiries')->where('id', $enquiryId)->first(['shipment_mode', 'weight', 'volume']);
+        $kg = $e && (float) $e->weight > 0 ? (float) $e->weight : null;
+        $cbm = $e && (float) $e->volume > 0 ? (float) $e->volume : null;
+        $mode = $e->shipment_mode ?? null;
+        $chargeable = $kg || $cbm ? round(max($kg ?? 0, $mode === 'air' ? ($cbm ?? 0) * 167 : 0), 2) : null;
+        $wm = $kg || $cbm ? round(max($cbm ?? 0, ($kg ?? 0) / 1000), 3) : null;
+
+        return ['mode' => $mode, 'weight' => $kg, 'volume' => $cbm, 'chargeable_kg' => $chargeable, 'wm' => $wm];
+    }
+
     /** id of the agent agentFor() created during this message (0 = none), so the rate can be linked back to it */
-    private int $newAgentId = 0;
+    public int $newAgentId = 0;
 
     /**
      * The agent of an agent's rate reply. Its email first, then another agent of the same company domain (not for free mail like
@@ -533,7 +568,7 @@ class AutoMailDetector
      * confirm it: until then it is not offered in the To list of the enquiry email. The email is unique per company (also in the database),
      * so the same sender never makes two agents.
      */
-    private function agentFor(int $companyId, array $message, array $x, int $userId): ?int
+    public function agentFor(int $companyId, array $message, array $x, int $userId): ?int
     {
         $this->newAgentId = 0;
         $sender = $this->normalizeEmail($message['from_email'] ?? null);

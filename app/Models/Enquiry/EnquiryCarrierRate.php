@@ -105,6 +105,33 @@ class EnquiryCarrierRate extends Model
         return $this->status === self::PENDING;
     }
 
+    /**
+     * A freight line that is surely a per-kg price saved as the whole amount: on an air enquiry of 45 kg or more, a line with qty 1 whose name says per kg, or a freight line that
+     * comes to less than 1 (company currency) per chargeable kg; no air freight is that cheap. Mostly "USD 8/kg" read from an
+     * agent's email before rates were multiplied by the weight. Returns the line's description, else null.
+     */
+    public function perKgSuspect(?string $mode, ?float $chargeableKg): ?string
+    {
+        if ($mode !== 'air' || !$chargeableKg || $chargeableKg < 45) {
+            return null;
+        }
+        foreach ($this->lines ?? [] as $l) {
+            $d = (string) ($l['description'] ?? '');
+            if ((float) ($l['qty'] ?? 1) == 1.0 && (float) ($l['local'] ?? 0) > 0
+                && (self::saysPerKg($d) || (preg_match('/freight|a\/?f\b/i', $d) && (float) $l['local'] < $chargeableKg))) {
+                return (string) $l['description'];
+            }
+        }
+
+        return null;
+    }
+
+    /** A charge name that says its price is per kg: "per kg", "/kg", "per chargeable kg", "USD 3.2 kg". */
+    public static function saysPerKg(string $description): bool
+    {
+        return (bool) preg_match('#(per|/)\s*(chargeable\s*|ch\.?\s*)?(kg|kilo)#i', $description);
+    }
+
     public function isExpired(): bool
     {
         return $this->valid_until && $this->valid_until->lt(today());

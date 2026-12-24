@@ -57,7 +57,7 @@
         @if($skipped->isNotEmpty())<div class="small mt-2">{{ __('Left out until their exchange rate is entered: :list.', ['list' => $skipped->pluck('carrier')->implode(', ')]) }}</div>@endif
     </div>
 @elseif(!$best['best'])
-    <div class="alert alert-warning small">{{ __('All these rates have expired. Ask the agents for new rates.') }}</div>
+    <div class="alert alert-warning small">{{ collect($rows)->contains(fn ($x) => $x['doubt']) ? __('No rate can be chosen yet: expired, or a per-kg price saved as the total. Fix the qty on the rates marked below, or ask the agents for new rates.') : __('All these rates have expired. Ask the agents for new rates.') }}</div>
 @else
     <div class="br-why mb-4">
         <i class="bi bi-trophy-fill me-1"></i>
@@ -102,6 +102,7 @@
                     @endif
                 </div>
 
+                @if($row['doubt'])<div class="alert alert-danger small py-1 px-2 mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>{{ $row['doubt'] }}</div>@endif
                 @if(!empty($row['second']))<div class="br-second-why"><i class="bi bi-lightbulb me-1"></i>{{ implode(' · ', $row['second_reason']) }}</div>@endif
                 <div class="br-score" title="{{ __('Score out of 100') }}">
                     <div class="br-bar"><span style="width: {{ $row['score'] }}%"></span></div><b>{{ $row['score'] }}/100</b>
