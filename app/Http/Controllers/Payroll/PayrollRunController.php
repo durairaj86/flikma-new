@@ -7,6 +7,7 @@ use App\Models\Finance\Account\Account;
 use App\Models\Log\LogHistory;
 use App\Models\Master\Company;
 use App\Models\Payroll\EmployeeLoan;
+use App\Models\Payroll\LoanInstallment;
 use App\Models\Payroll\PayrollRecord;
 use App\Models\User;
 use App\Services\Payroll\PayrollCalculationService;
@@ -20,6 +21,8 @@ use Illuminate\View\View;
 
 class PayrollRunController extends Controller
 {
+    use Concerns\ValidatesPayment;
+
     public function __construct(
         private readonly PayrollCalculationService $calculator,
         private readonly PayrollLedger $ledger,
@@ -61,11 +64,8 @@ class PayrollRunController extends Controller
             ->where('employee_id', $record->employee_id)
             ->orderByDesc('id')->get();
 
-        // Instalment taken from this salary (recorded on the payment date).
-        $recovered = $record->isPaid()
-            ? $loans->flatMap->installments->filter(fn ($i) => $i->paid_date && $record->payment_date
-                && $i->paid_date->toDateString() === $record->payment_date->toDateString())->sum('amount')
-            : 0;
+        // Instalments taken from this salary.
+        $recovered = $record->isPaid() ? $loans->flatMap->installments->where('payroll_record_id', $record->id)->sum('amount') : 0;
 
         $entries = $this->ledger->entriesFor(PayrollRecord::class, $record->id);
         $payer = $entries->isNotEmpty() ? User::withoutGlobalScopes()->find($entries->first()->user_id) : null;
@@ -99,13 +99,12 @@ class PayrollRunController extends Controller
                     return ['employee' => $employee, 'status' => 'exists', 'calc' => null];
                 }
 
-                $calc = $this->calculator->calculate($employee, $month, $year);
+                $calc = $this->calculator->evaluate($employee, $month, $year);
+                if (isset($calc['skip'])) {
+                    return ['employee' => $employee, 'status' => $calc['skip'] === 'not_employed' ? 'not_employed' : 'skipped', 'calc' => null];
+                }
 
-                return [
-                    'employee' => $employee,
-                    'status' => $calc ? 'ready' : 'skipped',
-                    'calc' => $calc,
-                ];
+                return ['employee' => $employee, 'status' => 'ready', 'calc' => $calc];
             });
 
         $monthLabel = Carbon::create($year, $month, 1)->translatedFormat('F Y');
@@ -126,6 +125,7 @@ class PayrollRunController extends Controller
 
         $created = 0;
         $skipped = [];
+        $notEmployed = [];
 
         foreach ($data['employee_ids'] as $employeeId) {
             if ($existingEmployeeIds->contains((int) $employeeId)) {
@@ -133,10 +133,14 @@ class PayrollRunController extends Controller
             }
 
             $employee = User::find($employeeId);
-            $calc = $employee ? $this->calculator->calculate($employee, $data['month'], $data['year']) : null;
+            $calc = $employee ? $this->calculator->evaluate($employee, $data['month'], $data['year']) : ['skip' => 'no_structure'];
 
-            if (!$calc) {
-                $skipped[] = $employee?->name ?? "#{$employeeId}";
+            if (isset($calc['skip'])) {
+                if ($calc['skip'] === 'not_employed') {
+                    $notEmployed[] = $employee->name;
+                } else {
+                    $skipped[] = $employee?->name ?? "#{$employeeId}";
+                }
                 continue;
             }
 
@@ -148,10 +152,7 @@ class PayrollRunController extends Controller
                     'year' => $data['year'],
                     'status' => 'draft',
                 ],
-                collect($calc)->only([
-                    'basic_salary', 'housing_allowance', 'transportation_allowance', 'other_allowances',
-                    'total_earnings', 'loan_deduction', 'other_deductions', 'total_deductions', 'net_payable',
-                ])->toArray()
+                collect($calc)->only(PayrollCalculationService::RECORD_FIELDS)->toArray()
             ));
             $created++;
         }
@@ -160,6 +161,9 @@ class PayrollRunController extends Controller
         if ($skipped) {
             $message .= ' ' . __('Skipped (no salary structure): :names', ['names' => implode(', ', $skipped)]);
         }
+        if ($notEmployed) {
+            $message .= ' ' . __('Skipped (not employed in this month): :names', ['names' => implode(', ', $notEmployed)]);
+        }
 
         return redirect()->route('payroll.runs.index', ['month' => $data['month'], 'year' => $data['year']])
             ->with('success', $message);
@@ -167,41 +171,93 @@ class PayrollRunController extends Controller
 
     public function pay(Request $request, PayrollRecord $payroll_record): RedirectResponse
     {
-        if ($payroll_record->status === 'paid') {
+        if ($payroll_record->status !== 'draft') {
             return back()->withErrors(['bank_account_id' => __('This payroll record has already been paid.')]);
         }
 
-        $data = $request->validate([
-            'bank_account_id' => ['required', 'exists:accounts,id'],
-            'payment_date' => ['required', 'date'],
-            'description' => ['nullable', 'string', 'max:1000'],
-        ]);
+        [$accountId, $date, $description] = $this->validatedPayment($request);
 
-        if (!Account::query()->active()->posting()->cashOrBank()->whereKey($data['bank_account_id'])->exists()) {
-            return back()->withErrors(['bank_account_id' => __('Pay From Account must be a cash or bank account.')]);
+        $paid = DB::transaction(fn () => $this->payRecord($payroll_record, $accountId, $date, $description));
+        if (!$paid) {
+            return back()->withErrors(['bank_account_id' => __('This payroll record has already been paid.')]);
         }
-        $this->assertPeriodOpen($data['payment_date'], 'payment_date');
-
-        $description = ($data['description'] ?? null)
-            ?: __('Salary payment - :name (:month/:year)', [
-                'name' => $payroll_record->employee->name,
-                'month' => $payroll_record->month,
-                'year' => $payroll_record->year,
-            ]);
-
-        DB::transaction(function () use ($data, $payroll_record, $description) {
-            $payroll_record->update([
-                'status' => 'paid',
-                'payment_date' => $data['payment_date'],
-                'bank_account_id' => $data['bank_account_id'],
-            ]);
-
-            $this->applyLoanRepayment($payroll_record->fresh());
-            $this->ledger->postPayroll($payroll_record->fresh(), (int) $data['bank_account_id'], $description);
-        });
 
         return redirect()->route('payroll.runs.index', ['month' => $payroll_record->month, 'year' => $payroll_record->year])
             ->with('success', __('Salary paid successfully.'));
+    }
+
+    /** Pay several draft records of the month at once, from one account on one date (one voucher per employee). */
+    public function payBulk(Request $request): RedirectResponse
+    {
+        $ids = $request->validate([
+            'record_ids' => ['required', 'array', 'min:1'],
+            'record_ids.*' => ['integer'],
+        ], ['record_ids.required' => __('Select at least one draft payroll record to pay.')])['record_ids'];
+
+        [$accountId, $date, $description] = $this->validatedPayment($request);
+
+        $records = PayrollRecord::with('employee:id,name')->whereIn('id', $ids)->where('status', 'draft')->get();
+        if ($records->isEmpty()) {
+            return back()->withErrors(['record_ids' => __('Select at least one draft payroll record to pay.')]);
+        }
+
+        $count = 0;
+        $total = 0.0;
+        DB::transaction(function () use ($records, $accountId, $date, $description, &$count, &$total) {
+            foreach ($records as $record) {
+                if ($this->payRecord($record, $accountId, $date, $description)) {
+                    $count++;
+                    $total += (float) $record->fresh()->net_payable;
+                }
+            }
+        });
+
+        $first = $records->first();
+
+        return redirect()->route('payroll.runs.index', ['month' => $first->month, 'year' => $first->year])
+            ->with('success', __(':count salaries paid (total :total).', ['count' => $count, 'total' => number_format($total, 2)]));
+    }
+
+    /** Work a draft record out again from the current salary structure, attendance, loans and GOSI settings. */
+    public function recalculate(PayrollRecord $payroll_record): RedirectResponse
+    {
+        if (!$payroll_record->isDraft()) {
+            return back()->withErrors(['payroll_record' => __('Only a draft payroll record can be recalculated.')]);
+        }
+        $employee = User::find($payroll_record->employee_id);
+        $calc = $employee ? $this->calculator->evaluate($employee, (int) $payroll_record->month, (int) $payroll_record->year) : ['skip' => 'no_structure'];
+        if (isset($calc['skip'])) {
+            return back()->withErrors(['payroll_record' => $calc['skip'] === 'not_employed'
+                ? __('The employee was not employed in this month. Delete the record instead.')
+                : __('The employee has no salary structure for this month.')]);
+        }
+        $payroll_record->update(collect($calc)->only(PayrollCalculationService::RECORD_FIELDS)->toArray());
+
+        return back()->with('success', __('Payroll record recalculated. Net payable: :net', ['net' => number_format((float) $payroll_record->net_payable, 2)]));
+    }
+
+    /**
+     * Pay one draft record (inside the caller's transaction): the row is locked so a double click or second tab cannot pay it
+     * twice, the loan instalments are recovered and linked to the record, and the voucher is posted. False when it was no longer a draft.
+     */
+    protected function payRecord(PayrollRecord $record, int $accountId, string $date, ?string $description): bool
+    {
+        $record = PayrollRecord::whereKey($record->id)->lockForUpdate()->first();
+        if (!$record || !$record->isDraft()) {
+            return false;
+        }
+
+        $record->update(['status' => 'paid', 'payment_date' => $date, 'bank_account_id' => $accountId]);
+        $this->applyLoanRepayment($record);
+
+        $description = $description ?: __('Salary payment - :name (:month/:year)', [
+            'name' => $record->employee?->name,
+            'month' => $record->month,
+            'year' => $record->year,
+        ]);
+        $this->ledger->postPayroll($record->fresh(), $accountId, $description);
+
+        return true;
     }
 
     /**
@@ -216,6 +272,10 @@ class PayrollRunController extends Controller
         $this->assertPeriodOpen($payroll_record->payment_date, 'payment_date');
 
         DB::transaction(function () use ($payroll_record) {
+            $payroll_record = PayrollRecord::whereKey($payroll_record->id)->lockForUpdate()->first();
+            if (!$payroll_record->isPaid()) {
+                return;
+            }
             $paidOn = $payroll_record->payment_date;
 
             $payroll_record->update([
@@ -232,28 +292,32 @@ class PayrollRunController extends Controller
             ->with('success', __('Salary payment disapproved. The record is back in draft.'));
     }
 
-    /** Give back the loan instalment taken when this salary was paid (matched on employee, amount and pay date). */
+    /** Give back the loan instalments taken when this salary was paid. */
     protected function reverseLoanRepayment(PayrollRecord $record, $paidOn): void
     {
-        if ((float) $record->loan_deduction <= 0) {
-            return;
-        }
-        $loans = EmployeeLoan::where('employee_id', $record->employee_id)->orderByDesc('id')->get();
-        foreach ($loans as $loan) {
-            $installment = $loan->installments()
+        $installments = LoanInstallment::with('loan')->where('payroll_record_id', $record->id)->get();
+
+        // Paid before recoveries were linked to their record: the old match on employee, amount and pay date.
+        if ($installments->isEmpty() && (float) $record->loan_deduction > 0) {
+            $legacy = LoanInstallment::with('loan')->whereNull('payroll_record_id')->whereNull('bank_account_id')
+                ->whereHas('loan', fn ($q) => $q->where('employee_id', $record->employee_id))
                 ->where('amount', $record->loan_deduction)
                 ->when($paidOn, fn ($q) => $q->whereDate('paid_date', $paidOn))
                 ->orderByDesc('id')->first();
-            if ($installment) {
+            $installments = collect($legacy ? [$legacy] : []);
+        }
+
+        foreach ($installments as $installment) {
+            $loan = EmployeeLoan::whereKey($installment->loan_id)->lockForUpdate()->first();
+            if ($loan) {
                 $loan->paid_amount = max(0, (float) $loan->paid_amount - (float) $installment->amount);
                 $loan->remaining_amount = (float) $loan->remaining_amount + (float) $installment->amount;
                 if ($loan->status === 'closed' && $loan->remaining_amount > 0) {
                     $loan->status = 'active';
                 }
                 $loan->save();
-                $installment->delete();
-                return;
             }
+            $installment->delete();
         }
     }
 
@@ -271,31 +335,52 @@ class PayrollRunController extends Controller
             ->with('success', __('Payroll record deleted.'));
     }
 
-    /** Reduce the employee's active loan by the instalment withheld from this salary (same rule as the Payroll Details pay flow). */
+    /**
+     * Recover the loan instalments withheld from this salary: oldest active loan first, never more than each loan still owes. When the
+     * loans changed since the record was generated (repaid in cash, cancelled) and less can be recovered, the record is corrected so the
+     * salary paid and the ledger match what was really recovered.
+     */
     protected function applyLoanRepayment(PayrollRecord $record): void
     {
-        if ((float) $record->loan_deduction <= 0) {
+        $withheld = round((float) $record->loan_deduction, 2);
+        if ($withheld <= 0) {
             return;
         }
-        $loan = EmployeeLoan::where('employee_id', $record->employee_id)->where('status', 'active')->first();
-        if (!$loan) {
-            return;
+        $left = $withheld;
+        $until = Carbon::create((int) $record->year, (int) $record->month, 1)->endOfMonth();
+        foreach ($this->calculator->recoverableLoans((int) $record->employee_id, $until) as $loan) {
+            $loan = EmployeeLoan::whereKey($loan->id)->lockForUpdate()->first();
+            $amount = round(min($left, (float) $loan->remaining_amount), 2);
+            if ($amount <= 0) {
+                continue;
+            }
+            $loan->installments()->create([
+                'company_id' => $record->company_id,
+                'payroll_record_id' => $record->id,
+                'amount' => $amount,
+                'paid_date' => $record->payment_date ?? now(),
+                'remarks' => __('Salary :no', ['no' => $record->payroll_number]),
+            ]);
+            $loan->paid_amount += $amount;
+            $loan->remaining_amount -= $amount;
+            if ($loan->remaining_amount <= 0.001) {
+                $loan->status = 'closed';
+                $loan->remaining_amount = 0;
+            }
+            $loan->save();
+            $left = round($left - $amount, 2);
+            if ($left <= 0) {
+                break;
+            }
         }
-        $amount = min((float) $record->loan_deduction, (float) $loan->remaining_amount);
-        if ($amount <= 0) {
-            return;
+
+        if ($left > 0) {
+            $recovered = round($withheld - $left, 2);
+            $record->update([
+                'loan_deduction' => $recovered,
+                'total_deductions' => round((float) $record->total_deductions - $left, 2),
+                'net_payable' => round((float) $record->net_payable + $left, 2),
+            ]);
         }
-        $loan->installments()->create([
-            'company_id' => $record->company_id,
-            'amount' => $amount,
-            'paid_date' => $record->payment_date ?? now(),
-        ]);
-        $loan->paid_amount += $amount;
-        $loan->remaining_amount -= $amount;
-        if ($loan->remaining_amount <= 0) {
-            $loan->status = 'closed';
-            $loan->remaining_amount = 0;
-        }
-        $loan->save();
     }
 }

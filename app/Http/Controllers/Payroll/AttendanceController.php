@@ -323,42 +323,4 @@ class AttendanceController extends Controller
 
         return response()->json(['status' => 'success', 'message' => __('Checked out at :time', ['time' => now()->format('h:i A')])]);
     }
-
-    /**
-     * Biometric-device-ready punch endpoint. Authenticated via a shared secret
-     * header rather than session auth, since a physical device cannot log in.
-     * No physical device is available to test against in this environment —
-     * this endpoint is interface-complete and ready to wire to a real device.
-     */
-    public function punch(Request $request): JsonResponse
-    {
-        $token = (string) config('services.biometric.token');
-        if ($token === '' || !hash_equals($token, (string) $request->header('X-Device-Token'))) {
-            return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
-        }
-
-        $data = $request->validate([
-            'employee_id' => ['required', Rule::exists('users', 'id')->where('company_id', companyId())->where('is_employee', true)],
-            'type' => ['required', 'in:in,out'],
-            'timestamp' => ['nullable', 'date'],
-        ]);
-
-        $timestamp = isset($data['timestamp']) ? \Illuminate\Support\Carbon::parse($data['timestamp']) : now();
-        $date = $timestamp->toDateString();
-
-        // No session here (a machine called us): take the company from the employee.
-        $employee = User::withoutGlobalScopes()->where('is_employee', true)->findOrFail($data['employee_id']);
-        $attendance = Attendance::withoutGlobalScopes()->firstOrNew(['company_id' => $employee->company_id, 'employee_id' => $employee->id, 'date' => $date]);
-        $attendance->status = $attendance->status ?: 'present';
-
-        if ($data['type'] === 'in') {
-            $attendance->check_in = $attendance->check_in ?: $timestamp->format('H:i:s');
-        } else {
-            $attendance->check_out = $timestamp->format('H:i:s');
-        }
-
-        $attendance->save();
-
-        return response()->json(['status' => 'success', 'attendance_id' => $attendance->id]);
-    }
 }

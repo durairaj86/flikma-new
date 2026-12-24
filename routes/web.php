@@ -48,9 +48,6 @@ Route::middleware('throttle:240,1')->group(function () {
     Route::match(['get', 'post'], 'iclock/getrequest', [\App\Http\Controllers\Api\AttendancePunchController::class, 'zkGetRequest']);
 });
 
-Route::post('api/payroll/attendance/punch', [\App\Http\Controllers\Payroll\AttendanceController::class, 'punch'])
-    ->name('payroll.attendance.punch');
-
 // The language switch only needs a login: the email verification page shows it too.
 Route::middleware('auth')->group(function () {
     /* EN/AR toggle: persists the choice in the session so SetLocale (the

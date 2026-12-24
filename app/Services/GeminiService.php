@@ -36,10 +36,13 @@ class GeminiService
     protected function scanModel(): string
     {
         return match (strtolower((string) config('services.gemini.scan_quality', 'medium'))) {
-            'high' => 'gemini-3.8-flash',
+            'low' => $this->defaultModel,
             default => 'gemini-3.8-flash',
         };
     }
+
+    /** HTTP status of the last failed call (429 = quota/rate limit), so callers can tell the user why. */
+    public ?int $lastStatus = null;
 
     public function __construct()
     {
@@ -109,7 +112,7 @@ class GeminiService
             }
         }
 
-        return $this->callGemini([
+        $payload = [
             'contents' => [[
                 'parts' => [
                     ['text' => $prompt],
@@ -117,7 +120,19 @@ class GeminiService
                 ],
             ]],
             'generationConfig' => $generationConfig,
-        ], 'Gemini Vision', $this->scanModel(), $feature);
+        ];
+
+        $model = $this->scanModel();
+        $text = $this->callGemini($payload, 'Gemini Vision', $model, $feature);
+
+        // The scan model has a small daily quota on the free tier; when it is used up
+        // (429) or overloaded (503), scan with the default model instead of failing.
+        if ($text === null && in_array($this->lastStatus, [429, 503], true) && $model !== $this->defaultModel) {
+            Log::warning("Gemini Vision: {$model} unavailable ({$this->lastStatus}), falling back to {$this->defaultModel}.");
+            $text = $this->callGemini($payload, 'Gemini Vision', $this->defaultModel, $feature);
+        }
+
+        return $text;
     }
 
     /**
@@ -128,6 +143,7 @@ class GeminiService
      */
     private function callGemini(array $payload, string $logLabel, string $model, ?string $feature = null): ?string
     {
+        $this->lastStatus = null;
         $company = $this->currentCompany();
 
         // AI is opt-in, not opt-out: a company needs a real, positive token limit
@@ -173,8 +189,9 @@ class GeminiService
         for ($attempt = 1; $attempt <= $maxStatusAttempts; $attempt++) {
             try {
                 $response = Http::timeout(60)
-                    ->withHeaders(['Content-Type' => 'application/json'])
-                    ->post($url . '?key=' . $this->apiKey, $payload);
+                    // Key in a header, not the query string: a URL ends up in exception messages and the log.
+                    ->withHeaders(['Content-Type' => 'application/json', 'x-goog-api-key' => $this->apiKey])
+                    ->post($url, $payload);
 
                 if ($response->successful()) {
                     $data = $response->json();
@@ -219,6 +236,7 @@ class GeminiService
             }
         }
 
+        $this->lastStatus = $lastStatus;
         Log::error("{$logLabel} API HTTP error", [
             'model' => $model,
             'status' => $lastStatus,

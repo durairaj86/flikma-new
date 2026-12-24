@@ -18,11 +18,29 @@ class PayrollCalculationService
      * Returns null if the employee has no salary structure covering that month —
      * the caller treats that as "skipped", not an error.
      */
+    /** GOSI contributions are worked out on basic + housing, capped at this monthly wage (GOSI regulations). */
+    public const GOSI_WAGE_CAP = 45000;
+
     public function calculate(User $employee, int $month, int $year): ?array
+    {
+        return ($r = $this->evaluate($employee, $month, $year)) && !isset($r['skip']) ? $r : null;
+    }
+
+    /**
+     * Same as calculate(), but says why an employee is left out: ['skip' => 'no_structure' | 'not_employed'].
+     */
+    public function evaluate(User $employee, int $month, int $year): array
     {
         $monthStart = Carbon::create($year, $month, 1)->startOfMonth();
         $monthEnd = $monthStart->copy()->endOfMonth();
         $daysInMonth = $monthStart->daysInMonth;
+
+        // Joined after the month or left before it: there is nothing to pay (it used to produce a full month of unpaid
+        // days and, with a loan or GOSI, a negative salary).
+        if (($employee->joining_date && Carbon::parse($employee->joining_date)->startOfDay()->gt($monthEnd))
+            || ($employee->terminated_at && Carbon::parse($employee->terminated_at)->startOfDay()->lt($monthStart))) {
+            return ['skip' => 'not_employed'];
+        }
 
         $structure = SalaryStructure::where('employee_id', $employee->id)
             ->whereDate('effective_from', '<=', $monthEnd)
@@ -33,7 +51,7 @@ class PayrollCalculationService
             ->first();
 
         if (!$structure) {
-            return null;
+            return ['skip' => 'no_structure'];
         }
 
         $basic = (float) $structure->basic_salary;
@@ -53,29 +71,38 @@ class PayrollCalculationService
         $overtimeHours = (float) $attendance->sum('overtime_hours');
 
         $perDayRate = $daysInMonth > 0 ? $grossSalary / $daysInMonth : 0;
-        $lopDays = $absentDays + ($halfDays * 0.5);
+        $lopDays = min($daysInMonth, $absentDays + ($halfDays * 0.5));
         $lopDeduction = round($perDayRate * $lopDays, 2);
 
         $hourlyRate = $daysInMonth > 0 ? $basic / ($daysInMonth * 8) : 0;
         $overtimeAmount = round($hourlyRate * 1.5 * $overtimeHours, 2);
 
-        $activeLoan = EmployeeLoan::where('employee_id', $employee->id)
-            ->where('status', 'active')
-            ->where('remaining_amount', '>', 0)
-            ->first();
-        $loanDeduction = $activeLoan
-            ? round(min((float) $activeLoan->installment_amount, (float) $activeLoan->remaining_amount), 2)
-            : 0.0;
-
+        // GOSI: only for employees registered with GOSI (GOSI number filled in) when the company has it switched on.
         $company = Company::withoutGlobalScopes()->find($employee->company_id);
-        $gosiDeduction = ($company && $company->gosi_enabled)
-            ? round($grossSalary * ((float) $company->gosi_employee_rate / 100), 2)
-            : 0.0;
+        $gosiBase = min($basic + $housing, self::GOSI_WAGE_CAP);
+        $gosiOn = $company && $company->gosi_enabled && trim((string) $employee->gosi_number) !== '';
+        $gosiDeduction = $gosiOn ? round($gosiBase * ((float) $company->gosi_employee_rate / 100), 2) : 0.0;
+        $gosiEmployer = $gosiOn ? round($gosiBase * ((float) $company->gosi_employer_rate / 100), 2) : 0.0;
 
         $otherAllowances = round((float) $structure->other_allowances + $overtimeAmount, 2);
+        $totalEarnings = round($basic + $housing + $transport + $otherAllowances, 2);
+        // A month (almost) fully unpaid leaves nothing to withhold GOSI from: never more than what is left after unpaid days.
+        $gosiDeduction = round(min($gosiDeduction, max(0, $totalEarnings - $lopDeduction)), 2);
         $otherDeductions = round($lopDeduction + $gosiDeduction, 2);
 
-        $totalEarnings = round($basic + $housing + $transport + $otherAllowances, 2);
+        // Loan instalments of every active loan that has started by the end of the month, oldest first, never more than
+        // what is left of the salary after unpaid days and GOSI (a salary is never negative).
+        $room = max(0, $totalEarnings - $otherDeductions);
+        $loanDeduction = 0.0;
+        foreach ($this->recoverableLoans($employee->id, $monthEnd) as $loan) {
+            $take = round(min((float) $loan->installment_amount, (float) $loan->remaining_amount, $room - $loanDeduction), 2);
+            if ($take <= 0) {
+                break;
+            }
+            $loanDeduction += $take;
+        }
+        $loanDeduction = round($loanDeduction, 2);
+
         $totalDeductions = round($loanDeduction + $otherDeductions, 2);
         $netPayable = round($totalEarnings - $totalDeductions, 2);
 
@@ -84,19 +111,39 @@ class PayrollCalculationService
             'housing_allowance' => $housing,
             'transportation_allowance' => $transport,
             'other_allowances' => $otherAllowances,
+            'absent_days' => $lopDays,
+            'overtime_amount' => $overtimeAmount,
             'total_earnings' => $totalEarnings,
             'loan_deduction' => $loanDeduction,
+            'lop_deduction' => $lopDeduction,
+            'gosi_deduction' => $gosiDeduction,
             'other_deductions' => $otherDeductions,
             'total_deductions' => $totalDeductions,
             'net_payable' => $netPayable,
+            'gosi_employer' => $gosiEmployer,
             // Extra context for the preview screen, not part of payroll_records:
-            'absent_days' => $absentDays,
             'unrecorded_days' => $unrecorded,
             'half_days' => $halfDays,
             'overtime_hours' => $overtimeHours,
-            'lop_deduction' => $lopDeduction,
-            'gosi_deduction' => $gosiDeduction,
         ];
+    }
+
+    /** Columns of payroll_records filled from a calculation. */
+    public const RECORD_FIELDS = [
+        'basic_salary', 'housing_allowance', 'transportation_allowance', 'other_allowances', 'absent_days', 'overtime_amount',
+        'total_earnings', 'loan_deduction', 'lop_deduction', 'gosi_deduction', 'other_deductions', 'total_deductions',
+        'net_payable', 'gosi_employer',
+    ];
+
+    /** Active loans with a balance whose start date is on or before $until, oldest first: the order instalments are recovered in. */
+    public function recoverableLoans(int $employeeId, Carbon $until)
+    {
+        return EmployeeLoan::where('employee_id', $employeeId)
+            ->where('status', 'active')
+            ->where('remaining_amount', '>', 0)
+            ->where(fn ($q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $until))
+            ->orderBy('start_date')->orderBy('id')
+            ->get();
     }
 
     /** Week-off weekdays (0 = Sunday) of the employee's shift; Friday when the employee has no shift. */

@@ -67,7 +67,9 @@
         noAccount: @json(__('no match — please select the account manually')),
         description: @json(__('Description')),
         amount: @json(__('Amount')),
-        tax: @json(__('tax'))
+        tax: @json(__('tax')),
+        document: @json(__('Document')),
+        check: @json(__('Check'))
     };
 
     function csrf() { return document.querySelector('meta[name="csrf-token"]').content; }
@@ -192,6 +194,7 @@
 
     function reveal(data) {
         var rows = [];
+        if (data.document) rows.push({ label: TXT.document, value: esc(data.document.type_label) });
         if (data.vendor_name) {
             rows.push({ label: TXT.supplier, value: esc(data.vendor_name) + ' <span class="text-muted fw-normal">(' + (data.supplier_id ? TXT.matched : TXT.notMatched) + ')</span>', warn: !data.supplier_id, addSupplier: !data.supplier_id });
         }
@@ -210,6 +213,7 @@
                 warn: !l.account_name
             });
         });
+        (data.warnings || []).forEach(function (w) { rows.push({ label: TXT.check, value: '<span class="fw-normal">' + esc(w) + '</span>', warn: true }); });
 
         var list = $id('aiScanBillModalList');
         $id('aiScanBillModalLoading').style.display = 'none';

@@ -2539,6 +2539,19 @@ function initTomSelectForm(form = null, destroy = false, individualId = null) {
                 });
                 observer.observe(el, {attributes: true});
 
+                /* ---------- a list opened on <body> from inside a modal ---------- */
+                // Bootstrap's modal keeps focus inside itself: it pulled focus back from the list's search box (on <body>), so the
+                // list closed as soon as it opened. While this box has focus the modal lets focus go; it takes it back on blur.
+                const hostModal = $el.data('dropdown-parent') === 'body' ? el.closest('.modal') : null;
+                if (hostModal) {
+                    const trap = () => { const m = window.bootstrap && bootstrap.Modal.getInstance(hostModal); return m && m._focustrap; };
+                    this.on('focus', () => { const t = trap(); if (t) t.deactivate(); });
+                    this.on('blur', () => setTimeout(() => {
+                        const t = trap();
+                        if (t && hostModal.classList.contains('show') && !(document.activeElement && document.activeElement.closest('body > .ts-dropdown'))) t.activate();
+                    }, 0));
+                }
+
                 /* ---------- hide search ---------- */
                 if (!liveSearch && !isMultiple && this.control_input) {
                     this.control_input.classList.add('d-none');

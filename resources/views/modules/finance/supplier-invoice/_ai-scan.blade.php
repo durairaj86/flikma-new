@@ -74,7 +74,13 @@
         addDescription: @json(__('Add')),
         descAdded: @json(__('Added')),
         unitMissing: @json(__('unit not found')),
-        rate: @json(__('tax'))
+        rate: @json(__('tax')),
+        document: @json(__('Document')),
+        reference: @json(__('Reference')),
+        total: @json(__('Total')),
+        check: @json(__('Check')),
+        attachment: @json(__('Attachment')),
+        attachedNote: @json(__('saved with the invoice'))
     };
 
     function csrf() { return document.querySelector('meta[name="csrf-token"]').content; }
@@ -249,6 +255,7 @@
     // Shows what was read, one row at a time.
     function reveal(data) {
         var rows = [];
+        if (data.document) rows.push({ label: TXT.document, value: esc(data.document.type_label) });
         if (data.supplier_name) {
             rows.push({ label: TXT.supplier, value: esc(data.supplier_name) + ' <span class="text-muted fw-normal">(' + (data.supplier_id ? TXT.matched : TXT.notMatched) + ')</span>', warn: !data.supplier_id, addSupplier: !data.supplier_id });
         }
@@ -256,6 +263,8 @@
         if (data.invoice_date) rows.push({ label: TXT.invoiceDate, value: esc(data.invoice_date) });
         if (data.due_date) rows.push({ label: TXT.dueDate, value: esc(data.due_date) });
         if (data.currency) rows.push({ label: TXT.currency, value: esc(data.currency) });
+        var refs = [data.supplier_reference, data.buyer_reference, data.payment_terms].filter(Boolean);
+        if (refs.length) rows.push({ label: TXT.reference, value: esc(refs.join(' · ')) });
         (data.line_items || []).forEach(function (l, i) {
             var notes = [];
             if (l.unit_text && !l.matched_unit_id) notes.push(TXT.unitMissing + ': ' + esc(l.unit_text));
@@ -266,6 +275,10 @@
                 addDesc: !l.matched_description_id ? { name: l.description, index: i } : null
             });
         });
+
+        if (data.grand_total) rows.push({ label: TXT.total, value: esc((data.currency ? data.currency + ' ' : '') + Number(data.grand_total).toFixed(2)) });
+        if (data._fileName) rows.push({ label: TXT.attachment, value: '<i class="bi bi-paperclip"></i> ' + esc(data._fileName) + ' <span class="text-muted fw-normal">(' + TXT.attachedNote + ')</span>' });
+        (data.warnings || []).forEach(function (w) { rows.push({ label: TXT.check, value: '<span class="fw-normal">' + esc(w) + '</span>', warn: true }); });
 
         var list = $id('aiScanBillModalList');
         $id('aiScanBillModalLoading').style.display = 'none';
@@ -296,6 +309,22 @@
         if (!rows.length) showError(TXT.failed);
     }
 
+    // Visible proof, next to the Scan Bill button, that the scanned file goes with the invoice.
+    function showAttachedChip(name) {
+        var label = $id('aiScanBillLabel');
+        if (!label) return;
+        var chip = $id('aiScanAttachedChip');
+        if (!chip) {
+            chip = document.createElement('span');
+            chip.id = 'aiScanAttachedChip';
+            chip.className = 'badge rounded-pill text-bg-light border text-truncate';
+            chip.style.maxWidth = '220px';
+            label.insertAdjacentElement('afterend', chip);
+        }
+        chip.title = name;
+        chip.innerHTML = '<i class="bi bi-paperclip me-1"></i>' + esc(name);
+    }
+
     if (!fileInput) return;
     fileInput.addEventListener('change', function (e) {
         var file = fileInput.files && fileInput.files[0];
@@ -321,6 +350,8 @@
                     var dt = new DataTransfer();
                     dt.items.add(file);
                     attachInput.files = dt.files;
+                    res.d._fileName = file.name;
+                    showAttachedChip(file.name);
                 }
                 fillForm(res.d);
                 reveal(res.d);

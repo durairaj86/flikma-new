@@ -20,11 +20,16 @@ class PayrollRecord extends Model
         'housing_allowance',
         'transportation_allowance',
         'other_allowances',
+        'absent_days',
+        'overtime_amount',
         'total_earnings',
         'loan_deduction',
+        'lop_deduction',
+        'gosi_deduction',
         'other_deductions',
         'total_deductions',
         'net_payable',
+        'gosi_employer',
         'status',
         'payment_date',
         'bank_account_id',
@@ -43,6 +48,11 @@ class PayrollRecord extends Model
         'other_deductions' => 'decimal:2',
         'total_deductions' => 'decimal:2',
         'net_payable' => 'decimal:2',
+        'absent_days' => 'decimal:2',
+        'overtime_amount' => 'decimal:2',
+        'lop_deduction' => 'decimal:2',
+        'gosi_deduction' => 'decimal:2',
+        'gosi_employer' => 'decimal:2',
     ];
 
     public function employee(): BelongsTo

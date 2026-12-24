@@ -168,6 +168,7 @@ return [
             'loans' => ['label' => 'Employee Loans', 'prefixes' => ['employee-loans']],
             'shifts' => ['label' => 'Shifts', 'prefixes' => ['payroll/shifts']],
             'salary-structures' => ['label' => 'Salary Structures', 'prefixes' => ['payroll/salary-structures']],
+            'eosb' => ['label' => 'End of Service', 'prefixes' => ['payroll/eosb']],
             'employees' => ['label' => 'Employee Profiles', 'prefixes' => ['payroll/employees']],
             'devices' => ['label' => 'Attendance Devices', 'prefixes' => ['payroll/devices']],
         ],

@@ -72,7 +72,10 @@
             <tr><td>{{ __('Other Allowances') }}</td><td>{{ $money($record->other_allowances) }}</td></tr>
             <tr class="tot"><td>{{ __('Total Earnings') }}</td><td>{{ $money($record->total_earnings) }}</td></tr>
             <tr><td>{{ __('Loan Deduction') }}</td><td>− {{ $money($record->loan_deduction) }}</td></tr>
-            <tr><td>{{ __('Other Deductions') }}</td><td>− {{ $money($record->other_deductions) }}</td></tr>
+            <tr><td>{{ __('Unpaid Days') }}@if((float) $record->absent_days > 0) ({{ rtrim(rtrim(number_format((float) $record->absent_days, 2), '0'), '.') }})@endif</td><td>− {{ $money((float) $record->other_deductions - (float) $record->gosi_deduction) }}</td></tr>
+            @if((float) $record->gosi_deduction > 0)
+                <tr><td>{{ __('GOSI (employee share)') }}</td><td>− {{ $money($record->gosi_deduction) }}</td></tr>
+            @endif
             <tr class="tot"><td>{{ __('Total Deductions') }}</td><td>− {{ $money($record->total_deductions) }}</td></tr>
         </table>
     </div>

@@ -95,7 +95,7 @@
                                     </td>
                                     @if($row['calc'])
                                         <td class="px-4 py-2 text-end tabular-nums">{{ number_format($row['calc']['total_earnings'], 2) }}</td>
-                                        <td class="px-4 py-2 text-center tabular-nums">{{ $row['calc']['absent_days'] }}</td>
+                                        <td class="px-4 py-2 text-center tabular-nums">{{ rtrim(rtrim(number_format($row['calc']['absent_days'], 2), '0'), '.') }}</td>
                                         <td class="px-4 py-2 text-end tabular-nums">{{ number_format($row['calc']['overtime_hours'], 2) }}</td>
                                         <td class="px-4 py-2 text-end tabular-nums text-danger">{{ number_format($row['calc']['total_deductions'], 2) }}</td>
                                         <td class="px-4 py-2 text-end tabular-nums fw-bold">{{ number_format($row['calc']['net_payable'], 2) }}</td>
@@ -107,6 +107,8 @@
                                             <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-2 py-1">{{ __('Ready') }}</span>
                                         @elseif($row['status'] === 'exists')
                                             <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">{{ __('Already Generated') }}</span>
+                                        @elseif($row['status'] === 'not_employed')
+                                            <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">{{ __('Not Employed This Month') }}</span>
                                         @else
                                             <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">{{ __('No Salary Structure') }}</span>
                                         @endif

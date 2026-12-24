@@ -730,7 +730,7 @@
                                 <tr class="charge-row">
                                     <td class="text-center text-muted small chg-line-no">{{ $i + 1 }}</td>
                                     <td>
-                                        <select name="chg_description[]" class="form-select form-select-sm chg-description">
+                                        <select name="chg_description[]" class="tom-select chg-description" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="300" data-placeholder="{{ __('— Select —') }}">
                                             <option value="">{{ __('— Select —') }}</option>
                                             @foreach($chargeDescriptions as $desc)
                                                 <option value="{{ $desc->description }}"
@@ -744,7 +744,7 @@
                                         @php
                                             $chgOptNo = !$charge ? 0 : ($charge->option_id ? (int) ($optNoById[$charge->option_id] ?? 0) : (int) ($charge->option_no ?? 0));
                                         @endphp
-                                        <select name="chg_option[]" class="form-select form-select-sm chg-option" data-value="{{ $chgOptNo }}">
+                                        <select name="chg_option[]" class="tom-select chg-option" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="160">
                                             <option value="0">{{ __('All options') }}</option>
                                             @foreach($options as $oi => $opt)
                                                 <option value="{{ $oi + 1 }}" @selected($chgOptNo === $oi + 1)>{{ __('Option :n', ['n' => $oi + 1]) }}</option>
@@ -752,14 +752,14 @@
                                         </select>
                                     </td>
                                     <td>
-                                        <select name="chg_basis[]" class="form-select form-select-sm chg-basis">
+                                        <select name="chg_basis[]" class="tom-select chg-basis" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="160">
                                             @foreach(\App\Models\Quotation\QuotationCharge::BASES as $bk => $bl)
                                                 <option value="{{ $bk }}" @selected(($charge->basis ?? 'fixed') === $bk)>{{ __($bl) }}</option>
                                             @endforeach
                                         </select>
                                     </td>
                                     <td>
-                                        <select name="chg_unit[]" class="form-select form-select-sm chg-unit">
+                                        <select name="chg_unit[]" class="tom-select chg-unit" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="200">
                                             <option value="">{{ __('— Select —') }}</option>
                                             @foreach(\App\Models\Master\Unit::units([], [$charge->unit ?? '']) as $unit)
                                                 <option value="{{ $unit->unit_name }}" @if($unit->off) data-off="1" @endif
@@ -775,7 +775,7 @@
                                                value="{{ $charge->qty ?? 1 }}" min="1" step="1">
                                     </td>
                                     <td>
-                                        <select name="chg_currency[]" class="form-select form-select-sm chg-currency">
+                                        <select name="chg_currency[]" class="tom-select chg-currency" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="120">
                                             @foreach(currencies() as $code => $name)
                                                 <option value="{{ $code }}"
                                                     @selected(($charge->currency ?? 'SAR') === $code)>{{ $code }}</option>
@@ -806,7 +806,7 @@
                                                data-decimals="4" readonly placeholder="0.0000">
                                     </td>
                                     <td>
-                                        <select name="chg_tax_group[]" class="form-select form-select-sm">
+                                        <select name="chg_tax_group[]" class="tom-select chg-tax" data-live-search="true" data-dropdown-parent="body" data-dropdown-width="260">
                                             <option value="">—</option>
                                             @foreach(collect(vat())->whereNull('reason') as $vat)
                                                 <option value="{{ $vat['code'] }}"

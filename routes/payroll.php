@@ -4,6 +4,7 @@ use App\Http\Controllers\Payroll\AttendanceController;
 use App\Http\Controllers\Payroll\AttendanceDeviceController;
 use App\Http\Controllers\Payroll\DashboardController;
 use App\Http\Controllers\Payroll\EmployeeLoanController;
+use App\Http\Controllers\Payroll\EosbController;
 use App\Http\Controllers\Payroll\EmployeeProfileController;
 use App\Http\Controllers\Payroll\PayrollRunController;
 use App\Http\Controllers\Payroll\PunchEntryController;
@@ -58,11 +59,23 @@ Route::prefix('payroll')->name('payroll.')->group(function () {
     Route::get('runs', [PayrollRunController::class, 'index'])->name('runs.index');
     Route::get('runs/create', [PayrollRunController::class, 'create'])->name('runs.create');
     Route::post('runs', [PayrollRunController::class, 'store'])->name('runs.store');
+    Route::post('runs/bulk/pay', [PayrollRunController::class, 'payBulk'])->name('runs.pay-bulk');
     Route::get('runs/{payroll_record}', [PayrollRunController::class, 'show'])->whereNumber('payroll_record')->name('runs.show');
     Route::get('runs/{payroll_record}/slip', [PayrollRunController::class, 'slip'])->whereNumber('payroll_record')->name('runs.slip');
     Route::delete('runs/{payroll_record}', [PayrollRunController::class, 'destroy'])->name('runs.destroy');
-    Route::post('runs/{payroll_record}/pay', [PayrollRunController::class, 'pay'])->name('runs.pay');
+    Route::post('runs/{payroll_record}/pay', [PayrollRunController::class, 'pay'])->whereNumber('payroll_record')->name('runs.pay');
+    Route::post('runs/{payroll_record}/recalculate', [PayrollRunController::class, 'recalculate'])->whereNumber('payroll_record')->name('runs.recalculate');
     Route::post('runs/{payroll_record}/disapprove', [PayrollRunController::class, 'disapprove'])->name('runs.disapprove');
+
+    // End of service benefit: monthly accrual + settlement on leaving
+    Route::get('eosb', [EosbController::class, 'index'])->name('eosb.index');
+    Route::post('eosb/runs', [EosbController::class, 'storeRun'])->name('eosb.runs.store');
+    Route::delete('eosb/runs/{eosb_run}', [EosbController::class, 'destroyRun'])->whereNumber('eosb_run')->name('eosb.runs.destroy');
+    Route::post('eosb/settlements', [EosbController::class, 'storeSettlement'])->name('eosb.settlements.store');
+    Route::get('eosb/settlements/{eosb_settlement}', [EosbController::class, 'showSettlement'])->whereNumber('eosb_settlement')->name('eosb.settlements.show');
+    Route::post('eosb/settlements/{eosb_settlement}/pay', [EosbController::class, 'paySettlement'])->whereNumber('eosb_settlement')->name('eosb.settlements.pay');
+    Route::post('eosb/settlements/{eosb_settlement}/disapprove', [EosbController::class, 'disapproveSettlement'])->whereNumber('eosb_settlement')->name('eosb.settlements.disapprove');
+    Route::delete('eosb/settlements/{eosb_settlement}', [EosbController::class, 'destroySettlement'])->whereNumber('eosb_settlement')->name('eosb.settlements.destroy');
 
     Route::get('employees', [EmployeeProfileController::class, 'index'])->name('employees.index');
     Route::get('employees/{user}', [EmployeeProfileController::class, 'show'])->name('employees.show');

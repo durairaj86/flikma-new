@@ -90,6 +90,34 @@
                         <input type="text" name="reminder_after" id="fs_reminder_after" class="form-control" maxlength="30" inputmode="numeric" placeholder="1,7,14" value="{{ $settings['reminder_after'] }}">
                         <div class="form-text">{{ __('Example: 1,7,14 = one, seven and fourteen days overdue.') }}</div>
                     </div>
+                    <div class="col-12"><hr class="my-1"></div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-medium" for="fs_gosi_enabled">{{ __('GOSI on payroll') }}</label>
+                        <select name="gosi_enabled" id="fs_gosi_enabled" class="tom-select" required>
+                            <option value="0" @selected(!$company?->gosi_enabled)>{{ __('Off') }}</option>
+                            <option value="1" @selected($company?->gosi_enabled)>{{ __('On') }}</option>
+                        </select>
+                        <div class="form-text">{{ __('On: for employees with a GOSI number, payroll withholds the employee share and books the employer share, both on basic + housing (capped at 45,000), and posts them to GOSI Payable.') }}</div>
+                    </div>
+                    <div class="col-md-4 fs-gosi-rates">
+                        <label class="form-label fw-medium" for="fs_gosi_employee_rate">{{ __('Employee share %') }}</label>
+                        <input type="text" name="gosi_employee_rate" id="fs_gosi_employee_rate" class="form-control decimal" maxlength="6" value="{{ number_format((float) ($company?->gosi_employee_rate ?? 9.75), 2, '.', '') }}">
+                        <div class="form-text">{{ __('Withheld from the salary.') }}</div>
+                    </div>
+                    <div class="col-md-4 fs-gosi-rates">
+                        <label class="form-label fw-medium" for="fs_gosi_employer_rate">{{ __('Employer share %') }}</label>
+                        <input type="text" name="gosi_employer_rate" id="fs_gosi_employer_rate" class="form-control decimal" maxlength="6" value="{{ number_format((float) ($company?->gosi_employer_rate ?? 11.75), 2, '.', '') }}">
+                        <div class="form-text">{{ __('Company cost, not deducted from the salary.') }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-medium" for="fs_eosb_wage_basis">{{ __('End of service wage') }}</label>
+                        <select name="eosb_wage_basis" id="fs_eosb_wage_basis" class="tom-select" required>
+                            @foreach(\App\Services\Payroll\EosbCalculator::WAGE_BASES as $k => $label)
+                                <option value="{{ $k }}" @selected(($company?->eosb_wage_basis ?? 'basic_housing') === $k)>{{ __($label) }}</option>
+                            @endforeach
+                        </select>
+                        <div class="form-text">{{ __('The monthly wage the end of service benefit is worked out on (Labour Law art. 84). Applies to the next accrual.') }}</div>
+                    </div>
                     <div class="col-12">
                         <button type="submit" class="btn btn-primary rounded-pill px-4" id="financeSettingsSave">{{ __('Save Settings') }}</button>
                     </div>
@@ -109,6 +137,9 @@
             const showDays = () => $('.fs-reminder-days').toggle($('#fs_reminders').val() === 'on');
             $('#fs_reminders').on('change', showDays);
             showDays();
+            const showGosi = () => $('.fs-gosi-rates').toggle($('#fs_gosi_enabled').val() === '1');
+            $('#fs_gosi_enabled').on('change', showGosi);
+            showGosi();
             showExample();
             $('#financeSettingsForm').on('submit', function (e) {
                 e.preventDefault();

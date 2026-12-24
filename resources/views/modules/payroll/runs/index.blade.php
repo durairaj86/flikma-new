@@ -77,13 +77,25 @@
         </div>
 
         <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
-            <div class="card-header bg-white fw-bold small text-uppercase text-muted py-3">
-                {{ __('Records for :month', ['month' => $monthLabel]) }}
+            @php($drafts = $records->where('status', 'draft'))
+            <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
+                <span class="fw-bold small text-uppercase text-muted">{{ __('Records for :month', ['month' => $monthLabel]) }}</span>
+                @if($drafts->isNotEmpty())
+                    <button type="button" class="btn btn-primary btn-sm shadow-sm" id="payBulkBtn" disabled
+                            data-bs-toggle="modal" data-bs-target="#paySalaryModal" data-pay-url="{{ route('payroll.runs.pay-bulk') }}">
+                        <i class="bi bi-cash-stack me-1"></i>{{ __('Pay Selected') }} (<span id="payBulkCount">0</span>)
+                    </button>
+                @endif
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr class="small fw-bold text-uppercase text-secondary">
+                            <th class="ps-4 py-3" style="width:1%">
+                                @if($drafts->isNotEmpty())
+                                    <input type="checkbox" class="form-check-input" id="selectAllDrafts" title="{{ __('Select all drafts') }}">
+                                @endif
+                            </th>
                             <th class="px-4 py-3">{{ __('Employee') }}</th>
                             <th class="px-4 py-3">{{ __('Payroll #') }}</th>
                             <th class="px-4 py-3 text-end">{{ __('Net Payable') }}</th>
@@ -95,6 +107,11 @@
                     <tbody class="small">
                         @forelse($records as $record)
                             <tr>
+                                <td class="ps-4 py-2">
+                                    @if($record->status === 'draft')
+                                        <input type="checkbox" class="form-check-input draft-check" value="{{ $record->id }}" data-net="{{ (float) $record->net_payable }}" aria-label="{{ __('Select') }} {{ $record->employee->name ?? '' }}">
+                                    @endif
+                                </td>
                                 <td class="px-4 py-2 fw-bold text-dark">
                                     {{ $record->employee->name ?? '—' }}
                                     <div class="text-muted extra-small fw-normal">{{ $record->employee->department ?? '' }}</div>
@@ -126,6 +143,13 @@
                                                 data-net-payable="{{ number_format($record->net_payable, 2) }}">
                                             <i class="bi bi-cash-coin me-1"></i>{{ __('Pay') }}
                                         </button>
+                                        <form method="POST" action="{{ route('payroll.runs.recalculate', $record) }}" class="d-inline"
+                                              data-confirm="{{ __('Recalculate this record from the current salary structure, attendance, loans and GOSI settings?') }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm shadow-sm" title="{{ __('Recalculate') }}">
+                                                <i class="bi bi-arrow-repeat"></i>
+                                            </button>
+                                        </form>
                                         <form method="POST" action="{{ route('payroll.runs.destroy', $record) }}" class="d-inline" data-confirm="{{ __('Delete this payroll record?') }}">
                                             @csrf
                                             @method('DELETE')
@@ -146,7 +170,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-5 text-center text-muted">
+                                <td colspan="7" class="px-4 py-5 text-center text-muted">
                                     <i class="bi bi-cash-stack display-6 d-block mb-2 opacity-25"></i>
                                     {{ __('No payroll records for this month yet.') }}
                                     <div class="mt-2">
@@ -158,6 +182,18 @@
                             </tr>
                         @endforelse
                     </tbody>
+                    @if($records->isNotEmpty())
+                        <tfoot class="table-light small fw-bold">
+                            <tr>
+                                <td></td>
+                                <td class="px-4 py-2" colspan="2">{{ __('Total') }} ({{ $records->count() }})
+                                    <span class="fw-normal text-muted ms-2">{{ __('Paid') }}: {{ number_format($records->where('status', 'paid')->sum('net_payable'), 2) }} · {{ __('Draft') }}: {{ number_format($drafts->sum('net_payable'), 2) }}</span>
+                                </td>
+                                <td class="px-4 py-2 text-end tabular-nums">{{ number_format($records->sum('net_payable'), 2) }}</td>
+                                <td colspan="3"></td>
+                            </tr>
+                        </tfoot>
+                    @endif
                 </table>
             </div>
         </div>
@@ -169,6 +205,7 @@
             <div class="modal-content">
                 <form id="paySalaryForm" method="POST">
                     @csrf
+                    <div id="payBulkIds"></div>
                     <div class="modal-header d-flex align-items-center justify-content-between">
                         <h5 class="modal-title fw-bold mb-0">{{ __('Pay Salary') }} — <span id="paySalaryEmployee"></span></h5>
                         <div class="d-flex gap-2">
@@ -219,10 +256,42 @@
         document.querySelectorAll('.pay-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 document.getElementById('paySalaryForm').action = btn.dataset.payUrl;
+                document.getElementById('payBulkIds').innerHTML = '';
                 document.getElementById('paySalaryEmployee').textContent = btn.dataset.employee;
                 document.getElementById('paySalaryNetPayable').textContent = btn.dataset.netPayable;
             });
         });
+        // Pay Selected: the same modal, posting every ticked draft to the bulk route (one voucher per employee).
+        (function () {
+            var bulk = document.getElementById('payBulkBtn');
+            if (!bulk) return;
+            var checks = function () { return Array.from(document.querySelectorAll('.draft-check:checked')); };
+            var refresh = function () {
+                var n = checks().length;
+                document.getElementById('payBulkCount').textContent = n;
+                bulk.disabled = n === 0;
+            };
+            document.querySelectorAll('.draft-check').forEach(function (c) { c.addEventListener('change', refresh); });
+            var all = document.getElementById('selectAllDrafts');
+            all && all.addEventListener('change', function () {
+                document.querySelectorAll('.draft-check').forEach(function (c) { c.checked = all.checked; });
+                refresh();
+            });
+            bulk.addEventListener('click', function () {
+                var sel = checks(), box = document.getElementById('payBulkIds'), total = 0;
+                box.innerHTML = '';
+                sel.forEach(function (c) {
+                    var i = document.createElement('input');
+                    i.type = 'hidden'; i.name = 'record_ids[]'; i.value = c.value;
+                    box.appendChild(i);
+                    total += parseFloat(c.dataset.net) || 0;
+                });
+                document.getElementById('paySalaryForm').action = bulk.dataset.payUrl;
+                document.getElementById('paySalaryEmployee').textContent = @json(__('Employees: :count')).replace(':count', sel.length);
+                document.getElementById('paySalaryNetPayable').textContent = total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            });
+            refresh();
+        })();
     </script>
 @include('modules.payroll._ajax')
 </div>

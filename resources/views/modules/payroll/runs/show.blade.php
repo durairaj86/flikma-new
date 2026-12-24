@@ -75,9 +75,19 @@
                         <tr><td>{{ __('Other Allowances') }}</td><td class="text-end tabular-nums">{{ $money($record->other_allowances) }}</td></tr>
                         <tr class="fw-bold table-light"><td>{{ __('Total Earnings') }}</td><td class="text-end tabular-nums">{{ $money($record->total_earnings) }}</td></tr>
                         <tr class="text-danger"><td>{{ __('Loan Deduction') }}</td><td class="text-end tabular-nums">− {{ $money($record->loan_deduction) }}</td></tr>
-                        <tr class="text-danger"><td>{{ __('Other Deductions') }}</td><td class="text-end tabular-nums">− {{ $money($record->other_deductions) }}</td></tr>
+                        @php($lop = (float) $record->other_deductions - (float) $record->gosi_deduction)
+                        @if((float) $record->overtime_amount > 0)
+                            <tr class="text-muted"><td class="ps-3">{{ __('of which overtime') }}</td><td class="text-end tabular-nums">{{ $money($record->overtime_amount) }}</td></tr>
+                        @endif
+                        <tr class="text-danger"><td>{{ __('Unpaid Days') }}@if((float) $record->absent_days > 0) <span class="text-muted">({{ rtrim(rtrim(number_format((float) $record->absent_days, 2), '0'), '.') }})</span>@endif</td><td class="text-end tabular-nums">− {{ $money($lop) }}</td></tr>
+                        @if((float) $record->gosi_deduction > 0)
+                            <tr class="text-danger"><td>{{ __('GOSI (employee share)') }}</td><td class="text-end tabular-nums">− {{ $money($record->gosi_deduction) }}</td></tr>
+                        @endif
                         <tr class="fw-bold table-light"><td>{{ __('Total Deductions') }}</td><td class="text-end tabular-nums">{{ $money($record->total_deductions) }}</td></tr>
                         <tr class="fw-bold fs-6"><td>{{ __('Net Payable') }}</td><td class="text-end tabular-nums">{{ $money($record->net_payable) }}</td></tr>
+                        @if((float) $record->gosi_employer > 0)
+                            <tr class="text-muted"><td>{{ __('GOSI (employer share, company cost)') }}</td><td class="text-end tabular-nums">{{ $money($record->gosi_employer) }}</td></tr>
+                        @endif
                     </tbody>
                 </table>
             </div></div>

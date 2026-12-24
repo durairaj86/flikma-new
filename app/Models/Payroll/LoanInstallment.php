@@ -13,6 +13,7 @@ class LoanInstallment extends Model
     protected $fillable = [
         'company_id',
         'loan_id',
+        'payroll_record_id',
         'amount',
         'paid_date',
         'bank_account_id',

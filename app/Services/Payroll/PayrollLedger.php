@@ -14,13 +14,17 @@ use Illuminate\Support\Facades\Auth;
  * Accounting for payroll. Every payment is one balanced voucher in the ledger (finance + finance_subs),
  * linked back to the document that caused it so it can be shown on that document and removed with it.
  *
- *   Salary paid        DR Staff Salaries          net payable + loan instalment withheld
+ *   Salary paid        DR Staff Salaries          earnings less unpaid days (net + loan + employee GOSI)
  *                      CR Cash / Bank             net payable
  *                      CR Employee Loan Receivable  loan instalment withheld
+ *                      CR GOSI Payable            employee GOSI share withheld
+ *                      DR GOSI expense / CR GOSI Payable   employer GOSI share
  *   Loan given          DR Employee Loan Receivable  loan amount
  *                      CR Cash / Bank             loan amount
  *   Loan repaid in cash DR Cash / Bank            amount
  *                      CR Employee Loan Receivable  amount
+ *   EOSB accrual (month) DR EOSB Expense / CR EOSB Provision (2230)   per employee, the growth of the benefit earned
+ *   EOSB settlement     DR EOSB Provision (what was accrued) ± EOSB Expense (difference) / CR Cash / Bank (benefit paid)
  */
 class PayrollLedger
 {
@@ -57,6 +61,26 @@ class PayrollLedger
         return $this->account('5200', 'Expense', 'Staff Salaries', '5000');
     }
 
+    public function gosiPayableAccount(): Account
+    {
+        return $this->account('2141', 'Liability', 'GOSI Payable', '2100');
+    }
+
+    public function gosiExpenseAccount(): Account
+    {
+        return $this->account('5212', 'Expense', 'Insurance Expense (GOSI/Medical)', '5000');
+    }
+
+    public function eosbProvisionAccount(): Account
+    {
+        return $this->account('2230', 'Liability', 'End of Service Benefits (EOSB)', '2200');
+    }
+
+    public function eosbExpenseAccount(): Account
+    {
+        return $this->account('5213', 'Expense', 'End of Service Benefit Expense', '5000');
+    }
+
     public function loanReceivableAccount(): Account
     {
         return $this->account('1180', 'Asset', 'Employee Loan Receivable', '1100');
@@ -69,13 +93,26 @@ class PayrollLedger
 
         $net = round((float) $pr->net_payable, 2);
         $loan = round((float) $pr->loan_deduction, 2);
-        $expense = $this->salaryExpenseAccount();
+        $gosi = round((float) $pr->gosi_deduction, 2);
+        $gosiEmployer = round((float) $pr->gosi_employer, 2);
+        // Unpaid days lower the expense; the employee's GOSI share is part of the salary cost, withheld for GOSI.
+        $expense = round($net + $loan + $gosi, 2);
         $date = $pr->payment_date ?? now();
 
-        $lines = [[$expense->id, $net + $loan, 0, $description]];
+        $lines = [[$this->salaryExpenseAccount()->id, $expense, 0, $description]];
         $lines[] = [$bankAccountId, 0, $net, $description];
         if ($loan > 0) {
             $lines[] = [$this->loanReceivableAccount()->id, 0, $loan, __('Loan recovery: :no', ['no' => $pr->payroll_number])];
+        }
+        if ($gosi > 0 || $gosiEmployer > 0) {
+            $payable = $this->gosiPayableAccount()->id;
+            if ($gosi > 0) {
+                $lines[] = [$payable, 0, $gosi, __('GOSI employee share: :no', ['no' => $pr->payroll_number])];
+            }
+            if ($gosiEmployer > 0) {
+                $lines[] = [$this->gosiExpenseAccount()->id, $gosiEmployer, 0, __('GOSI employer share: :no', ['no' => $pr->payroll_number])];
+                $lines[] = [$payable, 0, $gosiEmployer, __('GOSI employer share: :no', ['no' => $pr->payroll_number])];
+            }
         }
 
         return $this->voucher('PV', $pr->payroll_number ?: ('PR-' . $pr->id), $date, $description, PayrollRecord::class, $pr->id, $lines, (int) $pr->employee_id);
@@ -127,13 +164,77 @@ class PayrollLedger
         $this->remove(LoanInstallment::class, $inst->id);
     }
 
+    /** One month's end of service accrual: per employee, DR expense / CR provision (reversed when the benefit went down). */
+    public function postEosbRun(\App\Models\Payroll\EosbRun $run, $accruals): ?Finance
+    {
+        $this->removeEosbRun($run);
+        $expense = $this->eosbExpenseAccount()->id;
+        $provision = $this->eosbProvisionAccount()->id;
+        $lines = [];
+        foreach ($accruals as $a) {
+            $amt = round((float) $a->amount, 2);
+            if (abs($amt) < 0.005) {
+                continue;
+            }
+            $desc = __('End of service accrual :period - :name', ['period' => sprintf('%02d/%d', $run->month, $run->year), 'name' => $a->employee?->name]);
+            $lines[] = $amt > 0 ? [$expense, $amt, 0, $desc, $a->employee_id] : [$provision, -$amt, 0, $desc, $a->employee_id];
+            $lines[] = $amt > 0 ? [$provision, 0, $amt, $desc, $a->employee_id] : [$expense, 0, -$amt, $desc, $a->employee_id];
+        }
+        if (!$lines) {
+            return null;
+        }
+
+        return $this->voucher('EOS', $run->voucherNo(), $run->posting_date, __('End of service accrual :period', ['period' => sprintf('%02d/%d', $run->month, $run->year)]),
+            \App\Models\Payroll\EosbRun::class, $run->id, $lines);
+    }
+
+    public function removeEosbRun(\App\Models\Payroll\EosbRun $run): void
+    {
+        $this->remove(\App\Models\Payroll\EosbRun::class, $run->id);
+    }
+
+    /** Pay a leaving employee's benefit: the accrued provision is released, the difference goes to (or comes back from) the expense. */
+    public function postEosbSettlement(\App\Models\Payroll\EosbSettlement $st): ?Finance
+    {
+        $this->removeEosbSettlement($st);
+        $paid = round((float) $st->amount, 2);
+        $released = round((float) $st->provision_released, 2);
+        $diff = round($paid - $released, 2);
+        $desc = __('End of service benefit - :name', ['name' => $st->employee?->name]);
+        $lines = [];
+        if ($released > 0) {
+            $lines[] = [$this->eosbProvisionAccount()->id, $released, 0, $desc];
+        }
+        if ($diff > 0) {
+            $lines[] = [$this->eosbExpenseAccount()->id, $diff, 0, $desc];
+        } elseif ($diff < 0) {
+            $lines[] = [$this->eosbExpenseAccount()->id, 0, -$diff, __('Provision not needed (benefit reduced): :name', ['name' => $st->employee?->name])];
+        }
+        if ($paid > 0) {
+            $lines[] = [(int) $st->bank_account_id, 0, $paid, $desc];
+        }
+        if (!$lines) {
+            return null;
+        }
+
+        return $this->voucher('PV', $st->voucherNo(), $st->payment_date ?? now(), $desc, \App\Models\Payroll\EosbSettlement::class, $st->id, $lines, (int) $st->employee_id);
+    }
+
+    public function removeEosbSettlement(\App\Models\Payroll\EosbSettlement $st): void
+    {
+        $this->remove(\App\Models\Payroll\EosbSettlement::class, $st->id);
+    }
+
     /** Entries posted for a document, for display (document page). */
     public function entriesFor(string $type, int $id)
     {
         return FinanceSub::withoutGlobalScopes()->with('account:id,code,name')->where('linked_type', $type)->where('linked_id', $id)->orderBy('id')->get();
     }
 
-    /** $employeeId: the employee the lines belong to (partner_type 'employee'), so an employee's salary and loan lines can be listed. */
+    /**
+     * $employeeId: the employee the lines belong to (partner_type 'employee'), so an employee's salary and loan lines can be listed.
+     * A line may carry its own employee as a 5th element (a monthly EOSB accrual covers every employee).
+     */
     private function voucher(string $voucherType, string $voucherNo, $date, string $narration, string $linkedType, int $linkedId, array $lines, int $employeeId = 0): Finance
     {
         $total = round(collect($lines)->sum(fn($l) => $l[1]), 2);
@@ -169,8 +270,8 @@ class PayrollLedger
             'account_id' => $l[0],
             'reference_date' => $day,
             'entry_date' => $day,
-            'partner_type' => $employeeId ? 'employee' : null,
-            'partner_id' => $employeeId ?: null,
+            'partner_type' => ($l[4] ?? $employeeId) ? 'employee' : null,
+            'partner_id' => ($l[4] ?? $employeeId) ?: null,
             'description' => $l[3],
             'debit' => $l[1],
             'credit' => $l[2],

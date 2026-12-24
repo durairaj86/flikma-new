@@ -976,6 +976,22 @@ QUOTATION = {
                 if ($all.length > 1) $s.remove(); else $s.find('input, textarea').val('');
             });
         },
+        // Set a dropdown on a charge / option row whether or not it is a Tom Select yet; a value it does not list is added.
+        // silent = no change event (the totals are worked out by the caller).
+        setSel(el, value, silent) {
+            el = el && el.jquery ? el[0] : el;
+            if (!el) return;
+            const v = value == null ? '' : String(value);
+            if (el.tomselect) {
+                const ts = el.tomselect;
+                if (v !== '' && !ts.options[v]) ts.addOption({value: v, text: v});
+                ts.setValue(v, !!silent);
+                return;
+            }
+            if (v !== '' && !$(el).find('option').filter(function () { return this.value === v; }).length) $(el).append(new Option(v, v));
+            $(el).val(v);
+            if (!silent) $(el).trigger('change');
+        },
         // Carrier options (Option 1, 2 ...): rows are numbered in order; the Option dropdown on every charge line follows the numbers
         // (a line keeps pointing at the same option when one above it is removed; lines of a removed option go back to "All options").
         initOptions() {
@@ -991,12 +1007,14 @@ QUOTATION = {
                 });
                 if (!$body.find('.opt-primary:checked').length) $body.find('.opt-primary:first').prop('checked', true);
                 const count = $body.find('.option-row').length;
-                $('#chargesBody .chg-option').each(function () {
+                const list = [{value: '0', text: trans('All options')}];
+                for (let n = 1; n <= count; n++) list.push({value: String(n), text: trans('Option :n').replace(':n', n)});
+                $('#chargesBody select.chg-option').each(function () {
                     let v = parseInt($(this).val(), 10) || 0;
                     v = v === removedNo ? 0 : (map[v] || (v > count ? 0 : v));
-                    let html = '<option value="0">' + trans('All options') + '</option>';
-                    for (let n = 1; n <= count; n++) html += '<option value="' + n + '">' + trans('Option :n').replace(':n', n) + '</option>';
-                    $(this).html(html).val(String(v));
+                    // the <select> itself gets the new list too: a copied line is built from it
+                    $(this).html(list.map(o => '<option value="' + o.value + '">' + $('<span>').text(o.text).html() + '</option>').join('')).val(String(v));
+                    if (this.tomselect) this.tomselect.sync();
                 });
                 QUOTATION.form.chargeTotals();
             };
@@ -1017,11 +1035,11 @@ QUOTATION = {
                 const $row = $(this).closest('.option-row');
                 const no = parseInt($row.find('.opt-no').val(), 10);
                 // the option's own charge lines go with it (left behind they would count for every option)
-                const $lines = $('#chargesBody .charge-row').filter(function () { return parseInt($(this).find('.chg-option').val(), 10) === no; });
+                const $lines = $('#chargesBody .charge-row').filter(function () { return parseInt($(this).find('select.chg-option').val(), 10) === no; });
                 const remove = function () {
                     $lines.each(function () {
                         if ($('#chargesBody .charge-row').length > 1) $(this).find('.chg-remove-row').trigger('click');
-                        else { $(this).find('.chg-remove-row').trigger('click'); $(this).find('.chg-option').val('0'); }
+                        else { $(this).find('.chg-remove-row').trigger('click'); QUOTATION.form.setSel($(this).find('select.chg-option'), '0', true); }
                     });
                     if ($body.find('.option-row').length > 1) {
                         $row.remove();
@@ -1068,8 +1086,8 @@ QUOTATION = {
             const sum = function (no) {
                 let f = 0, l = 0;
                 $rows.each(function () {
-                    if ($(this).find('.chg-basis').val() !== 'fixed') return;
-                    const o = parseInt($(this).find('.chg-option').val(), 10) || 0;
+                    if ($(this).find('select.chg-basis').val() !== 'fixed') return;
+                    const o = parseInt($(this).find('select.chg-option').val(), 10) || 0;
                     if (o !== 0 && o !== no) return;
                     f += parseNum($(this).find('.chg-fcy-amount').val()) || 0;
                     l += parseNum($(this).find('.chg-local-amount').val()) || 0;
@@ -1127,18 +1145,16 @@ QUOTATION = {
                 const $tbody = $('#chargesBody');
                 (r.lines || []).forEach(function (l) {
                     let $row = $tbody.find('.charge-row').filter(function () {
-                        return !$(this).find('.chg-description').val() && !parseNum($(this).find('.chg-amt-qty').val());
+                        return !$(this).find('select.chg-description').val() && !parseNum($(this).find('.chg-amt-qty').val());
                     }).first();
                     if (!$row.length) {
                         $tbody.find('.charge-row:first .chg-add-row').trigger('click');
                         $row = $tbody.find('.charge-row:last');
                     }
-                    const $d = $row.find('.chg-description');
-                    if (!$d.find('option').filter(function () { return $(this).val() === l.description; }).length) $d.append($('<option>').val(l.description).text(l.description));
-                    $d.val(l.description);
-                    $row.find('.chg-option').val(String(no));
-                    $row.find('.chg-basis').val('fixed').trigger('change');
-                    if ($row.find('.chg-currency option[value="' + l.currency + '"]').length) $row.find('.chg-currency').val(l.currency);
+                    QUOTATION.form.setSel($row.find('select.chg-description'), l.description, true);
+                    QUOTATION.form.setSel($row.find('select.chg-option'), String(no), true);
+                    QUOTATION.form.setSel($row.find('select.chg-basis'), 'fixed');
+                    if ($row.find('select.chg-currency option[value="' + l.currency + '"]').length) QUOTATION.form.setSel($row.find('select.chg-currency'), l.currency, true);
                     $row.find('.chg-qty').val(l.qty);
                     $row.find('.chg-ex-rate').val(l.ex_rate);
                     $row.find('.chg-amt-qty').val(Number(l.rate).toFixed(4)).trigger('input');
@@ -1268,17 +1284,17 @@ QUOTATION = {
             const addCharge = (r) => {
                 const $tbody = $('#chargesBody');
                 let $row = $tbody.find('.charge-row').filter(function () {
-                    return !parseNum($(this).find('.chg-amt-qty').val()) && !$(this).find('.chg-description').val();
+                    return !parseNum($(this).find('.chg-amt-qty').val()) && !$(this).find('select.chg-description').val();
                 }).first();
                 if (!$row.length) {
                     $tbody.find('.charge-row:first .chg-add-row').trigger('click');
                     $row = $tbody.find('.charge-row:last');
                 }
-                const pick = ($sel, re) => { const o = $sel.find('option').filter(function () { return re.test($(this).text()); }).first(); if (o.length) $sel.val(o.val()); };
-                pick($row.find('.chg-description'), /freight/i);
+                const pick = ($sel, re) => { const o = $sel.find('option').filter(function () { return re.test($(this).text()); }).first(); if (o.length) QUOTATION.form.setSel($sel, o.val(), true); };
+                pick($row.find('select.chg-description'), /freight/i);
                 const unitRe = {per_container: /container/i, per_cbm: /cbm|volume/i, per_kg: /kg|weight/i, per_pallet: /pallet/i, per_shipment: /shipment/i}[r.basis];
-                if (unitRe) pick($row.find('.chg-unit'), unitRe);
-                if ($row.find('.chg-currency option[value="' + r.currency + '"]').length) $row.find('.chg-currency').val(r.currency);
+                if (unitRe) pick($row.find('select.chg-unit'), unitRe);
+                if ($row.find('select.chg-currency option[value="' + r.currency + '"]').length) QUOTATION.form.setSel($row.find('select.chg-currency'), r.currency, true);
                 $row.find('.chg-qty').val(1);
                 $row.find('.chg-amt-qty').val(Number(r.sell_rate).toFixed(4)).trigger('input');
                 $row.find('input[name="chg_remarks[]"]').val('Rate sheet ' + r.row_no + (r.carrier ? ' - ' + r.carrier : '') + (r.container_type ? ' - ' + r.container_type : ''));
@@ -1383,7 +1399,7 @@ QUOTATION = {
 
             // "As per actual" has no amount: the rate box is cleared and locked
             function applyBasis($row) {
-                const actual = $row.find('.chg-basis').val() === 'actual';
+                const actual = $row.find('select.chg-basis').val() === 'actual';
                 const $amt = $row.find('.chg-amt-qty');
                 if (actual) $amt.val('');
                 $amt.prop('readonly', actual).toggleClass('bg-light', actual).attr('placeholder', actual ? trans('Actual') : '0.0000');
@@ -1396,23 +1412,41 @@ QUOTATION = {
                 });
             }
 
+            // what a new, empty line starts with
+            const lineDefaults = {'chg_description[]': '', 'chg_option[]': '0', 'chg_basis[]': 'fixed', 'chg_unit[]': '', 'chg_currency[]': 'SAR', 'chg_tax_group[]': ''};
+
+            // A copy of a line as plain selects (the Tom Select boxes are built again once it is on the page): values copied, or the defaults.
             function cloneRow($src, clearValues) {
+                const values = {};
+                $src.find('select').each(function () { values[this.name] = $(this).val(); });
                 let $newRow = $src.clone();
+                $newRow.find('.ts-wrapper').remove();
+                $newRow.find('select').each(function () {
+                    $(this).removeClass('tomselected ts-hidden-accessible').removeAttr('tabindex hidden aria-hidden style id');
+                    const v = clearValues ? (lineDefaults[this.name] ?? '') : (values[this.name] ?? '');
+                    $(this).find('option').prop('selected', false);
+                    $(this).val(v);
+                    if ($(this).val() !== v) $(this).prop('selectedIndex', 0);
+                });
                 if (clearValues) {
                     $newRow.find('input:not([readonly])').val('');
-                    $newRow.find('select').prop('selectedIndex', 0);
-                    // a switched-off unit the copied line kept is not offered on a new line
-                    $newRow.find('select option[data-off]').remove();
                     $newRow.find('.chg-qty').val(1);
                     $newRow.find('.chg-ex-rate').val(1);
                     $newRow.find('.chg-amt-qty').prop('readonly', false).removeClass('bg-light').attr('placeholder', '0.0000');
                 }
-                // a clone keeps the option and basis it was copied from (jQuery clone does not copy a select's chosen value)
-                $newRow.find('.chg-option').val(clearValues ? '0' : $src.find('.chg-option').val());
-                $newRow.find('.chg-basis').val(clearValues ? 'fixed' : $src.find('.chg-basis').val());
                 $newRow.find('.chg-fcy-amount, .chg-local-amount').val('');
-                bindRowEvents($newRow);
                 return $newRow;
+            }
+
+            // a line just put on the page: its dropdowns become searchable Tom Selects, then its events are bound
+            function activate($row) {
+                initTomSelectForm($row);
+                bindRowEvents($row);
+                applyBasis($row);
+            }
+
+            function destroySelects($row) {
+                $row.find('select').each(function () { if (this.tomselect) this.tomselect.destroy(); });
             }
 
             function bindRowEvents($row) {
@@ -1420,8 +1454,8 @@ QUOTATION = {
                 $row.find('.chg-qty, .chg-ex-rate, .chg-amt-qty').off('input.chg').on('input.chg', function () {
                     calcRow($row);
                 });
-                $row.find('.chg-basis').off('change.chg').on('change.chg', function () { applyBasis($row); });
-                $row.find('.chg-option').off('change.chg').on('change.chg', calcFooterTotals);
+                $row.find('select.chg-basis').off('change.chg').on('change.chg', function () { applyBasis($row); });
+                $row.find('select.chg-option').off('change.chg').on('change.chg', calcFooterTotals);
 
                 /* Add new empty row at the end (matches the Container/
                    Package tabs' "+" icon: always clones the first row with
@@ -1431,6 +1465,7 @@ QUOTATION = {
                     let $first = $tbody.find('.charge-row:first');
                     let $newRow = cloneRow($first, true);
                     $tbody.append($newRow);
+                    activate($newRow);
                     renumberRows();
                 });
 
@@ -1438,6 +1473,7 @@ QUOTATION = {
                 $row.find('.chg-clone-row').off('click.chg').on('click.chg', function () {
                     let $clone = cloneRow($row, false);
                     $row.after($clone);
+                    activate($clone);
                     renumberRows();
                     calcFooterTotals();
                 });
@@ -1445,10 +1481,11 @@ QUOTATION = {
                 /* Delete row */
                 $row.find('.chg-remove-row').off('click.chg').on('click.chg', function () {
                     if ($tbody.find('.charge-row').length > 1) {
+                        destroySelects($row);
                         $row.remove();
                     } else {
                         $row.find('input:not([readonly])').val('');
-                        $row.find('select').prop('selectedIndex', 0);
+                        $row.find('select').each(function () { QUOTATION.form.setSel(this, lineDefaults[this.name] ?? '', true); });
                         $row.find('.chg-qty').val(1);
                         $row.find('.chg-ex-rate').val(1);
                         $row.find('.chg-fcy-amount, .chg-local-amount').val('');
@@ -1462,6 +1499,11 @@ QUOTATION = {
             /* bind events to existing rows */
             $tbody.find('.charge-row').each(function () {
                 bindRowEvents($(this));
+            });
+
+            // the row lists live on <body>: remove them with the form
+            $('#globalModal').off('hidden.bs.modal.qtChg').one('hidden.bs.modal.qtChg', function () {
+                $tbody.find('.charge-row').each(function () { destroySelects($(this)); });
             });
 
             /* initial totals */

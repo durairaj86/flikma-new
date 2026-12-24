@@ -493,6 +493,11 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a href="/payroll/eosb" class="nav-link {{ $segment2 == 'eosb' ? 'active' : '' }}">
+                                <p>{{ __('End of Service') }}</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a href="/payroll/shifts" class="nav-link {{ $segment2 == 'shifts' ? 'active' : '' }}">
                                 <p>{{ __('Shifts') }}</p>
                             </a>
