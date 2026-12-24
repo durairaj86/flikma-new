@@ -651,12 +651,54 @@
                 });
             }
 
+            // Accepted / Convert To Job with two carrier options or more: say which option the customer confirmed (the job takes it)
+            const OPTION_STATUSES = [{{ \App\Enums\QuotationEnum::ACCEPTED->value }}, {{ \App\Enums\QuotationEnum::CONVERTED->value }}];
             function changeStatus(id, newStatus, confirmMessage) {
+                if (!OPTION_STATUSES.includes(Number(newStatus))) return sendStatus(id, newStatus, confirmMessage, []);
+                $.get('/sales/quotation/' + id + '/options')
+                    .done(res => sendStatus(id, newStatus, confirmMessage, res.options || [], res.currency))
+                    .fail(() => sendStatus(id, newStatus, confirmMessage, []));
+            }
+
+            function sendStatus(id, newStatus, confirmMessage, options, currency) {
                 let fd = new FormData();
+                const choose = options.length > 1;
+                if (choose) {
+                    confirmMessage = '<p class="mb-2">' + esc(confirmMessage) + '</p><div class="text-start"><div class="fw-semibold small mb-1">'
+                        + esc({{ Illuminate\Support\Js::from(__('Which carrier option did the customer confirm?')) }}) + '</div>'
+                        + options.map(o => `<label class="d-flex gap-2 align-items-start border rounded p-2 mb-1 qt-opt-pick" style="cursor:pointer">
+                            <input type="radio" name="qt_option_pick" class="form-check-input mt-1" value="${o.id}" ${o.primary ? 'checked' : ''}>
+                            <span class="flex-grow-1"><b>${esc({{ Illuminate\Support\Js::from(__('Option')) }})} ${o.no}</b> · ${esc(o.carrier || '-')}
+                                ${o.customer ? `<span class="badge bg-success-subtle text-success-emphasis ms-1">${esc({{ Illuminate\Support\Js::from(__('Customer chose online')) }})}</span>` : ''}
+                                <span class="d-block small text-muted">${[o.route, o.transit].filter(Boolean).map(esc).join(' · ')}</span></span>
+                            <span class="text-nowrap small fw-semibold">${esc(currency || '')} ${Number(o.total || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                        </label>`).join('') + '</div>';
+                }
                 changeCustomerStatus('/sales/quotation/' + id + '/status/' + newStatus, {
                     method: 'POST',
                     data: fd,
                     confirmMessage: confirmMessage,
+                    columnClass: choose ? 'col-md-6 col-md-offset-3 col-lg-5' : null,
+                    onContentReady: choose ? function () {
+                        const dlg = this, $radios = this.$content.find('input[name="qt_option_pick"]');
+                        ($radios.filter(':checked').length ? $radios.filter(':checked') : $radios.first()).trigger('focus');
+                        // keyboard: arrows move between options (native), 1-9 picks Option n, Enter confirms
+                        $radios.on('keydown', function (e) {
+                            if (e.key === 'Enter') { e.preventDefault(); dlg.$$confirm.trigger('click'); }
+                        });
+                        this.$content.on('keydown', function (e) {
+                            const n = parseInt(e.key, 10);
+                            if (n >= 1 && n <= $radios.length) { $radios.eq(n - 1).prop('checked', true).trigger('focus'); e.preventDefault(); }
+                        });
+                    } : null,
+                    beforeSend: choose ? function ($content) {
+                        const picked = $content.find('input[name="qt_option_pick"]:checked').val();
+                        if (!picked) {
+                            toastr.error({{ Illuminate\Support\Js::from(__('Choose the carrier option the customer confirmed.')) }});
+                            return false;
+                        }
+                        fd.set('option_id', picked);
+                    } : null,
                     // changeCustomerStatus() already toasts success itself
                     // before calling this — just refresh the table here.
                     callBack: function () {

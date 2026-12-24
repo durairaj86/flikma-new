@@ -621,6 +621,18 @@ class QuotationController extends Controller
             } else {
                 LostDeal::clear($quotation);
             }
+            // with two carrier options or more, accepting or converting says which one the customer confirmed: it becomes the
+            // primary option (quotation value, carrier) and the job takes its carrier and route
+            if (in_array((int) $status, [QuotationEnum::ACCEPTED->value, QuotationEnum::CONVERTED->value], true)) {
+                $options = \App\Models\Quotation\QuotationOption::where('quotation_id', $quotation->id)->pluck('id');
+                if ($options->count() > 1) {
+                    $optionId = (int) $request->input('option_id');
+                    if (!$options->contains($optionId)) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['option_id' => __('Choose the carrier option the customer confirmed.')]);
+                    }
+                    $quotation->refreshOptionTotals($optionId);
+                }
+            }
             $quotation->status = $status;
             $quotation->save();
             if ($status == QuotationEnum::CONVERTED->value) {
@@ -651,6 +663,31 @@ class QuotationController extends Controller
                 'id' => $quotation->id,
                 'status' => $quotation->status,
             ],
+        ]);
+    }
+
+    /**
+     * The carrier options of a quotation for the "which option did the customer confirm?" choice before Accepted / Convert To Job:
+     * each with its carrier, route, transit and value (common fixed lines + its own), and which one is primary now and whether the
+     * customer picked it online.
+     */
+    public function carrierOptions($id)
+    {
+        $quotation = Quotation::select('id', 'customer_status')->findOrFail($id);
+        $options = \App\Models\Quotation\QuotationOption::where('quotation_id', $quotation->id)->orderBy('option_no')->get();
+        $fixed = \App\Models\Quotation\QuotationCharge::where('quotation_id', $quotation->id)->where('basis', 'fixed')
+            ->selectRaw('option_id, SUM(local_amount) AS total')->groupBy('option_id')->pluck('total', 'option_id');
+        $common = (float) $fixed->filter(fn ($v, $k) => $k === '' || $k === null || (int) $k === 0)->sum();
+        $customerChose = (int) $quotation->customer_status === Quotation::CUSTOMER_ACCEPTED;
+
+        return response()->json([
+            'currency' => strtoupper(optional(authUserCompany())->base_currency ?: 'SAR'),
+            'options' => $options->map(fn ($o) => [
+                'id' => $o->id, 'no' => (int) $o->option_no, 'carrier' => $o->carrier,
+                'route' => trim(($o->pol ?: '') . ($o->pod ? ' → ' . $o->pod : ''), ' →'),
+                'transit' => $o->transit_time, 'total' => round($common + (float) ($fixed[$o->id] ?? 0), 2),
+                'primary' => (bool) $o->is_primary, 'customer' => $customerChose && $o->is_primary,
+            ])->values(),
         ]);
     }
 

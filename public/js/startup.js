@@ -564,6 +564,11 @@ function changeCustomerStatus(url, settings, newStatus, clickElement = null) {
             '</div>'
             : message,
         /*type: requireReason ? 'red' : 'blue',*/
+        // optional caller hooks: columnClass (wider dialog), onContentReady (focus / keys inside the dialog), beforeSend(this.$content) false = keep it open
+        columnClass: (settings && settings.columnClass) || undefined,
+        onContentReady: function () {
+            if (settings && settings.onContentReady) settings.onContentReady.call(this);
+        },
         buttons: {
             cancel: {
                 text: trans('No'),
@@ -581,6 +586,9 @@ function changeCustomerStatus(url, settings, newStatus, clickElement = null) {
                 text: trans('Yes'),
                 btnClass: 'btn-primary',
                 action: function () {
+                    if (settings && settings.beforeSend && settings.beforeSend(this.$content) === false) {
+                        return false;
+                    }
                     let reason = null;
                     if (requireReason) {
                         reason = this.$content.find('#reasonInput').val();

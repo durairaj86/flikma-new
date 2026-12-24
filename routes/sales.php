@@ -77,6 +77,7 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::post('/quotation/{id}/create', [\App\Http\Controllers\Quotation\QuotationController::class, 'store']);
     Route::get('/quotation/{id}/actions', [\App\Http\Controllers\Quotation\QuotationController::class, 'actions']);
     Route::post('/quotation/{id}/status/{status}', [\App\Http\Controllers\Quotation\QuotationController::class, 'updateStatus']);
+    Route::get('/quotation/{id}/options', [QuotationController::class, 'carrierOptions'])->whereNumber('id');
     Route::post('/quotation/{id}/revise', [QuotationController::class, 'revise'])->whereNumber('id');
     Route::get('/quotation/{id}/overview', [\App\Http\Controllers\Quotation\QuotationController::class, 'overview']);
     Route::get('/quotation/{id}/overview-drawer', [\App\Http\Controllers\Quotation\QuotationController::class, 'overviewDrawer']);
