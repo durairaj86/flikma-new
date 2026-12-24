@@ -7643,5 +7643,7 @@
     "Remove Option :n and its :c charge lines?": "حذف الخيار :n وبنود الرسوم الخاصة به (:c)؟",
     "Fixed amount": "مبلغ ثابت",
     "Pickup Point": "مكان الاستلام",
-    "Delivery Point": "مكان التسليم"
+    "Delivery Point": "مكان التسليم",
+    "Table - charge lines with qty, VAT and totals, one table per carrier option": "جدول - بنود الرسوم مع الكمية والضريبة والإجماليات، جدول لكل خيار ناقل",
+    "Table shows each carrier option as its own table with qty, VAT, an option comparison and the grand total. Letter writes the rates as sentences, like a forwarder email.": "الجدول يعرض كل خيار ناقل في جدول خاص مع الكمية والضريبة ومقارنة الخيارات والإجمالي. الرسالة تكتب الأسعار كجمل مثل بريد وكيل الشحن."
 }

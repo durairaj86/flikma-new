@@ -11,12 +11,12 @@ use Illuminate\Support\Facades\DB;
 class QuotationSettings
 {
     public const PRINT_STYLES = [
+        'table' => 'Table - charge lines with qty, VAT and totals, one table per carrier option',
         'letter' => 'Letter - rates as sentences, carrier options, no totals (like a forwarder quote)',
-        'table' => 'Table - charge lines with qty, VAT and totals',
     ];
 
     public const DEFAULTS = [
-        'print_style' => 'letter',
+        'print_style' => 'table',
         'greeting' => 'Dear Sir,',
         'opening' => "Good day greetings from {company},\n\nThank you for the opportunity to provide a quote for your inquiry. Please find our best offer below for your kind consideration.",
         'closing' => "Should you have any questions or need any further assistance, do not hesitate to contact us.\n\nLooking forward to hearing from you soon with positive feedback.",

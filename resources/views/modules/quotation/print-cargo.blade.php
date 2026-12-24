@@ -9,7 +9,7 @@
         ['POL', 'ميناء التحميل', $q->pol],
         ['POD', 'ميناء التفريغ', $q->pod],
         ['Incoterm', 'شرط التسليم', $q->incoterm],
-        ['Carrier', 'الناقل', $q->carrier],
+        ['Carrier', 'الناقل', ($hideCarrier ?? false) ? null : $q->carrier],
         ['Commodity', 'البضاعة', $q->commodity],
     ])->filter(fn($r) => filled($r[2]));
     $unitW = $q->weight_unit ?: 'KG';

@@ -1015,24 +1015,28 @@ class QuotationController extends Controller
 
         // the quotation is printed in the currency it was quoted in: when every charge line is in one currency (USD ...) the lines show
         // that currency's own amounts; a quotation mixing currencies is printed in the company currency (local_amount) with the quoted amount under each line
-        // the table layout has one total: the lines for every option + the chosen option's (the other options print in the letter layout)
-        $primaryOptionId = optional(($quotation->relationLoaded('options') ? $quotation->options : $quotation->options()->get())->firstWhere('is_primary', true))->id;
-        $charges = $quotation->charges->filter(fn($c) => !$c->option_id || (int) $c->option_id === (int) $primaryOptionId)->values();
-        $lineCurrencies = $charges->filter(fn($c) => ($c->basis ?? 'fixed') !== 'actual')->pluck('currency')->filter()->map(fn($c) => strtoupper($c))->unique()->values();
+        $options = ($quotation->relationLoaded('options') ? $quotation->options : $quotation->options()->get())->sortBy('option_no')->values();
+        $primaryOptionId = optional($options->firstWhere('is_primary', true))->id;
+        $allCharges = $quotation->charges->sortBy(fn($c) => [(int) $c->line_no, (int) $c->sort_order, $c->id])->values();
+        $lineCurrencies = $allCharges->filter(fn($c) => ($c->basis ?? 'fixed') !== 'actual')->pluck('currency')->filter()->map(fn($c) => strtoupper($c))->unique()->values();
         $currency = $lineCurrencies->count() === 1 ? $lineCurrencies->first() : $base;
         $inQuotedCurrency = $lineCurrencies->count() === 1 && $currency !== $base;
 
-        $lines = $charges->sortBy(fn($c) => [(int) $c->line_no, (int) $c->sort_order, $c->id])->values()->map(function ($c) use ($inQuotedCurrency, $currency, $base) {
+        $toRow = function ($c) use ($inQuotedCurrency, $base) {
             $qty = (float) $c->qty ?: 1;
             $quoted = strtoupper((string) $c->currency) ?: $base;
             $mixed = !$inQuotedCurrency && $quoted !== $base;
             $beforeVat = round((float) ($inQuotedCurrency ? ($c->fcy_amount ?? $c->local_amount) : $c->local_amount), 2);
             $pct = vatPercent($c->tax_group_code);
             $remarks = $c->remarks;
-            // approx. and "as per actual" lines are listed but not added up
-            if (($c->basis ?? 'fixed') !== 'fixed') {
-                $label = $c->basis === 'actual' ? 'As per actual' : 'Approx. ' . $quoted . ' ' . number_format((float) $c->fcy_amount, 2) . ', billed as actual';
-                $remarks = trim($label . ($remarks ? ' - ' . $remarks : ''));
+            $basis = $c->basis ?? 'fixed';
+            // approx. and "as per actual" lines are listed with their wording in the amount columns, never added up
+            $basisText = match ($basis) {
+                'actual' => 'As per actual',
+                'approx' => 'Approx. ' . $quoted . ' ' . rtrim(rtrim(number_format((float) $c->amount_per_qty, 4), '0'), '.') . ($c->unit ? ' / ' . $c->unit : '') . ' - billed as actual',
+                default => null,
+            };
+            if ($basisText) {
                 $beforeVat = 0.0;
                 $mixed = false;
             }
@@ -1050,9 +1054,44 @@ class QuotationController extends Controller
                 'before_vat' => $beforeVat,
                 'vat_pct' => $pct,
                 'vat' => round($beforeVat * $pct / 100, 4),
+                'basis' => $basis,
+                'basis_text' => $basisText,
+                'option_id' => $c->option_id ? (int) $c->option_id : null,
             ];
-        });
+        };
+        $rows = $allCharges->map($toRow);
+        $commonRows = $rows->whereNull('option_id')->values();
+        $sum = fn($set) => ['sub' => round($set->sum('before_vat'), 2), 'vat' => round($set->sum('vat'), 2), 'total' => round($set->sum('before_vat') + $set->sum('vat'), 2)];
 
+        // one table per carrier option: its facts (carrier, route, transit ...), its own lines, its total with the lines for every option
+        $mode = strtolower((string) $quotation->shipment_mode);
+        $isAir = $mode === 'air';
+        $isLand = in_array($mode, ['land', 'road'], true);
+        $optionTables = $options->map(function ($o) use ($rows, $commonRows, $sum, $isAir, $isLand, $primaryOptionId) {
+            $own = $rows->where('option_id', (int) $o->id)->values();
+            return [
+                'no' => (int) $o->option_no,
+                'carrier' => $o->carrier,
+                'chosen' => (int) $o->id === (int) $primaryOptionId,
+                'facts' => array_values(array_filter([
+                    [$isAir ? 'AOL' : ($isLand ? 'Pickup' : 'POL'), $o->pol],
+                    [$isAir ? 'AOD' : ($isLand ? 'Delivery' : 'POD'), $o->pod],
+                    ['Truck', $isLand ? $o->truck_type : null],
+                    ['Transit Time', $o->transit_time],
+                    [$isLand ? 'Free Time' : 'Free Time at POD', $o->free_time],
+                    ['Tentative ETD', $o->etd],
+                    ['Routing', $o->routing],
+                ], fn($f) => filled($f[1]))),
+                'remarks' => $o->remarks,
+                'lines' => $own,
+                'own' => $sum($own),
+                'total' => $sum($own->concat($commonRows)),
+            ];
+        })->values();
+        $chosen = $optionTables->firstWhere('chosen', true) ?? $optionTables->first();
+
+        // the totals block: the lines for every option + the chosen option's
+        $lines = $chosen ? $commonRows->concat($chosen['lines']) : $commonRows;
         $party = $quotation->customer_id ? $quotation->customer : $quotation->prospect;
         $today = \Carbon\Carbon::today();
         $validUntil = $quotation->valid_until ? \Carbon\Carbon::createFromFormat('d-m-Y', $quotation->valid_until) : null;
@@ -1069,6 +1108,8 @@ class QuotationController extends Controller
         $termsText = $quotation->terms ?: \App\Models\Master\QuotationTerm::forActivity($quotation->activity_id);
         $terms = collect(preg_split('/\R+/u', trim(html_entity_decode(strip_tags(preg_replace('#<(br|/p|/li|/div)\s*/?>#i', "\n", (string) $termsText))))))
             ->map(fn($t) => trim(ltrim(trim($t), '•-*·')))->filter()->values()->all();
+        // term sections: the section titles print as headings, not as bullets
+        $termTitles = collect($quotation->termSectionsList())->pluck('title')->filter()->map(fn($t) => trim($t))->all();
 
         return [
             'quotation' => $quotation,
@@ -1083,6 +1124,9 @@ class QuotationController extends Controller
             'partyPhone' => $party->phone ?? null,
             'partyVat' => $quotation->customer_id ? ($party->vat_number ?? null) : null,
             'lines' => $lines,
+            'optionTables' => $optionTables,
+            'commonRows' => $commonRows,
+            'chosenOption' => $chosen,
             'subTotal' => round($lines->sum('before_vat'), 2),
             'vatTotal' => round($lines->sum('vat'), 2),
             'grandTotal' => round($lines->sum('before_vat') + $lines->sum('vat'), 2),
@@ -1091,6 +1135,7 @@ class QuotationController extends Controller
             'watermark' => $watermark,
             'notes' => trim(strip_tags((string) $quotation->notes)),
             'terms' => $terms,
+            'termTitles' => $termTitles,
             'bank' => \App\Models\Master\Bank::orderBy('sort')->first(),
             'accentColor' => '#4338ca',
         ] + $this->letterData($quotation, $company);

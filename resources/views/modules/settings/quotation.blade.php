@@ -15,7 +15,7 @@
                                 <option value="{{ $k }}" @selected($settings['print_style'] === $k)>{{ __($label) }}</option>
                             @endforeach
                         </select>
-                        <div class="form-text">{{ __('Letter shows each carrier option with its transit details and rates. Table is the older layout with qty, VAT and grand total.') }}</div>
+                        <div class="form-text">{{ __('Table shows each carrier option as its own table with qty, VAT, an option comparison and the grand total. Letter writes the rates as sentences, like a forwarder email.') }}</div>
                     </div>
                     <div class="col-lg-4">
                         <label class="form-label fw-medium" for="qs_greeting">{{ __('Greeting') }}</label>
@@ -23,20 +23,20 @@
                     </div>
                     <div class="col-lg-6">
                         <label class="form-label fw-medium" for="qs_opening">{{ __('Opening text') }}</label>
-                        <textarea name="opening" id="qs_opening" class="form-control" rows="5" maxlength="2000">{{ $settings['opening'] }}</textarea>
+                        <textarea name="opening" id="qs_opening" class="form-control" rows="5" maxlength="2000" style="min-height: 120px;">{{ $settings['opening'] }}</textarea>
                     </div>
                     <div class="col-lg-6">
                         <label class="form-label fw-medium" for="qs_closing">{{ __('Closing text') }}</label>
-                        <textarea name="closing" id="qs_closing" class="form-control" rows="5" maxlength="2000">{{ $settings['closing'] }}</textarea>
+                        <textarea name="closing" id="qs_closing" class="form-control" rows="5" maxlength="2000" style="min-height: 120px;">{{ $settings['closing'] }}</textarea>
                     </div>
                     <div class="col-lg-6">
                         <label class="form-label fw-medium" for="qs_opening_ar">{{ __('Opening text (Arabic)') }}</label>
-                        <textarea name="opening_ar" id="qs_opening_ar" class="form-control" rows="3" maxlength="2000" dir="rtl">{{ $settings['opening_ar'] }}</textarea>
+                        <textarea name="opening_ar" id="qs_opening_ar" class="form-control" rows="3" maxlength="2000" dir="rtl" style="min-height: 80px;">{{ $settings['opening_ar'] }}</textarea>
                         <div class="form-text">{{ __('Optional. Printed under the English text.') }}</div>
                     </div>
                     <div class="col-lg-6">
                         <label class="form-label fw-medium" for="qs_closing_ar">{{ __('Closing text (Arabic)') }}</label>
-                        <textarea name="closing_ar" id="qs_closing_ar" class="form-control" rows="3" maxlength="2000" dir="rtl">{{ $settings['closing_ar'] }}</textarea>
+                        <textarea name="closing_ar" id="qs_closing_ar" class="form-control" rows="3" maxlength="2000" dir="rtl" style="min-height: 80px;">{{ $settings['closing_ar'] }}</textarea>
                     </div>
                     <div class="col-lg-4">
                         <label class="form-label fw-medium" for="qs_sign_off">{{ __('Sign-off') }}</label>
