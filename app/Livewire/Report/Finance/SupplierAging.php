@@ -40,7 +40,8 @@ class SupplierAging extends Component
     {
         // active suppliers (supplier status 1 = confirmed; 3 is the customer value and matched almost nobody)
         $query = Supplier::select('id', 'name_en', 'name_ar', 'row_no', 'email', 'phone')
-            ->where('status', \App\Enums\SupplierStatusEnum::CONFIRMED->value)
+            // active and blocked suppliers: what is owed to a blocked supplier is still owed
+            ->whereIn('status', [\App\Enums\SupplierStatusEnum::CONFIRMED->value, \App\Enums\SupplierStatusEnum::BLOCKED->value])
             ->orderBy('name_en');
 
         if (!empty($this->search)) {

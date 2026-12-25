@@ -220,7 +220,8 @@ COLLECTION = {
                         $('#collection_id').val(id);
                         $('#disapprovalReasonModal').modal('show');
                     } else {
-                        COLLECTION.actions.updateStatus(id, status);
+                        // say what approving / taking it back does first (App\\Support\\ActionEffects)
+                        confirmEffects(GLOBAL_FN.buildUrl(COLLECTION.baseUrl + '/' + id + '/status/' + status), 'POST', () => COLLECTION.actions.updateStatus(id, status));
                     }
                 });
             },

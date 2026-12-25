@@ -119,6 +119,26 @@ abstract class Controller
     }
 
     /**
+     * A blocked customer / supplier gets no new business documents (enquiry, quotation, job, invoice / bill), drafts made before
+     * the block included; receiving or paying what is owed (collections, payments, notes) stays open. Refused with the saved reason.
+     * @throws ValidationException
+     */
+    protected function assertPartyNotBlocked(string $kind, $partyId, string $field = null): void
+    {
+        if (!$partyId) {
+            return;
+        }
+        [$model, $blocked, $field] = $kind === 'supplier'
+            ? [\App\Models\Supplier\Supplier::class, \App\Enums\SupplierStatusEnum::BLOCKED->value, $field ?? 'supplier']
+            : [\App\Models\Customer\Customer::class, \App\Enums\CustomerStatusEnum::BLOCKED->value, $field ?? 'customer'];
+        $party = $model::whereKey((int) $partyId)->first(['id', 'name_en', 'status', 'status_reason']);
+        if ($party && (int) $party->status === $blocked) {
+            throw ValidationException::withMessages([$field => trim(__(':name is blocked, so no new documents can be made for it.', ['name' => $party->name_en])
+                . ($party->status_reason ? ' ' . __('Reason: :r', ['r' => $party->status_reason]) : '') . ' ' . __('Unblock it first if this is intended.'))]);
+        }
+    }
+
+    /**
      * The bank / cash account money is received into or paid from (collection, payment, refund): an active cash or bank posting
      * account of this company. A group such as 1120 Bank Accounts cannot take entries, and nothing else may stand in for the bank.
      * Empty is fine (an entry settled only from credit / advance has no bank line).

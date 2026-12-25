@@ -503,6 +503,7 @@ class CustomerInvoiceController extends Controller
             'discount.*' => 'nullable|numeric|min:0',
             'tax.*' => 'nullable|string',
         ]);
+        $this->assertPartyNotBlocked('customer', $validated['customer']);   // no new invoice for a blocked customer
         // a line discount comes off the line before VAT: never more than the line itself
         foreach ($request->quantity ?? [] as $i => $qty) {
             if (round((float) ($request->discount[$i] ?? 0), 4) > round((float) $qty * (float) ($request->unit_price[$i] ?? 0), 4) + 0.00005) {
@@ -944,6 +945,14 @@ class CustomerInvoiceController extends Controller
         $customerInvoice = CustomerInvoice::findOrFail($id);
         $previousStatus = $customerInvoice->status;
         $message = 'Invoice status updated successfully!';
+        // a draft made before the customer was blocked is not approved either
+        if ((int) $status === CustomerInvoiceEnum::APPROVED->value && (int) $previousStatus !== CustomerInvoiceEnum::APPROVED->value) {
+            try {
+                $this->assertPartyNotBlocked('customer', $customerInvoice->customer_id);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return response()->json(['status' => 'error', 'message' => collect($e->errors())->flatten()->first()], 422);
+            }
+        }
         if ($locked = $this->refuseInClosedPeriod($customerInvoice->getRawOriginal('invoice_date'), $previousStatus, $status, CustomerInvoiceEnum::APPROVED->value)) {
             return $locked;
         }

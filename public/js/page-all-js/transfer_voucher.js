@@ -121,7 +121,8 @@ TRANSFER_VOUCHER = {
                         $('#journal_voucher_id').val(id);
                         $('#disapprovalReasonModal').modal('show');
                     } else {
-                        TRANSFER_VOUCHER.actions.updateStatus(id, status);
+                        // say what approving / taking it back does first (App\\Support\\ActionEffects)
+                        confirmEffects(GLOBAL_FN.buildUrl(TRANSFER_VOUCHER.baseUrl + '/' + id + '/status/' + status), 'POST', () => TRANSFER_VOUCHER.actions.updateStatus(id, status));
                     }
                 });
             },

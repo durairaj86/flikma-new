@@ -301,6 +301,7 @@ class SupplierInvoiceController extends Controller
             'tax.*' => 'nullable|string',
             'unit_id.*' => 'required|numeric',
         ]);
+        $this->assertPartyNotBlocked('supplier', $validated['supplier']);   // no new bill from a blocked supplier
 
         $this->assertPeriodOpen($validated['invoice_date'], 'invoice_date');
         $this->assertLineAccounts($request->input('account', []));
@@ -642,6 +643,13 @@ class SupplierInvoiceController extends Controller
             return $linked;   // billed in a customer invoice: it cannot go back to draft or change status
         }
         $previousStatus = $supplier->status;
+        if ((int) $status === SupplierInvoiceEnum::APPROVED->value && (int) $previousStatus !== SupplierInvoiceEnum::APPROVED->value) {
+            try {
+                $this->assertPartyNotBlocked('supplier', $supplier->supplier_id);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return response()->json(['status' => 'error', 'message' => collect($e->errors())->flatten()->first()], 422);
+            }
+        }
         if ($locked = $this->refuseInClosedPeriod($supplier->getRawOriginal('invoice_date'), $previousStatus, $status, SupplierInvoiceEnum::APPROVED->value)) {
             return $locked;
         }

@@ -215,6 +215,7 @@ class QuotationController extends Controller
             'opt_carrier.*' => __('Option carrier'), 'opt_transit.*' => __('Transit time'), 'opt_free_time.*' => __('Free time'),
             'opt_etd.*' => __('Tentative ETD'), 'opt_routing.*' => __('Routing'), 'term_body.*' => __('Term section'), 'chg_option.*' => __('Option'), 'chg_basis.*' => __('Basis'),
         ]);
+        $this->assertPartyNotBlocked('customer', $request->input('customer'));   // no new quotation for a blocked customer
 
         // the options that will be kept (a row with nothing in it is dropped), numbered 1, 2 ... in the order on the form
         $optionRows = $this->optionRows($request);

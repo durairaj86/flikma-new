@@ -480,7 +480,17 @@ class CustomerController extends Controller
     public function updateStatus($id, $status)
     {
         $customer = Customer::findOrFail($id);
-        $customer->status = $status; // e.g., confirmed = 2
+        // only the changes the menu offers: block (asks why) and unblock / make active
+        $blocked = CustomerStatusEnum::BLOCKED->value;
+        abort_unless(in_array((int) $status, [CustomerStatusEnum::CONFIRMED->value, $blocked], true), 422, __('This status change is not allowed.'));
+        $reason = trim((string) request()->input('reason'));
+        if ((int) $status === $blocked && $reason === '') {
+            return response()->json(['status' => 'error', 'message' => __('Please give the reason for blocking.'), 'errors' => ['reason' => [__('Please give the reason for blocking.')]]], 422);
+        }
+        $customer->status = (int) $status;
+        $customer->status_reason = (int) $status === $blocked ? mb_substr($reason, 0, 500) : null;   // unblocking clears it
+        $customer->status_changed_at = now();
+        $customer->status_changed_by = auth()->id();
         $customer->save();
 
         Cache::forget(self::$cache . cacheName());

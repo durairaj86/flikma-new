@@ -38,8 +38,9 @@ class CustomerAging extends Component
 
     public function loadCustomers(): void
     {
+        // active and blocked customers: a blocked customer still owes what it owes, so it stays on the aging
         $query = Customer::select('id', 'name_en', 'name_ar', 'row_no', 'email', 'phone')
-            ->where('status', 3)
+            ->whereIn('status', [\App\Enums\CustomerStatusEnum::CONFIRMED->value, \App\Enums\CustomerStatusEnum::BLOCKED->value])
             ->orderBy('name_en');
 
         if (!empty($this->search)) {

@@ -346,7 +346,16 @@ class SupplierController extends Controller
     public function updateStatus($id, $status)
     {
         $supplier = Supplier::findOrFail($id);
-        $supplier->status = $status; // e.g., confirmed = 2
+        $blocked = SupplierStatusEnum::BLOCKED->value;
+        abort_unless(in_array((int) $status, [SupplierStatusEnum::CONFIRMED->value, $blocked], true), 422, __('This status change is not allowed.'));
+        $reason = trim((string) request()->input('reason'));
+        if ((int) $status === $blocked && $reason === '') {
+            return response()->json(['status' => 'error', 'message' => __('Please give the reason for blocking.'), 'errors' => ['reason' => [__('Please give the reason for blocking.')]]], 422);
+        }
+        $supplier->status = (int) $status;
+        $supplier->status_reason = (int) $status === $blocked ? mb_substr($reason, 0, 500) : null;
+        $supplier->status_changed_at = now();
+        $supplier->status_changed_by = auth()->id();
         $supplier->save();
 
         return response()->json([

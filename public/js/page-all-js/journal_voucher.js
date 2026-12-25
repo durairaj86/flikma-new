@@ -122,7 +122,8 @@ JOURNAL_VOUCHER = {
                         $('#journal_voucher_id').val(id);
                         $('#disapprovalReasonModal').modal('show');
                     } else {
-                        JOURNAL_VOUCHER.actions.updateStatus(id, status);
+                        // say what approving / taking it back does first (App\\Support\\ActionEffects)
+                        confirmEffects(GLOBAL_FN.buildUrl(JOURNAL_VOUCHER.baseUrl + '/' + id + '/status/' + status), 'POST', () => JOURNAL_VOUCHER.actions.updateStatus(id, status));
                     }
                 });
             },

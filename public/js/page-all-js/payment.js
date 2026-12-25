@@ -241,7 +241,8 @@ PAYMENT = {
                         $('#payment_id').val(id);
                         $('#disapprovalReasonModal').modal('show');
                     } else {
-                        PAYMENT.actions.updateStatus(id, status);
+                        // say what approving / taking it back does first (App\\Support\\ActionEffects)
+                        confirmEffects(GLOBAL_FN.buildUrl(PAYMENT.baseUrl + '/' + id + '/status/' + status), 'POST', () => PAYMENT.actions.updateStatus(id, status));
                     }
                 });
             },

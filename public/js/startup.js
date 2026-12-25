@@ -525,9 +525,50 @@ CALCULATION = {
     }
 }
 
+/* What an action does, from window.ACTION_EFFECTS (App\Support\ActionEffects), found by the action's path and method. */
+window.actionEffects = function (url, method) {
+    const list = window.ACTION_EFFECTS || [];
+    if (!list.length || !url) return null;
+    let path = String(url);
+    try { path = new URL(path, window.location.origin).pathname; } catch (e) { /* keep as given */ }
+    path = path.replace(/^\/+/, '');
+    method = (method || 'POST').toUpperCase();
+    return list.find(function (e) {
+        // anchored at the start of the path: "customer/9/status/3" must not match "invoice/customer/9/status/3"
+        try { return (e.m || 'POST').toUpperCase() === method && new RegExp(e.p.charAt(0) === '^' ? e.p : '^' + e.p).test(path); } catch (err) { return false; }
+    }) || null;
+};
+
+/* The points and the undo line of an action, as safe HTML for a dialog. */
+window.actionEffectsHtml = function (eff) {
+    if (!eff) return '';
+    const esc = function (t) { return $('<div>').text(t == null ? '' : String(t)).html(); };
+    let html = '<div class="text-start small"><div class="fw-semibold mb-1">' + esc(trans('What will happen:')) + '</div><ul class="mb-2 ps-3">';
+    (eff.points || []).forEach(function (p) { html += '<li class="mb-1">' + esc(p) + '</li>'; });
+    html += '</ul>';
+    if (eff.undo) html += '<div class="text-muted mb-1"><i class="bi bi-arrow-counterclockwise me-1"></i>' + esc(eff.undo) + '</div>';
+    return html + '</div>';
+};
+
+/* Ask before an action that had no question at all (collections, payments, vouchers): with its points when known. */
+window.confirmEffects = function (url, method, onConfirm) {
+    const eff = actionEffects(url, method);
+    if (!eff) { onConfirm(); return; }
+    const tone = eff.tone || 'primary';
+    appConfirm({
+        title: eff.title, message: '', list: eff.points || [], hint: eff.undo || '',
+        button: eff.button || trans('Confirm'), btnClass: 'btn-' + (tone === 'warning' ? 'warning' : tone), tone: tone,
+        icon: tone === 'danger' ? 'bi-exclamation-octagon' : (tone === 'warning' ? 'bi-exclamation-triangle' : 'bi-check2-circle'),
+        onConfirm: onConfirm
+    });
+};
+
 function changeCustomerStatus(url, settings, newStatus, clickElement = null) {
     let message = trans("Are you sure you want to change status?");
     let requireReason = false;
+    // what this action does, said before it is done (App\Support\ActionEffects); it knows the module from the path, so it
+    // comes before the status-number guesses below (those were written for customers only)
+    const effects = actionEffects(url, (settings && settings.method) || 'POST');
 
     // This function is shared across modules whose status codes are
     // completely unrelated to each other (e.g. Quotation's CONVERTED = 5
@@ -538,6 +579,9 @@ function changeCustomerStatus(url, settings, newStatus, clickElement = null) {
     if (settings && settings.confirmMessage) {
         message = settings.confirmMessage;
         requireReason = !!settings.requireReason;
+    } else if (effects) {
+        requireReason = !!effects.reason;
+        message = requireReason ? trans('Reason (it is saved):') : trans('Do you want to continue?');
     } else if (newStatus === '2') {
         message = trans("Are you sure you want to convert this customer to Confirmed?");
     } else if (newStatus === '5') {
@@ -556,16 +600,17 @@ function changeCustomerStatus(url, settings, newStatus, clickElement = null) {
     }
 
     $.confirm({
-        title: trans('Confirm!'),
-        content: requireReason
+        title: effects ? effects.title : trans('Confirm!'),
+        content: actionEffectsHtml(effects) + (requireReason
             ? '<div class="form-group">' +
             '<label>' + message + '</label>' +
             '<textarea id="reasonInput" class="form-control mt-2" placeholder="' + trans("Enter reason...") + '"></textarea>' +
             '</div>'
-            : message,
+            : message),
+        // a dialog with points needs room to read them
+        columnClass: (settings && settings.columnClass) || (effects ? 'col-md-6 col-md-offset-3' : undefined),
         /*type: requireReason ? 'red' : 'blue',*/
         // optional caller hooks: columnClass (wider dialog), onContentReady (focus / keys inside the dialog), beforeSend(this.$content) false = keep it open
-        columnClass: (settings && settings.columnClass) || undefined,
         onContentReady: function () {
             if (settings && settings.onContentReady) settings.onContentReady.call(this);
         },
@@ -583,8 +628,8 @@ function changeCustomerStatus(url, settings, newStatus, clickElement = null) {
                 }
             },
             confirm: {
-                text: trans('Yes'),
-                btnClass: 'btn-primary',
+                text: (effects && effects.button) || trans('Yes'),
+                btnClass: effects && effects.tone === 'danger' ? 'btn-danger' : (effects && effects.tone === 'warning' ? 'btn-warning' : 'btn-primary'),
                 action: function () {
                     if (settings && settings.beforeSend && settings.beforeSend(this.$content) === false) {
                         return false;
@@ -3734,8 +3779,11 @@ window.appConfirm = function (opts) {
 window.deleteRecord = function (url, onSuccess, opts) {
     opts = opts || {};
     const name = opts.name ? String(opts.name).trim() : '';
+    const effects = actionEffects(url, 'DELETE');   // what deleting this kind of record means (App\Support\ActionEffects)
     appConfirm({
-        title: opts.title || trans('Delete record?'),
+        title: opts.title || (effects && effects.title) || trans('Delete record?'),
+        list: effects ? effects.points : [],
+        hint: effects && effects.undo ? effects.undo : '',
         message: name ? trans('Delete :name? This cannot be undone.').replace(':name', name) : trans('Are you sure you want to delete this record?') + ' ' + trans('This cannot be undone.'),
         button: trans('Delete'),
         btnClass: 'btn-danger',

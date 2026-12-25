@@ -77,6 +77,7 @@ class EnquiryController extends Controller
             'height.*' => 'required_if:shipment_category,package|numeric|min:0',
             'weight.*' => 'required_if:shipment_category,package|numeric|min:0',*/
         ]);
+        $this->assertPartyNotBlocked('customer', $request->input('customer'));   // no new enquiry for a blocked customer
 
 
         /*if ($request->filled('customer')) {

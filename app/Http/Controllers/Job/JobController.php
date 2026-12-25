@@ -175,6 +175,7 @@ class JobController extends Controller
             'packing_list' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             'other_docs.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
+        $this->assertPartyNotBlocked('customer', $request->input('customer'));   // no new job for a blocked customer
 
         $userId = Auth::id();
         /*DB::beginTransaction();
