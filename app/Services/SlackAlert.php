@@ -19,6 +19,7 @@ class SlackAlert
         'signups' => ['New registrations', 'A company signs up for the trial'],
         'enquiries' => ['New enquiries', 'Website contact form'],
         'backups' => ['Database backups', 'The result of the daily database backup (failures are always worth watching)'],
+        'tickets' => ['Support tickets', 'A user raises a ticket (issue or suggestion) from the right bar'],
     ];
 
     /** Server health monitor defaults (Admin → Settings → Slack alerts → Server health). Alerts go to the Server errors channel. */
@@ -236,7 +237,7 @@ class SlackAlert
         }
     }
 
-    private static function ignorable(Throwable $e): bool
+    public static function ignorable(Throwable $e): bool
     {
         if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
             return $e->getStatusCode() < 500;       // 404, 403, 419, 429 … are the visitor's doing
@@ -293,6 +294,20 @@ class SlackAlert
             . "\nEmail: " . self::clean($m->email, 120)
             . "\nPhone: " . self::clean($m->phone ?: '-', 60)
             . "\n" . self::clean($m->message, 500)
+            . "\nTime: " . now()->format('d-m-Y H:i:s T'));
+    }
+
+    /** Right bar "Raise a ticket": the ticket with its company, user, page and screenshot link. */
+    public static function newTicket(\App\Models\Support\SupportTicket $ticket, array $context, ?string $screenshotUrl): void
+    {
+        self::later('tickets', fn () => ($ticket->type === 'issue' ? ':ladybug:' : ':bulb:')
+            . ' *' . \App\Models\Support\SupportTicket::TYPES[$ticket->type] . ' ' . $ticket->number . '* — ' . self::clean($ticket->title, 150)
+            . "\nCompany: " . self::clean($context['company'], 120) . ' (#' . $ticket->company_id . ')'
+            . "\nUser: " . self::clean($context['user'], 120) . ' (' . self::clean($context['email'], 120) . ')'
+            . "\n" . self::clean($ticket->description, 600)
+            . "\nPage: " . self::clean($ticket->page_url, 300)
+            . (count($ticket->error_details ?? []) ? "\nErrors: " . self::clean(implode(' | ', array_map(fn ($e) => ($e['kind'] ?? '') . ': ' . ($e['message'] ?? ''), array_slice($ticket->error_details, 0, 3))), 600) : '')
+            . ($screenshotUrl ? "\nScreenshot: " . $screenshotUrl : '')
             . "\nTime: " . now()->format('d-m-Y H:i:s T'));
     }
 

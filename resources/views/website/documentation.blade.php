@@ -1,39 +1,336 @@
 @extends('website.layout')
 
 @section('title', 'Documentation — Guides for Every Flikma Module')
-@section('meta_description', 'Flikma documentation: step-by-step guides for freight operations, bills of lading, billing and finance, AI document scanning, AI expense capture, ZATCA Phase 2 onboarding, payroll and reporting.')
+@section('meta_description', 'Flikma documentation: step-by-step guides for CRM, enquiries and quotations, jobs, bookings and bills of lading, invoicing and collections, AI bill and receipt scanning, ZATCA Phase 2 onboarding, payroll and reports.')
 @section('meta_keywords', 'Flikma documentation, freight forwarding software help, ZATCA onboarding guide, logistics ERP user guide, AI document scanning guide, freight software tutorial')
 
 @section('content')
 
     @php
+        /* Every guide on this page. Each one is written from the software itself: menu paths are the labels in the app's
+           sidebar, and every step is something the screen really does. When a module changes, change its guide here.
+           'path' = where to find it in the app, 'video' = a walkthrough in public/videos (file name without .mp4). */
         $groups = [
             'Getting Started' => [
-                ['id' => 'overview',   'icon' => 'bi-speedometer2',  'title' => 'System Overview',      'body' => 'Flikma is built around one object: the job. Understanding how a job file holds the shipment, its documents, its charges and its ledger entries makes the rest of the system obvious.'],
-                ['id' => 'workflow',   'icon' => 'bi-diagram-3',     'title' => 'The Freight Workflow', 'body' => 'Enquiry, quotation, job, bill of lading, invoice, collection. Each stage feeds the next, and nothing is re-keyed. This is the single most important page to read first.'],
+                ['id' => 'overview',   'icon' => 'bi-speedometer2', 'title' => 'System Overview'],
+                ['id' => 'workflow',   'icon' => 'bi-diagram-3',    'title' => 'The Freight Workflow'],
+                ['id' => 'navigation', 'icon' => 'bi-keyboard',     'title' => 'Dashboard, Menu &amp; Keyboard', 'color' => 'rgba(11,23,54,.07)', 'ink' => 'var(--navy)',
+                    'path' => 'Dashboard',
+                    'intro' => 'Flikma is built to be used from the keyboard. Every list and form answers the same shortcuts, and the whole interface is available in English and Arabic.',
+                    'steps' => [
+                        '<strong>Arrange your dashboard</strong> &mdash; add, remove and resize widgets for sales, CRM, invoices, customers, finance, operations (ETA/ETD, ATA/ATD, job status) and HR (payroll, attendance, punching).',
+                        '<strong>Find any page</strong> &mdash; type in <em>Search menu</em> at the top of the sidebar, or press <kbd>Alt+G</kbd> (or <kbd>Ctrl+K</kbd>) to jump to any page by name.',
+                        '<strong>Work in lists</strong> &mdash; <kbd>Alt+N</kbd> new record, <kbd>Alt+F</kbd> or <kbd>/</kbd> search, <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> move between rows, <kbd>Enter</kbd> opens the row&rsquo;s action menu.',
+                        '<strong>Work in forms</strong> &mdash; <kbd>Enter</kbd> moves to the next field, <kbd>Tab</kbd> accepts the highlighted dropdown match, <kbd>Alt+A</kbd> / <kbd>Alt+R</kbd> add or remove a line, <kbd>F3</kbd> / <kbd>Shift+F3</kbd> switch tabs, <kbd>Alt+S</kbd> saves, <kbd>Esc</kbd> closes.',
+                        '<strong>See every shortcut</strong> with <kbd>F1</kbd>, <kbd>Ctrl+/</kbd> or <kbd>?</kbd>.',
+                        '<strong>Switch language</strong> between English and Arabic from the top bar; the sidebar has its own colour themes.',
+                    ],
+                ],
             ],
-            'Sales & Quotation' => [
-                ['id' => 'crm',        'icon' => 'bi-people',        'title' => 'Customers &amp; Parties', 'body' => 'Create customers, prospects and suppliers. Set credit limits, currency, payment terms and the VAT registration number that will drive your ZATCA invoice type.'],
-                ['id' => 'quotation',  'icon' => 'bi-file-earmark-text', 'title' => 'Enquiries &amp; Quotations', 'body' => 'Capture the request, build a multi-leg quotation with real carrier rates, set an expiry, and convert the won quote into a job in one click.'],
+            'Sales &amp; CRM' => [
+                ['id' => 'customers', 'icon' => 'bi-people', 'title' => 'Customers, Prospects &amp; Suppliers', 'color' => 'rgba(58,107,255,.09)', 'ink' => 'var(--blue)',
+                    'path' => 'Customers &rsaquo; Customer List &nbsp;·&nbsp; Suppliers / Agents &rsaquo; Supplier List',
+                    'intro' => 'Every party carries the data that drives the documents made for it: language, currency, credit terms and tax registration.',
+                    'steps' => [
+                        '<strong>Create the customer</strong> with its English and Arabic name, address and city, contact person, salesman, default port, preferred shipping method and rank.',
+                        '<strong>Choose the Business Type</strong> &mdash; <em>Registered</em> makes the VAT number mandatory and the customer receives standard tax invoices (cleared by ZATCA); <em>Unregistered</em> customers receive simplified invoices (reported).',
+                        '<strong>Set the credit settings</strong> &mdash; default currency, payment terms, credit limit and credit days. The currency locks once the customer has finance entries, unless <em>Allow other currencies</em> is switched on for that party.',
+                        '<strong>Attach documents</strong> such as a trade licence (2 MB per file) on the Documents tab.',
+                        '<strong>Import existing parties</strong> from Excel or CSV: upload, match each field to a column of your file, preview every row (new / exists / invalid), then confirm the import.',
+                        '<strong>Keep prospects separate</strong> under Customers &rsaquo; Prospect until they buy. A prospect becomes a customer when its first quotation is saved.',
+                        '<strong>Open the customer</strong> to see its Activity timeline: follow-ups, enquiries, quotations, jobs, invoices and collections in one list. From the General tab you can invite the customer to the customer portal.',
+                    ],
+                    'tip' => 'Business Type, not the presence of a VAT number, decides the ZATCA invoice type. Check it before the first invoice: a registered buyer set to Unregistered gets the wrong invoice type.',
+                ],
+                ['id' => 'crm', 'icon' => 'bi-funnel', 'title' => 'CRM: Pipeline &amp; Follow-ups', 'color' => 'rgba(124,58,237,.09)', 'ink' => 'var(--violet)',
+                    'path' => 'Sales &rsaquo; CRM Dashboard / Pipeline / Follow-ups / Customer Tracker',
+                    'intro' => 'The CRM is built from your real documents. Nobody moves cards by hand: a prospect, enquiry or quotation sits in the stage its status puts it in.',
+                    'steps' => [
+                        '<strong>Pipeline</strong> &mdash; open prospects, enquiries, pending quotations, won and lost deals. A salesman sees only his own deals; managers see all salesmen.',
+                        '<strong>Log an activity</strong> (call, visit, email and the other CRM Actions) on a prospect, customer, enquiry or quotation, and use <em>Plan the next step</em> to create the follow-up in the same form.',
+                        '<strong>Follow-ups</strong> lists what is due. Each user gets one reminder email a day for their open follow-ups.',
+                        '<strong>Many activities log themselves</strong>: RFQ received, quote sent or re-quoted, confirmed, job running and done, invoice issued, payment received, and lost or cancelled.',
+                        '<strong>Customer Tracker</strong> gives one line per customer and prospect, with a score (touches + RFQs + jobs), suggested rank, last and next action and stale flags. Export it to Excel.',
+                        '<strong>CRM Dashboard</strong> summarises activities, RFQs, quotes and confirmations for a date and salesperson, with weekly and monthly trends, and exports in the same layout.',
+                        '<strong>Losing a deal asks for a reason</strong> &mdash; cancelling a quotation or enquiry, or marking a prospect lost, requires a Lost Reason.',
+                    ],
+                    'tip' => 'Ranks, stale days and score points are set in Settings &rsaquo; CRM Settings; the action list and lost reasons are in Masters (CRM Actions, Lost Reasons).',
+                ],
+                ['id' => 'enquiries', 'icon' => 'bi-envelope-paper', 'title' => 'Enquiries &amp; Carrier Rates', 'color' => 'rgba(58,107,255,.09)', 'ink' => 'var(--blue)',
+                    'path' => 'Sales &rsaquo; Enquiries &nbsp;·&nbsp; Sales &rsaquo; Agents',
+                    'intro' => 'An enquiry is the customer&rsquo;s request before you price it. Flikma can also create it from the email itself.',
+                    'steps' => [
+                        '<strong>Log the enquiry</strong> with the customer, mode, route, cargo and the pricing executive handling it.',
+                        '<strong>Or let email create it</strong> &mdash; with Auto Mail Detect connected (Settings &rsaquo; Auto Mail Detect), a new enquiry email becomes an enquiry in Pending, marked <em>Auto generated enquiry</em>. Nothing is approved automatically.',
+                        '<strong>Ask agents for rates</strong> &mdash; the enquiry&rsquo;s <em>Send Email</em> action lets you pick agents from Sales &rsaquo; Agents (or type any address) and sends one email per agent, with your signature if ticked.',
+                        '<strong>Collect the rates</strong> on the enquiry&rsquo;s carrier rates tab. Agent replies that arrive in the connected mailbox are read and added; an unknown sender becomes an agent marked <em>To review</em>.',
+                        '<strong>Compare with Best rate</strong> &mdash; confirmed, unexpired rates are scored on price, transit days, agent trust and service ratings, past wins and AI confidence. <em>Use this rate</em> selects it.',
+                        '<strong>Make the quotation</strong> from the enquiry, so the customer and route carry across.',
+                    ],
+                ],
+                ['id' => 'quotation', 'icon' => 'bi-file-earmark-text', 'title' => 'Quotations', 'color' => 'rgba(58,107,255,.09)', 'ink' => 'var(--blue)',
+                    'path' => 'Sales &rsaquo; Quotations',
+                    'intro' => 'A quotation can offer one route or several carrier options side by side, and the customer can accept it online.',
+                    'steps' => [
+                        '<strong>Fill the route and cargo</strong> &mdash; mode, POL, POD, place of receipt and delivery, final destination, Incoterm, containers and packages.',
+                        '<strong>Add carrier options</strong> (Option 1, 2 &hellip;) with carrier, transit time, free time, ETD and routing. Charges belong to all options or to one option.',
+                        '<strong>Enter charges</strong> with a basis of fixed, approximate or at actual cost. Only fixed charges of the common part and the primary option count in the total.',
+                        '<strong>Load department terms</strong> to fill the term sections from Sales &rsaquo; Quotation Terms, set the validity date, then print or email it.',
+                        '<strong>Share the customer link</strong> &mdash; the customer opens the quotation without a login, picks an option and accepts or rejects. Accepting never creates a job on its own.',
+                        '<strong>Revise instead of overwriting</strong> &mdash; a revision copies the quotation as <em>-R1</em>, <em>-R2</em>, and the old one is marked Revised.',
+                        '<strong>Convert To Job</strong> when the deal is won. With several options, Flikma asks which option the customer confirmed. The job takes the customer, route, carrier, containers and packages.',
+                    ],
+                    'tip' => 'Pending quotations past their validity date become Expired automatically, and the salesperson gets a follow-up three days before expiry. Choose the print style (table or letter) in Settings &rsaquo; Quotation Settings.',
+                ],
+                ['id' => 'rates', 'icon' => 'bi-tags', 'title' => 'Rate Sheets', 'color' => 'rgba(0,201,123,.1)', 'ink' => 'var(--emerald-dim)',
+                    'path' => 'Sales &rsaquo; Rate Sheets &nbsp;·&nbsp; Sales &rsaquo; Agent Rates',
+                    'intro' => 'Your buy and sell rates per lane, so the next quotation starts from a known price.',
+                    'steps' => [
+                        '<strong>Add a rate</strong> for a mode (sea, air, road), origin, destination and optional carrier.',
+                        '<strong>Enter the equipment</strong> (for example 40HC, LCL or general cargo), currency, buy rate, sell rate, minimum charge and transit days.',
+                        '<strong>Set the validity</strong> with Valid From and Valid To, and note surcharges, free days or conditions in Remarks.',
+                        '<strong>Agent Rates</strong> lists every rate your agents sent against your enquiries, with route, transit, validity and status (not confirmed, confirmed, chosen, expired), so you can search past offers.',
+                    ],
+                ],
             ],
             'Operations' => [
-                ['id' => 'operations', 'icon' => 'bi-globe-americas', 'title' => 'Jobs &amp; Shipments', 'body' => 'Track every leg with POL, POD, place of receipt and final destination. Record containers, packages and batches, and set the milestone dates your customer asks about.'],
-                ['id' => 'bl',         'icon' => 'bi-file-earmark-check', 'title' => 'Bills of Lading', 'body' => 'Generate airway bills, sea waybills and road waybills from the job, in the print format the carrier accepts, in English and Arabic.'],
+                ['id' => 'operations', 'icon' => 'bi-globe-americas', 'title' => 'Jobs', 'color' => 'var(--emerald-soft)', 'ink' => 'var(--emerald-dim)', 'video' => 'jobs-module',
+                    'path' => 'Operations &rsaquo; Jobs',
+                    'intro' => 'The job is the live shipment and the screen your operations team will live in. Its number (JOB-yy-0001) is given automatically.',
+                    'steps' => [
+                        '<strong>General tab</strong> &mdash; customer, department, salesperson, services, POL, POD, place of receipt and delivery, final destination, transshipment port, Incoterm, carrier, voyage or flight, HBL/HAWB and AWB/MBL numbers, commodity, weight, volume and pieces.',
+                        '<strong>Parties</strong> &mdash; shipper and consignee with their addresses, plus pickup and delivery addresses and dates.',
+                        '<strong>Schedule</strong> &mdash; ETD and ETA, then ATD and ATA once the cargo actually moves.',
+                        '<strong>Customs &amp; Clearance tab</strong> &mdash; customs broker, declaration and Bayan numbers, HS code, inspection and lab tests, SABER date, D.O number and date, duty amounts and clearance status.',
+                        '<strong>Containers and Packages tabs</strong> hold the equipment and cargo lines; <strong>Documents</strong> holds the attachments.',
+                        '<strong>Open the job drawer</strong> to see invoiced, collected, outstanding and profit, every linked document, and the timeline from enquiry to collection.',
+                    ],
+                    'tip' => 'Choose how the job list looks (Rows, Tracker or Compact) from the list itself. Every document made for a job shows up in its drawer, so you never have to search seven lists.',
+                ],
+                ['id' => 'shipment-docs', 'icon' => 'bi-journal-arrow-up', 'title' => 'Bookings, Arrival Notices &amp; Delivery Orders', 'color' => 'rgba(6,182,212,.12)', 'ink' => '#0891b2', 'video' => 'arrival-notice-module',
+                    'path' => 'Operations &rsaquo; Shipment documents',
+                    'intro' => 'The shipment documents are made from the job: choosing the job fills the parties, route and cargo.',
+                    'steps' => [
+                        '<strong>Booking</strong> &mdash; carrier booking number, vessel or flight, POL and POD, ETD and ETA, cargo and document cut-offs, container type, weight and volume. Status moves from pending to confirmed to shipped (or cancelled). Bookings whose cut-off falls in the next 7 days are flagged.',
+                        '<strong>Arrival Notice</strong> &mdash; to the customer before the vessel arrives: shipper, consignee and notify party, vessel and route, container numbers, free days, line detention and the empty return depot. Print it as a notice or a notification.',
+                        '<strong>Delivery Order</strong> &mdash; pickup location, delivery address, transporter, vehicle, driver and planned delivery. Fill in the proof of delivery (received by, notes) when the cargo is delivered.',
+                    ],
+                ],
+                ['id' => 'tracking', 'icon' => 'bi-geo-alt', 'title' => 'Tracking, Customs &amp; Demurrage', 'color' => 'rgba(0,201,123,.1)', 'ink' => 'var(--emerald-dim)',
+                    'path' => 'Operations &rsaquo; Shipment Tracking / Customs Clearance / Demurrage',
+                    'intro' => 'Three views on the live jobs, each writing back to the job so every screen shows the same date.',
+                    'steps' => [
+                        '<strong>Shipment Tracking</strong> &mdash; a milestone line per job. Sea: booking confirmed, documents received, cargo received, loaded, departed, arrived, customs cleared, D/O released, delivered. Air and road have their own steps.',
+                        '<strong>Move it on in one click</strong> &mdash; mark the next step done today, or skip a step the job does not need. Dates for documents received, ATD, ATA and D/O go back to the job.',
+                        '<strong>Share the tracking link</strong> with the customer: a public page with this one shipment and no money on it.',
+                        '<strong>Customs Clearance</strong> lists the clearance of every job so the clearance team can update status, documents and duty in one place. Marking a job cleared without a date stamps today.',
+                        '<strong>Demurrage</strong> shows how long each container has been out. Enter discharge, gate out and empty return dates, free days (empty means 7) and the return depot to see days used and days left.',
+                    ],
+                ],
+                ['id' => 'bl', 'icon' => 'bi-file-earmark-check', 'title' => 'Bills of Lading', 'color' => 'rgba(11,23,54,.07)', 'ink' => 'var(--navy)',
+                    'path' => 'Bill of Lading &rsaquo; Master B/L / Airway Bill / Seaway Bill / Waybill',
+                    'intro' => 'Carrier documents are linked to the job and printed from their own list.',
+                    'steps' => [
+                        '<strong>Choose the document</strong> &mdash; Airway Bill for air, Seaway Bill for sea, Waybill for road.',
+                        '<strong>Link the job and customer</strong>, then fill the shipment details: shipment and service type, quantity, weight, dimensions, payment method (prepaid, collect or third party) and special instructions.',
+                        '<strong>Add the transport details</strong> &mdash; flight number and airports for an airway bill, vessel, voyage and ports for a seaway bill.',
+                        '<strong>Print</strong> from the row&rsquo;s action menu.',
+                        '<strong>Group house bills under a Master B/L</strong> &mdash; enter the master B/L or AWB number, carrier, vessel or flight, ETD/ETA and freight terms, then tick the house bills that travel under it. A house bill already under another master is not listed.',
+                    ],
+                ],
+                ['id' => 'fleet', 'icon' => 'bi-truck', 'title' => 'Fleet', 'color' => 'rgba(234,88,12,.1)', 'ink' => '#ea580c',
+                    'path' => 'Fleet &rsaquo; Trips / Vehicles / Drivers',
+                    'intro' => 'For companies that run their own trucks.',
+                    'steps' => [
+                        '<strong>Register vehicles and drivers</strong> once.',
+                        '<strong>Plan a trip</strong> &mdash; date, vehicle, driver, from and to, distance, linked to a job or delivery order.',
+                        '<strong>Record the money</strong> &mdash; freight charged, fuel, driver allowance and other costs.',
+                        '<strong>Start and complete it</strong>; the real start and completion times are stamped as the status changes.',
+                    ],
+                ],
+                ['id' => 'documents', 'icon' => 'bi-folder2-open', 'title' => 'Document Center', 'color' => 'rgba(79,70,229,.09)', 'ink' => 'var(--indigo)',
+                    'path' => 'Documents',
+                    'intro' => 'One place for every document attached anywhere in the system, with expiry tracking.',
+                    'steps' => [
+                        '<strong>Upload a document</strong> &mdash; PDF, image, Word or Excel, up to 20 MB.',
+                        '<strong>Say what it belongs to</strong> &mdash; a job, customer, supplier, booking, arrival notice, delivery order, master B/L, seaway or airway bill, driver or vehicle &mdash; and pick the record.',
+                        '<strong>Set an expiry date</strong> for licences and certificates, or leave it empty if it never expires.',
+                    ],
+                ],
             ],
             'Finance' => [
-                ['id' => 'finance',    'icon' => 'bi-receipt',       'title' => 'Invoicing &amp; Collections', 'body' => 'Proforma invoices for advances, customer invoices, supplier invoices, credit notes, payments and collections — all posting to the ledger.'],
-                ['id' => 'reports',    'icon' => 'bi-graph-up-arrow', 'title' => 'Reports &amp; Tax', 'body' => 'Trial balance, P&L, aging, input and output tax. Because every module writes to one ledger, these reports are current rather than reconstructed.'],
-                ['id' => 'proforma',   'icon' => 'bi-receipt-cutoff', 'title' => 'Proforma Invoice', 'body' => 'Quote the customer against a job before the real invoice exists. A proforma is not a ZATCA document, and it is the Provisional Sales figure in the Provisional Report.'],
+                ['id' => 'proforma', 'icon' => 'bi-receipt-cutoff', 'title' => 'Proforma Invoice', 'color' => 'rgba(58,107,255,.09)', 'ink' => 'var(--blue)', 'video' => 'proforma-invoice-module',
+                    'path' => 'Invoices &rsaquo; Proforma Invoice',
+                    'intro' => 'The bill you send against a job before the final invoice exists. It is not a ZATCA document; the customer invoice made from it is.',
+                    'steps' => [
+                        '<strong>Create it from a job</strong> so the customer and charges carry across.',
+                        '<strong>Review, print and send</strong> it from the row&rsquo;s action menu (Print, Send Email), and move it to Approved or Cancelled.',
+                        '<strong>Convert To Invoice</strong> when the work is done &mdash; it creates a draft customer invoice with the proforma&rsquo;s lines. Check that invoice and approve it to post it. A proforma can be converted only once.',
+                        '<strong>See the result</strong> in the <a href="#provisional-report" style="color:var(--emerald-dim);font-weight:600;">Provisional Report</a>, where proforma totals are the job&rsquo;s Provisional Sales.',
+                    ],
+                ],
+                ['id' => 'finance', 'icon' => 'bi-receipt', 'title' => 'Customer &amp; Supplier Invoices', 'color' => 'rgba(58,107,255,.09)', 'ink' => 'var(--blue)', 'video' => 'customer-invoice-module',
+                    'path' => 'Invoices &rsaquo; Customer Invoice / Cost Sheet / Credit Note / Debit Note / Supplier Invoice / Provisional Cost',
+                    'intro' => 'Every invoice and note posts to the same ledger when it is approved. Drafts can be edited; approved documents are corrected with notes.',
+                    'steps' => [
+                        '<strong>Customer invoice</strong> &mdash; made for a job with its charges, VAT and currency. Approving it sends it to ZATCA from the start date set at registration: cleared for registered customers, reported for unregistered ones.',
+                        '<strong>Cost sheet (optional)</strong> &mdash; when switched on in Settings &rsaquo; Finance Settings, every job has a cost sheet with the expected sale and cost per charge, and the customer invoice is created from it. Tick <em>Bill</em> on the lines to invoice. The sheet locks once invoiced and opens again if the invoice is deleted, cancelled or fully credited.',
+                        '<strong>General invoice</strong> &mdash; users with the General invoices right can invoice a customer without a job.',
+                        '<strong>Credit note</strong> &mdash; reduces an approved customer invoice and is submitted to ZATCA. <strong>Debit notes</strong> exist for both customers and suppliers.',
+                        '<strong>Supplier invoice</strong> &mdash; what the carrier or agent bills you. Use <em>Scan Bill</em> to fill it from the PDF or photo (see AI Document Scanning).',
+                        '<strong>Provisional cost</strong> &mdash; the expected supplier cost of a job before the supplier&rsquo;s invoice arrives. It is replaced when that invoice is approved, so the cost is never counted twice.',
+                        '<strong>Approve in bulk</strong> &mdash; on the Draft/Pending tab of these lists, tick several documents and approve them together.',
+                    ],
+                    'tip' => 'If Credit limit check is set to Warn or Block (Settings &rsaquo; Finance Settings), approving a customer invoice checks the outstanding balance plus the invoice against the credit limit, and overdue invoices past the credit days. Ask for a higher limit under Finances &rsaquo; Credit Approval.',
+                ],
+                ['id' => 'collections', 'icon' => 'bi-cash-coin', 'title' => 'Collections &amp; Payments', 'color' => 'rgba(124,58,237,.1)', 'ink' => 'var(--violet)', 'video' => 'collection-module',
+                    'path' => 'Transactions &rsaquo; Collections / Payments / Transactions Overview',
+                    'intro' => 'A collection (money in from a customer) or a payment (money out to a supplier) settles one or many invoices.',
+                    'steps' => [
+                        '<strong>Choose the party and the bank or cash account</strong>, and enter the total received or paid.',
+                        '<strong>Tick the invoices</strong> it settles. Lower an invoice&rsquo;s amount for a partial settlement; it can never be more than what is still outstanding.',
+                        '<strong>Settle the opening balance</strong> too &mdash; the party&rsquo;s opening balance shows as its own row.',
+                        '<strong>Excess becomes an advance</strong>: more money than the ticked invoices is kept as the party&rsquo;s advance and used on a later document. Return it with a refund (CRF / PRF numbers).',
+                        '<strong>Send statements</strong> from the customer or supplier statement: email it with a PDF and/or Excel attached, and open Record Collection or History from there.',
+                    ],
+                    'tip' => 'Payment reminders (Settings &rsaquo; Finance Settings) email customers with approved, unpaid invoices on the days before and after the due date that you choose.',
+                ],
+                ['id' => 'accounting', 'icon' => 'bi-journal-bookmark', 'title' => 'Expenses, Vouchers &amp; Accounting', 'color' => 'rgba(11,23,54,.07)', 'ink' => 'var(--navy)', 'video' => 'journal-voucher-module',
+                    'path' => 'Finances &rsaquo; Expenses / Journal Voucher / Transfer Voucher / Assets / Bank Reconciliation / Chart of Accounts',
+                    'intro' => 'The accounting screens behind the operational documents.',
+                    'steps' => [
+                        '<strong>Expenses</strong> &mdash; spending paid straight from cash or bank. <em>Scan Receipt</em> fills it from a photo (see AI Expense Capture).',
+                        '<strong>Journal Voucher</strong> for adjustments, and <strong>Transfer Voucher</strong> to move money between cash and bank accounts, with an optional charge line.',
+                        '<strong>Assets</strong> &mdash; register a fixed asset, then <em>Run Depreciation</em> posts one voucher per month at month end (catching up missed months). Dispose of an asset to post the gain or loss.',
+                        '<strong>Bank Reconciliation</strong> &mdash; choose the account, statement date and closing balance, import the statement (CSV / Excel) or tick the entries on it, add bank charges that are missing, and finish when the difference is 0.00.',
+                        '<strong>Chart of Accounts</strong> &mdash; add accounts or import your existing chart from a file.',
+                        '<strong>Opening balances</strong> (Masters &rsaquo; Opening Balance) can be imported from your old trial balance; the Closing Balance column is what is carried over.',
+                        '<strong>Period Closing</strong> (Masters &rsaquo; Period Closing) locks posted months. It can close automatically, for example keeping two months open, by month or by quarter.',
+                    ],
+                ],
+                ['id' => 'reports', 'icon' => 'bi-graph-up-arrow', 'title' => 'Reports &amp; VAT', 'color' => 'rgba(6,182,212,.09)', 'ink' => 'var(--cyan)',
+                    'path' => 'Reports',
+                    'intro' => 'One searchable page holds every report, grouped. You only see the reports your department has rights to.',
+                    'steps' => [
+                        '<strong>Job reports</strong> &mdash; Job Report, Job Balance, Job Income and the <a href="#provisional-report" style="color:var(--emerald-dim);font-weight:600;">Provisional Report</a>.',
+                        '<strong>Sales &amp; shipments</strong> &mdash; Sales Report, Shipment Volume (jobs, containers and TEU) and Sales by Salesperson.',
+                        '<strong>CRM &amp; pipeline</strong> &mdash; Sales Funnel, Win / Loss Analysis, Pipeline Value, Activity Summary and Salesperson Performance.',
+                        '<strong>Customers &amp; suppliers</strong> &mdash; statements, balance summaries, customer activity, and aging per party or for all parties.',
+                        '<strong>Financial statements and ledgers</strong> &mdash; Trial Balance, Balance Sheet, Profit &amp; Loss, Customer Ledger and Supplier Ledger.',
+                        '<strong>VAT</strong> &mdash; Tax Summary (your VAT return), Input Tax and Output Tax.',
+                        '<strong>Sales &amp; commission</strong> &mdash; Sales Commission, Customer Wise Sales, Invoice Wise Sales and Description Wise Report; plus Job Overview and Waybill Report under Operations.',
+                        '<strong>Print, PDF or Excel</strong> from the buttons on each report.',
+                    ],
+                ],
             ],
             'AI &amp; Automation' => [
-                ['id' => 'ai',         'icon' => 'bi-stars',         'title' => 'AI Document Scanning', 'body' => 'Upload a supplier invoice and let AI extract the header, line items, VAT number and totals. Review before it posts. Never posts to the ledger automatically.'],
-                ['id' => 'expenses',   'icon' => 'bi-wallet2',       'title' => 'AI Expense Capture', 'body' => 'Photograph a receipt, let AI read the vendor, amount and VAT and suggest the expense head, allocate it to a job if it belongs to one, then check and post it.'],
+                ['id' => 'ai', 'icon' => 'bi-stars', 'title' => 'AI Document Scanning', 'color' => 'rgba(79,70,229,.09)', 'ink' => 'var(--indigo)', 'video' => 'supplier-invoice-module',
+                    'path' => 'Invoices &rsaquo; Supplier Invoice &rsaquo; New &rsaquo; Scan Bill',
+                    'intro' => 'Scan first, review second, save third. The scan only fills the form; nothing is approved for you.',
+                    'steps' => [
+                        '<strong>Open a new supplier invoice</strong> and click <strong>Scan Bill</strong>.',
+                        '<strong>Choose the file</strong> &mdash; PDF, JPG, PNG or WEBP, up to 10 MB.',
+                        '<strong>Let Flikma read it.</strong> It reads the supplier and its VAT number, invoice number and date, due date, currency, every line (description, quantity, unit, price, VAT rate) and the totals.',
+                        '<strong>Check the matches</strong> &mdash; the supplier is matched by VAT number first, then by name. A supplier that is not in your list yet can be added in one click, and so can a missing description.',
+                        '<strong>Read the Check rows</strong>: they warn when the file is not an invoice, when your own company was read as the supplier, when the lines do not add up to the subtotal, or when the date is missing.',
+                        '<strong>Review and save.</strong> The scanned file is attached to the invoice.',
+                    ],
+                    'tip' => 'Auto Mail Detect can also turn invoice emails into draft supplier invoices with their attachments. Like a scan, they stay in draft until someone approves them.',
+                ],
+                ['id' => 'expenses', 'icon' => 'bi-wallet2', 'title' => 'AI Expense Capture', 'color' => 'rgba(239,68,68,.09)', 'ink' => 'var(--red)', 'video' => 'expense-module',
+                    'path' => 'Finances &rsaquo; Expenses &rsaquo; New &rsaquo; Scan Receipt',
+                    'intro' => 'For the small spending that never justifies a purchase order: fuel, couriers, port charges and receipts.',
+                    'steps' => [
+                        '<strong>Click Scan Receipt</strong> and choose the photo or PDF (up to 10 MB).',
+                        '<strong>Flikma reads the vendor</strong>, reference, date, lines, VAT and currency, and matches the vendor against your suppliers. A new vendor can be added from the scan.',
+                        '<strong>Check the account</strong> suggested for each line. If no account matches, choose it yourself.',
+                        '<strong>Review and save.</strong> The VAT is kept separate, so it lands in your input tax.',
+                    ],
+                ],
+                ['id' => 'mail', 'icon' => 'bi-inbox', 'title' => 'Auto Mail Detect &amp; Email', 'color' => 'rgba(6,182,212,.12)', 'ink' => '#0891b2',
+                    'path' => 'Settings &rsaquo; Auto Mail Detect &nbsp;·&nbsp; Settings &rsaquo; Email Sending',
+                    'intro' => 'Connect a mailbox so emails become records, and send your own emails from your company address.',
+                    'steps' => [
+                        '<strong>Connect a mailbox</strong> &mdash; Outlook / Microsoft 365, Gmail, Zoho Mail or any IMAP mailbox. You can add more than one.',
+                        '<strong>Choose what is read</strong> &mdash; new enquiry emails become Pending enquiries, invoice emails become draft supplier invoices, and agent replies become carrier rates. Each email is handled only once.',
+                        '<strong>Send through your own server</strong> &mdash; under Email Sending enter your SMTP details and choose which emails use it: quotations, rate requests to agents, statements, payment reminders and other emails. Send yourself a test first.',
+                        '<strong>Add your signature</strong> once in the Send Email drawer, and tick it when you send.',
+                    ],
+                ],
             ],
             'Compliance &amp; HR' => [
-                ['id' => 'zatca',      'icon' => 'bi-shield-check',  'title' => 'ZATCA Phase 2 Onboarding', 'body' => 'From CSR generation to a verified first clearance. Run the steps in order — the gateway will reject anything out of sequence.'],
-                ['id' => 'payroll',    'icon' => 'bi-people-fill',   'title' => 'Payroll &amp; Attendance', 'body' => 'Basic salary structures, monthly payroll, attendance and employee loans, posted straight to the ledger.'],
+                ['id' => 'zatca', 'icon' => 'bi-shield-check', 'title' => 'ZATCA Phase 2 Onboarding', 'color' => 'var(--emerald)', 'ink' => 'var(--ink)',
+                    'path' => 'Settings &rsaquo; Zatca Integration',
+                    'intro' => 'Registration runs in five steps on one screen. Fill in your company details first: the VAT number (TRN) and CR number come from Manage Business.',
+                    'steps' => [
+                        '<strong>Info &amp; Environment</strong> &mdash; check the organisation details, enter the solution name and a unique device serial number, and choose the ZATCA Invoice Send Start Date. From that date every approved invoice is sent to ZATCA; it cannot be changed after registration.',
+                        '<strong>Enter the portal OTP</strong> &mdash; the 6-digit code from Device Management in the ZATCA Fatoora Portal &mdash; and click <em>Generate Certificate &amp; Onboard</em>.',
+                        '<strong>CSR &amp; Keys</strong> &mdash; Flikma generates the private key and the certificate signing request.',
+                        '<strong>Compliance CSID</strong> &mdash; requested from ZATCA with your OTP.',
+                        '<strong>Compliance Checks</strong> &mdash; Flikma signs and submits the sample documents ZATCA requires (standard and simplified invoice, credit note and debit note).',
+                        '<strong>Production CSID</strong> &mdash; issued and saved; the screen then shows <em>Device Onboarded Successfully</em>.',
+                    ],
+                    'tip' => 'Standard invoices (registered buyers) must be cleared by ZATCA before you share them; simplified invoices are reported within 24 hours and carry the Phase 2 QR code. Issued invoices cannot be edited or deleted &mdash; correct them with a credit note.',
+                    'links' => true,
+                ],
+                ['id' => 'payroll', 'icon' => 'bi-people-fill', 'title' => 'Payroll &amp; Attendance', 'color' => 'rgba(124,58,237,.09)', 'ink' => 'var(--violet)', 'video' => 'payroll-module',
+                    'path' => 'Payroll &rsaquo; Dashboard / Attendance / Punch Log / Payroll Runs / Loans / End of Service',
+                    'intro' => 'Payroll runs inside the same books, so salaries, GOSI and loans post to the ledger in the same period.',
+                    'steps' => [
+                        '<strong>Set up employees</strong> in Masters &rsaquo; Employees &mdash; the Employment &amp; Payroll tab holds machine ID, shift, bank, IBAN and GOSI number. A login is optional.',
+                        '<strong>Define shifts and salary structures</strong> (basic, housing, transport and other allowances); structures may not overlap.',
+                        '<strong>Collect attendance</strong> from punch devices (ZKTeco push, JSON hook or vendor API), from an Excel punch import, or entered by hand on the attendance calendar.',
+                        '<strong>Give loans</strong> with the account they are paid from; recoveries are deducted from payroll automatically.',
+                        '<strong>Run payroll</strong> for the month: absences, overtime, loan recovery and GOSI are calculated. Recalculate while it is a draft, then pay one employee or the selected employees and print the salary slips.',
+                        '<strong>End of Service</strong> &mdash; the monthly run keeps the end-of-service provision up to date under the Saudi Labour Law, and a settlement is paid when an employee leaves.',
+                    ],
+                    'tip' => 'GOSI is switched on in Settings &rsaquo; Finance Settings with the employee and employer shares; it applies to employees with a GOSI number, on basic + housing capped at 45,000.',
+                ],
+            ],
+            'Administration' => [
+                ['id' => 'settings', 'icon' => 'bi-gear', 'title' => 'Settings', 'color' => 'rgba(11,23,54,.07)', 'ink' => 'var(--navy)',
+                    'path' => 'Settings',
+                    'intro' => 'Company-wide choices. Only the Super User can open the Settings menu; everyone can change their own Account page.',
+                    'steps' => [
+                        '<strong>Manage Business</strong> &mdash; English and Arabic name, logo, address, time zone, VAT registration, VAT and CR numbers (locked once saved), signature and invoice terms.',
+                        '<strong>Invoice Settings</strong> &mdash; invoice design and colour, which party and logistics details and table columns print, and a live preview.',
+                        '<strong>Finance Settings</strong> &mdash; credit limit check (off, warn, block), statement email attachment, payment reminders, cost sheet, GOSI and the end-of-service wage.',
+                        '<strong>Quotation Settings</strong> and <strong>CRM Settings</strong> &mdash; quotation print style; CRM ranks, stale days and scores.',
+                        '<strong>Email Sending</strong>, <strong>Auto Mail Detect</strong> and <strong>Zatca Integration</strong> are described in their own guides above.',
+                    ],
+                ],
+                ['id' => 'masters', 'icon' => 'bi-database', 'title' => 'Masters &amp; User Rights', 'color' => 'rgba(0,201,123,.1)', 'ink' => 'var(--emerald-dim)',
+                    'path' => 'Masters',
+                    'intro' => 'The lists every form picks from, and who may do what.',
+                    'steps' => [
+                        '<strong>Logistics lists</strong> &mdash; airlines, airports, seaports, shipping lines, container types, package codes, units, Incoterms, HS tariff, logistic departments and the transport directory.',
+                        '<strong>Finance lists</strong> &mdash; banks, currencies and charge descriptions.',
+                        '<strong>Sales lists</strong> &mdash; salesperson, CRM actions and lost reasons.',
+                        '<strong>Department &amp; Rights</strong> &mdash; give each department view, create, edit, delete, confirm and approve rights per module. For one person, use Employees &rsaquo; User Rights to set their rights by hand.',
+                        '<strong>Super User only</strong> &mdash; Employees, Department &amp; Rights, Period Closing and Opening Balance.',
+                    ],
+                ],
+                ['id' => 'portal', 'icon' => 'bi-person-badge', 'title' => 'Customer Portal', 'color' => 'rgba(58,107,255,.09)', 'ink' => 'var(--blue)',
+                    'path' => 'Customers &rsaquo; Customer List &rsaquo; customer &rsaquo; General &rsaquo; Portal access',
+                    'intro' => 'Your customers can follow their own business with you without calling.',
+                    'steps' => [
+                        '<strong>Invite the customer</strong> from Portal access; they receive a link to set their password (valid for 72 hours).',
+                        '<strong>They sign in</strong> and see their shipments, quotations, invoices (with print) and statement, in English or Arabic.',
+                        '<strong>They only ever see their own records</strong>; one login works for every company they deal with on Flikma.',
+                    ],
+                ],
+                ['id' => 'billing', 'icon' => 'bi-credit-card', 'title' => 'Billing &amp; AI Usage', 'color' => 'rgba(234,88,12,.1)', 'ink' => '#ea580c',
+                    'path' => 'Billing &rsaquo; Billing &amp; Subscription / AI Usage',
+                    'intro' => 'Your Flikma plan and how much of the AI allowance you have used.',
+                    'steps' => [
+                        '<strong>Billing &amp; Subscription</strong> &mdash; your current plan (monthly or annual), its status and your payment history.',
+                        '<strong>AI Usage</strong> &mdash; your token limit, tokens used and remaining, and a log of what was asked and when. When the limit is reached, the AI features stop until more tokens are added.',
+                    ],
+                ],
             ],
         ];
+
+        $guideCount = collect($groups)->flatten(1)->count();
     @endphp
 
     <style>
@@ -54,10 +351,13 @@
         .doc-card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(10, 15, 30, .07); }
         .doc-tip { background: rgba(0, 201, 123, .07); border-left: 3px solid var(--emerald); border-radius: 0 10px 10px 0; padding: .85rem 1rem; font-size: .85rem; color: var(--ink-muted); line-height: 1.65; }
         .doc-tip strong { color: var(--ink); }
+        .doc-path { display: inline-flex; align-items: center; gap: .4rem; font-size: .76rem; font-weight: 600; color: var(--ink-muted); background: var(--surface); border-radius: 8px; padding: .3rem .65rem; margin-bottom: .9rem; }
+        .doc-path i { color: var(--emerald-dim); }
         .step-list { counter-reset: ds; list-style: none; padding: 0; margin: 0; }
         .step-list li { counter-increment: ds; display: flex; gap: .85rem; align-items: flex-start; margin-bottom: .8rem; font-size: .88rem; color: var(--ink-muted); line-height: 1.65; }
         .step-list li::before { content: counter(ds); flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--emerald-soft); color: var(--emerald-dim); font-size: .7rem; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
         .step-list strong { color: var(--ink); font-weight: 600; }
+        .step-list kbd, .doc-tip kbd { font-size: .72rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: .05rem .35rem; box-shadow: none; }
     </style>
 
     <!-- ════════════════ HERO ════════════════ -->
@@ -69,12 +369,12 @@
                     <h1 class="mb-3">Everything you need to run Flikma</h1>
                     <p class="mb-0" style="max-width:600px;">
                         Guides for every module, written for the people who actually use them &mdash; the
-                        operations coordinator, the documentation clerk and the finance manager.
+                        sales team, the operations coordinator, the documentation clerk and the finance manager.
                     </p>
                 </div>
                 <div class="col-lg-4">
                     <div class="row g-3">
-                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--emerald-dim);">14</div><div class="chip-label">Guides</div></div></div>
+                        <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--emerald-dim);">{{ $guideCount }}</div><div class="chip-label">Guides</div></div></div>
                         <div class="col-6"><div class="stat-chip"><div class="chip-value" style="color:var(--blue);">AR/EN</div><div class="chip-label">Bilingual</div></div></div>
                     </div>
                     <a href="{{ url('/contact') }}" class="btn-hero-primary w-100 mt-3 justify-content-center">Still stuck? Ask us <i class="bi bi-arrow-right"></i></a>
@@ -96,7 +396,7 @@
                         </div>
 
                         @foreach ($groups as $group => $items)
-                            <div class="sidebar-group-label doc-item">{{ $group }}</div>
+                            <div class="sidebar-group-label doc-item">{!! $group !!}</div>
                             @foreach ($items as $item)
                                 <a href="#{{ $item['id'] }}" class="sidebar-link doc-item">
                                     <i class="bi {{ $item['icon'] }}"></i>
@@ -118,25 +418,22 @@
                                     <div class="section-label mb-3" style="color:var(--emerald);">Start Here</div>
                                     <h2 class="mb-3" style="color:#fff;font-size:1.6rem;font-weight:800;">One object runs this system</h2>
                                     <p class="mb-0" style="color:rgba(255,255,255,.6);line-height:1.75;">
-                                        A <strong style="color:#fff;">job</strong> is a shipment. It is created from a
-                                        won quotation and it holds everything: the route and its legs, the carrier and
-                                        voyage, the containers and packages, the parties, the documents, the buy and
-                                        sell charges, and the invoice at the end.
+                                        A <strong style="color:#fff;">job</strong> is a shipment. It is usually created from a
+                                        won quotation and it holds the route, the carrier and voyage, the containers and
+                                        packages, the parties, the customs clearance and the attachments. Every booking,
+                                        delivery order, invoice, cost and collection made for it is linked back to it.
                                     </p>
                                     <p class="mb-0 mt-3" style="color:rgba(255,255,255,.6);line-height:1.75;">
-                                        Every screen in Flikma is either creating the job, adding to it, or reporting
-                                        on it. If you ever wonder where something belongs, the answer is almost
-                                        always the job file.
+                                        Open a job and its drawer shows what was invoiced, collected and still outstanding,
+                                        its profit, and every document behind those numbers. If you ever wonder where
+                                        something belongs, the answer is almost always the job.
                                     </p>
                                 </div>
                                 <div class="col-lg-4">
                                     <div class="d-flex flex-column gap-2">
-                                        <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background:rgba(255,255,255,.05);font-size:.82rem;color:rgba(255,255,255,.75);"><span class="mode-chip" style="background:var(--emerald);color:var(--ink);font-size:.62rem;">1</span> Enquiry arrives</div>
-                                        <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background:rgba(255,255,255,.05);font-size:.82rem;color:rgba(255,255,255,.75);"><span class="mode-chip" style="background:var(--emerald);color:var(--ink);font-size:.62rem;">2</span> You quote it</div>
-                                        <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background:rgba(255,255,255,.05);font-size:.82rem;color:rgba(255,255,255,.75);"><span class="mode-chip" style="background:var(--emerald);color:var(--ink);font-size:.62rem;">3</span> Convert &rarr; job</div>
-                                        <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background:rgba(255,255,255,.05);font-size:.82rem;color:rgba(255,255,255,.75);"><span class="mode-chip" style="background:var(--emerald);color:var(--ink);font-size:.62rem;">4</span> Documents &amp; charges</div>
-                                        <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background:rgba(255,255,255,.05);font-size:.82rem;color:rgba(255,255,255,.75);"><span class="mode-chip" style="background:var(--emerald);color:var(--ink);font-size:.62rem;">5</span> Invoice &rarr; ZATCA</div>
-                                        <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background:rgba(255,255,255,.05);font-size:.82rem;color:rgba(255,255,255,.75);"><span class="mode-chip" style="background:var(--emerald);color:var(--ink);font-size:.62rem;">6</span> Collect &amp; close</div>
+                                        @foreach (['Enquiry arrives', 'You quote it', 'Convert &rarr; job', 'Book, clear &amp; deliver', 'Invoice &rarr; ZATCA', 'Collect &amp; close'] as $i => $stage)
+                                            <div class="d-flex align-items-center gap-2 p-2 rounded-3" style="background:rgba(255,255,255,.05);font-size:.82rem;color:rgba(255,255,255,.75);"><span class="mode-chip" style="background:var(--emerald);color:var(--ink);font-size:.62rem;">{{ $i + 1 }}</span> {!! $stage !!}</div>
+                                        @endforeach
                                     </div>
                                 </div>
                             </div>
@@ -149,455 +446,167 @@
                         <p class="mb-4" style="color:var(--ink-muted);line-height:1.75;">
                             The six stages of a shipment in Flikma, and what happens at each one.
                         </p>
+                        @php
+                            $stages = [
+                                ['Enquiry', 'var(--emerald-soft)', 'var(--emerald-dim)', 'Log what the customer asked for &mdash; or let a connected mailbox create the enquiry from the email. Ask your agents for rates and compare them.'],
+                                ['Quotation', 'rgba(58,107,255,.1)', 'var(--blue)', 'Price one route or several carrier options, set the validity and send it. The customer can accept online; a revision keeps the old version.'],
+                                ['Job', 'rgba(6,182,212,.12)', '#0891b2', 'Convert To Job copies the customer, route, carrier, containers and packages. Add the parties, schedule and customs details.'],
+                                ['Documents', 'rgba(11,23,54,.08)', 'var(--navy)', 'Booking, arrival notice, delivery order and the airway bill, seaway bill or waybill, each filled from the job. Track milestones and share a tracking link.'],
+                                ['Invoice', 'rgba(0,201,123,.1)', 'var(--emerald-dim)', 'A proforma first if needed, then the customer invoice. Registered customers get a standard invoice cleared by ZATCA; unregistered customers a simplified one.'],
+                                ['Collection', 'rgba(124,58,237,.1)', 'var(--violet)', 'Record receipts against one or many invoices, watch the aging, and see the job&rsquo;s profit once supplier invoices are in.'],
+                            ];
+                        @endphp
                         <div class="row g-3">
-                            <div class="col-md-6 col-lg-4 reveal">
-                                <div class="doc-card">
-                                    <div class="mode-chip mb-3" style="background:var(--emerald-soft);color:var(--emerald-dim);font-size:.63rem;">STAGE 1</div>
-                                    <h5 class="feat-title mb-2" style="font-size:1rem;">Enquiry</h5>
-                                    <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                        Capture what the customer actually asked for: mode, origin, destination,
-                                        cargo, dimensions, deadline. Attach their email if it arrived that way.
-                                    </p>
+                            @foreach ($stages as $i => [$name, $bg, $ink, $text])
+                                <div class="col-md-6 col-lg-4 reveal">
+                                    <div class="doc-card">
+                                        <div class="mode-chip mb-3" style="background:{{ $bg }};color:{{ $ink }};font-size:.63rem;">STAGE {{ $i + 1 }}</div>
+                                        <h5 class="feat-title mb-2" style="font-size:1rem;">{{ $name }}</h5>
+                                        <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">{!! $text !!}</p>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-md-6 col-lg-4 reveal">
-                                <div class="doc-card">
-                                    <div class="mode-chip mb-3" style="background:rgba(58,107,255,.1);color:var(--blue);font-size:.63rem;">STAGE 2</div>
-                                    <h5 class="feat-title mb-2" style="font-size:1rem;">Quotation</h5>
-                                    <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                        Build leg by leg with real carrier rates, add your margin, set validity.
-                                        When accepted, convert &mdash; the quote becomes the job, charges and all.
-                                    </p>
+                            @endforeach
+                        </div>
+                    </section>
+
+                    @foreach ($groups as $group => $items)
+                        @foreach ($items as $s)
+                            @continue(empty($s['steps']))
+                            @if ($loop->first) <hr style="border-color:var(--line);"> @endif
+
+                            <section id="{{ $s['id'] }}" class="mb-5 pt-2">
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="feat-icon-box" style="background:{{ $s['color'] }};color:{{ $s['ink'] }};"><i class="bi {{ $s['icon'] }}"></i></div>
+                                    <div>
+                                        <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">{!! $s['title'] !!}</h2>
+                                        <div style="font-size:.78rem;color:var(--ink-ghost);">{!! $group !!}</div>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-md-6 col-lg-4 reveal">
-                                <div class="doc-card">
-                                    <div class="mode-chip mb-3" style="background:rgba(6,182,212,.12);color:#0891b2;font-size:.63rem;">STAGE 3</div>
-                                    <h5 class="feat-title mb-2" style="font-size:1rem;">Job</h5>
-                                    <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                        The live shipment. Add containers, packages and batches; set ETD, ETA and
-                                        actuals; record the shipper, consignee and notify party.
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="col-md-6 col-lg-4 reveal">
-                                <div class="doc-card">
-                                    <div class="mode-chip mb-3" style="background:rgba(11,23,54,.08);color:var(--navy);font-size:.63rem;">STAGE 4</div>
-                                    <h5 class="feat-title mb-2" style="font-size:1rem;">Documents</h5>
-                                    <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                        Print the airway bill, sea waybill or road waybill from the job. Track which
-                                        documents are still outstanding before the cutoff.
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="col-md-6 col-lg-4 reveal">
-                                <div class="doc-card">
-                                    <div class="mode-chip mb-3" style="background:rgba(0,201,123,.1);color:var(--emerald-dim);font-size:.63rem;">STAGE 5</div>
-                                    <h5 class="feat-title mb-2" style="font-size:1rem;">Invoice</h5>
-                                    <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                        Issue a proforma for the deposit, then the final invoice. Flikma decides tax
-                                        versus simplified from the customer and clears it with ZATCA.
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="col-md-6 col-lg-4 reveal">
-                                <div class="doc-card">
-                                    <div class="mode-chip mb-3" style="background:rgba(124,58,237,.1);color:var(--violet);font-size:.63rem;">STAGE 6</div>
-                                    <h5 class="feat-title mb-2" style="font-size:1rem;">Collection</h5>
-                                    <p class="small mb-0" style="color:var(--ink-muted);line-height:1.7;">
-                                        Record receipts against the invoice, watch the aging, and close the job with
-                                        its final margin visible.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
+                                @if (!empty($s['path']))
+                                    <div class="doc-path"><i class="bi bi-signpost-split"></i> <span>{!! $s['path'] !!}</span></div>
+                                @endif
+                                <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">{!! $s['intro'] !!}</p>
 
-                    <hr style="border-color:var(--line);">
+                                @if (!empty($s['video']))
+                                    <div class="rounded-4 overflow-hidden mb-4" style="background:#0a0f1e;border:1.5px solid var(--line);">
+                                        <video class="w-100 d-block" controls preload="none" poster="{{ asset('videos/' . $s['video'] . '-poster.png') }}" aria-label="{{ strip_tags(html_entity_decode($s['title'])) }} video walkthrough">
+                                            <source src="{{ asset('videos/' . $s['video'] . '.mp4') }}" type="video/mp4">
+                                            Your browser cannot play this video.
+                                        </video>
+                                    </div>
+                                @endif
 
-                    {{-- CRM --}}
-                    <section id="crm" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:rgba(58,107,255,.09);color:var(--blue);"><i class="bi bi-people"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">Customers &amp; Parties</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">Sales &amp; Quotation</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            Customers, prospects and suppliers all live here, and each carries the data that drives
-                            everything downstream.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Create the customer</strong> with their legal name, trading name and billing branch.</span></li>
-                            <li><span><strong>Enter their VAT number</strong> if they are registered. This single field determines whether Flikma issues a tax invoice or a simplified invoice — getting it wrong causes a ZATCA rejection.</span></li>
-                            <li><span><strong>Set credit limit, currency and payment terms</strong> so the system can flag customers who exceed their limit.</span></li>
-                            <li><span><strong>Add suppliers and carriers</strong> with their rates and terms. Existing customers and suppliers can be imported from CSV.</span></li>
-                        </ol>
-                        <div class="doc-tip">
-                            <strong>Tip:</strong> A customer with a VAT number is treated as a B2B buyer and receives a
-                            tax invoice requiring ZATCA clearance. Leave the VAT number empty and they receive a
-                            simplified invoice. The system decides automatically — you never choose by hand.
-                        </div>
-                    </section>
+                                <ol class="step-list mb-3">
+                                    @foreach ($s['steps'] as $step)
+                                        <li><span>{!! $step !!}</span></li>
+                                    @endforeach
+                                </ol>
 
-                    {{-- QUOTATION --}}
-                    <section id="quotation" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:rgba(58,107,255,.09);color:var(--blue);"><i class="bi bi-file-earmark-text"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">Enquiries &amp; Quotations</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">Sales &amp; Quotation</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            The quotation wizard walks you through a shipment leg by leg, so a multi-leg move
-                            (JED &rarr; RUH, or DXB &rarr; BAH &rarr; JED) is built without re-entering the lane each time.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Log the enquiry</strong> with the customer's requirement and the deadline they gave you.</span></li>
-                            <li><span><strong>Add each leg</strong> &mdash; mode, origin, destination, carrier, service level and transit time.</span></li>
-                            <li><span><strong>Enter charges per leg</strong> against your own logistics service codes, so margin is calculated rather than guessed.</span></li>
-                            <li><span><strong>Set the validity date</strong> and send the quotation to the customer.</span></li>
-                            <li><span><strong>Mark it won and convert to a job</strong> &mdash; charges, containers and packages carry across, nothing is retyped.</span></li>
-                        </ol>
-                        <div class="doc-tip">
-                            <strong>Tip:</strong> When a quotation is cancelled, Flikma asks for the reason. Review those reasons
-                            now and then to see where you are losing deals.
-                        </div>
-                    </section>
+                                @if (!empty($s['tip']))
+                                    <div class="doc-tip"><strong>Tip:</strong> {!! $s['tip'] !!}</div>
+                                @endif
 
-                    {{-- OPERATIONS --}}
-                    <section id="operations" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:var(--emerald-soft);color:var(--emerald-dim);"><i class="bi bi-globe-americas"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">Jobs &amp; Shipments</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">Operations</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            The job is the live shipment. This is where the cargo actually is, and it is the screen
-                            your operations team will live in.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Set the route</strong> &mdash; POL, POD, place of receipt, place of delivery and final destination, plus the shipment mode.</span></li>
-                            <li><span><strong>Choose the Incoterm</strong> (2020 rules). It determines who is responsible for duties, and it flows onto the invoice and the B/L.</span></li>
-                            <li><span><strong>Add containers, packages and batches</strong> with dimensions, weight, seal numbers and marks.</span></li>
-                            <li><span><strong>Set the schedule</strong> &mdash; ETD, ETA, then ATD and ATA once the cargo actually moves. Overdue milestones are highlighted automatically.</span></li>
-                            <li><span><strong>Record the parties</strong> &mdash; shipper, consignee, notify party and agent &mdash; which carry straight onto the bill of lading.</span></li>
-                            <li><span><strong>Watch the margin</strong> as buy rates and sell rates are added. It updates live, before the job closes.</span></li>
-                        </ol>
-                    </section>
+                                @if (!empty($s['links']))
+                                    <div class="d-flex flex-wrap gap-3 mt-3">
+                                        <a href="https://zatca.gov.sa" target="_blank" rel="noopener" class="btn-ghost-light">
+                                            Official ZATCA portal <i class="bi bi-box-arrow-up-right"></i>
+                                        </a>
+                                        <a href="{{ url('/services') }}" class="btn-ghost-light">
+                                            Get help with onboarding <i class="bi bi-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                @endif
 
-                    {{-- BILLS OF LADING --}}
-                    <section id="bl" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:rgba(11,23,54,.07);color:var(--navy);"><i class="bi bi-file-earmark-check"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">Bills of Lading</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">Operations</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            Carrier documents are generated from the job, not typed from scratch. Flikma pulls the
-                            parties, the route, the cargo and the references across for you.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Open the job</strong> and go to its documents tab.</span></li>
-                            <li><span><strong>Choose the document type</strong> &mdash; airway bill for air, sea waybill for sea, road waybill for cross-border road.</span></li>
-                            <li><span><strong>Review the pulled-through data</strong> and correct anything the carrier requires in a different format.</span></li>
-                            <li><span><strong>Select a print format</strong> matching what the carrier and customs accept. All formats print in English and Arabic.</span></li>
-                            <li><span><strong>Print or download the PDF</strong>, then mark the document as issued so outstanding items are tracked.</span></li>
-                        </ol>
-                        <div class="doc-tip">
-                            <strong>Tip:</strong> For air freight, issue the house AWB and the master AWB as separate
-                            documents. Customs often needs them independently.
-                        </div>
-                    </section>
+                                @if ($s['id'] === 'reports')
+                                    {{-- PROVISIONAL REPORT --}}
+                                    <div id="provisional-report" class="mt-4 pt-3" style="border-top:1.5px solid var(--line);">
+                                        <h3 class="mb-1" style="font-size:1.15rem;font-weight:800;">How the Provisional Report works</h3>
+                                        <div class="mb-3" style="font-size:.78rem;color:var(--ink-ghost);">Reports &rsaquo; Job Reports &rsaquo; Provisional Report</div>
+                                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
+                                            You quote a customer, you estimate the costs, and then the real invoices arrive. The Provisional
+                                            Report puts the plan next to the result for every job, so you can see whether the job earned what
+                                            you expected.
+                                        </p>
 
-                    {{-- FINANCE --}}
-                    <section id="finance" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:rgba(58,107,255,.09);color:var(--blue);"><i class="bi bi-receipt"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">Invoicing &amp; Collections</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">Finance</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            Six document families, all posting to one ledger. Nothing needs re-importing from another system.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Proforma invoice</strong> &mdash; bill the customer up front for the deposit. It is not a ZATCA document.</span></li>
-                            <li><span><strong>Customer invoice</strong> &mdash; the final bill, drawn from the job's sell charges. This is the ZATCA document.</span></li>
-                            <li><span><strong>Supplier invoice</strong> &mdash; what the carrier bills you. Scan it in rather than typing it, see below.</span></li>
-                            <li><span><strong>Payment or collection</strong> &mdash; record money received, applying it to one or many invoices.</span></li>
-                            <li><span><strong>Credit or debit note</strong> &mdash; for corrections after invoicing, reported through the ZATCA pipeline.</span></li>
-                        </ol>
-                    </section>
+                                        <div class="rounded-4 overflow-hidden mb-4" style="background:#0a0f1e;border:1.5px solid var(--line);">
+                                            <video class="w-100 d-block" controls preload="none" poster="{{ asset('videos/provisional-report-module-poster.png') }}" aria-label="Provisional Report video walkthrough">
+                                                <source src="{{ asset('videos/provisional-report-module.mp4') }}" type="video/mp4">
+                                                Your browser cannot play this video.
+                                            </video>
+                                        </div>
 
-                    {{-- AI SCANNING --}}
-                    <section id="ai" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:rgba(79,70,229,.09);color:var(--indigo);"><i class="bi bi-stars"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">AI Document Scanning</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">AI &amp; Automation</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            This is the feature that gives you the time back. Scan first, review second, post third.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Open a supplier invoice</strong> and click <strong>Scan</strong>. Alternatively, use the document scanner from any job.</span></li>
-                            <li><span><strong>Upload the file</strong> &mdash; PDF, JPG or PNG, up to 20 MB, single or multi-page.</span></li>
-                            <li><span><strong>Let Flikma read it.</strong> It extracts the invoice number, invoice and due dates, supplier, supplier VAT number, the charge lines, the subtotal, VAT and grand total.</span></li>
-                            <li><span><strong>Review the pre-filled form.</strong> Every field is editable. AI highlights what it is confident about so you can scan quickly.</span></li>
-                            <li><span><strong>Confirm and post.</strong> The document is attached to the invoice permanently, and the entry goes to the ledger.</span></li>
-                        </ol>
-                        <div class="doc-tip">
-                            <strong>Important:</strong> Flikma will never post to your ledger without a human confirming.
-                            If a field is wrong, correct it — the correction is what teaches the suggestion next time.
-                            Your supplier and description lists are supplied to the AI as context, so the longer you
-                            use it the better your own data fits it.
-                        </div>
-                    </section>
+                                        <h4 class="mb-2" style="font-size:.98rem;font-weight:700;">Where the four figures come from</h4>
+                                        <ol class="step-list mb-3">
+                                            <li><span><strong>Provisional Sales</strong> &mdash; your <a href="#proforma" style="color:var(--emerald-dim);font-weight:600;">proforma invoices</a> for the job.</span></li>
+                                            <li><span><strong>Provisional Cost</strong> &mdash; the cost still expected: provisional costs waiting for their supplier invoice, otherwise the expected cost from the job&rsquo;s cost sheet or quotation, plus any expenses booked to the job.</span></li>
+                                            <li><span><strong>Actual Sales</strong> &mdash; customer invoices, less any credit notes.</span></li>
+                                            <li><span><strong>Actual Cost</strong> &mdash; supplier invoices (and debit notes).</span></li>
+                                        </ol>
+                                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
+                                            Everything is tied to the job number and shown in your company currency, so a document in another
+                                            currency never distorts the totals. The actual figures are read from the posted books with VAT
+                                            excluded, because VAT is neither income nor cost. A provisional cost stays an estimate until the
+                                            supplier invoice arrives, so a job&rsquo;s cost is never counted twice.
+                                        </p>
 
-                    {{-- AI EXPENSES --}}
-                    <section id="expenses" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:rgba(239,68,68,.09);color:var(--red);"><i class="bi bi-wallet2"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">AI Expense Capture</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">AI &amp; Automation</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            For the small spending that never justifies a purchase order &mdash; fuel, couriers,
-                            customs agent fees, port charges and receipts.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Photograph the receipt</strong> or upload an image file.</span></li>
-                            <li><span><strong>Flikma identifies the vendor</strong> and matches it against your supplier list, flagging anything new for you to confirm.</span></li>
-                            <li><span><strong>Accept the expense head suggestion</strong> or pick your own.</span></li>
-                            <li><span><strong>Allocate it to a job</strong> if it belongs to a specific shipment, or leave it as a general expense.</span></li>
-                            <li><span><strong>Post it.</strong> The VAT is separated automatically, so your input tax position is already built when you file.</span></li>
-                        </ol>
-                    </section>
+                                        <h4 class="mb-2" style="font-size:.98rem;font-weight:700;">The calculation</h4>
+                                        <ol class="step-list mb-3">
+                                            <li><span><strong>Sales</strong> is the actual sales if there are any, otherwise the provisional sales.</span></li>
+                                            <li><span><strong>Cost</strong> is the actual cost if there is any, otherwise the provisional cost. A job that is still open therefore shows its expected profit, and updates as real invoices post.</span></li>
+                                            <li><span><strong>Profit / Loss</strong> is sales minus cost.</span></li>
+                                            <li><span><strong>Margin</strong> is profit divided by sales, times 100. The badge is green at 20% or more, yellow from 10% to 20%, grey above 0% up to 10%, and red at 0% or below.</span></li>
+                                            <li><span><strong>Cost vs Budget</strong> compares actual cost with your provisional cost. A red bar with &#9650; means the job is over its estimate; green with &#9660; means it is under.</span></li>
+                                        </ol>
+                                        <div class="doc-tip mb-3">
+                                            <strong>Example:</strong> a job quoted at 10,000 with an estimated cost of 7,000. The supplier then bills 7,800.
+                                            Profit is 10,000 &minus; 7,800 = 2,200, the margin is 22.0%, and cost shows &#9650; 11.4% over the estimate.
+                                        </div>
 
-                    {{-- ZATCA --}}
-                    <section id="zatca" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:var(--emerald);color:var(--ink);"><i class="bi bi-shield-check"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">ZATCA Phase 2 Onboarding</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">Compliance &amp; HR</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            Follow these steps in order. The Fatoora gateway rejects anything submitted out of
-                            sequence, and a rejected onboarding has to start over.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Enter your company and branch details</strong> on the ZATCA registration screen, including your VAT registration number. Flikma registers your branch industry as <em>Logistic</em>.</span></li>
-                            <li><span><strong>Generate the CSR</strong> and upload the resulting certificate into the portal.</span></li>
-                            <li><span><strong>Request the compliance CSID</strong> from the simulation environment and save it here.</span></li>
-                            <li><span><strong>Run the test invoices</strong> required by ZATCA and confirm they are accepted.</span></li>
-                            <li><span><strong>Request the production CSID</strong> using the compliance token, and save it.</span></li>
-                            <li><span><strong>Issue your first live invoice</strong> and verify the clearance response and the QR code.</span></li>
-                        </ol>
-                        <div class="doc-tip">
-                            <strong>Tip:</strong> Start this in parallel with your configuration, not after it. Onboarding
-                            is gated by the ZATCA side, so it is usually the longest pole in a go-live.
-                        </div>
-                        <div class="d-flex flex-wrap gap-3 mt-3">
-                            <a href="https://zatca.gov.sa" target="_blank" rel="noopener" class="btn-ghost-light">
-                                Official ZATCA portal <i class="bi bi-box-arrow-up-right"></i>
-                            </a>
-                            <a href="{{ url('/services') }}" class="btn-ghost-light">
-                                Get help with onboarding <i class="bi bi-arrow-right"></i>
-                            </a>
-                        </div>
-                    </section>
-
-                    {{-- PAYROLL --}}
-                    <section id="payroll" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:rgba(124,58,237,.09);color:var(--violet);"><i class="bi bi-people-fill"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">Payroll &amp; Attendance</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">Compliance &amp; HR</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            The cost of running the office belongs in the P&amp;L, so Flikma runs payroll inside the
-                            same system rather than bolting it on afterwards.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Set up each employee's basic salary</strong>, including housing and transport allowances.</span></li>
-                            <li><span><strong>Record attendance</strong> on the monthly calendar, so overtime and absences are visible.</span></li>
-                            <li><span><strong>Add employee loans</strong> with a deduction schedule that Flikma applies automatically.</span></li>
-                            <li><span><strong>Run monthly payroll</strong>, review the totals, and approve.</span></li>
-                            <li><span><strong>Export for payment</strong> in a WPS-ready format for Saudi payroll.</span></li>
-                            <li><span><strong>Post to the ledger</strong> so the cost lands in the trial balance in the same period.</span></li>
-                        </ol>
-                    </section>
-
-                    {{-- REPORTS --}}
-                    <section id="reports" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:rgba(6,182,212,.09);color:var(--cyan);"><i class="bi bi-graph-up-arrow"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">Reports &amp; Tax</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">Finance</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            Every module writes to the same ledger, so these reports are always current rather
-                            than reconstructed at month-end.
-                        </p>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Trial balance, balance sheet and P&amp;L</strong> &mdash; check these before you tell anyone the books are closed.</span></li>
-                            <li><span><strong>General ledger</strong> &mdash; drill from any line down to the invoice or journal that created it.</span></li>
-                            <li><span><strong>Input tax, output tax and tax summary</strong> &mdash; your input tax comes straight from scanned supplier bills, so the return assembles itself.</span></li>
-                            <li><span><strong>Customer and supplier aging</strong> plus statements, to run your collections.</span></li>
-                            <li><span><strong>Job reports</strong> &mdash; balance, income and the <a href="#provisional-report" style="color:var(--emerald-dim);font-weight:600;">Provisional Report</a>, which compares planned and actual margin by job or department.</span></li>
-                            <li><span><strong>Sales and waybill reports</strong> for operational review.</span></li>
-                        </ol>
-
-                        {{-- PROVISIONAL REPORT --}}
-                        <div id="provisional-report" class="mt-4 pt-3" style="border-top:1.5px solid var(--line);">
-                            <h3 class="mb-1" style="font-size:1.15rem;font-weight:800;">How the Provisional Report works</h3>
-                            <div class="mb-3" style="font-size:.78rem;color:var(--ink-ghost);">Reports &rsaquo; Job reports &rsaquo; Provisional Report</div>
-                            <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                                You quote a customer, you estimate the costs, and then the real invoices arrive. The Provisional
-                                Report puts the plan next to the result for every job, so you can see whether the job earned what
-                                you expected.
-                            </p>
-
-                            <div class="rounded-4 overflow-hidden mb-4" style="background:#0a0f1e;border:1.5px solid var(--line);">
-                                <video class="w-100 d-block" controls preload="none" poster="{{ asset('videos/provisional-report-module-poster.png') }}" aria-label="Provisional Report video walkthrough">
-                                    <source src="{{ asset('videos/provisional-report-module.mp4') }}" type="video/mp4">
-                                    Your browser cannot play this video.
-                                </video>
-                            </div>
-
-                            <h4 class="mb-2" style="font-size:.98rem;font-weight:700;">Where the four figures come from</h4>
-                            <ol class="step-list mb-3">
-                                <li><span><strong>Provisional Sales</strong> &mdash; your <a href="#proforma" style="color:var(--emerald-dim);font-weight:600;">proforma invoices</a> for the job.</span></li>
-                                <li><span><strong>Provisional Cost</strong> &mdash; the expenses you recorded as the estimate of what the job will cost.</span></li>
-                                <li><span><strong>Actual Sales</strong> &mdash; customer invoices, less any credit notes.</span></li>
-                                <li><span><strong>Actual Cost</strong> &mdash; supplier invoices (and debit notes).</span></li>
-                            </ol>
-                            <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                                Everything is tied to the job number and shown in your company currency, so a document in another
-                                currency never distorts the totals. By default the actual figures are read from the posted books
-                                with VAT excluded, because VAT is neither income nor cost. An expense stays an estimate until the
-                                supplier invoice arrives, so a job&rsquo;s cost is never counted twice.
-                            </p>
-
-                            <h4 class="mb-2" style="font-size:.98rem;font-weight:700;">The calculation</h4>
-                            <ol class="step-list mb-3">
-                                <li><span><strong>Sales</strong> is the actual sales if there are any, otherwise the provisional sales.</span></li>
-                                <li><span><strong>Cost</strong> is the actual cost if there is any, otherwise the provisional cost. A job that is still open therefore shows its expected profit, and updates as real invoices post.</span></li>
-                                <li><span><strong>Profit / Loss</strong> is sales minus cost.</span></li>
-                                <li><span><strong>Margin</strong> is profit divided by sales, times 100. The badge is green at 20% or more, yellow from 10% to 20%, grey above 0% up to 10%, and red at 0% or below.</span></li>
-                                <li><span><strong>Cost vs Budget</strong> compares actual cost with your provisional cost. A red bar with &#9650; means the job is over its estimate; green with &#9660; means it is under.</span></li>
-                            </ol>
-                            <div class="doc-tip mb-3">
-                                <strong>Example:</strong> a job quoted at 10,000 with an estimated cost of 7,000. The supplier then bills 7,800.
-                                Profit is 10,000 &minus; 7,800 = 2,200, the margin is 22.0%, and cost shows &#9650; 11.4% over the estimate.
-                            </div>
-
-                            <h4 class="mb-2" style="font-size:.98rem;font-weight:700;">Using the page</h4>
-                            <ol class="step-list mb-3">
-                                <li><span><strong>View By</strong> &mdash; <em>Job Based</em> shows one row per job; <em>Department Based</em> groups jobs by the department chosen on the job (FCL Import, Air Export, and so on).</span></li>
-                                <li><span><strong>Filters</strong> &mdash; from and to date (default: 1 January to today, matched on the job&rsquo;s posting date), shipment mode, type, and a job number search. Press <em>Generate</em> to refresh and the circular arrow to reset.</span></li>
-                                <li><span><strong>Summary cards</strong> total everything you filtered: provisional and actual cost and sales, profit or loss, and margin.</span></li>
-                                <li><span><strong>Job details</strong> &mdash; open a job&rsquo;s arrow to list every proforma, invoice, credit note, expense and supplier invoice behind its numbers.</span></li>
-                                <li><span><strong>Print or export</strong> to PDF or Excel. The Excel file follows the current view and date range.</span></li>
-                            </ol>
-                            <div class="doc-tip">
-                                <strong>Tip:</strong> look at negative margins and red cost bars first. If actual columns are empty, the job is still running on estimates.
-                            </div>
-                        </div>
-                    </section>
-
-                    {{-- PROFORMA INVOICE --}}
-                    <section id="proforma" class="mb-5 pt-2">
-                        <div class="d-flex align-items-center gap-3 mb-3">
-                            <div class="feat-icon-box" style="background:rgba(58,107,255,.09);color:var(--blue);"><i class="bi bi-receipt-cutoff"></i></div>
-                            <div>
-                                <h2 class="mb-0" style="font-size:1.4rem;font-weight:800;">Proforma Invoice</h2>
-                                <div style="font-size:.78rem;color:var(--ink-ghost);">Finance</div>
-                            </div>
-                        </div>
-                        <p class="mb-3" style="color:var(--ink-muted);line-height:1.75;">
-                            A proforma invoice is the quote you bill against a job before the final invoice exists. It is not a
-                            ZATCA document, so use it for the deposit or the expected charges, and issue the customer invoice later.
-                        </p>
-                        <div class="rounded-4 overflow-hidden mb-4" style="background:#0a0f1e;border:1.5px solid var(--line);">
-                            <video class="w-100 d-block" controls preload="none" poster="{{ asset('videos/proforma-invoice-module-poster.png') }}" aria-label="Proforma Invoice video walkthrough">
-                                <source src="{{ asset('videos/proforma-invoice-module.mp4') }}" type="video/mp4">
-                                Your browser cannot play this video.
-                            </video>
-                        </div>
-                        <ol class="step-list mb-3">
-                            <li><span><strong>Create it from a job</strong> so the charges and the customer carry across.</span></li>
-                            <li><span><strong>Review and send</strong> it to the customer, then use the proforma list to find, open and inspect it.</span></li>
-                            <li><span><strong>See the result</strong> in the <a href="#provisional-report" style="color:var(--emerald-dim);font-weight:600;">Provisional Report</a>, where proforma totals become the job&rsquo;s Provisional Sales.</span></li>
-                        </ol>
-                    </section>
+                                        <h4 class="mb-2" style="font-size:.98rem;font-weight:700;">Using the page</h4>
+                                        <ol class="step-list mb-3">
+                                            <li><span><strong>View By</strong> &mdash; <em>Job Based</em> shows one row per job; <em>Department Based</em> groups jobs by the department chosen on the job (FCL Import, Air Export, and so on).</span></li>
+                                            <li><span><strong>Filters</strong> &mdash; from and to date (default: 1 January to today, matched on the job&rsquo;s posting date), shipment mode, type, and a job number search. Press <em>Generate</em> to refresh and the circular arrow to reset.</span></li>
+                                            <li><span><strong>Summary cards</strong> total everything you filtered: provisional and actual cost and sales, profit or loss, and margin.</span></li>
+                                            <li><span><strong>Job details</strong> &mdash; open a job&rsquo;s arrow to list every proforma, invoice, credit note, expense and supplier invoice behind its numbers.</span></li>
+                                            <li><span><strong>Print or export</strong> to PDF or Excel. The Excel file follows the current view and date range.</span></li>
+                                        </ol>
+                                        <div class="doc-tip">
+                                            <strong>Tip:</strong> look at negative margins and red cost bars first. If actual columns are empty, the job is still running on estimates.
+                                        </div>
+                                    </div>
+                                @endif
+                            </section>
+                        @endforeach
+                    @endforeach
 
                     <hr style="border-color:var(--line);">
 
                     <!-- Quick reference grid -->
                     <section class="pt-2">
                         <h2 class="mb-4" style="font-size:1.4rem;font-weight:800;">Quick reference</h2>
+                        @php
+                            $quick = [
+                                ['bi-shield-check', 'var(--emerald-dim)', 'ZATCA registration', 'Settings &rarr; Zatca Integration'],
+                                ['bi-stars', 'var(--indigo)', 'Bill scanning', 'Invoices &rarr; Supplier Invoice &rarr; Scan Bill'],
+                                ['bi-wallet2', 'var(--red)', 'Receipt scanning', 'Finances &rarr; Expenses &rarr; Scan Receipt'],
+                                ['bi-file-earmark-text', 'var(--blue)', 'Quotations', 'Sales &rarr; Quotations'],
+                                ['bi-file-earmark-check', 'var(--navy)', 'Bills of lading', 'Bill of Lading &rarr; Airway / Seaway Bill / Waybill'],
+                                ['bi-people-fill', 'var(--violet)', 'Payroll', 'Payroll &rarr; Payroll Runs'],
+                                ['bi-graph-up-arrow', 'var(--cyan)', 'Every report', 'Reports'],
+                                ['bi-inbox', '#0891b2', 'Read a mailbox', 'Settings &rarr; Auto Mail Detect'],
+                                ['bi-keyboard', 'var(--navy)', 'All shortcuts', 'Press F1 anywhere in the app'],
+                            ];
+                        @endphp
                         <div class="row g-3">
-                            <div class="col-md-4 reveal">
-                                <div class="doc-card">
-                                    <i class="bi bi-shield-check" style="font-size:1.4rem;color:var(--emerald-dim);"></i>
-                                    <h6 class="feat-title mt-2 mb-1" style="font-size:.95rem;">ZATCA registration</h6>
-                                    <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.6;">Settings &rarr; ZATCA &rarr; Register</p>
+                            @foreach ($quick as [$icon, $color, $title, $path])
+                                <div class="col-md-4 reveal">
+                                    <div class="doc-card">
+                                        <i class="bi {{ $icon }}" style="font-size:1.4rem;color:{{ $color }};"></i>
+                                        <h6 class="feat-title mt-2 mb-1" style="font-size:.95rem;">{{ $title }}</h6>
+                                        <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.6;">{!! $path !!}</p>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-md-4 reveal">
-                                <div class="doc-card">
-                                    <i class="bi bi-stars" style="font-size:1.4rem;color:var(--indigo);"></i>
-                                    <h6 class="feat-title mt-2 mb-1" style="font-size:.95rem;">Document scanning</h6>
-                                    <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.6;">Finance &rarr; Supplier Invoices &rarr; Scan</p>
-                                </div>
-                            </div>
-                            <div class="col-md-4 reveal">
-                                <div class="doc-card">
-                                    <i class="bi bi-wallet2" style="font-size:1.4rem;color:var(--red);"></i>
-                                    <h6 class="feat-title mt-2 mb-1" style="font-size:.95rem;">Expense capture</h6>
-                                    <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.6;">Finance &rarr; Expenses &rarr; New</p>
-                                </div>
-                            </div>
-                            <div class="col-md-4 reveal">
-                                <div class="doc-card">
-                                    <i class="bi bi-file-earmark-text" style="font-size:1.4rem;color:var(--blue);"></i>
-                                    <h6 class="feat-title mt-2 mb-1" style="font-size:.95rem;">Quotation wizard</h6>
-                                    <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.6;">Sales &rarr; Quotations &rarr; New</p>
-                                </div>
-                            </div>
-                            <div class="col-md-4 reveal">
-                                <div class="doc-card">
-                                    <i class="bi bi-file-earmark-check" style="font-size:1.4rem;color:var(--navy);"></i>
-                                    <h6 class="feat-title mt-2 mb-1" style="font-size:.95rem;">Bills of lading</h6>
-                                    <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.6;">Operations &rarr; Job &rarr; Documents</p>
-                                </div>
-                            </div>
-                            <div class="col-md-4 reveal">
-                                <div class="doc-card">
-                                    <i class="bi bi-people-fill" style="font-size:1.4rem;color:var(--violet);"></i>
-                                    <h6 class="feat-title mt-2 mb-1" style="font-size:.95rem;">Payroll</h6>
-                                    <p class="mb-0 small" style="color:var(--ink-muted);line-height:1.6;">Payroll &rarr; Monthly Salary</p>
-                                </div>
-                            </div>
+                            @endforeach
                         </div>
                     </section>
                 </div>

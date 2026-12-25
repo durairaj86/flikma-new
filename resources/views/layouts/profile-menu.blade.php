@@ -120,6 +120,11 @@
             </a>
 
             {{-- Keyboard shortcuts: opens the same list as F1 --}}
+            <button type="button" data-support-ticket class="profile-menu-btn profile-menu-btn-bell"
+                    title="{{ __('Raise a ticket') }}" aria-label="{{ __('Raise a ticket') }}">
+                <i class="bi bi-ticket-perforated"></i>
+            </button>
+
             <button type="button" data-kb-help class="profile-menu-btn profile-menu-btn-bell"
                     title="{{ __('Keyboard shortcuts') }} (F1)" aria-label="{{ __('Keyboard shortcuts') }}">
                 <i class="bi bi-keyboard"></i>

@@ -55,4 +55,16 @@ return [
         'key' => env('EXCHANGERATE_API_KEY'),
     ],
 
+    // Right bar "Raise a ticket": where tickets are emailed, and the Crisp plugin token that opens a conversation for each one
+    // (Crisp Marketplace > plugin > Production token; the website id falls back to Admin > Settings > Website chat).
+    'support' => [
+        'email' => env('SUPPORT_EMAIL', 'support@flikma.com'),
+    ],
+
+    'crisp' => [
+        'identifier' => env('CRISP_IDENTIFIER'),
+        'key' => env('CRISP_KEY'),
+        'website_id' => env('CRISP_WEBSITE_ID'),
+    ],
+
 ];

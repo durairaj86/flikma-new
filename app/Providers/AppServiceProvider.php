@@ -63,9 +63,19 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Slack alerts (Admin → Settings → Slack alerts): failed queue jobs, logged errors, new sign-ups, new enquiries
-        \Illuminate\Support\Facades\Queue::failing(fn ($event) => \App\Services\SlackAlert::report($event->exception, $event->job->resolveName()));
+        \Illuminate\Support\Facades\Queue::failing(function ($event) {
+            \App\Services\SlackAlert::report($event->exception, $event->job->resolveName());
+            \App\Services\Support\ErrorLogRecorder::exception($event->exception, $event->job->resolveName());
+        });
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Registered::class, fn ($event) => \App\Services\SlackAlert::newSignup($event->user));
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Log\Events\MessageLogged::class, fn ($e) => \App\Services\SlackAlert::logged($e->level, (string) $e->message, $e->context));
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Log\Events\MessageLogged::class, function ($e) {
+            \App\Services\SlackAlert::logged($e->level, (string) $e->message, $e->context);
+            if (in_array($e->level, ['error', 'critical', 'alert', 'emergency'], true)) {
+                ($e->context['exception'] ?? null) instanceof \Throwable
+                    ? \App\Services\Support\ErrorLogRecorder::exception($e->context['exception'])
+                    : \App\Services\Support\ErrorLogRecorder::message($e->level, (string) $e->message);
+            }
+        });
         \App\Models\ContactMessage::created(fn ($message) => \App\Services\SlackAlert::newEnquiry($message));
 
         // /admin/log-viewer (System Logs in the admin panel) is for platform admins only

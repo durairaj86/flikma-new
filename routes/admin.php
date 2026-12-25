@@ -9,6 +9,8 @@ use App\Http\Controllers\Admin\EmailQueueController;
 use App\Http\Controllers\Admin\EnquiryController;
 use App\Http\Controllers\Admin\NewsletterController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\SupportTicketController;
+use App\Http\Controllers\Admin\ErrorLogController;
 use App\Http\Controllers\Admin\SystemCheckController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +47,22 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('{contactMessage}/close', [EnquiryController::class, 'close'])->name('close');
             Route::post('{contactMessage}/archive', [EnquiryController::class, 'archive'])->name('archive');
             Route::delete('{contactMessage}', [EnquiryController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('support-tickets')->name('support-tickets.')->whereNumber('ticket')->group(function () {
+            Route::get('/', [SupportTicketController::class, 'index'])->name('index');
+            Route::get('{ticket}', [SupportTicketController::class, 'show'])->name('show');
+            Route::post('{ticket}', [SupportTicketController::class, 'update'])->name('update');
+            Route::post('{ticket}/crisp', [SupportTicketController::class, 'crisp'])->name('crisp');
+            Route::get('{ticket}/screenshot', [SupportTicketController::class, 'screenshot'])->name('screenshot');
+            Route::delete('{ticket}', [SupportTicketController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('error-logs')->name('error-logs.')->whereNumber('log')->group(function () {
+            Route::get('/', [ErrorLogController::class, 'index'])->name('index');
+            Route::get('{log}', [ErrorLogController::class, 'show'])->name('show');
+            Route::post('{log}', [ErrorLogController::class, 'update'])->name('update');
+            Route::delete('{log}', [ErrorLogController::class, 'destroy'])->name('destroy');
         });
 
         Route::prefix('newsletters')->name('newsletters.')->group(function () {

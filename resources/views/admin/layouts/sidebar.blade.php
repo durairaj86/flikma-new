@@ -34,6 +34,20 @@
             <span class="badge bg-danger rounded-pill">{{ $unreadEnquiries }}</span>
         @endif
     </a>
+    <a href="{{ route('admin.support-tickets.index') }}" class="nav-item nav-link {{ request()->routeIs('admin.support-tickets.*') ? 'active' : '' }}">
+        <i class="bi bi-ticket-perforated"></i> <span>Support Tickets</span>
+        @php($openTickets = \App\Models\Support\SupportTicket::withoutGlobalScopes()->where('status', 'open')->count())
+        @if($openTickets > 0)
+            <span class="badge bg-danger rounded-pill" title="Open tickets">{{ $openTickets }}</span>
+        @endif
+    </a>
+    <a href="{{ route('admin.error-logs.index') }}" class="nav-item nav-link {{ request()->routeIs('admin.error-logs.*') ? 'active' : '' }}">
+        <i class="bi bi-bug"></i> <span>Error Log</span>
+        @php($openErrors = \App\Models\Support\ErrorLog::where('status', 'open')->count())
+        @if($openErrors > 0)
+            <span class="badge bg-danger rounded-pill" title="Open errors">{{ $openErrors }}</span>
+        @endif
+    </a>
     <a href="{{ route('admin.email-queue.index') }}" class="nav-item nav-link {{ request()->routeIs('admin.email-queue.*') ? 'active' : '' }}">
         <i class="bi bi-envelope-check"></i> <span>Email Queue</span>
         @if($failedEmails > 0)

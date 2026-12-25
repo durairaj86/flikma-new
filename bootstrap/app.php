@@ -45,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Slack alert for unhandled server errors (Admin → Settings → Slack alerts); the normal log entry is kept
         $exceptions->report(function (\Throwable $e) {
             \App\Services\SlackAlert::report($e);
+            \App\Services\Support\ErrorLogRecorder::exception($e);   // Admin → Error Log (one ticket per issue + history)
         });
         // AI token exhaustion is a user-fixable condition, not a crash, so the
         // scanning endpoints want a readable message they can surface in their

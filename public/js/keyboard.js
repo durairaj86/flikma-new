@@ -13,6 +13,7 @@
  *    Up / Down / Enter / Esc in the menu;  Right / Left opens / closes a sub menu
  *  Anywhere
  *    Alt+G            go to any page (type to filter, Enter to open)
+ *    Alt+T            raise a support ticket (public/js/support-ticket.js)
  *    F1, Ctrl+/ or ?  show this list
  */
 (function () {
@@ -629,6 +630,7 @@
             ['Alt + A  /  Alt + R', 'Add / remove a line-item row'],
             ['F3  /  Shift + F3', 'Next / previous tab of a form'],
             ['Alt + S', 'Save the form'],
+            ['Alt + T', 'Raise a support ticket (the page link, and a screenshot when the page showed an error, are added)'],
             ['Esc', 'Close dropdown, menu or form'],
             ['F1  or  Ctrl + /', 'This list']
         ].map(function (r) {

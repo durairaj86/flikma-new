@@ -206,6 +206,10 @@ Route::middleware('auth')->prefix('profile/email-signature')->name('email-signat
     Route::post('/', [\App\Http\Controllers\Common\EmailSignatureController::class, 'save'])->name('save');
 });
 
+// Right bar "Raise a ticket" (any signed-in user); the screenshot link in the support email / Crisp is signed instead of logged in
+Route::post('/support-tickets', [\App\Http\Controllers\Support\SupportTicketController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->name('support-tickets.store');
+Route::get('/support-tickets/{ticket}/screenshot', [\App\Http\Controllers\Support\SupportTicketController::class, 'screenshot'])->whereNumber('ticket')->middleware('signed')->name('support-tickets.screenshot');
+
 Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
     Route::get('/', [\App\Http\Controllers\Common\NotificationController::class, 'index'])->name('index');
     Route::get('/count', [\App\Http\Controllers\Common\NotificationController::class, 'count'])->name('count');

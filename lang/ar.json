@@ -7676,5 +7676,21 @@
     "No rate can be chosen yet: expired, or a per-kg price saved as the total. Fix the qty on the rates marked below, or ask the agents for new rates.": "لا يمكن اختيار أي سعر بعد: منتهي الصلاحية، أو سعر لكل كجم محفوظ كإجمالي. صحّح الكمية في الأسعار المحددة أدناه، أو اطلب من الوكلاء أسعارًا جديدة.",
     "Which carrier option did the customer confirm?": "ما خيار الناقل الذي أكده العميل؟",
     "Customer chose online": "اختاره العميل عبر الإنترنت",
-    "Choose the carrier option the customer confirmed.": "اختر خيار الناقل الذي أكده العميل."
+    "Choose the carrier option the customer confirmed.": "اختر خيار الناقل الذي أكده العميل.",
+    "Raise a ticket": "رفع تذكرة دعم",
+    "Page link copied": "تم نسخ رابط الصفحة",
+    "Could not copy the link. Select it and copy.": "تعذر نسخ الرابط. حدده وانسخه.",
+    "Taking a screenshot...": "جارٍ التقاط صورة للشاشة...",
+    "Could not take a screenshot.": "تعذر التقاط صورة للشاشة.",
+    "Could not raise the ticket. Please try again.": "تعذر رفع التذكرة. يرجى المحاولة مرة أخرى.",
+    "Enter a title and the details.": "أدخل العنوان والتفاصيل.",
+    "Page link": "رابط الصفحة",
+    "Copy link": "نسخ الرابط",
+    "This page showed an error. A screenshot is attached to the ticket.": "ظهر خطأ في هذه الصفحة. تم إرفاق صورة للشاشة بالتذكرة.",
+    "Screenshot": "صورة الشاشة",
+    "Remove screenshot": "إزالة صورة الشاشة",
+    "Attach screenshot": "إرفاق صورة للشاشة",
+    "Suggestion": "اقتراح",
+    "What happened, or what would you like us to add?": "ماذا حدث، أو ما الذي تود أن نضيفه؟",
+    "Ticket :no raised. Our support team will contact you soon.": "تم رفع التذكرة :no. سيتواصل معك فريق الدعم قريبًا."
 }
