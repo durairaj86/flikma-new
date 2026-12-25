@@ -297,8 +297,8 @@ class SlackAlert
             . "\nTime: " . now()->format('d-m-Y H:i:s T'));
     }
 
-    /** Right bar "Raise a ticket": the ticket with its company, user, page and screenshot link. */
-    public static function newTicket(\App\Models\Support\SupportTicket $ticket, array $context, ?string $screenshotUrl): void
+    /** Right bar "Raise a ticket": the ticket with its company, user, page and image links ($imageUrls: label => signed url). */
+    public static function newTicket(\App\Models\Support\SupportTicket $ticket, array $context, array $imageUrls): void
     {
         self::later('tickets', fn () => ($ticket->type === 'issue' ? ':ladybug:' : ':bulb:')
             . ' *' . \App\Models\Support\SupportTicket::TYPES[$ticket->type] . ' ' . $ticket->number . '* — ' . self::clean($ticket->title, 150)
@@ -307,7 +307,7 @@ class SlackAlert
             . "\n" . self::clean($ticket->description, 600)
             . "\nPage: " . self::clean($ticket->page_url, 300)
             . (count($ticket->error_details ?? []) ? "\nErrors: " . self::clean(implode(' | ', array_map(fn ($e) => ($e['kind'] ?? '') . ': ' . ($e['message'] ?? ''), array_slice($ticket->error_details, 0, 3))), 600) : '')
-            . ($screenshotUrl ? "\nScreenshot: " . $screenshotUrl : '')
+            . implode('', array_map(fn ($label, $url) => "\n" . $label . ': ' . $url, array_keys($imageUrls), $imageUrls))
             . "\nTime: " . now()->format('d-m-Y H:i:s T'));
     }
 

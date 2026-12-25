@@ -54,7 +54,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('{ticket}', [SupportTicketController::class, 'show'])->name('show');
             Route::post('{ticket}', [SupportTicketController::class, 'update'])->name('update');
             Route::post('{ticket}/crisp', [SupportTicketController::class, 'crisp'])->name('crisp');
-            Route::get('{ticket}/screenshot', [SupportTicketController::class, 'screenshot'])->name('screenshot');
+            Route::get('{ticket}/screenshot/{n?}', [SupportTicketController::class, 'screenshot'])->whereNumber('n')->name('screenshot');
             Route::delete('{ticket}', [SupportTicketController::class, 'destroy'])->name('destroy');
         });
 
