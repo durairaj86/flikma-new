@@ -121,5 +121,13 @@
     ":actor added :users": "أضاف :actor :users",
     ":actor removed :users": "أزال :actor :users",
     ":actor left the group": "غادر :actor المجموعة",
-    ":actor renamed the group to \":name\"": "غيّر :actor اسم المجموعة إلى \":name\""
+    ":actor renamed the group to \":name\"": "غيّر :actor اسم المجموعة إلى \":name\"",
+    "Pick what to share": "اختر ما تريد مشاركته",
+    "Search :module by number or name": "ابحث في :module بالرقم أو الاسم",
+    "No results.": "لا توجد نتائج.",
+    "Latest": "الأحدث",
+    "Type a message... ( / to share a job, invoice ...)": "اكتب رسالة... ( / لمشاركة مهمة أو فاتورة ...)",
+    "Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back": "Enter للإرسال · / مشاركة سجل · @ إشارة · Alt+U ملف · Alt+V صوت · Esc رجوع",
+    "Customer": "العميل",
+    "You are no longer in this chat.": "لم تعد عضوًا في هذه الدردشة."
 }

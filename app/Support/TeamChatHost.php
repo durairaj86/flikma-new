@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Services\TeamChat\ChatDocuments;
+use Durai\TeamChat\Contracts\ChatHostDocumentTypes;
 use Durai\TeamChat\Support\DefaultHost;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
  * Flikma rules for the team chat package (packages/team-chat): colleagues are the people of the same company who can
  * sign in (active, not terminated, login allowed); an admin using "Login as" cannot chat as that person.
  */
-class TeamChatHost extends DefaultHost
+class TeamChatHost extends DefaultHost implements ChatHostDocumentTypes
 {
     public function canChat(Authenticatable $user): bool
     {
@@ -46,6 +47,16 @@ class TeamChatHost extends DefaultHost
     public function document(Authenticatable $user, string $type, int $id): ?array
     {
         return $this->docs($user)->find($type, $id);
+    }
+
+    public function documentTypes(Authenticatable $user): array
+    {
+        return $this->docs($user)->modules();
+    }
+
+    public function documentsOfType(Authenticatable $user, string $type, string $search): array
+    {
+        return $this->docs($user)->search($search, $type);
     }
 
     /** One per user per request, so the rights and the company currency are read once for a page of messages. */

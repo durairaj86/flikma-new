@@ -4,7 +4,8 @@
    - Checks for news every few seconds (faster while the panel is open, slower when the browser tab is in the background):
      the unread total, new messages for pop-ups, and the open chat's new messages and read mark.
    - Files: paperclip / Alt+U, paste or drop (checked here first: size, type, SVG; the server checks again). Voice clips: mic / Alt+V,
-     Enter stops and sends, Esc cancels. "#" + a number links an app record (job, invoice ...), sent as doc {type, id}.
+     Enter stops and sends, Esc cancels. "/" at the start opens a menu of modules (Job, Customer, Invoice ...): pick one, type a
+     number or name, pick the record and it is shared as a card that opens it. "#" + a number still searches every module at once.
    - Groups: Groups tab, New group (name + people), group info (rename / add / remove for the creator, leave for anyone).
      "@" in a group picks a member to mention; only mentioned people get a pop-up (poll sends alert=false for the rest).
      Ticks: one = sent, grey double = read by some, blue double = read by everyone.
@@ -16,6 +17,7 @@
     var state = {view: 'home', tab: 'inbox', conv: null, lastId: 0, firstId: 0, readUpto: 0, readAny: 0, since: 0, unread: 0, loadingOlder: false, members: []};
     var form = {mode: 'new', selected: {}, people: [], index: -1};
     var timer = null, polling = false, stopped = false, searchTimer = null, notifyAsked = false;
+    var modules = null, slash = null;   // "/" menu: the modules (loaded once) and the one picked
     var pendingDoc = null, picker = {items: [], index: 0, timer: null, token: null}, rec = null, player = null;
 
     function t(key, rep) {
@@ -129,6 +131,7 @@
         return api('GET', '/' + tab + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (data) {
             if (state.view !== 'home' || state.tab !== tab) return;
             tab === 'people' ? renderPeople(data.items || [], q) : renderInbox(data.items || [], q, tab);
+            if (state.notice) { list.insertAdjacentHTML('afterbegin', '<div class="tc-error" role="alert">' + esc(state.notice) + '</div>'); state.notice = null; }
         }).catch(function () { list.innerHTML = '<div class="tc-empty">' + esc(t('Could not load. Please try again.')) + '</div>'; });
     }
 
@@ -172,7 +175,7 @@
         $('[data-tc-chat-name]').textContent = '';
         $('[data-tc-chat-status]').textContent = '';
         $('[data-tc-chat-ava]').outerHTML = '<span class="tc-ava" data-tc-chat-ava></span>';
-        hideError(); setDoc(null); closePicker();
+        hideError(); setDoc(null); endSlash(); closePicker();
         if (rec) stopRecording(false);
         focusComposer();
         return api('GET', '/conversations/' + id).then(function (data) {
@@ -443,6 +446,7 @@
 
     function send() {
         var input = $('[data-tc-input]'), btn = $('[data-tc-send]'), body = input.value.trim();
+        if (slash) return;   // the box holds the search while a module is picked
         if ((!body && !pendingDoc) || !state.conv || btn.disabled) return;
         btn.disabled = true; hideError(); closePicker();
         var payload = {body: body};
@@ -749,7 +753,7 @@
         $('[data-tc-recorder]').hidden = true;
         $('[data-tc-recorder]').classList.remove('tc-silent');
         $('[data-tc-compose]').hidden = false;
-        $('[data-tc-hint]').textContent = t('Enter to send · # link a document · Alt+U file · Alt+V voice · Esc back');
+        $('[data-tc-hint]').textContent = t('Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back');
         $('[data-tc-rec-time]').textContent = '0:00';
         focusComposer();
         var seconds = Math.max(1, Math.round((Date.now() - r.started) / 1000));
@@ -806,7 +810,54 @@
         var i = $('[data-tc-input]'), before = i.value.slice(0, i.selectionStart || 0), m = before.match(/(^|\s)@([^\s@]{0,20})$/);
         return m ? {q: m[2], start: before.length - m[2].length - 1, end: before.length} : null;
     }
+    function loadModules() {
+        if (modules) return Promise.resolve(modules);
+        return api('GET', '/document-types').then(function (d) { modules = d.items || []; return modules; }).catch(function () { modules = []; return modules; });
+    }
+    function startSlash(mod) {
+        slash = mod;
+        var tag = $('[data-tc-slash]'), i = $('[data-tc-input]');
+        tag.hidden = false;
+        tag.innerHTML = '<i class="bi ' + esc(mod.icon) + '"></i>' + esc(mod.label) + '<button type="button" data-tc-slash-off title="' + esc(t('Remove')) + ' (Esc)" aria-label="' + esc(t('Remove')) + '"><i class="bi bi-x"></i></button>';
+        i.value = ''; autosize();
+        i.placeholder = t('Search :module by number or name', {module: mod.label});
+        i.focus();
+        searchSlash();
+    }
+    function endSlash(keepText) {
+        if (!slash) return;
+        slash = null;
+        var i = $('[data-tc-input]');
+        $('[data-tc-slash]').hidden = true; $('[data-tc-slash]').innerHTML = '';
+        i.placeholder = t('Type a message... ( / to share a job, invoice ...)');
+        if (!keepText) i.value = '';
+        closePicker();
+    }
+    function searchSlash() {
+        var mod = slash, q = $('[data-tc-input]').value.trim();
+        clearTimeout(picker.timer);
+        picker.timer = setTimeout(function () {
+            api('GET', '/documents?type=' + encodeURIComponent(mod.type) + (q ? '&q=' + encodeURIComponent(q) : '')).then(function (d) {
+                if (slash !== mod || $('[data-tc-input]').value.trim() !== q) return;
+                picker.mode = 'doc'; picker.token = {slash: true}; picker.items = d.items || []; picker.index = 0; picker.empty = t('No results.');
+                renderPicker();
+            }).catch(function () {});
+        }, q ? 220 : 0);
+    }
     function checkPicker() {
+        if (slash) return searchSlash();
+        var i0 = $('[data-tc-input]'), sm = i0.value.match(/^\/(\S*)$/);
+        if (sm && (i0.selectionStart || 0) === i0.value.length) {
+            clearTimeout(picker.timer);
+            return loadModules().then(function (list) {
+                var now = $('[data-tc-input]').value.match(/^\/(\S*)$/);
+                if (!now || slash || !list.length) return closePicker();
+                var q = now[1].toLowerCase();
+                picker.mode = 'modules'; picker.token = {modules: true}; picker.index = 0; picker.empty = t('No results.');
+                picker.items = list.filter(function (m) { return !q || m.label.toLowerCase().indexOf(q) !== -1 || m.type.indexOf(q) !== -1; });
+                renderPicker();
+            });
+        }
         var mt = mentionToken();
         clearTimeout(picker.timer);
         if (mt) {
@@ -830,8 +881,14 @@
     function renderPicker() {
         var box = $('[data-tc-picker]');
         box.hidden = false;
-        box.setAttribute('aria-label', picker.mode === 'mention' ? t('Mention someone') : t('Type # and a number to link a job or invoice'));
-        box.innerHTML = picker.items.length ? picker.items.map(function (d, n) {
+        box.setAttribute('aria-label', picker.mode === 'mention' ? t('Mention someone') : (picker.mode === 'modules' ? t('Pick what to share') : t('Type # and a number to link a job or invoice')));
+        var head = picker.mode === 'modules' ? '<div class="tc-pick-head">' + esc(t('Pick what to share')) + '</div>'
+            : (picker.token && picker.token.slash && !$('[data-tc-input]').value.trim() && picker.items.length ? '<div class="tc-pick-head">' + esc(t('Latest')) + '</div>' : '');
+        box.innerHTML = head + (picker.items.length ? picker.items.map(function (d, n) {
+            if (picker.mode === 'modules') {
+                return '<button type="button" class="tc-pick tc-pick-module' + (n === picker.index ? ' active' : '') + '" role="option" data-tc-pick="' + n + '" aria-selected="' + (n === picker.index) + '">' +
+                    '<i class="bi ' + esc(d.icon) + '"></i><span class="tc-pick-main"><span class="tc-pick-no">' + esc(d.label) + '</span></span><i class="bi bi-chevron-right tc-flip"></i></button>';
+            }
             if (picker.mode === 'mention') {
                 return '<button type="button" class="tc-pick' + (n === picker.index ? ' active' : '') + '" role="option" data-tc-pick="' + n + '" aria-selected="' + (n === picker.index) + '">' +
                     avatar(d) + '<span class="tc-pick-main"><span class="tc-pick-no">' + esc(d.name) + '</span><span class="tc-pick-sub">' + esc(d.subtitle || '') + '</span></span></button>';
@@ -839,7 +896,8 @@
             return '<button type="button" class="tc-pick' + (n === picker.index ? ' active' : '') + '" role="option" data-tc-pick="' + n + '" aria-selected="' + (n === picker.index) + '">' +
                 '<i class="bi ' + esc(d.icon || 'bi-file-earmark') + '"></i><span class="tc-pick-main"><span class="tc-pick-no">' + esc(d.no) + '<small>' + esc(d.label) + '</small></span>' +
                 '<span class="tc-pick-sub">' + esc(d.sub || '') + '</span></span></button>';
-        }).join('') : '<div class="tc-empty" style="padding:14px">' + esc(t('No documents found.')) + '</div>';
+        }).join('') : '<div class="tc-empty" style="padding:14px">' + esc(picker.empty || t('No documents found.')) + '</div>');
+        picker.empty = null;
         var act = box.querySelector('.tc-pick.active');
         if (act) act.scrollIntoView({block: 'nearest'});
     }
@@ -847,6 +905,8 @@
     function pick(n) {
         var d = picker.items[n], tok = picker.token, i = $('[data-tc-input]');
         if (!d || !tok) return;
+        if (picker.mode === 'modules') { closePicker(); return startSlash(d); }
+        if (tok.slash) { endSlash(); setDoc(d); return i.focus(); }
         if (picker.mode === 'mention') {
             var ins = '@' + d.name + ' ';
             i.value = i.value.slice(0, tok.start) + ins + i.value.slice(tok.end);
@@ -866,7 +926,10 @@
             '</span><button type="button" data-tc-doc-remove title="' + esc(t('Remove')) + '" aria-label="' + esc(t('Remove')) + '"><i class="bi bi-x-lg"></i></button>' : '';
     }
 
-    function showError(msg) { var e = $('[data-tc-error]'); e.textContent = msg; e.hidden = false; }
+    function showError(msg) {
+        if (state.view === 'home') { state.notice = msg; return loadList(); }   // the home view shows it above the list
+        var e = $('[data-tc-error]'); e.textContent = msg; e.hidden = false;
+    }
     function hideError() { var e = $('[data-tc-error]'); e.hidden = true; e.textContent = ''; }
     function focusComposer() { setTimeout(function () { var i = $('[data-tc-input]'); if (i && isOpen()) i.focus(); }, 0); }
     function autosize() { var i = $('[data-tc-input]'); i.style.height = 'auto'; i.style.height = Math.min(i.scrollHeight, 120) + 'px'; }
@@ -887,6 +950,10 @@
             setUnread(data.unread_total || 0);
             var incoming = data.incoming || [];
             state.since = Math.max(state.since, data.latest_id || 0);
+            if (data.open_gone && state.conv && data.open_gone === state.conv.id) {
+                state.notice = t('You are no longer in this chat.');
+                showHome('inbox');
+            }
             if (data.open && state.conv && data.open.id === state.conv.id) {
                 renderMessages(data.open.messages || [], 'append');
                 if (data.open.read_upto > state.readUpto || (data.open.read_any || 0) > state.readAny) {
@@ -996,6 +1063,7 @@
             if (e.target.closest('[data-tc-rec-send]')) return stopRecording(true);
             if (e.target.closest('[data-tc-rec-cancel]')) return stopRecording(false);
             if (e.target.closest('[data-tc-doc-remove]')) { setDoc(null); return focusComposer(); }
+            if (e.target.closest('[data-tc-slash-off]')) { endSlash(); return focusComposer(); }
             if ((el = e.target.closest('[data-tc-pick]'))) return pick(+el.getAttribute('data-tc-pick'));
             if ((el = e.target.closest('[data-tc-play]'))) return togglePlay(el.closest('[data-tc-voice]'));
             if ((el = e.target.closest('[data-tc-view-file]'))) return openViewer(el.getAttribute('data-tc-view-file'), el.getAttribute('data-tc-kind'), el.getAttribute('data-tc-name'));
@@ -1014,8 +1082,12 @@
         panel.addEventListener('keydown', function (e) {
             var pickerOpen = !$('[data-tc-picker]').hidden && picker.items.length;
             if (rec && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); stopRecording(e.key === 'Enter'); return; }
+            if (slash && e.target.matches('[data-tc-input]') && e.key === 'Backspace' && !e.target.value) {
+                e.preventDefault(); endSlash(); e.target.value = '/'; return checkPicker();
+            }
             if (e.key === 'Escape') {
                 e.preventDefault(); e.stopPropagation();
+                if (slash) return endSlash();
                 if (!$('[data-tc-picker]').hidden) return closePicker();
                 if (state.view === 'group-form') return closeForm();
                 if (state.view === 'info') { showView('chat'); return focusComposer(); }
@@ -1064,7 +1136,14 @@
         $('[data-tc-input]').addEventListener('input', function () { autosize(); checkPicker(); });
         $('[data-tc-form-search]').addEventListener('input', renderForm);
         $('[data-tc-input]').addEventListener('click', checkPicker);
-        $('[data-tc-input]').addEventListener('blur', function () { setTimeout(function () { if (!panel.contains(document.activeElement) || !document.activeElement.closest('[data-tc-picker]')) closePicker(); }, 150); });
+        // leaving the box closes the list, unless focus moved into the list or came straight back (a pick by mouse refocuses the box)
+        $('[data-tc-input]').addEventListener('blur', function () {
+            setTimeout(function () {
+                var el = document.activeElement;
+                if (el && (el.matches('[data-tc-input]') || el.closest('[data-tc-picker]'))) return;
+                closePicker();
+            }, 150);
+        });
         $('[data-tc-input]').addEventListener('paste', function (e) {
             var files = e.clipboardData && e.clipboardData.files;
             if (files && files.length) { e.preventDefault(); uploadFiles(files); }

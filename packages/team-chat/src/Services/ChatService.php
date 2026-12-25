@@ -290,7 +290,9 @@ class ChatService
             'incoming' => $incoming->map(fn ($m) => $this->present($m, $users) + ['group' => $titles[$m->conversation_id] ?? null,
                 'alert' => !isset($titles[$m->conversation_id]) || in_array($this->me, array_map('intval', array_merge($m->meta['mentions'] ?? [], ($m->meta['event'] ?? '') === 'added' || ($m->meta['event'] ?? '') === 'created' ? ($m->meta['users'] ?? []) : [])), true)])->all(),
         ];
-        if ($open && $this->isParticipant($open)) {
+        if ($open && !$this->isParticipant($open)) {
+            $out['open_gone'] = $open;   // removed from the chat (or it was deleted): the panel closes it
+        } elseif ($open) {
             $out['open'] = ['id' => $open, 'messages' => $after ? $this->messages($open, null, $after) : [], 'read_upto' => $this->othersReadUpto($open),
                 'read_any' => $this->othersReadAny($open), 'online' => $this->othersOnline($open)];
         }

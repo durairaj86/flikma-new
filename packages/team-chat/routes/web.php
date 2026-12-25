@@ -22,6 +22,7 @@ Route::prefix(config('team-chat.routes.prefix', 'team-chat'))->name('team-chat.'
             ->middleware('throttle:' . (int) config('team-chat.messages.per_minute', 40) . ',1')->name('upload');
         Route::post('conversations/{conversation}/read', [ChatController::class, 'read'])->name('read');
         Route::get('documents', [ChatController::class, 'documents'])->name('documents');
+        Route::get('document-types', [ChatController::class, 'documentTypes'])->name('document-types');
         Route::get('groups', [ChatController::class, 'groups'])->name('groups');
         Route::post('groups', [ChatController::class, 'createGroup'])->middleware('throttle:20,1')->name('groups.store');
         Route::get('conversations/{conversation}/members', [ChatController::class, 'members'])->name('members');

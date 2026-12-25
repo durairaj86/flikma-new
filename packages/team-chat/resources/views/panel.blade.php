@@ -26,6 +26,8 @@
             'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Choose at least one person.',
             'Enter a group name.', 'You', 'Members', 'Mention someone', 'Read by everyone', 'Read by some', 'Managed by Flikma for this job',
             'Space to tick · Enter to create', 'No one else to add.',
+            'You are no longer in this chat.', 'Pick what to share', 'Search :module by number or name', 'No results.', 'Latest', 'Type a message... ( / to share a job, invoice ...)',
+            'Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back',
             'Your browser is asking to use the microphone. Choose Allow.', 'Try again', 'No sound. Is your microphone on and not muted?',
             'The microphone is blocked for this site. Click the lock icon next to the web address, set Microphone to Allow, then press Try again.',
             'No microphone was found. Connect one or turn it on, then press Try again.', 'The microphone is being used by another app. Close it, then press Try again.',
@@ -93,8 +95,9 @@
                 <div class="tc-compose" data-tc-compose>
                     <button type="button" class="tc-ibtn" data-tc-attach title="{{ __('Attach a file') }} (Alt+U)" aria-label="{{ __('Attach a file') }}"><i class="bi bi-paperclip"></i></button>
                     <input type="file" data-tc-file hidden multiple accept="{{ collect(config('team-chat.uploads.allowed_extensions'))->map(fn ($e) => '.' . $e)->implode(',') }}">
+                    <span class="tc-slash" data-tc-slash hidden></span>
                     <textarea data-tc-input rows="1" maxlength="{{ (int) config('team-chat.messages.max_length', 2000) }}"
-                              placeholder="{{ __('Type a message...') }}" aria-label="{{ __('Type a message...') }}"></textarea>
+                              placeholder="{{ __('Type a message... ( / to share a job, invoice ...)') }}" aria-label="{{ __('Type a message...') }}"></textarea>
                     <button type="button" class="tc-ibtn tc-mic" data-tc-mic title="{{ __('Record a voice clip') }} (Alt+V)" aria-label="{{ __('Record a voice clip') }}"><i class="bi bi-mic-fill"></i></button>
                     <button type="button" class="tc-send" data-tc-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
                 </div>
@@ -106,7 +109,7 @@
                     <button type="button" class="tc-send" data-tc-rec-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
                 </div>
             </div>
-            <div class="tc-hint" data-tc-hint>{{ __('Enter to send · # link a document · Alt+U file · Alt+V voice · Esc back') }}</div>
+            <div class="tc-hint" data-tc-hint>{{ __('Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back') }}</div>
             <div class="tc-drop" data-tc-drop hidden><i class="bi bi-cloud-arrow-up"></i> {{ __('Drop files to send') }}</div>
         </section>
 

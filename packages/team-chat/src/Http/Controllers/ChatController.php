@@ -3,6 +3,7 @@
 namespace Durai\TeamChat\Http\Controllers;
 
 use Durai\TeamChat\Contracts\ChatHost;
+use Durai\TeamChat\Contracts\ChatHostDocumentTypes;
 use Durai\TeamChat\Rules\CleanText;
 use Durai\TeamChat\Rules\SafeFile;
 use Durai\TeamChat\Services\ChatService;
@@ -183,12 +184,27 @@ class ChatController extends Controller
         return $disposition === 'inline' ? $disk->response($m->file_path, $m->file_name, $headers, 'inline') : $disk->download($m->file_path, $m->file_name, $headers);
     }
 
+    /** "#" search over everything (2+ characters), or with ?type= one module from the "/" menu (empty search = latest). */
     public function documents(Request $request): JsonResponse
     {
         $this->chat($request);
         $q = $this->search($request);
+        $host = app(ChatHost::class);
+        $type = (string) $request->query('type', '');
+        if ($type !== '' && $host instanceof ChatHostDocumentTypes) {
+            return response()->json(['items' => $host->documentsOfType($request->user(), mb_substr($type, 0, 40), (string) $q)]);
+        }
 
-        return response()->json(['items' => $q === null || mb_strlen($q) < 2 ? [] : app(ChatHost::class)->documents($request->user(), $q)]);
+        return response()->json(['items' => $q === null || mb_strlen($q) < 2 ? [] : $host->documents($request->user(), $q)]);
+    }
+
+    /** The "/" menu; empty when the host has no modules. */
+    public function documentTypes(Request $request): JsonResponse
+    {
+        $this->chat($request);
+        $host = app(ChatHost::class);
+
+        return response()->json(['items' => $host instanceof ChatHostDocumentTypes ? $host->documentTypes($request->user()) : []]);
     }
 
     public function read(Request $request, int $conversation): JsonResponse
