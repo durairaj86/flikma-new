@@ -90,6 +90,41 @@ class SupportTicketController extends Controller
         ]);
     }
 
+    /** "My tickets" tab of the drawer: the user's own tickets (the company owner sees the whole company's), newest first. */
+    public function mine(Request $request)
+    {
+        $tickets = SupportTicket::visibleTo($request->user())
+            ->with('user:id,name')
+            ->latest()
+            ->limit(50)
+            ->get(['id', 'user_id', 'type', 'title', 'status', 'reply', 'replied_at', 'created_at']);
+
+        return view('partials.support-ticket-list', [
+            'tickets' => $tickets,
+            'showOwner' => isSuperUser($request->user()),
+            'tz' => authUserCompany()?->timezone ?: config('app.timezone'),
+        ]);
+    }
+
+    public function showMine(Request $request, int $ticket)
+    {
+        $ticket = SupportTicket::visibleTo($request->user())->with('user:id,name')->findOrFail($ticket);
+
+        return view('partials.support-ticket-detail', [
+            'ticket' => $ticket,
+            'tz' => authUserCompany()?->timezone ?: config('app.timezone'),
+        ]);
+    }
+
+    /** Screenshot / image n of one of "My tickets" (signed-in, same visibility as the list). */
+    public function mineImage(Request $request, int $ticket, int $n = 0)
+    {
+        $path = SupportTicket::visibleTo($request->user())->findOrFail($ticket)->imagePaths()[$n] ?? null;
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path);
+    }
+
     /** Screenshot / image n (0 = first), for the signed links in the support email, Slack and Crisp (support staff have no login here). */
     public function screenshot(int $ticket, int $n = 0)
     {

@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'verified' => \App\Http\Middleware\EnsureEmailIsVerifiedForApp::class,
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'portal.customer' => \App\Http\Middleware\PortalCustomer::class,
+            'not-previous-url' => \App\Http\Middleware\NotAPreviousUrl::class,
         ]);
 
         // /admin and the customer portal (/portal) have their own login and home

@@ -16,6 +16,9 @@
             'removeImage' => __('Remove image'),
             'maxImages' => __('Only :n image can be added.'),
             'imageFailed' => __('Could not read this image.'),
+            'loading' => __('Loading...'),
+            'loadFailed' => __('Could not load your tickets. Please try again.'),
+            'viewMine' => __('View my tickets'),
         ];
         // labels of the mark-up editor (public/js/screenshot-editor.js)
         $editorI18n = collect([
@@ -27,7 +30,8 @@
     <div id="supportTicketPanel" class="support-ticket-panel" role="dialog" aria-modal="false" aria-labelledby="supportTicketHeading" aria-hidden="true"
          data-url="{{ route('support-tickets.store') }}" data-csrf="{{ csrf_token() }}" data-error-page="{{ !empty($ticketErrorPage) ? $ticketErrorPage : '' }}"
          data-i18n='@json($ticketI18n)' data-editor-i18n='@json($editorI18n)'
-         data-editor-src="{{ asset('js/screenshot-editor.js') }}?v={{ appVersion() }}">
+         data-editor-src="{{ asset('js/screenshot-editor.js') }}?v={{ appVersion() }}"
+         data-mine-url="{{ route('support-tickets.mine') }}">
         <form id="supportTicketForm" class="support-ticket-inner" novalidate>
             <div class="support-ticket-header">
                 <div class="fw-bold d-flex align-items-center gap-2" id="supportTicketHeading">
@@ -39,7 +43,16 @@
                 </button>
             </div>
 
-            <div class="support-ticket-body">
+            <div class="support-ticket-tabs" role="tablist">
+                <button type="button" role="tab" class="is-active" aria-selected="true" data-ticket-tab="new"><i class="bi bi-plus-circle"></i> {{ __('New ticket') }}</button>
+                <button type="button" role="tab" aria-selected="false" data-ticket-tab="mine"><i class="bi bi-list-ul"></i> {{ __('My tickets') }}</button>
+            </div>
+
+            <div class="support-ticket-body support-ticket-mine d-none" data-ticket-pane="mine" role="tabpanel">
+                <div data-ticket-mine></div>
+            </div>
+
+            <div class="support-ticket-body" data-ticket-pane="new" role="tabpanel">
                 <label class="form-label small text-muted mb-1" for="supportTicketUrl">{{ __('Page link') }}</label>
                 <div class="input-group input-group-sm mb-1">
                     <input type="text" class="form-control" id="supportTicketUrl" name="page_url" maxlength="2000" autocomplete="off">
@@ -107,7 +120,7 @@
                 <div class="small text-danger" data-ticket-message></div>
             </div>
 
-            <div class="support-ticket-footer">
+            <div class="support-ticket-footer" data-ticket-pane="new">
                 <span class="small text-muted me-auto">Ctrl+Enter</span>
                 <button type="button" class="btn btn-light btn-sm" data-ticket-close>{{ __('Cancel') }}</button>
                 <button type="submit" class="btn btn-primary btn-sm" data-ticket-submit>
@@ -146,6 +159,25 @@
         .support-ticket-close { border: 0; background: transparent; color: #6c757d; padding: 4px 8px; border-radius: 6px; }
         .support-ticket-close:hover, .support-ticket-close:focus { background: #f1f3f5; color: #212529; }
         .support-ticket-body { flex: 1; overflow-y: auto; padding: 16px; }
+        .support-ticket-tabs { display: flex; gap: 4px; padding: 8px 16px 0; border-bottom: 1px solid #eef0f3; }
+        .support-ticket-tabs button { border: 0; background: transparent; padding: 8px 12px; font-size: .85rem; font-weight: 500; color: #6c757d; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+        .support-ticket-tabs button.is-active { color: #0d6efd; border-bottom-color: #0d6efd; }
+        .support-ticket-tabs button:hover, .support-ticket-tabs button:focus-visible { color: #212529; }
+        .support-ticket-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; border: 1px solid #eef0f3; border-radius: 10px; background: #fff; padding: 10px 12px; margin-bottom: 8px; }
+        .support-ticket-row:hover, .support-ticket-row:focus-visible { border-color: #0d6efd; background: #f8fbff; outline: none; }
+        .support-ticket-row-icon { flex: 0 0 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+        .support-ticket-row-icon.is-issue { background: #fee2e2; color: #b91c1c; }
+        .support-ticket-row-icon.is-suggestion { background: #e0e7ff; color: #4338ca; }
+        .support-ticket-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .support-ticket-row-no { font-family: monospace; font-size: .75rem; color: #6c757d; }
+        .support-ticket-row-title { font-weight: 600; color: #212529; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .support-ticket-row-meta { font-size: .75rem; color: #6c757d; }
+        .support-ticket-reply { background: #eef6ff; border: 1px solid #cfe2ff; border-radius: 8px; padding: 10px 12px; }
+        [dir="rtl"] .support-ticket-panel .flip-rtl { display: inline-block; transform: scaleX(-1); }
+        [data-theme="dark"] .support-ticket-tabs { border-color: #2d313c; }
+        [data-theme="dark"] .support-ticket-row { background: #262a33; border-color: #2d313c; }
+        [data-theme="dark"] .support-ticket-row-title { color: #e5e7eb; }
+        [data-theme="dark"] .support-ticket-reply { background: #1d2a3d; border-color: #2b4266; }
         .support-ticket-footer { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid #eef0f3; }
         #supportTicketDescription { min-height: 140px; resize: vertical; }
         .support-ticket-note { min-height: 1.2em; color: #198754; }

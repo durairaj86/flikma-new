@@ -79,12 +79,17 @@ class SupportTicketController extends Controller
         $data = $request->validate([
             'status' => 'required|in:' . implode(',', array_keys(SupportTicket::STATUSES)),
             'admin_note' => 'nullable|string|max:5000',
+            'reply' => 'nullable|string|max:5000',
         ]);
 
         $done = in_array($data['status'], ['resolved', 'closed'], true);
         $ticket->fill([
             'status' => $data['status'],
             'admin_note' => $data['admin_note'] ?? null,
+            'reply' => $data['reply'] ?? null,
+            // the user sees when the reply last changed
+            'replied_at' => trim((string) ($data['reply'] ?? '')) === '' ? null
+                : (trim((string) $ticket->reply) === trim((string) $data['reply']) ? $ticket->replied_at : now()),
             // first time it is resolved/closed keeps who and when; reopening clears it
             'resolved_at' => $done ? ($ticket->resolved_at ?? now()) : null,
             'resolved_by' => $done ? ($ticket->resolved_by ?? auth()->id()) : null,

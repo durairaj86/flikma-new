@@ -74,7 +74,11 @@
                                 <label class="btn btn-outline-{{ $statusBadge[$val] }} btn-sm" for="st-{{ $val }}">{{ $lbl }}</label>
                             @endforeach
                         </div>
-                        <label class="form-label small text-secondary" for="admin_note">Support note (internal)</label>
+                        <label class="form-label small text-secondary" for="reply">Reply to customer <span class="text-muted">(shown under My tickets in the app)</span></label>
+                        <textarea name="reply" id="reply" rows="4" maxlength="5000" class="form-control mb-3 @error('reply') is-invalid @enderror" placeholder="What we found / fixed, or what the customer should do…">{{ old('reply', $ticket->reply) }}</textarea>
+                        @error('reply')<div class="invalid-feedback mb-2">{{ $message }}</div>@enderror
+                        @if($ticket->replied_at)<div class="small text-muted mt-n2 mb-3">Reply saved {{ $ticket->replied_at->format('d-m-Y H:i') }}</div>@endif
+                        <label class="form-label small text-secondary" for="admin_note">Support note (internal, never shown to the customer)</label>
                         <textarea name="admin_note" id="admin_note" rows="4" maxlength="5000" class="form-control @error('admin_note') is-invalid @enderror" placeholder="What was found / done…">{{ old('admin_note', $ticket->admin_note) }}</textarea>
                         @error('status')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                         @error('admin_note')<div class="invalid-feedback">{{ $message }}</div>@enderror

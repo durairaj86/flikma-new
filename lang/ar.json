@@ -7859,5 +7859,14 @@
     "Could not read this image.": "تعذرت قراءة هذه الصورة.",
     "Images": "الصور",
     "Image": "صورة",
-    "Only :n image can be added.": "يمكن إضافة :n صورة فقط."
+    "Only :n image can be added.": "يمكن إضافة :n صورة فقط.",
+    "New ticket": "تذكرة جديدة",
+    "My tickets": "تذاكري",
+    "View my tickets": "عرض تذاكري",
+    "Could not load your tickets. Please try again.": "تعذر تحميل تذاكرك. يرجى المحاولة مرة أخرى.",
+    "Reply from support": "رد فريق الدعم",
+    "You have not raised any tickets yet.": "لم ترفع أي تذاكر بعد.",
+    "Raised": "تاريخ الرفع",
+    "Our support team is looking into it. You will see their reply here.": "فريق الدعم يعمل على تذكرتك. سيظهر ردهم هنا.",
+    "Resolved": "تم الحل"
 }

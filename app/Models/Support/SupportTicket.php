@@ -21,13 +21,14 @@ class SupportTicket extends Model
 
     protected $fillable = [
         'company_id', 'user_id', 'type', 'title', 'description', 'page_url', 'page_title', 'screenshot_path', 'attachments', 'error_details',
-        'user_agent', 'status', 'admin_note', 'resolved_at', 'resolved_by', 'email_queue_id', 'crisp_session_id', 'crisp_status', 'crisp_error',
+        'user_agent', 'status', 'admin_note', 'reply', 'replied_at', 'resolved_at', 'resolved_by', 'email_queue_id', 'crisp_session_id', 'crisp_status', 'crisp_error',
     ];
 
     protected $casts = [
         'error_details' => 'array',
         'attachments' => 'array',
         'resolved_at' => 'datetime',
+        'replied_at' => 'datetime',
     ];
 
     // Admin reads across companies: the related rows are loaded without the company scope.
@@ -50,6 +51,15 @@ class SupportTicket extends Model
     public function getNumberAttribute(): string
     {
         return 'T-' . str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Tickets the signed-in user may see under "My tickets": their own; the company owner (Super User) sees the whole company's.
+     * The company scope keeps it to the current company either way.
+     */
+    public function scopeVisibleTo($query, $user)
+    {
+        return isSuperUser($user) ? $query : $query->where('user_id', $user->id);
     }
 
     /** Screenshot first, then the added images: local-disk paths. */

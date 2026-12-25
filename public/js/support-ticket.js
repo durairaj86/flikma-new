@@ -273,22 +273,52 @@
         pausedTraps = [];
     }
 
-    function open() {
-        if (!panel || panel.classList.contains('is-open')) return;
-        lastFocus = document.activeElement;
-        $q('#supportTicketUrl').value = location.href;
-        $q('[data-ticket-message]').textContent = '';
-        renderErrors();
-        copyUrl();
+    // ---- "My tickets" tab: the user's tickets with status and support's reply (HTML from support-tickets.mine) ----
+    function showTab(tab) {
+        panel.querySelectorAll('[data-ticket-tab]').forEach(function (b) {
+            var on = b.dataset.ticketTab === tab;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panel.querySelectorAll('[data-ticket-pane]').forEach(function (el) { el.classList.toggle('d-none', el.dataset.ticketPane !== tab); });
+        if (tab === 'mine') loadMine(panel.dataset.mineUrl);
+        else setTimeout(function () { $q('#supportTicketTitle').focus(); }, 50);
+    }
 
+    /** Loads the list or one ticket into the My tickets pane, then focuses its first button (keyboard users). */
+    function loadMine(url) {
+        var box = $q('[data-ticket-mine]');
+        box.innerHTML = '<div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm"></span> ' + t('loading') + '</div>';
+        fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html'}, credentials: 'same-origin'})
+            .then(function (res) { if (!res.ok) throw new Error(res.status); return res.text(); })
+            .then(function (html) {
+                box.innerHTML = html;
+                $q('[data-ticket-pane="mine"]').scrollTop = 0;
+                var first = box.querySelector('button');
+                if (first) first.focus();
+            })
+            .catch(function () { box.innerHTML = '<div class="text-danger small py-3">' + t('loadFailed') + '</div>'; });
+    }
+
+    function open(tab) {
+        tab = tab === 'mine' ? 'mine' : 'new';
+        if (!panel) return;
+        if (panel.classList.contains('is-open')) { showTab(tab); return; }
+        lastFocus = document.activeElement;
         pauseFocusTraps();
         panel.classList.add('is-open');
         panel.setAttribute('aria-hidden', 'false');
-        setTimeout(function () { $q('#supportTicketTitle').focus(); }, 50);
-        if (errors.length) {
-            $q('#supportTicketIssue').checked = true;
-            if (!shotBlob) takeScreenshot();
+        if (tab === 'new') {
+            $q('#supportTicketUrl').value = location.href;
+            $q('[data-ticket-message]').textContent = '';
+            renderErrors();
+            copyUrl();
+            if (errors.length) {
+                $q('#supportTicketIssue').checked = true;
+                if (!shotBlob) takeScreenshot();
+            }
         }
+        showTab(tab);
     }
 
     function close() {
@@ -353,7 +383,9 @@
             }
             close();
             reset();
-            if (window.toastr) toastr.success(r.data.message, r.data.greeting, {timeOut: 7000});
+            // toastr shows HTML: the link reopens the drawer on My tickets
+            var link = '<br><a href="#" class="fw-semibold text-white text-decoration-underline" data-ticket-open-mine>' + t('viewMine') + '</a>';
+            if (window.toastr) toastr.success(String(r.data.message).replace(/</g, '&lt;') + link, String(r.data.greeting || '').replace(/</g, '&lt;'), {timeOut: 8000});
             else alert((r.data.greeting ? r.data.greeting + '\n' : '') + r.data.message);
         }).catch(function () {
             msg.textContent = t('failed');
@@ -374,9 +406,13 @@
         document.addEventListener('click', function (e) {
             var trigger = e.target.closest('[data-support-ticket]');
             if (trigger) { e.preventDefault(); e.stopPropagation(); panel.classList.contains('is-open') ? close() : open(); }
+            else if (e.target.closest('[data-ticket-open-mine]')) { e.preventDefault(); open('mine'); }
         });
         panel.addEventListener('click', function (e) {
             if (e.target.closest('[data-ticket-close]')) close();
+            else if (e.target.closest('[data-ticket-tab]')) showTab(e.target.closest('[data-ticket-tab]').dataset.ticketTab);
+            else if (e.target.closest('[data-ticket-view]')) loadMine(e.target.closest('[data-ticket-view]').dataset.ticketView);
+            else if (e.target.closest('[data-ticket-back]')) loadMine(panel.dataset.mineUrl);
             else if (e.target.closest('[data-ticket-copy]')) copyUrl();
             else if (e.target.closest('[data-ticket-shot-remove]')) setShot(null);
             else if (e.target.closest('[data-ticket-shot-add]')) takeScreenshot();
@@ -412,7 +448,7 @@
         form.addEventListener('submit', submit);
         panel.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') { e.stopPropagation(); close(); }
-            else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }
+            else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!$q('[data-ticket-pane="new"]').classList.contains('d-none')) submit(); }
             else if (e.key === 'Enter' && e.target.id === 'supportTicketUrl') { e.preventDefault(); e.stopPropagation(); $q('#supportTicketTitle').focus(); }
             else if (e.key === 'Enter' && e.target.id === 'supportTicketTitle') { e.preventDefault(); e.stopPropagation(); $q('#supportTicketDescription').focus(); }
         });
@@ -421,5 +457,5 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
 
-    window.FKSupportTicket = {open: function () { panel && open(); }, close: function () { panel && close(); }};
+    window.FKSupportTicket = {open: function (tab) { panel && open(tab); }, close: function () { panel && close(); }};
 })();
