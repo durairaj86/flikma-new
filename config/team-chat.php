@@ -1,0 +1,88 @@
+<?php
+
+/*
+ * Team chat settings. Publish to the host app with:
+ *   php artisan vendor:publish --tag=team-chat-config
+ */
+return [
+
+    // Tells the chat who the users are, which company (tenant) they belong to and who they may talk to.
+    // Extend Durai\TeamChat\Support\DefaultHost (or implement Durai\TeamChat\Contracts\ChatHost) to fit the app.
+    'host' => App\Support\TeamChatHost::class,
+
+    'user_model' => 'App\\Models\\User',
+
+    // Column on users and on every chat table that keeps companies apart. Null = one shared chat for the whole app.
+    'tenant_column' => 'company_id',
+
+    // Used by DefaultHost: who counts as an active colleague, and when someone shows as online.
+    'users' => [
+        'active_column' => 'status',      // null to skip
+        'active_value' => 'active',
+        'last_seen_column' => 'last_seen_at',   // null = nobody shows online
+        'online_minutes' => 6,
+    ],
+
+    'routes' => [
+        'prefix' => 'team-chat',
+        'middleware' => ['web', 'auth'],
+    ],
+
+    // Seconds between checks for new messages: panel open / panel closed / browser tab in the background.
+    'poll_seconds' => ['open' => 4, 'closed' => 15, 'hidden' => 45],
+
+    'messages' => [
+        'max_length' => 2000,
+        'page_size' => 30,
+        'per_minute' => 40,   // sends per user per minute
+    ],
+
+    'uploads' => [
+        // Where chat files are kept (a private disk: files are only served to people in the chat).
+        'disk' => 'local',
+        'path' => 'team-chat',
+
+        // Largest file allowed in chat, in KB (5 MB).
+        'max_kb' => 5120,
+
+        // Longest voice clip, in seconds.
+        'voice_max_seconds' => 120,
+        'voice_extensions' => ['webm', 'ogg', 'm4a', 'mp3', 'wav'],
+
+        // File types a chat message may carry (documents, images, voice clips).
+        'allowed_extensions' => [
+            'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt',
+            'jpg', 'jpeg', 'png', 'gif', 'webp',
+            'webm', 'ogg', 'mp3', 'm4a', 'wav',
+        ],
+
+        // Never accepted anywhere in the app, whatever the form allows. Checked by name and by file content.
+        'blocked_extensions' => [
+            'svg', 'svgz', 'html', 'htm', 'xhtml', 'shtml', 'xml', 'js', 'mjs', 'vbs', 'vbe', 'wsf', 'hta',
+            'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'pht', 'asp', 'aspx', 'jsp', 'cgi', 'pl', 'py', 'rb',
+            'exe', 'msi', 'dll', 'com', 'scr', 'bat', 'cmd', 'ps1', 'sh', 'bash', 'jar', 'apk', 'app', 'reg', 'lnk', 'iso',
+            'htaccess', 'swf',
+        ],
+    ],
+
+    'global_upload_guard' => [
+        // Appends the BlockUnsafeUploads middleware to the "web" group, so every form in the app refuses blocked files.
+        'enabled' => true,
+    ],
+
+    'word_filter' => [
+        'enabled' => true,
+
+        // The package's English and Arabic lists (resources/words/*.txt).
+        'default_lists' => true,
+
+        // Your own lists: full paths, one word or phrase per line, lines starting with # are comments.
+        'files' => [],
+
+        // Extra words without editing the files.
+        'extra' => [],
+
+        // Words that look like a blocked word but are fine (e.g. place names).
+        'allow' => [],
+    ],
+];
