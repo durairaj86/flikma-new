@@ -1,0 +1,26 @@
+# Blocked English words and phrases, one per line. Matched as whole words, ignoring case,
+# accents and common letter swaps (0=o, 1=i, 3=e, 4=a, 5=s, @=a, $=s). Lines starting with # are ignored.
+fuck
+fucker
+fucking
+motherfucker
+shit
+bullshit
+bitch
+bastard
+asshole
+arsehole
+dickhead
+cunt
+whore
+slut
+wanker
+twat
+douchebag
+retard
+nigger
+nigga
+faggot
+son of a bitch
+piece of shit
+go to hell

@@ -1,0 +1,101 @@
+{{-- Team chat panel (bottom corner, beside the app's right bar). Behaviour: resources/assets/team-chat.js.
+     Include once in the signed-in layout: @include('team-chat::panel', ['subtitle' => 'Company name'])
+     Open it from any element with [data-team-chat-open]; elements with [data-team-chat-badge] show the unread count. --}}
+@php
+    $tcUser = auth()->user();
+    $tcHost = app(\Durai\TeamChat\Contracts\ChatHost::class);
+@endphp
+@if($tcUser && $tcHost->canChat($tcUser))
+    @php
+        $tcI18n = collect([
+            'Team chat', 'Inbox', 'People', 'Search people or messages', 'Search people', 'New chat', 'Close', 'Minimise', 'Back',
+            'No chats yet. Start one from People.', 'No one found.', 'No messages match.', 'Loading...', 'Could not load. Please try again.',
+            'Type a message...', 'Send', 'Sending...', 'Could not send. Please try again.', 'Earlier messages', 'Today', 'Yesterday',
+            'Active now', 'Offline', 'You', 'Sent', 'Read', 'Message deleted', ':n online', ':n unread', 'New message', 'Open chat',
+            'Say hello to :name.', 'Get alerts when this page is in the background.', 'Turn on', 'Start chat',
+            'Enter to send · Shift+Enter new line · Esc back', 'Former colleague', 'in :group',
+            'Attach a file', 'Record a voice clip', 'Voice clip', 'Uploading :name... :p%', 'Download', 'Play', 'Pause', 'Cancel recording',
+            'Recording...', 'max :t', 'Allow the microphone to record a voice clip.', 'This browser cannot record voice clips.',
+            '":name" is :size. Files must be :max or smaller.', '":name" was not uploaded. SVG, HTML, script and program files are not allowed.',
+            '":name" was not uploaded. Allowed file types: :types.', 'Document not available', 'Remove', 'No documents found.',
+            'Type # and a number to link a job or invoice', 'Drop files to send',
+            'Enter to send · # link a document · Alt+U file · Alt+V voice · Esc back', 'Enter stop & send · Esc cancel',
+        ])->mapWithKeys(fn ($k) => [$k => __($k)]);
+    @endphp
+    <link rel="stylesheet" href="{{ \Durai\TeamChat\Http\Controllers\AssetController::url('team-chat.css') }}">
+    <div id="teamChatPanel" class="tc-panel" role="dialog" aria-modal="false" aria-labelledby="tcTitle" hidden
+         data-me="{{ $tcUser->getAuthIdentifier() }}" data-csrf="{{ csrf_token() }}"
+         data-base="{{ url(config('team-chat.routes.prefix', 'team-chat')) }}"
+         data-poll='@json(config('team-chat.poll_seconds'))' data-max="{{ (int) config('team-chat.messages.max_length', 2000) }}"
+         data-upload-kb="{{ (int) config('team-chat.uploads.max_kb', 5120) }}" data-allowed='@json(config('team-chat.uploads.allowed_extensions'))'
+         data-blocked='@json(config('team-chat.uploads.blocked_extensions'))' data-voice-max="{{ (int) config('team-chat.uploads.voice_max_seconds', 120) }}"
+         data-i18n='@json($tcI18n)'>
+
+        {{-- home: inbox / people --}}
+        <section class="tc-view" data-tc-view="home">
+            <header class="tc-head">
+                <div class="tc-head-row">
+                    <i class="bi bi-chat-dots-fill tc-head-icon" aria-hidden="true"></i>
+                    <div class="tc-head-text">
+                        <h2 id="tcTitle">{{ __('Team chat') }}</h2>
+                        <div class="tc-sub"><span>{{ $subtitle ?? '' }}</span> <span data-tc-online></span></div>
+                    </div>
+                    <button type="button" class="tc-icon-btn" data-tc-close title="{{ __('Close') }} (Esc)" aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="tc-tabs" role="tablist">
+                    <button type="button" role="tab" class="tc-tab active" data-tc-tab="inbox" aria-selected="true">{{ __('Inbox') }} <span class="tc-count" data-tc-inbox-count hidden></span></button>
+                    <button type="button" role="tab" class="tc-tab" data-tc-tab="people" aria-selected="false">{{ __('People') }}</button>
+                </div>
+            </header>
+            <div class="tc-alerts-bar" data-tc-alerts hidden>
+                <i class="bi bi-bell"></i> <span>{{ __('Get alerts when this page is in the background.') }}</span>
+                <button type="button" data-tc-alerts-on>{{ __('Turn on') }}</button>
+            </div>
+            <div class="tc-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" data-tc-search autocomplete="off" maxlength="60" placeholder="{{ __('Search people or messages') }}" aria-label="{{ __('Search people or messages') }}">
+            </div>
+            <div class="tc-list" data-tc-list role="listbox" aria-label="{{ __('Inbox') }}"></div>
+            <footer class="tc-foot">
+                <button type="button" class="tc-btn tc-btn-primary" data-tc-new><i class="bi bi-pencil-square"></i> {{ __('New chat') }}</button>
+            </footer>
+        </section>
+
+        {{-- one chat --}}
+        <section class="tc-view" data-tc-view="chat" hidden>
+            <header class="tc-chat-head">
+                <button type="button" class="tc-icon-btn tc-plain" data-tc-back title="{{ __('Back') }} (Esc)" aria-label="{{ __('Back') }}"><i class="bi bi-chevron-left tc-flip"></i></button>
+                <span class="tc-ava" data-tc-chat-ava></span>
+                <div class="tc-chat-who">
+                    <div class="tc-chat-name" data-tc-chat-name></div>
+                    <div class="tc-chat-status" data-tc-chat-status></div>
+                </div>
+                <button type="button" class="tc-icon-btn tc-plain" data-tc-close title="{{ __('Close') }}" aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
+            </header>
+            <div class="tc-msgs" data-tc-msgs aria-live="polite"></div>
+            <div class="tc-error" data-tc-error role="alert" hidden></div>
+            <div class="tc-info" data-tc-info aria-live="polite" hidden></div>
+            <div class="tc-doc-chip" data-tc-doc-chip hidden></div>
+            <div class="tc-compose-wrap">
+                <div class="tc-picker" data-tc-picker role="listbox" aria-label="{{ __('Type # and a number to link a job or invoice') }}" hidden></div>
+                <div class="tc-compose" data-tc-compose>
+                    <button type="button" class="tc-ibtn" data-tc-attach title="{{ __('Attach a file') }} (Alt+U)" aria-label="{{ __('Attach a file') }}"><i class="bi bi-paperclip"></i></button>
+                    <input type="file" data-tc-file hidden multiple accept="{{ collect(config('team-chat.uploads.allowed_extensions'))->map(fn ($e) => '.' . $e)->implode(',') }}">
+                    <textarea data-tc-input rows="1" maxlength="{{ (int) config('team-chat.messages.max_length', 2000) }}"
+                              placeholder="{{ __('Type a message...') }}" aria-label="{{ __('Type a message...') }}"></textarea>
+                    <button type="button" class="tc-ibtn tc-mic" data-tc-mic title="{{ __('Record a voice clip') }} (Alt+V)" aria-label="{{ __('Record a voice clip') }}"><i class="bi bi-mic-fill"></i></button>
+                    <button type="button" class="tc-send" data-tc-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
+                </div>
+                <div class="tc-compose tc-recording" data-tc-recorder hidden>
+                    <button type="button" class="tc-ibtn tc-danger" data-tc-rec-cancel title="{{ __('Cancel recording') }} (Esc)" aria-label="{{ __('Cancel recording') }}"><i class="bi bi-trash3"></i></button>
+                    <div class="tc-rec"><span class="tc-rec-dot"></span><span data-tc-rec-time>0:00</span><span class="tc-rec-label">{{ __('Recording...') }}</span><small data-tc-rec-max></small></div>
+                    <button type="button" class="tc-send" data-tc-rec-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
+                </div>
+            </div>
+            <div class="tc-hint" data-tc-hint>{{ __('Enter to send · # link a document · Alt+U file · Alt+V voice · Esc back') }}</div>
+            <div class="tc-drop" data-tc-drop hidden><i class="bi bi-cloud-arrow-up"></i> {{ __('Drop files to send') }}</div>
+        </section>
+    </div>
+    <div class="tc-toasts" data-tc-toasts aria-live="polite"></div>
+    <script src="{{ \Durai\TeamChat\Http\Controllers\AssetController::url('team-chat.js') }}" defer></script>
+@endif

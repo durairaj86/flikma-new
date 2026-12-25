@@ -1,0 +1,146 @@
+<?php
+
+namespace Durai\TeamChat\Http\Controllers;
+
+use Durai\TeamChat\Contracts\ChatHost;
+use Durai\TeamChat\Rules\CleanText;
+use Durai\TeamChat\Rules\SafeFile;
+use Durai\TeamChat\Services\ChatService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
+
+/** JSON endpoints behind the chat panel (resources/assets/team-chat.js). */
+class ChatController extends Controller
+{
+    private function chat(Request $request): ChatService
+    {
+        $user = $request->user();
+        $host = app(ChatHost::class);
+        abort_unless($user && $host->canChat($user), 403);
+
+        return new ChatService($host, $user);
+    }
+
+    public function bootstrap(Request $request): JsonResponse
+    {
+        $chat = $this->chat($request);
+
+        return response()->json(['unread_total' => $chat->unreadTotal(), 'latest_id' => $chat->latestId(), 'online' => $chat->onlineCount()]);
+    }
+
+    public function inbox(Request $request): JsonResponse
+    {
+        return response()->json(['items' => $this->chat($request)->inbox($this->search($request))]);
+    }
+
+    public function people(Request $request): JsonResponse
+    {
+        return response()->json(['items' => $this->chat($request)->people($this->search($request))]);
+    }
+
+    public function direct(Request $request, int $user): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $c = $chat->directWith($user);
+
+        return response()->json(['conversation' => $chat->conversation($c->id)]);
+    }
+
+    public function show(Request $request, int $conversation): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $before = $request->integer('before') ?: null;
+
+        return response()->json([
+            'conversation' => $before ? null : $chat->conversation($conversation),
+            'messages' => $chat->messages($conversation, $before),
+        ]);
+    }
+
+    public function send(Request $request, int $conversation): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $hasDoc = $request->filled('doc.type');
+        $data = $request->validate([
+            'body' => [$hasDoc ? 'nullable' : 'required', 'string', 'max:' . (int) config('team-chat.messages.max_length', 2000), new CleanText()],
+            'doc.type' => ['nullable', 'string', 'max:40'],
+            'doc.id' => ['required_with:doc.type', 'integer', 'min:1'],
+        ], [], ['body' => __('message')]);
+        $body = trim(preg_replace("/\r\n?/", "\n", (string) ($data['body'] ?? '')));
+
+        if ($hasDoc) {
+            return response()->json(['message' => $chat->sendDocument($conversation, $body, $data['doc']['type'], (int) $data['doc']['id'])]);
+        }
+        abort_if($body === '', 422, __('Type a message first.'));
+
+        return response()->json(['message' => $chat->send($conversation, $body)]);
+    }
+
+    /** A file or a voice clip (voice=1 + duration in seconds), with an optional caption. */
+    public function upload(Request $request, int $conversation): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $voice = $request->boolean('voice');
+        $data = $request->validate([
+            'file' => ['required', 'file', $voice ? new SafeFile(config('team-chat.uploads.voice_extensions')) : new SafeFile()],
+            'body' => ['nullable', 'string', 'max:' . (int) config('team-chat.messages.max_length', 2000), new CleanText()],
+            'duration' => [$voice ? 'required' : 'nullable', 'integer', 'min:1', 'max:' . ((int) config('team-chat.uploads.voice_max_seconds', 120) + 5)],
+        ], [], ['file' => __('file'), 'body' => __('message')]);
+
+        return response()->json(['message' => $chat->sendFile($conversation, $data['file'], trim((string) ($data['body'] ?? '')), $voice, $data['duration'] ?? null)]);
+    }
+
+    /**
+     * Serves a chat file to people in the chat. Pictures, audio and PDF open in the browser; anything else downloads.
+     * nosniff + a sandbox policy stop a file from ever running as a page.
+     */
+    public function file(Request $request, int $message)
+    {
+        $m = $this->chat($request)->fileMessage($message);
+        $disk = Storage::disk(config('team-chat.uploads.disk', 'local'));
+        abort_unless($disk->exists($m->file_path), 404);
+
+        $inline = preg_match('#^(image/(jpeg|png|gif|webp)|audio/|video/(webm|ogg|mp4)$|application/(pdf|ogg)$)#', (string) $m->file_mime) === 1;
+        $headers = [
+            'Content-Type' => $m->file_mime ?: 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'",
+            'Cache-Control' => 'private, max-age=86400',
+        ];
+
+        return $inline && !$request->boolean('download')
+            ? $disk->response($m->file_path, $m->file_name, $headers, 'inline')
+            : $disk->download($m->file_path, $m->file_name, $headers);
+    }
+
+    public function documents(Request $request): JsonResponse
+    {
+        $this->chat($request);
+        $q = $this->search($request);
+
+        return response()->json(['items' => $q === null || mb_strlen($q) < 2 ? [] : app(ChatHost::class)->documents($request->user(), $q)]);
+    }
+
+    public function read(Request $request, int $conversation): JsonResponse
+    {
+        $this->chat($request)->markRead($conversation, $request->integer('message_id'));
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function poll(Request $request): JsonResponse
+    {
+        return response()->json($this->chat($request)->poll(
+            $request->integer('since'), $request->integer('open') ?: null, $request->integer('after')
+        ));
+    }
+
+    private function search(Request $request): ?string
+    {
+        $q = trim((string) $request->query('q', ''));
+
+        return $q === '' ? null : mb_substr($q, 0, 60);
+    }
+}

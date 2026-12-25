@@ -1,0 +1,25 @@
+{
+    "name": "durai/team-chat",
+    "description": "Internal team chat for Laravel apps: per-company chats, files, voice clips, notifications, safe uploads and a word filter.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-fileinfo": "*",
+        "ext-mbstring": "*",
+        "illuminate/support": "^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Durai\\TeamChat\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Durai\\TeamChat\\TeamChatServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}
