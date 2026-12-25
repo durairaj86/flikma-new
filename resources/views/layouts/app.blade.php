@@ -286,7 +286,7 @@
     @include('partials.support-ticket')
 
     {{-- Team chat panel + new-message pop-ups (packages/team-chat; who can chat: App\Support\TeamChatHost) --}}
-    @include('team-chat::panel', ['subtitle' => companyName()])
+    {{--@include('team-chat::panel', ['subtitle' => companyName()])--}}
 
     @livewireScripts
     @stack('scripts')
