@@ -675,6 +675,12 @@
         if (rec || !state.conv) return;
         if (!navigator.mediaDevices || !window.MediaRecorder) { showError(t('This browser cannot record voice clips.')); return; }
         hideError(); hideMicHelp();
+        // made now, inside the click: an audio context created later (after the permission prompt) often starts "suspended"
+        // and then hears nothing, which would show the "No sound" warning while the microphone works
+        if (!meterCtx) {
+            try { var AC = window.AudioContext || window.webkitAudioContext; meterCtx = new AC(); } catch (e) { meterCtx = null; }
+        }
+        if (meterCtx && meterCtx.state === 'suspended') meterCtx.resume().catch(function () {});
         var ask = navigator.permissions && navigator.permissions.query ? navigator.permissions.query({name: 'microphone'}).catch(function () { return null; }) : Promise.resolve(null);
         ask.then(function (perm) {
             if (perm && perm.state === 'denied') return showMicHelp('blocked');
@@ -701,6 +707,8 @@
     }
     function hideMicHelp() { var b = $('[data-tc-mic-help]'); if (b) { b.hidden = true; b.innerHTML = ''; } }
 
+    var meterCtx = null;   // one audio context for the level meter, reused for every clip
+
     function beginRecording(stream) {
         hideMicHelp();
         var mime = recorderMime(), mr = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined);
@@ -710,11 +718,13 @@
         mr.start(250);
         // level meter: is sound really coming in?
         try {
-            var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), an = ac.createAnalyser();
-            an.fftSize = 512;
-            ac.createMediaStreamSource(stream).connect(an);
-            rec.ac = ac; rec.an = an; rec.buf = new Uint8Array(an.fftSize);
-        } catch (e) {}
+            var ac = meterCtx, an = ac.createAnalyser();
+            an.fftSize = 1024;
+            rec.src = ac.createMediaStreamSource(stream);
+            rec.src.connect(an);
+            if (ac.state === 'suspended') ac.resume().catch(function () {});
+            rec.an = an; rec.buf = new Float32Array(an.fftSize);
+        } catch (e) { rec.an = null; }
         $('[data-tc-compose]').hidden = true;
         $('[data-tc-recorder]').hidden = false;
         $('[data-tc-rec-max]').textContent = t('max :t', {t: clock(voiceMax)});
@@ -724,13 +734,15 @@
         rec.tick = setInterval(function () {
             var sec = (Date.now() - rec.started) / 1000;
             $('[data-tc-rec-time]').textContent = clock(sec);
-            if (rec.an) {
-                rec.an.getByteTimeDomainData(rec.buf);
-                var peak = 0;
-                for (var i = 0; i < rec.buf.length; i++) peak = Math.max(peak, Math.abs(rec.buf[i] - 128));
-                $('[data-tc-rec-level]').style.width = Math.min(100, peak * 2) + '%';
-                if (peak > 4) rec.heard = Date.now();
-                var silent = sec > 3 && Date.now() - (rec.heard || rec.started) > 3000;
+            // the meter only judges while its audio context really runs; otherwise it stays quiet instead of warning
+            if (rec.an && meterCtx && meterCtx.state === 'running') {
+                rec.an.getFloatTimeDomainData(rec.buf);
+                var sum = 0;
+                for (var i = 0; i < rec.buf.length; i++) sum += rec.buf[i] * rec.buf[i];
+                var rms = Math.sqrt(sum / rec.buf.length);   // 0 … 1; normal speech is about 0.02 – 0.2
+                $('[data-tc-rec-level]').style.width = Math.min(100, Math.sqrt(rms) * 260) + '%';
+                if (rms > 0.0015) rec.heard = Date.now();   // a quiet voice or a distant microphone still counts
+                var silent = sec > 4 && Date.now() - (rec.heard || rec.started) > 4000;
                 $('[data-tc-rec-label]').textContent = silent ? t('No sound. Is your microphone on and not muted?') : t('Recording...');
                 $('[data-tc-recorder]').classList.toggle('tc-silent', silent);
             }
@@ -749,7 +761,7 @@
         rec = null;
         if (!r) return;
         r.stream.getTracks().forEach(function (tr) { tr.stop(); });
-        if (r.ac) r.ac.close().catch(function () {});
+        if (r.src) { try { r.src.disconnect(); } catch (e) {} }
         $('[data-tc-recorder]').hidden = true;
         $('[data-tc-recorder]').classList.remove('tc-silent');
         $('[data-tc-compose]').hidden = false;
