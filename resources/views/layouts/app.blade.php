@@ -198,8 +198,7 @@
          The colour rules of each sidebar preset live in layouts/sidebar.blade.php. --}}
     <script src="{{ asset('js/theme.js') }}?v={{ filemtime(public_path('js/theme.js')) }}"></script>
     @include('includes.js')
-    {{-- Raise a ticket: notes page errors from here on (wraps jQuery / toastr / Swal loaded above); drawer is partials/support-ticket --}}
-    <script src="{{ asset('js/support-ticket.js') }}?v={{ appVersion() }}"></script>
+    @include('partials.right-bar-scripts')
     {{-- Dark theme: base layer, the generated rules of the shared stylesheets, then the sheets of the views rendered on this page --}}
     <link href="{{ asset('css/dark/dark.css') }}?v={{ filemtime(public_path('css/dark/dark.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/dark/dark-auto.css') }}?v={{ file_exists(public_path('css/dark/dark-auto.css')) ? filemtime(public_path('css/dark/dark-auto.css')) : 0 }}" rel="stylesheet">
@@ -285,6 +284,9 @@
     @include('partials.briefing-modal')
 
     @include('partials.support-ticket')
+
+    {{-- Team chat panel + new-message pop-ups (packages/team-chat; who can chat: App\Support\TeamChatHost) --}}
+    @include('team-chat::panel', ['subtitle' => companyName()])
 
     @livewireScripts
     @stack('scripts')

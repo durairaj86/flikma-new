@@ -34,7 +34,7 @@ class SettingController extends Controller
             'app_url' => 'nullable|url|max:255',
             'admin_email' => 'nullable|email|max:255',
             'app_description' => 'nullable|string|max:500',
-            'logo' => 'nullable|image|mimes:png,jpg,jpeg,svg|max:2048',
+            'logo' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
             'favicon' => 'nullable|mimes:png,ico|max:1024',
         ]);
         foreach ($request->only(['app_name', 'app_url', 'admin_email', 'app_description']) as $key => $value) {

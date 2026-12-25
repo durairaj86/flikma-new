@@ -259,7 +259,7 @@ class UserController extends Controller
         $rules = [
             'full_name' => ['required', 'string', 'min:4', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'profile_photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,svg', 'max:2048'], // Max 2MB
+            'profile_photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'], // Max 2MB
 
             // Password fields are only required if the user attempts to change their password
             'current_password' => [

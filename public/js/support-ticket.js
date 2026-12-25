@@ -54,7 +54,7 @@
             wrapped.jq = true;
             jQuery(document).ajaxError(function (ev, xhr, settings) {
                 if (!xhr || xhr.statusText === 'abort') return;
-                if ([401, 419, 422].indexOf(xhr.status) !== -1) return; // signed out / expired / form validation: not a fault
+                if ([401, 419, 422, 423].indexOf(xhr.status) !== -1) return; // signed out / expired / form validation / screen locked: not a fault
                 var msg = xhr.responseJSON && xhr.responseJSON.message ? ' - ' + xhr.responseJSON.message : '';
                 addError(xhr.status ? 'Server' : 'Network', (xhr.status || '') + ' ' + shortUrl(settings && settings.url) + msg);
             });

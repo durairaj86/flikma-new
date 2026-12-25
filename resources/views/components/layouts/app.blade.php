@@ -191,6 +191,7 @@
     {{-- Appearance (Light / Dark / System) and the sidebar preset, before the first paint --}}
     <script src="{{ asset('js/theme.js') }}?v={{ filemtime(public_path('js/theme.js')) }}"></script>
     @include('includes.js')
+    @include('partials.right-bar-scripts')
     <link href="{{ asset('css/dark/dark.css') }}?v={{ filemtime(public_path('css/dark/dark.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/dark/dark-auto.css') }}?v={{ filemtime(public_path('css/dark/dark-auto.css')) }}" rel="stylesheet">
     @foreach(\App\Support\DarkTheme::sheets() as $darkSheet)
@@ -276,6 +277,11 @@
     @include('activity.feed-view')
 
     @include('partials.briefing-modal')
+
+    @include('partials.support-ticket')
+
+    {{-- Team chat panel + new-message pop-ups (packages/team-chat; who can chat: App\Support\TeamChatHost) --}}
+    @include('team-chat::panel', ['subtitle' => companyName()])
 
     @livewireScripts
     @stack('scripts')

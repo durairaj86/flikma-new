@@ -38,6 +38,8 @@
                 ];
             @endphp
 
+            {{-- Icons in groups, left to right: create | notifications, team chat, briefing | ticket, shortcuts, info |
+                 language, sidebar theme, appearance, hide header | lock, then the account. Same order as the right rail. --}}
             <div class="dropdown">
                 <button class="btn btn-light border-0 rounded-circle header-icon-btn" type="button" data-bs-toggle="dropdown"
                         title="{{ __('Create') }}" aria-label="{{ __('Create') }}">
@@ -62,13 +64,50 @@
                 </ul>
             </div>
 
-            <form method="POST" action="{{ route('header.toggle') }}" class="m-0">
-                @csrf
-                <button type="submit" class="btn btn-light border-0 rounded-circle header-icon-btn"
-                        title="{{ __('Hide Top Header') }}" aria-label="{{ __('Hide top header') }}">
-                    <i class="bi bi-layout-text-window-reverse fs-5 text-secondary"></i>
+            <span class="header-icon-sep" aria-hidden="true"></span>
+
+            <a href="#" class="btn btn-light border-0 rounded-circle header-icon-btn position-relative" id="activity-feed" title="{{ __('Notifications') }}" aria-label="{{ __('Notifications') }}">
+                <i class="bi bi-bell fs-5 text-secondary"></i>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-white d-none" data-notif-badge style="font-size: 0.65rem;"></span>
+            </a>
+
+            {{-- Team chat (packages/team-chat) --}}
+            <button type="button" data-team-chat-open class="btn btn-light border-0 rounded-circle header-icon-btn position-relative"
+                    title="{{ __('Team chat') }} (Alt+C)" aria-label="{{ __('Team chat') }}" aria-expanded="false">
+                <i class="bi bi-chat-dots fs-5 text-secondary"></i>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-white d-none" data-team-chat-badge style="font-size: 0.65rem;"></span>
+            </button>
+
+            @if(\App\Services\Briefing\OperationsBriefing::allowed(auth()->user()))
+                <button type="button" data-briefing-open class="btn btn-light border-0 rounded-circle header-icon-btn position-relative"
+                        title="{{ __('Today\'s Briefing') }}" aria-label="{{ __('Today\'s Briefing') }}">
+                    <i class="bi bi-stars fs-5 text-secondary"></i>
+                    <span class="briefing-badge" data-briefing-badge></span>
                 </button>
-            </form>
+            @endif
+
+            <span class="header-icon-sep" aria-hidden="true"></span>
+
+            <button type="button" data-support-ticket class="btn btn-light border-0 rounded-circle header-icon-btn"
+                    title="{{ __('Raise a ticket') }}" aria-label="{{ __('Raise a ticket') }}">
+                <i class="bi bi-ticket-perforated fs-5 text-secondary"></i>
+            </button>
+
+            <button type="button" data-kb-help class="btn btn-light border-0 rounded-circle header-icon-btn"
+                    title="{{ __('Keyboard shortcuts') }} (F1)" aria-label="{{ __('Keyboard shortcuts') }}">
+                <i class="bi bi-keyboard fs-5 text-secondary"></i>
+            </button>
+
+            {{-- Plan, subscription dates and AI usage: opens the info panel in layouts/profile-menu.blade.php --}}
+            <button type="button" class="btn btn-light border-0 rounded-circle header-icon-btn"
+                    onclick="window.dispatchEvent(new CustomEvent('open-info-panel'))"
+                    title="{{ __('Info') }}" aria-label="{{ __('Info') }}">
+                <i class="bi bi-info-circle fs-5 text-secondary"></i>
+            </button>
+
+            <span class="header-icon-sep" aria-hidden="true"></span>
+
+            @include('includes.language-toggle')
 
             <div class="dropdown">
                 <button class="btn btn-light border-0 rounded-circle header-icon-btn" type="button" data-bs-toggle="dropdown"
@@ -94,37 +133,20 @@
 
             @include('includes.appearance-toggle')
 
-            @include('includes.language-toggle')
-
-            <button type="button" data-support-ticket class="btn btn-light border-0 rounded-circle header-icon-btn"
-                    title="{{ __('Raise a ticket') }}" aria-label="{{ __('Raise a ticket') }}">
-                <i class="bi bi-ticket-perforated fs-5 text-secondary"></i>
-            </button>
-
-            <button type="button" data-kb-help class="btn btn-light border-0 rounded-circle header-icon-btn"
-                    title="{{ __('Keyboard shortcuts') }} (F1)" aria-label="{{ __('Keyboard shortcuts') }}">
-                <i class="bi bi-keyboard fs-5 text-secondary"></i>
-            </button>
-
-            @if(\App\Services\Briefing\OperationsBriefing::allowed(auth()->user()))
-                <button type="button" data-briefing-open class="btn btn-light border-0 rounded-circle header-icon-btn position-relative"
-                        title="{{ __('Today\'s Briefing') }}" aria-label="{{ __('Today\'s Briefing') }}">
-                    <i class="bi bi-stars fs-5 text-secondary"></i>
-                    <span class="briefing-badge" data-briefing-badge></span>
+            <form method="POST" action="{{ route('header.toggle') }}" class="m-0">
+                @csrf
+                <button type="submit" class="btn btn-light border-0 rounded-circle header-icon-btn"
+                        title="{{ __('Hide Top Header') }}" aria-label="{{ __('Hide top header') }}">
+                    <i class="bi bi-layout-text-window-reverse fs-5 text-secondary"></i>
                 </button>
-            @endif
+            </form>
 
-            {{-- Plan, subscription dates and AI usage: opens the info panel in layouts/profile-menu.blade.php --}}
-            <button type="button" class="btn btn-light border-0 rounded-circle header-icon-btn"
-                    onclick="window.dispatchEvent(new CustomEvent('open-info-panel'))"
-                    title="{{ __('Info') }}" aria-label="{{ __('Info') }}">
-                <i class="bi bi-info-circle fs-5 text-secondary"></i>
+            <span class="header-icon-sep" aria-hidden="true"></span>
+
+            <button type="button" data-screen-lock class="btn btn-light border-0 rounded-circle header-icon-btn"
+                    title="{{ __('Lock screen') }} (Alt+L)" aria-label="{{ __('Lock screen') }}">
+                <i class="bi bi-lock fs-5 text-secondary"></i>
             </button>
-
-            <a href="#" class="btn btn-light border-0 rounded-circle header-icon-btn position-relative" id="activity-feed" title="{{ __('Notifications') }}" aria-label="{{ __('Notifications') }}">
-                <i class="bi bi-bell fs-5 text-secondary"></i>
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-white d-none" data-notif-badge style="font-size: 0.65rem;"></span>
-            </a>
 
             <div class="ms-2 user-account-menu">
                 {{-- Opens the same account panel as the right rail's avatar (layouts/profile-menu.blade.php
@@ -222,6 +244,17 @@
     .header-icon-btn i {
         font-size: 1rem !important;
     }
+
+    /* thin line between the icon groups (same groups as the right rail's dividers) */
+    .header-icon-sep {
+        width: 1px;
+        height: 22px;
+        background: #e5e7eb;
+        margin: 0 4px;
+        flex: 0 0 auto;
+        align-self: center;
+    }
+    [data-theme="dark"] .header-icon-sep { background: #3a3f4b; }
 </style>
 
 <script>

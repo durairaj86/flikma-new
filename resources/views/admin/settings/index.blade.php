@@ -31,7 +31,7 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" for="sLogo">Logo</label>
-                        <input type="file" id="sLogo" name="logo" class="form-control" accept="image/png,image/jpeg,image/svg+xml">
+                        <input type="file" id="sLogo" name="logo" class="form-control" accept="image/png,image/jpeg">
                         @if(!empty($settings['logo']))<img src="{{ asset('storage/' . $settings['logo']) }}" alt="Current logo" class="mt-2" style="height: 32px;">@endif
                     </div>
                     <div class="col-md-6">

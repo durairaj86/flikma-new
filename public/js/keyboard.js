@@ -14,6 +14,7 @@
  *  Anywhere
  *    Alt+G            go to any page (type to filter, Enter to open)
  *    Alt+T            raise a support ticket (public/js/support-ticket.js)
+ *    Alt+L            lock the screen (public/js/screen-lock.js)
  *    F1, Ctrl+/ or ?  show this list
  */
 (function () {
@@ -630,7 +631,9 @@
             ['Alt + A  /  Alt + R', 'Add / remove a line-item row'],
             ['F3  /  Shift + F3', 'Next / previous tab of a form'],
             ['Alt + S', 'Save the form'],
+            ['Alt + C', 'Open / close the team chat (Esc goes back, Enter sends)'],
             ['Alt + T', 'Raise a support ticket (the page link, and a screenshot when the page showed an error, are added)'],
+            ['Alt + L', 'Lock the screen (every open Flikma tab locks; unlock with your password)'],
             ['Esc', 'Close dropdown, menu or form'],
             ['F1  or  Ctrl + /', 'This list']
         ].map(function (r) {

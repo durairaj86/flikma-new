@@ -206,6 +206,14 @@ Route::middleware('auth')->prefix('profile/email-signature')->name('email-signat
     Route::post('/', [\App\Http\Controllers\Common\EmailSignatureController::class, 'save'])->name('save');
 });
 
+// Right bar lock icon: lock this browser's session; unlock with the password (App\Http\Middleware\ScreenLock keeps everything else shut)
+Route::middleware('auth')->prefix('lock')->name('screen-lock.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Auth\ScreenLockController::class, 'show'])->name('show');
+    Route::post('/', [\App\Http\Controllers\Auth\ScreenLockController::class, 'lock'])->name('lock');
+    Route::get('status', [\App\Http\Controllers\Auth\ScreenLockController::class, 'status'])->middleware('not-previous-url')->name('status');
+    Route::post('unlock', [\App\Http\Controllers\Auth\ScreenLockController::class, 'unlock'])->middleware('throttle:10,1')->name('unlock');
+});
+
 // Right bar "Raise a ticket" (any signed-in user); the screenshot link in the support email / Crisp is signed instead of logged in
 Route::post('/support-tickets', [\App\Http\Controllers\Support\SupportTicketController::class, 'store'])->middleware(['auth', 'throttle:10,1'])->name('support-tickets.store');
 Route::middleware(['auth', 'not-previous-url'])->prefix('support-tickets/mine')->name('support-tickets.mine')->whereNumber(['ticket', 'n'])->group(function () {

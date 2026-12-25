@@ -7868,5 +7868,18 @@
     "You have not raised any tickets yet.": "لم ترفع أي تذاكر بعد.",
     "Raised": "تاريخ الرفع",
     "Our support team is looking into it. You will see their reply here.": "فريق الدعم يعمل على تذكرتك. سيظهر ردهم هنا.",
-    "Resolved": "تم الحل"
+    "Resolved": "تم الحل",
+    "Lock screen": "قفل الشاشة",
+    "Flikma is locked.": "Flikma مقفل.",
+    "Flikma is locked. Enter your password to continue.": "Flikma مقفل. أدخل كلمة المرور للمتابعة.",
+    "Flikma is locked. Please sign in again to continue.": "Flikma مقفل. يرجى تسجيل الدخول مرة أخرى للمتابعة.",
+    "Unlock": "فتح القفل",
+    "Caps Lock is on": "مفتاح الأحرف الكبيرة مفعّل",
+    "Not you, or forgot the password?": "لست أنت، أو نسيت كلمة المرور؟",
+    "Sign in again": "تسجيل الدخول مرة أخرى",
+    "Locked :time ago": "مقفل منذ :time",
+    "Locked just now": "تم القفل الآن",
+    "Could not lock the screen.": "تعذر قفل الشاشة.",
+    "Too many wrong passwords. Please sign in again.": "محاولات خاطئة كثيرة. يرجى تسجيل الدخول مرة أخرى.",
+    "Wrong password. :n attempt left.|Wrong password. :n attempts left.": "كلمة مرور خاطئة. المحاولات المتبقية: :n"
 }

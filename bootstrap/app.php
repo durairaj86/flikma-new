@@ -40,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\EnsureUserCanLogin::class,
             //\App\Http\Middleware\EnsureSingleSession::class,
             \App\Http\Middleware\TrackLastSeen::class,
+            \App\Http\Middleware\ScreenLock::class,   // right bar lock icon: a locked session sees only the lock screen
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

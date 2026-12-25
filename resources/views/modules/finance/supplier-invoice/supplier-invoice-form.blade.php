@@ -352,7 +352,7 @@
         <form id="ocrForm" enctype="multipart/form-data">
             @csrf
             <div class="mb-3">
-                <input type="file" name="file" class="form-control" required accept="image/*,.pdf">
+                <input type="file" name="file" class="form-control" required accept=".jpg,.jpeg,.png,.webp,.pdf">
             </div>
         </form>
         <div class="d-flex gap-2 justify-content-center">

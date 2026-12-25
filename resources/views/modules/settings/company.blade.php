@@ -274,7 +274,7 @@
                                                     class="signature-box text-center p-3 rounded-3 border border-dashed"
                                                     id="signatureUploadBox" style="cursor: pointer; min-height: 120px;">
                                                     <input type="file" id="signatureInput" name="signatureInput" hidden
-                                                           accept="image/*">
+                                                           accept="image/png,image/jpeg">
                                                     <img id="signaturePreview"
                                                          src="{{ $company->signature_path ? asset('storage/'.$company->signature_path) : '' }}"
                                                          alt="{{ __('Signature Preview') }}"

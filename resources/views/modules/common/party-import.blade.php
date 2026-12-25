@@ -54,7 +54,7 @@
                 <div class="col-lg-6">
                     <div class="imp-card d-flex flex-column">
                         <h6><span class="imp-step">1</span>{{ __('Upload the file') }}</h6>
-                        <input type="file" id="imp-file" class="form-control" accept=".xlsx,.xls,.csv,.txt,.pdf,image/*">
+                        <input type="file" id="imp-file" class="form-control" accept=".xlsx,.xls,.csv,.txt,.pdf,.jpg,.jpeg,.png,.webp">
                         <div class="imp-help mt-2">{{ __('.xlsx, .xls, .csv, .pdf or a photo of the page. Up to 10 MB.') }}</div>
                         <div class="imp-help mt-3">{{ __('Nothing is saved yet. You will see every row checked first, and confirm before anything is imported.') }}</div>
 

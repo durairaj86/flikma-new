@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.2",
         "cdsmths/laravel-ocr-space": "^1.0",
+        "durai/team-chat": "@dev",
         "google-gemini-php/laravel": "^2.0",
         "google/cloud-vision": "^2.1",
         "itsgoingd/clockwork": "^5.3",
@@ -94,5 +95,11 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": {
+        "team-chat": {
+            "type": "path",
+            "url": "packages/team-chat"
+        }
+    }
 }

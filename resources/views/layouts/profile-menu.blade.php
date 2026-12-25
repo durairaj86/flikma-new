@@ -92,6 +92,8 @@
              The container itself always renders — it is the parent of the account card —
              and collapses to zero width via body.has-top-header instead of display:none. --}}
         @unless($headerOn)
+            {{-- Icons in groups, top to bottom: create | notifications, team chat, briefing | ticket, shortcuts, info |
+                 language, sidebar theme, appearance | lock. Same order in the top header (includes/header). --}}
             <div class="position-relative" @click.outside="createOpen = false">
                 <button @click="createOpen = !createOpen" class="profile-menu-btn profile-menu-btn-bell" title="{{ __('Create') }}" aria-label="{{ __('Create') }}">
                     <i class="bi bi-plus-lg"></i>
@@ -111,23 +113,21 @@
                 </div>
             </div>
 
-            {{-- Language toggle — one click switches to the other language. --}}
-            <a href="{{ route('locale.switch', app()->getLocale() === 'ar' ? 'en' : 'ar') }}"
-               class="profile-menu-btn profile-menu-btn-bell"
-               title="{{ app()->getLocale() === 'ar' ? 'Switch to English' : 'Switch to العربية' }}"
-               aria-label="{{ __('Switch language') }}">
-                <i class="bi bi-translate"></i>
+            <div class="profile-menu-rail-divider"></div>
+
+            {{-- Notifications / activity feed — the header's bell (same #activity-feed trigger, wired in startup.js).
+                 The header and rail are never both rendered, so the id stays unique. --}}
+            <a href="#" id="activity-feed" class="profile-menu-btn profile-menu-btn-bell position-relative"
+               title="{{ __('Notifications') }}" aria-label="{{ __('Notifications') }}">
+                <i class="bi bi-bell"></i>
+                <span class="briefing-badge d-none" data-notif-badge></span>
             </a>
 
-            {{-- Keyboard shortcuts: opens the same list as F1 --}}
-            <button type="button" data-support-ticket class="profile-menu-btn profile-menu-btn-bell"
-                    title="{{ __('Raise a ticket') }}" aria-label="{{ __('Raise a ticket') }}">
-                <i class="bi bi-ticket-perforated"></i>
-            </button>
-
-            <button type="button" data-kb-help class="profile-menu-btn profile-menu-btn-bell"
-                    title="{{ __('Keyboard shortcuts') }} (F1)" aria-label="{{ __('Keyboard shortcuts') }}">
-                <i class="bi bi-keyboard"></i>
+            {{-- Team chat (packages/team-chat): opens the chat panel at the bottom; the badge is the unread count --}}
+            <button type="button" data-team-chat-open class="profile-menu-btn profile-menu-btn-bell position-relative"
+                    title="{{ __('Team chat') }} (Alt+C)" aria-label="{{ __('Team chat') }}" aria-expanded="false">
+                <i class="bi bi-chat-dots"></i>
+                <span class="briefing-badge d-none" data-team-chat-badge></span>
             </button>
 
             @if(\App\Services\Briefing\OperationsBriefing::allowed($authUser))
@@ -139,39 +139,19 @@
                 </button>
             @endif
 
-            {{-- Notifications / activity feed — the header's bell (same #activity-feed trigger, wired in startup.js).
-                 The header and rail are never both rendered, so the id stays unique. --}}
-            <a href="#" id="activity-feed" class="profile-menu-btn profile-menu-btn-bell position-relative"
-               title="{{ __('Notifications') }}" aria-label="{{ __('Notifications') }}">
-                <i class="bi bi-bell"></i>
-                <span class="briefing-badge d-none" data-notif-badge></span>
-            </a>
+            <div class="profile-menu-rail-divider"></div>
 
-            <div class="position-relative" @click.outside="themeOpen = false">
-                <button @click="themeOpen = !themeOpen" class="profile-menu-btn profile-menu-btn-bell" title="{{ __('Sidebar Theme') }}" aria-label="{{ __('Sidebar theme') }}">
-                    <i class="bi bi-palette2"></i>
-                </button>
-                <div x-cloak x-show="themeOpen" x-transition class="profile-menu-side-dropdown theme-picker-dropdown">
-                    <div class="theme-picker-heading">{{ __('Sidebar Theme') }}</div>
-                    <div class="theme-swatch-grid">
-                        @foreach($sidebarThemes as $theme)
-                            <button type="button"
-                                    @click="setSidebarTheme('{{ $theme['key'] }}')"
-                                    class="theme-swatch-btn"
-                                    :class="sidebarTheme === '{{ $theme['key'] }}' ? 'active' : ''"
-                                    title="{{ __($theme['label']) }}">
-                                <span class="theme-swatch-preview" style="background: {{ $theme['swatch'] }};">
-                                    <span class="theme-swatch-accent" style="background: {{ $theme['accent'] }};"></span>
-                                    <i class="bi bi-check-lg theme-swatch-check" x-show="sidebarTheme === '{{ $theme['key'] }}'"></i>
-                                </span>
-                                <span class="theme-swatch-label">{{ __($theme['label']) }}</span>
-                            </button>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
+            {{-- Raise a ticket: drawer in partials/support-ticket (Alt+T) --}}
+            <button type="button" data-support-ticket class="profile-menu-btn profile-menu-btn-bell"
+                    title="{{ __('Raise a ticket') }}" aria-label="{{ __('Raise a ticket') }}">
+                <i class="bi bi-ticket-perforated"></i>
+            </button>
 
-            @include('includes.appearance-toggle', ['rail' => true])
+            {{-- Keyboard shortcuts: opens the same list as F1 --}}
+            <button type="button" data-kb-help class="profile-menu-btn profile-menu-btn-bell"
+                    title="{{ __('Keyboard shortcuts') }} (F1)" aria-label="{{ __('Keyboard shortcuts') }}">
+                <i class="bi bi-keyboard"></i>
+            </button>
 
         @endunless
 
@@ -285,8 +265,50 @@
         </div>
 
         @unless($headerOn)
+            <div class="profile-menu-rail-divider"></div>
+
+            {{-- Language toggle — one click switches to the other language. --}}
+            <a href="{{ route('locale.switch', app()->getLocale() === 'ar' ? 'en' : 'ar') }}"
+               class="profile-menu-btn profile-menu-btn-bell"
+               title="{{ app()->getLocale() === 'ar' ? 'Switch to English' : 'Switch to العربية' }}"
+               aria-label="{{ __('Switch language') }}">
+                <i class="bi bi-translate"></i>
+            </a>
+
+            <div class="position-relative" @click.outside="themeOpen = false">
+                <button @click="themeOpen = !themeOpen" class="profile-menu-btn profile-menu-btn-bell" title="{{ __('Sidebar Theme') }}" aria-label="{{ __('Sidebar theme') }}">
+                    <i class="bi bi-palette2"></i>
+                </button>
+                <div x-cloak x-show="themeOpen" x-transition class="profile-menu-side-dropdown theme-picker-dropdown">
+                    <div class="theme-picker-heading">{{ __('Sidebar Theme') }}</div>
+                    <div class="theme-swatch-grid">
+                        @foreach($sidebarThemes as $theme)
+                            <button type="button"
+                                    @click="setSidebarTheme('{{ $theme['key'] }}')"
+                                    class="theme-swatch-btn"
+                                    :class="sidebarTheme === '{{ $theme['key'] }}' ? 'active' : ''"
+                                    title="{{ __($theme['label']) }}">
+                                <span class="theme-swatch-preview" style="background: {{ $theme['swatch'] }};">
+                                    <span class="theme-swatch-accent" style="background: {{ $theme['accent'] }};"></span>
+                                    <i class="bi bi-check-lg theme-swatch-check" x-show="sidebarTheme === '{{ $theme['key'] }}'"></i>
+                                </span>
+                                <span class="theme-swatch-label">{{ __($theme['label']) }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            @include('includes.appearance-toggle', ['rail' => true])
 
             <div class="profile-menu-rail-divider"></div>
+
+            {{-- lock screen: always the last icon of the rail --}}
+            <button type="button" data-screen-lock class="profile-menu-btn profile-menu-btn-bell"
+                    title="{{ __('Lock screen') }} (Alt+L)" aria-label="{{ __('Lock screen') }}">
+                <i class="bi bi-lock"></i>
+            </button>
+
         @endunless
 
         {{-- Account menu — rendered in both modes; the rail's own avatar button is
