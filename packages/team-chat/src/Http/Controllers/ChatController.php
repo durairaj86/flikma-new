@@ -36,6 +36,57 @@ class ChatController extends Controller
         return response()->json(['items' => $this->chat($request)->inbox($this->search($request))]);
     }
 
+    public function groups(Request $request): JsonResponse
+    {
+        return response()->json(['items' => $this->chat($request)->inbox($this->search($request), 100, 'group')]);
+    }
+
+    public function createGroup(Request $request): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100', new CleanText()],
+            'members' => ['required', 'array', 'min:1', 'max:200'],
+            'members.*' => ['integer'],
+        ], [], ['name' => __('group name'), 'members' => __('people')]);
+        $c = $chat->createGroup(trim($data['name']), $data['members']);
+
+        return response()->json(['conversation' => $chat->conversation($c->id)]);
+    }
+
+    public function members(Request $request, int $conversation): JsonResponse
+    {
+        $chat = $this->chat($request);
+
+        return response()->json(['conversation' => $chat->conversation($conversation), 'items' => $chat->members($conversation)]);
+    }
+
+    public function addMembers(Request $request, int $conversation): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $data = $request->validate(['members' => ['required', 'array', 'min:1', 'max:200'], 'members.*' => ['integer']], [], ['members' => __('people')]);
+        $chat->addMembers($conversation, $data['members']);
+
+        return response()->json(['items' => $chat->members($conversation)]);
+    }
+
+    public function removeMember(Request $request, int $conversation, int $user): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $chat->removeMember($conversation, $user);
+
+        return response()->json(['left' => $user === (int) $request->user()->getAuthIdentifier()]);
+    }
+
+    public function rename(Request $request, int $conversation): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $data = $request->validate(['name' => ['required', 'string', 'max:100', new CleanText()]], [], ['name' => __('group name')]);
+        $chat->renameGroup($conversation, trim($data['name']));
+
+        return response()->json(['conversation' => $chat->conversation($conversation)]);
+    }
+
     public function people(Request $request): JsonResponse
     {
         return response()->json(['items' => $this->chat($request)->people($this->search($request))]);
@@ -68,15 +119,18 @@ class ChatController extends Controller
             'body' => [$hasDoc ? 'nullable' : 'required', 'string', 'max:' . (int) config('team-chat.messages.max_length', 2000), new CleanText()],
             'doc.type' => ['nullable', 'string', 'max:40'],
             'doc.id' => ['required_with:doc.type', 'integer', 'min:1'],
+            'mentions' => ['nullable', 'array', 'max:50'],
+            'mentions.*' => ['integer'],
         ], [], ['body' => __('message')]);
+        $mentions = $data['mentions'] ?? [];
         $body = trim(preg_replace("/\r\n?/", "\n", (string) ($data['body'] ?? '')));
 
         if ($hasDoc) {
-            return response()->json(['message' => $chat->sendDocument($conversation, $body, $data['doc']['type'], (int) $data['doc']['id'])]);
+            return response()->json(['message' => $chat->sendDocument($conversation, $body, $data['doc']['type'], (int) $data['doc']['id'], $mentions)]);
         }
         abort_if($body === '', 422, __('Type a message first.'));
 
-        return response()->json(['message' => $chat->send($conversation, $body)]);
+        return response()->json(['message' => $chat->send($conversation, $body, null, $mentions)]);
     }
 
     /** A file or a voice clip (voice=1 + duration in seconds), with an optional caption. */

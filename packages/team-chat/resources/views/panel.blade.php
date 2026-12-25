@@ -22,6 +22,13 @@
             'Enter to send · # link a document · Alt+U file · Alt+V voice · Esc back', 'Enter stop & send · Esc cancel',
             'Could not play this voice clip.', 'Preview', 'Page :n', 'No preview for this file type. Download it to open.', 'Showing the first :n pages.',
             '":name" is larger than this server accepts (:max).',
+            'Groups', 'New group', 'Group name', 'Search groups', 'No groups yet.', ':n members', 'Create group (:n)', 'Add people', 'Add (:n)', 'Cancel',
+            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Choose at least one person.',
+            'Enter a group name.', 'You', 'Members', 'Mention someone', 'Read by everyone', 'Read by some', 'Managed by Flikma for this job',
+            'Space to tick · Enter to create', 'No one else to add.',
+            'Your browser is asking to use the microphone. Choose Allow.', 'Try again', 'No sound. Is your microphone on and not muted?',
+            'The microphone is blocked for this site. Click the lock icon next to the web address, set Microphone to Allow, then press Try again.',
+            'No microphone was found. Connect one or turn it on, then press Try again.', 'The microphone is being used by another app. Close it, then press Try again.',
         ])->mapWithKeys(fn ($k) => [$k => __($k)]);
     @endphp
     <link rel="stylesheet" href="{{ \Durai\TeamChat\Http\Controllers\AssetController::url('team-chat.css') }}">
@@ -47,6 +54,7 @@
                 <div class="tc-tabs" role="tablist">
                     <button type="button" role="tab" class="tc-tab active" data-tc-tab="inbox" aria-selected="true">{{ __('Inbox') }} <span class="tc-count" data-tc-inbox-count hidden></span></button>
                     <button type="button" role="tab" class="tc-tab" data-tc-tab="people" aria-selected="false">{{ __('People') }}</button>
+                    <button type="button" role="tab" class="tc-tab" data-tc-tab="groups" aria-selected="false">{{ __('Groups') }}</button>
                 </div>
             </header>
             <div class="tc-alerts-bar" data-tc-alerts hidden>
@@ -60,6 +68,7 @@
             <div class="tc-list" data-tc-list role="listbox" aria-label="{{ __('Inbox') }}"></div>
             <footer class="tc-foot">
                 <button type="button" class="tc-btn tc-btn-primary" data-tc-new><i class="bi bi-pencil-square"></i> {{ __('New chat') }}</button>
+                <button type="button" class="tc-btn tc-btn-light" data-tc-new-group><i class="bi bi-people"></i> {{ __('New group') }}</button>
             </footer>
         </section>
 
@@ -68,15 +77,16 @@
             <header class="tc-chat-head">
                 <button type="button" class="tc-icon-btn tc-plain" data-tc-back title="{{ __('Back') }} (Esc)" aria-label="{{ __('Back') }}"><i class="bi bi-chevron-left tc-flip"></i></button>
                 <span class="tc-ava" data-tc-chat-ava></span>
-                <div class="tc-chat-who">
-                    <div class="tc-chat-name" data-tc-chat-name></div>
-                    <div class="tc-chat-status" data-tc-chat-status></div>
-                </div>
+                <button type="button" class="tc-chat-who" data-tc-info-open>
+                    <span class="tc-chat-name" data-tc-chat-name></span>
+                    <span class="tc-chat-status" data-tc-chat-status></span>
+                </button>
                 <button type="button" class="tc-icon-btn tc-plain" data-tc-close title="{{ __('Close') }}" aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
             </header>
             <div class="tc-msgs" data-tc-msgs aria-live="polite"></div>
             <div class="tc-error" data-tc-error role="alert" hidden></div>
             <div class="tc-info" data-tc-info aria-live="polite" hidden></div>
+            <div class="tc-mic-help" data-tc-mic-help role="alert" hidden></div>
             <div class="tc-doc-chip" data-tc-doc-chip hidden></div>
             <div class="tc-compose-wrap">
                 <div class="tc-picker" data-tc-picker role="listbox" aria-label="{{ __('Type # and a number to link a job or invoice') }}" hidden></div>
@@ -90,12 +100,43 @@
                 </div>
                 <div class="tc-compose tc-recording" data-tc-recorder hidden>
                     <button type="button" class="tc-ibtn tc-danger" data-tc-rec-cancel title="{{ __('Cancel recording') }} (Esc)" aria-label="{{ __('Cancel recording') }}"><i class="bi bi-trash3"></i></button>
-                    <div class="tc-rec"><span class="tc-rec-dot"></span><span data-tc-rec-time>0:00</span><span class="tc-rec-label">{{ __('Recording...') }}</span><small data-tc-rec-max></small></div>
+                    <div class="tc-rec"><span class="tc-rec-dot"></span><span data-tc-rec-time>0:00</span>
+                        <span class="tc-rec-mid"><span class="tc-rec-label" data-tc-rec-label>{{ __('Recording...') }}</span><span class="tc-level"><i data-tc-rec-level></i></span></span>
+                        <small data-tc-rec-max></small></div>
                     <button type="button" class="tc-send" data-tc-rec-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
                 </div>
             </div>
             <div class="tc-hint" data-tc-hint>{{ __('Enter to send · # link a document · Alt+U file · Alt+V voice · Esc back') }}</div>
             <div class="tc-drop" data-tc-drop hidden><i class="bi bi-cloud-arrow-up"></i> {{ __('Drop files to send') }}</div>
+        </section>
+
+        {{-- new group / add people --}}
+        <section class="tc-view" data-tc-view="group-form" hidden>
+            <header class="tc-chat-head">
+                <button type="button" class="tc-icon-btn tc-plain" data-tc-form-back title="{{ __('Back') }} (Esc)" aria-label="{{ __('Back') }}"><i class="bi bi-chevron-left tc-flip"></i></button>
+                <div class="tc-chat-who"><div class="tc-chat-name" data-tc-form-title>{{ __('New group') }}</div></div>
+            </header>
+            <label class="tc-field" data-tc-name-field><span>{{ __('Group name') }} *</span>
+                <input type="text" data-tc-group-name maxlength="100" autocomplete="off"></label>
+            <div class="tc-chips" data-tc-chips></div>
+            <div class="tc-search"><i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" data-tc-form-search autocomplete="off" maxlength="60" placeholder="{{ __('Search people') }}" aria-label="{{ __('Search people') }}"></div>
+            <div class="tc-list" data-tc-form-list role="listbox" aria-multiselectable="true" aria-label="{{ __('People') }}"></div>
+            <div class="tc-error" data-tc-form-error role="alert" hidden></div>
+            <footer class="tc-foot tc-foot-2">
+                <button type="button" class="tc-btn tc-btn-light" data-tc-form-back>{{ __('Cancel') }}</button>
+                <button type="button" class="tc-btn tc-btn-primary" data-tc-form-save></button>
+            </footer>
+            <div class="tc-hint">{{ __('Space to tick · Enter to create') }}</div>
+        </section>
+
+        {{-- group info --}}
+        <section class="tc-view" data-tc-view="info" hidden>
+            <header class="tc-chat-head">
+                <button type="button" class="tc-icon-btn tc-plain" data-tc-info-back title="{{ __('Back') }} (Esc)" aria-label="{{ __('Back') }}"><i class="bi bi-chevron-left tc-flip"></i></button>
+                <div class="tc-chat-who"><div class="tc-chat-name">{{ __('Group info') }}</div></div>
+            </header>
+            <div class="tc-info-body" data-tc-info-body></div>
         </section>
     </div>
     <div class="tc-toasts" data-tc-toasts aria-live="polite"></div>

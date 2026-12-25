@@ -5,12 +5,16 @@
      the unread total, new messages for pop-ups, and the open chat's new messages and read mark.
    - Files: paperclip / Alt+U, paste or drop (checked here first: size, type, SVG; the server checks again). Voice clips: mic / Alt+V,
      Enter stops and sends, Esc cancels. "#" + a number links an app record (job, invoice ...), sent as doc {type, id}.
+   - Groups: Groups tab, New group (name + people), group info (rename / add / remove for the creator, leave for anyone).
+     "@" in a group picks a member to mention; only mentioned people get a pop-up (poll sends alert=false for the rest).
+     Ticks: one = sent, grey double = read by some, blue double = read by everyone.
    - Keyboard: Alt+C toggle, Esc back / close, Up/Down move through lists, Enter opens / sends, Shift+Enter new line. */
 (function () {
     'use strict';
 
     var panel, T = {}, base, csrf, me, polls, maxLen, uploadKb, allowed = [], blocked = [], voiceMax;
-    var state = {view: 'home', tab: 'inbox', conv: null, lastId: 0, firstId: 0, readUpto: 0, since: 0, unread: 0, loadingOlder: false};
+    var state = {view: 'home', tab: 'inbox', conv: null, lastId: 0, firstId: 0, readUpto: 0, readAny: 0, since: 0, unread: 0, loadingOlder: false, members: []};
+    var form = {mode: 'new', selected: {}, people: [], index: -1};
     var timer = null, polling = false, stopped = false, searchTimer = null, notifyAsked = false;
     var pendingDoc = null, picker = {items: [], index: 0, timer: null, token: null}, rec = null, player = null;
 
@@ -92,18 +96,26 @@
     }
     function toggle() { isOpen() ? close() : open(); }
 
-    // ---- home: inbox / people ---------------------------------------------------------------------
+    function showView(name) {
+        state.view = name;
+        panel.querySelectorAll('[data-tc-view]').forEach(function (v) { v.hidden = v.getAttribute('data-tc-view') !== name; });
+    }
+    function groupAvatar(id, cls) {
+        return '<span class="tc-ava tc-group' + (cls ? ' ' + cls : '') + '" style="background:' + colour(id) + '" aria-hidden="true"><i class="bi bi-people-fill"></i></span>';
+    }
+    function convAvatar(c) { return c.type === 'group' ? groupAvatar(c.id) : avatar(c.person || {id: c.id, initials: (c.title || '?').slice(0, 1)}); }
+
+    // ---- home: inbox / people / groups ------------------------------------------------------------
     function showHome(tab) {
-        state.view = 'home'; state.conv = null;
+        state.conv = null; state.members = [];
         if (tab) state.tab = tab;
-        $('[data-tc-view="home"]').hidden = false;
-        $('[data-tc-view="chat"]').hidden = true;
+        showView('home');
         panel.querySelectorAll('[data-tc-tab]').forEach(function (b) {
             var on = b.getAttribute('data-tc-tab') === state.tab;
             b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
         });
         var s = $('[data-tc-search]');
-        s.placeholder = state.tab === 'people' ? t('Search people') : t('Search people or messages');
+        s.placeholder = state.tab === 'people' ? t('Search people') : (state.tab === 'groups' ? t('Search groups') : t('Search people or messages'));
         s.setAttribute('aria-label', s.placeholder);
         loadList();
         setTimeout(function () { s.focus(); }, 0);
@@ -116,22 +128,22 @@
         if (!list.children.length) list.innerHTML = '<div class="tc-empty">' + esc(t('Loading...')) + '</div>';
         return api('GET', '/' + tab + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (data) {
             if (state.view !== 'home' || state.tab !== tab) return;
-            tab === 'people' ? renderPeople(data.items || [], q) : renderInbox(data.items || [], q);
+            tab === 'people' ? renderPeople(data.items || [], q) : renderInbox(data.items || [], q, tab);
         }).catch(function () { list.innerHTML = '<div class="tc-empty">' + esc(t('Could not load. Please try again.')) + '</div>'; });
     }
 
-    function renderInbox(items, q) {
-        var list = $('[data-tc-list]');
-        list.setAttribute('aria-label', t('Inbox'));
-        if (!items.length) { list.innerHTML = '<div class="tc-empty">' + esc(q ? t('No messages match.') : t('No chats yet. Start one from People.')) + '</div>'; return; }
+    function renderInbox(items, q, tab) {
+        var list = $('[data-tc-list]'), groups = tab === 'groups';
+        list.setAttribute('aria-label', groups ? t('Groups') : t('Inbox'));
+        if (!items.length) { list.innerHTML = '<div class="tc-empty">' + esc(q ? t('No messages match.') : (groups ? t('No groups yet.') : t('No chats yet. Start one from People.'))) + '</div>'; return; }
         var unread = items.filter(function (i) { return i.unread > 0; }), rest = items.filter(function (i) { return !i.unread; });
         var html = '';
         if (unread.length && rest.length) html += '<div class="tc-sec">' + esc(t(':n unread', {n: unread.length})) + '</div>';
         unread.concat(rest).forEach(function (i, n) {
-            if (n === unread.length && unread.length) html += '<div class="tc-sec">' + esc(t('Inbox')) + '</div>';
+            if (n === unread.length && unread.length) html += '<div class="tc-sec">' + esc(groups ? t('Groups') : t('Inbox')) + '</div>';
             var last = i.last ? (i.last.mine ? t('You') + ': ' : '') + i.last.text : '';
             html += '<button type="button" class="tc-item' + (i.unread ? ' tc-unread' : '') + '" role="option" data-tc-conv="' + i.id + '">' +
-                avatar(i.person || {id: i.id, initials: (i.title || '?').slice(0, 1)}) +
+                convAvatar(i) +
                 '<span class="tc-item-main"><span class="tc-item-top"><span>' + esc(i.title) + '</span><small>' + esc(shortWhen(i.at)) + '</small></span>' +
                 '<span class="tc-item-sub"><span>' + esc(last) + '</span>' + (i.unread ? '<b class="tc-count">' + (i.unread > 99 ? '99+' : i.unread) + '</b>' : '') + '</span></span></button>';
         });
@@ -154,9 +166,8 @@
 
     // ---- chat -------------------------------------------------------------------------------------
     function openConversation(id) {
-        state.view = 'chat'; state.conv = {id: id}; state.lastId = 0; state.firstId = 0; state.readUpto = 0; lastMarked = 0;
-        $('[data-tc-view="home"]').hidden = true;
-        $('[data-tc-view="chat"]').hidden = false;
+        state.conv = {id: id}; state.lastId = 0; state.firstId = 0; state.readUpto = 0; state.readAny = 0; state.members = []; lastMarked = 0;
+        showView('chat');
         $('[data-tc-msgs]').innerHTML = '<div class="tc-hello">' + esc(t('Loading...')) + '</div>';
         $('[data-tc-chat-name]').textContent = '';
         $('[data-tc-chat-status]').textContent = '';
@@ -167,9 +178,14 @@
         return api('GET', '/conversations/' + id).then(function (data) {
             if (!state.conv || state.conv.id !== id) return;
             setHeader(data.conversation);
-            $('[data-tc-msgs]').innerHTML = '';
-            renderMessages(data.messages || [], 'replace');
-            markRead();
+            // group: members first, so names and @mentions are known when the messages are drawn
+            var ready = data.conversation.type === 'group' ? loadMembers(id).catch(function () {}) : Promise.resolve();
+            return ready.then(function () {
+                if (!state.conv || state.conv.id !== id) return;
+                $('[data-tc-msgs]').innerHTML = '';
+                renderMessages(data.messages || [], 'replace');
+                markRead();
+            });
         }).catch(function () {
             $('[data-tc-msgs]').innerHTML = '<div class="tc-hello">' + esc(t('Could not load. Please try again.')) + '</div>';
         });
@@ -181,12 +197,14 @@
     }
 
     function setHeader(c) {
-        state.conv = c; state.readUpto = c.read_upto || 0;
-        var p = c.person || {id: c.id, initials: (c.title || '?').slice(0, 1)};
-        $('[data-tc-chat-ava]').outerHTML = avatar(p).replace('class="tc-ava', 'data-tc-chat-ava class="tc-ava');
+        state.conv = c; state.readUpto = c.read_upto || 0; state.readAny = c.read_any || state.readUpto;
+        $('[data-tc-chat-ava]').outerHTML = convAvatar(c).replace('class="tc-ava', 'data-tc-chat-ava class="tc-ava');
         $('[data-tc-chat-name]').textContent = c.title;
-        var st = $('[data-tc-chat-status]');
-        st.textContent = c.person ? (c.person.online ? t('Active now') : t('Offline')) + (c.person.subtitle ? ' · ' + c.person.subtitle : '') : '';
+        var st = $('[data-tc-chat-status]'), who = $('[data-tc-info-open]');
+        st.textContent = c.type === 'group' ? t(':n members', {n: c.members || 0}) + ' · ' + t('Group info')
+            : (c.person ? (c.person.online ? t('Active now') : t('Offline')) + (c.person.subtitle ? ' · ' + c.person.subtitle : '') : '');
+        who.disabled = c.type !== 'group';
+        who.title = c.type === 'group' ? t('Group info') : '';
         st.classList.toggle('tc-online', !!(c.person && c.person.online));
     }
 
@@ -321,7 +339,22 @@
             '<a class="tc-dl" href="' + esc(f.url) + '?download=1" title="' + esc(t('Download')) + '" aria-label="' + esc(t('Download')) + ' ' + esc(f.name) + '"><i class="bi bi-download"></i></a></span></span>';
     }
 
-    function messageHtml(m) {
+    function mentionHtml(html, m) {
+        if (!m.mentions || !m.mentions.length) return html;
+        state.members.filter(function (p) { return m.mentions.indexOf(p.id) !== -1 || (p.me && m.mentions.indexOf(me) !== -1); }).forEach(function (p) {
+            html = html.split(esc('@' + p.name)).join('<span class="tc-mention' + (p.id === me ? ' tc-me' : '') + '">' + esc('@' + p.name) + '</span>');
+        });
+        return html;
+    }
+    function tickHtml(m) {
+        var group = state.conv && state.conv.type === 'group', all = m.id <= state.readUpto, some = m.id <= state.readAny;
+        var cls = all ? 'bi-check2-all tc-read' : (some ? 'bi-check2-all tc-some' : 'bi-check2');
+        var title = all ? (group ? t('Read by everyone') : t('Read')) : (some ? t('Read by some') : t('Sent'));
+        return '<i class="bi ' + cls + '" data-tc-tick title="' + esc(title) + '"></i>';
+    }
+
+    function messageHtml(m, showName) {
+        if (m.type === 'system') return '<div class="tc-sys" data-tc-msg="' + m.id + '" data-tc-at="' + esc(m.at) + '">' + esc(m.system || '') + '</div>';
         var media = !!(m.file && m.file.image);
         var cls = 'tc-b ' + (m.mine ? 'tc-out' : 'tc-in') + (m.deleted ? ' tc-deleted' : '') + (media ? ' tc-media' : '');
         var parts = '';
@@ -329,14 +362,11 @@
         else {
             if (m.doc) parts += docHtml(m.doc);
             if (m.file) parts += fileHtml(m);
-            if (m.body) parts += (parts ? '<span class="tc-cap">' : '') + linkify(esc(m.body)) + (parts ? '</span>' : '');
+            if (m.body) parts += (parts ? '<span class="tc-cap">' : '') + mentionHtml(linkify(esc(m.body)), m) + (parts ? '</span>' : '');
         }
-        var tick = '';
-        if (m.mine) {
-            var read = m.id <= state.readUpto;
-            tick = '<i class="bi ' + (read ? 'bi-check2-all tc-read' : 'bi-check2') + '" data-tc-tick title="' + esc(read ? t('Read') : t('Sent')) + '"></i>';
-        }
-        return '<div class="' + cls + '" data-tc-msg="' + m.id + '" data-tc-at="' + esc(m.at) + '">' + parts +
+        var tick = m.mine ? tickHtml(m) : '';
+        var name = showName && !m.mine ? '<span class="tc-who" style="color:' + colour(m.user_id) + '">' + esc(m.name) + '</span>' : '';
+        return '<div class="' + cls + '" data-tc-msg="' + m.id + '" data-tc-user="' + m.user_id + '" data-tc-at="' + esc(m.at) + '">' + name + parts +
             '<span class="tc-meta">' + esc(fmt(m.at, {hour: '2-digit', minute: '2-digit'})) + tick + '</span></div>';
     }
 
@@ -353,11 +383,14 @@
 
         if (mode === 'append') msgs = msgs.filter(function (m) { return m.id > state.lastId; });
         if (!msgs.length) return;
-        var prevAt = mode === 'append' ? lastAt(box) : null, html = '';
+        var prevAt = mode === 'append' ? lastAt(box) : null, html = '', group = state.conv && state.conv.type === 'group';
+        var prevUser = mode === 'append' ? lastUser(box) : 0;
         msgs.forEach(function (m) {
-            if (!prevAt || !sameDay(new Date(prevAt), new Date(m.at))) html += '<div class="tc-day">' + esc(dayLabel(m.at)) + '</div>';
+            var newDay = !prevAt || !sameDay(new Date(prevAt), new Date(m.at));
+            if (newDay) html += '<div class="tc-day">' + esc(dayLabel(m.at)) + '</div>';
             prevAt = m.at;
-            html += messageHtml(m);
+            html += messageHtml(m, group && (newDay || prevUser !== m.user_id));
+            prevUser = m.type === 'system' ? 0 : m.user_id;
         });
 
         var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -381,6 +414,7 @@
             box.insertAdjacentHTML('afterbegin', '<button type="button" class="tc-more" data-tc-more>' + esc(t('Earlier messages')) + '</button>');
         }
     }
+    function lastUser(box) { var all = box.querySelectorAll('[data-tc-msg]'), l = all[all.length - 1]; return l ? +l.getAttribute('data-tc-user') || 0 : 0; }
     function lastAt(box) { var all = box.querySelectorAll('[data-tc-at]'); return all.length ? all[all.length - 1].getAttribute('data-tc-at') : null; }
 
     function loadOlder() {
@@ -394,8 +428,8 @@
 
     function updateTicks() {
         panel.querySelectorAll('.tc-out[data-tc-msg]').forEach(function (el) {
-            var read = +el.getAttribute('data-tc-msg') <= state.readUpto, i = el.querySelector('[data-tc-tick]');
-            if (i && read && !i.classList.contains('tc-read')) { i.className = 'bi bi-check2-all tc-read'; i.title = t('Read'); }
+            var i = el.querySelector('[data-tc-tick]');
+            if (i) i.outerHTML = tickHtml({id: +el.getAttribute('data-tc-msg')});
         });
     }
 
@@ -412,6 +446,8 @@
         if ((!body && !pendingDoc) || !state.conv || btn.disabled) return;
         btn.disabled = true; hideError(); closePicker();
         var payload = {body: body};
+        var mentions = state.members.filter(function (p) { return !p.me && body.indexOf('@' + p.name) !== -1; }).map(function (p) { return p.id; });
+        if (mentions.length) payload.mentions = mentions;
         if (pendingDoc) payload.doc = {type: pendingDoc.type, id: pendingDoc.id};
         api('POST', '/conversations/' + state.conv.id + '/messages', payload).then(function (data) {
             input.value = ''; autosize(); setDoc(null);
@@ -421,6 +457,143 @@
             var d = e && e.data, errs = d && d.errors;
             showError((errs && (errs.body || errs['doc.id'] || errs['doc.type'] || [])[0]) || (d && d.message) || t('Could not send. Please try again.'));
         }).then(function () { btn.disabled = false; input.focus(); });
+    }
+
+    // ---- groups -----------------------------------------------------------------------------------
+    function loadMembers(id) {
+        return api('GET', '/conversations/' + id + '/members').then(function (d) {
+            if (!state.conv || state.conv.id !== id) return d;
+            state.members = d.items || [];
+            return d;
+        });
+    }
+    function refreshGroupHeader() {
+        var id = state.conv.id;
+        loadMembers(id).then(function (d) {
+            if (d && d.conversation && state.conv && state.conv.id === id) { d.conversation.read_upto = state.readUpto; d.conversation.read_any = state.readAny; setHeader(d.conversation); }
+        }).catch(function () {});
+    }
+
+    /** mode "new": name + people; mode "add": people not yet in the open group. */
+    function openGroupForm(mode) {
+        form = {mode: mode, selected: {}, people: [], index: -1, back: state.view};
+        showView('group-form');
+        $('[data-tc-form-title]').textContent = mode === 'new' ? t('New group') : t('Add people');
+        $('[data-tc-name-field]').hidden = mode !== 'new';
+        $('[data-tc-group-name]').value = '';
+        $('[data-tc-form-search]').value = '';
+        $('[data-tc-form-error]').hidden = true;
+        $('[data-tc-form-list]').innerHTML = '<div class="tc-empty">' + esc(t('Loading...')) + '</div>';
+        renderForm();
+        var taken = mode === 'add' ? state.members.map(function (p) { return p.id; }) : [];
+        api('GET', '/people').then(function (d) {
+            form.people = (d.items || []).filter(function (p) { return taken.indexOf(p.id) === -1; });
+            renderForm();
+        }).catch(function () { $('[data-tc-form-list]').innerHTML = '<div class="tc-empty">' + esc(t('Could not load. Please try again.')) + '</div>'; });
+        setTimeout(function () { (mode === 'new' ? $('[data-tc-group-name]') : $('[data-tc-form-search]')).focus(); }, 0);
+    }
+    function formMatches() {
+        var q = $('[data-tc-form-search]').value.trim().toLowerCase();
+        return form.people.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) !== -1 || (p.subtitle || '').toLowerCase().indexOf(q) !== -1; });
+    }
+    function renderForm() {
+        var ids = Object.keys(form.selected), n = ids.length, list = $('[data-tc-form-list]');
+        $('[data-tc-form-save]').textContent = form.mode === 'new' ? t('Create group (:n)', {n: n + 1}) : t('Add (:n)', {n: n});
+        $('[data-tc-chips]').innerHTML = ids.map(function (id) {
+            var p = form.selected[id];
+            return '<button type="button" class="tc-chip" data-tc-unpick="' + p.id + '" title="' + esc(t('Remove')) + '">' + avatar(p) + esc(p.name) + ' <i class="bi bi-x"></i></button>';
+        }).join('');
+        if (!form.people.length && list.querySelector('.tc-empty') && list.textContent === t('Loading...')) return;
+        var rows = formMatches();
+        list.innerHTML = rows.length ? rows.map(function (p) {
+            var on = !!form.selected[p.id];
+            return '<button type="button" class="tc-item" role="option" aria-selected="' + on + '" data-tc-toggle="' + p.id + '">' + avatar(p) +
+                '<span class="tc-item-main"><span class="tc-item-top"><span>' + esc(p.name) + '</span></span><span class="tc-item-sub"><span>' + esc(p.subtitle || '') + '</span></span></span>' +
+                '<span class="tc-chk"><i class="bi bi-check"></i></span></button>';
+        }).join('') : '<div class="tc-empty">' + esc(form.mode === 'add' && !form.people.length ? t('No one else to add.') : t('No one found.')) + '</div>';
+    }
+    function toggleFormPerson(id) {
+        var p = form.people.filter(function (x) { return x.id === id; })[0];
+        if (!p) return;
+        if (form.selected[id]) delete form.selected[id]; else form.selected[id] = p;
+        var focused = document.activeElement && document.activeElement.getAttribute('data-tc-toggle');
+        renderForm();
+        var again = focused && panel.querySelector('[data-tc-toggle="' + focused + '"]');
+        if (again) again.focus();
+    }
+    function saveForm() {
+        var err = $('[data-tc-form-error]'), ids = Object.keys(form.selected).map(Number), btn = $('[data-tc-form-save]');
+        err.hidden = true;
+        if (form.mode === 'new' && !$('[data-tc-group-name]').value.trim()) { err.textContent = t('Enter a group name.'); err.hidden = false; return $('[data-tc-group-name]').focus(); }
+        if (!ids.length) { err.textContent = t('Choose at least one person.'); err.hidden = false; return $('[data-tc-form-search]').focus(); }
+        btn.disabled = true;
+        var req = form.mode === 'new' ? api('POST', '/groups', {name: $('[data-tc-group-name]').value.trim(), members: ids})
+            : api('POST', '/conversations/' + state.conv.id + '/members', {members: ids});
+        req.then(function (d) {
+            if (form.mode === 'new') { openConversation(d.conversation.id); } else { state.members = d.items || state.members; openInfo(); }
+        }).catch(function (e) {
+            var dd = e && e.data, errs = dd && dd.errors;
+            err.textContent = (errs && (errs.name || errs.members || [])[0]) || (dd && dd.message) || t('Could not send. Please try again.');
+            err.hidden = false;
+        }).then(function () { btn.disabled = false; });
+    }
+    function closeForm() {
+        if (form.back === 'info') return openInfo();
+        showHome(form.mode === 'new' ? state.tab : undefined);
+    }
+
+    function openInfo() {
+        if (!state.conv || state.conv.type !== 'group') return;
+        showView('info');
+        var body = $('[data-tc-info-body]'), id = state.conv.id;
+        body.innerHTML = '<div class="tc-empty">' + esc(t('Loading...')) + '</div>';
+        loadMembers(id).then(function (d) {
+            if (state.view !== 'info' || !state.conv || state.conv.id !== id) return;
+            var c = d.conversation, items = d.items || [];
+            setHeader(Object.assign(c, {read_upto: state.readUpto, read_any: state.readAny}));
+            var html = '<div class="tc-info-head">' + groupAvatar(c.id) + '<div><div class="tc-info-title">' + esc(c.title) + '</div><div class="tc-info-sub">' +
+                esc(t(':n members', {n: c.members})) + (c.managed ? ' · ' + esc(t('Managed by Flikma for this job')) : '') + '</div></div></div>';
+            if (c.can_manage) {
+                html += '<div class="tc-rename"><input type="text" data-tc-rename-input maxlength="100" value="' + esc(c.title) + '" aria-label="' + esc(t('Group name')) + '">' +
+                    '<button type="button" data-tc-rename>' + esc(t('Save')) + '</button></div>' +
+                    '<button type="button" class="tc-btn tc-btn-light" data-tc-add-people><i class="bi bi-person-plus"></i> ' + esc(t('Add people')) + '</button>';
+            }
+            html += '<div class="tc-sec">' + esc(t('Members')) + '</div><div class="tc-members">' + items.map(function (p) {
+                var actions = c.can_manage && !p.me ? '<button type="button" class="tc-mini" data-tc-remove="' + p.id + '">' + esc(t('Remove')) + '</button>' : '';
+                return '<div class="tc-item">' + avatar(p) + '<span class="tc-item-main"><span class="tc-item-top"><span>' + esc(p.me ? t('You') : p.name) +
+                    (p.manager ? '<b class="tc-badge">' + esc(t('Manager')) + '</b>' : '') + '</span></span><span class="tc-item-sub"><span>' + esc(p.online ? t('Active now') : (p.subtitle || '')) +
+                    '</span></span></span>' + actions + '</div>';
+            }).join('') + '</div>';
+            html += '<button type="button" class="tc-btn tc-btn-danger" data-tc-leave><i class="bi bi-box-arrow-right tc-flip"></i> ' + esc(t('Leave group')) + '</button>';
+            body.innerHTML = html;
+            var first = body.querySelector('input, button');
+            if (first) first.focus();
+        }).catch(function () { body.innerHTML = '<div class="tc-empty">' + esc(t('Could not load. Please try again.')) + '</div>'; });
+    }
+    /** Two steps for remove / leave: the first press turns the button red ("Confirm ..."), the second does it. */
+    function confirmStep(btn, label) {
+        if (btn.classList.contains('tc-confirm')) return true;
+        btn.classList.add('tc-confirm');
+        btn.textContent = label;
+        setTimeout(function () { if (document.contains(btn)) { btn.classList.remove('tc-confirm'); btn.textContent = btn.hasAttribute('data-tc-leave') ? t('Leave group') : t('Remove'); } }, 4000);
+        return false;
+    }
+    function removeMember(userId, btn) {
+        var leaving = userId === me;
+        if (!confirmStep(btn, leaving ? t('Confirm leave') : t('Confirm remove'))) return;
+        api('DELETE', '/conversations/' + state.conv.id + '/members/' + userId).then(function () {
+            if (leaving) { showHome('groups'); } else { openInfo(); }
+        }).catch(function (e) { showError((e && e.data && e.data.message) || t('Could not send. Please try again.')); });
+    }
+    function renameGroup() {
+        var name = $('[data-tc-rename-input]').value.trim();
+        if (!name) return;
+        api('PATCH', '/conversations/' + state.conv.id, {name: name}).then(function () { openInfo(); })
+            .catch(function (e) {
+                var d = e && e.data;
+                var b = $('[data-tc-info-body]');
+                b.insertAdjacentHTML('afterbegin', '<div class="tc-error" role="alert">' + esc((d && d.errors && d.errors.name && d.errors.name[0]) || (d && d.message) || t('Could not send. Please try again.')) + '</div>');
+            });
     }
 
     // ---- files ------------------------------------------------------------------------------------
@@ -489,29 +662,77 @@
         return '';
     }
 
+    /**
+     * Asks for the microphone first. Blocked → a note on how to allow it (the browser will not ask again by itself) with Try again;
+     * not decided yet → a note to press Allow while the browser asks. While recording, a level meter shows sound is coming in; after
+     * 3 seconds of silence a warning says the microphone may be off or muted.
+     */
     function startRecording() {
         if (rec || !state.conv) return;
         if (!navigator.mediaDevices || !window.MediaRecorder) { showError(t('This browser cannot record voice clips.')); return; }
-        hideError();
-        navigator.mediaDevices.getUserMedia({audio: true}).then(function (stream) {
-            var mime = recorderMime(), mr = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined);
-            rec = {mr: mr, stream: stream, chunks: [], started: Date.now(), send: false, tick: null, mime: mr.mimeType || mime};
-            mr.ondataavailable = function (e) { if (e.data && e.data.size) rec.chunks.push(e.data); };
-            mr.onstop = finishRecording;
-            mr.start(250);
-            $('[data-tc-compose]').hidden = true;
-            $('[data-tc-recorder]').hidden = false;
-            $('[data-tc-rec-max]').textContent = t('max :t', {t: clock(voiceMax)});
-            $('[data-tc-hint]').textContent = t('Enter stop & send · Esc cancel');
-            $('[data-tc-rec-send]').focus();
-            rec.tick = setInterval(function () {
-                var sec = (Date.now() - rec.started) / 1000;
-                $('[data-tc-rec-time]').textContent = clock(sec);
-                if (sec >= voiceMax) stopRecording(true);
-            }, 250);
-        }).catch(function () { showError(t('Allow the microphone to record a voice clip.')); });
+        hideError(); hideMicHelp();
+        var ask = navigator.permissions && navigator.permissions.query ? navigator.permissions.query({name: 'microphone'}).catch(function () { return null; }) : Promise.resolve(null);
+        ask.then(function (perm) {
+            if (perm && perm.state === 'denied') return showMicHelp('blocked');
+            if (perm && perm.state === 'prompt') showMicHelp('asking');
+            return navigator.mediaDevices.getUserMedia({audio: true}).then(beginRecording, function (err) {
+                var name = err && err.name;
+                showMicHelp(name === 'NotFoundError' || name === 'OverconstrainedError' ? 'none' : (name === 'NotReadableError' || name === 'AbortError' ? 'busy' : 'blocked'));
+            });
+        });
     }
 
+    function showMicHelp(kind) {
+        var text = {
+            asking: t('Your browser is asking to use the microphone. Choose Allow.'),
+            blocked: t('The microphone is blocked for this site. Click the lock icon next to the web address, set Microphone to Allow, then press Try again.'),
+            none: t('No microphone was found. Connect one or turn it on, then press Try again.'),
+            busy: t('The microphone is being used by another app. Close it, then press Try again.')
+        }[kind];
+        var box = $('[data-tc-mic-help]');
+        box.innerHTML = '<i class="bi bi-mic-mute"></i><span>' + esc(text) + '</span>' + (kind === 'asking' ? '' : '<button type="button" data-tc-mic-retry>' + esc(t('Try again')) + '</button>');
+        box.hidden = false;
+        var retry = box.querySelector('[data-tc-mic-retry]');
+        if (retry) retry.focus();
+    }
+    function hideMicHelp() { var b = $('[data-tc-mic-help]'); if (b) { b.hidden = true; b.innerHTML = ''; } }
+
+    function beginRecording(stream) {
+        hideMicHelp();
+        var mime = recorderMime(), mr = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined);
+        rec = {mr: mr, stream: stream, chunks: [], started: Date.now(), send: false, tick: null, mime: mr.mimeType || mime, heard: 0};
+        mr.ondataavailable = function (e) { if (e.data && e.data.size) rec.chunks.push(e.data); };
+        mr.onstop = finishRecording;
+        mr.start(250);
+        // level meter: is sound really coming in?
+        try {
+            var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), an = ac.createAnalyser();
+            an.fftSize = 512;
+            ac.createMediaStreamSource(stream).connect(an);
+            rec.ac = ac; rec.an = an; rec.buf = new Uint8Array(an.fftSize);
+        } catch (e) {}
+        $('[data-tc-compose]').hidden = true;
+        $('[data-tc-recorder]').hidden = false;
+        $('[data-tc-rec-max]').textContent = t('max :t', {t: clock(voiceMax)});
+        $('[data-tc-rec-label]').textContent = t('Recording...');
+        $('[data-tc-hint]').textContent = t('Enter stop & send · Esc cancel');
+        $('[data-tc-rec-send]').focus();
+        rec.tick = setInterval(function () {
+            var sec = (Date.now() - rec.started) / 1000;
+            $('[data-tc-rec-time]').textContent = clock(sec);
+            if (rec.an) {
+                rec.an.getByteTimeDomainData(rec.buf);
+                var peak = 0;
+                for (var i = 0; i < rec.buf.length; i++) peak = Math.max(peak, Math.abs(rec.buf[i] - 128));
+                $('[data-tc-rec-level]').style.width = Math.min(100, peak * 2) + '%';
+                if (peak > 4) rec.heard = Date.now();
+                var silent = sec > 3 && Date.now() - (rec.heard || rec.started) > 3000;
+                $('[data-tc-rec-label]').textContent = silent ? t('No sound. Is your microphone on and not muted?') : t('Recording...');
+                $('[data-tc-recorder]').classList.toggle('tc-silent', silent);
+            }
+            if (sec >= voiceMax) stopRecording(true);
+        }, 200);
+    }
     function stopRecording(send) {
         if (!rec) return;
         rec.send = send;
@@ -524,7 +745,9 @@
         rec = null;
         if (!r) return;
         r.stream.getTracks().forEach(function (tr) { tr.stop(); });
+        if (r.ac) r.ac.close().catch(function () {});
         $('[data-tc-recorder]').hidden = true;
+        $('[data-tc-recorder]').classList.remove('tc-silent');
         $('[data-tc-compose]').hidden = false;
         $('[data-tc-hint]').textContent = t('Enter to send · # link a document · Alt+U file · Alt+V voice · Esc back');
         $('[data-tc-rec-time]').textContent = '0:00';
@@ -578,9 +801,23 @@
         var i = $('[data-tc-input]'), before = i.value.slice(0, i.selectionStart || 0), m = before.match(/(^|\s)#([^\s#]{2,30})$/);
         return m ? {q: m[2], start: before.length - m[2].length - 1, end: before.length} : null;
     }
+    function mentionToken() {
+        if (!state.conv || state.conv.type !== 'group' || !state.members.length) return null;
+        var i = $('[data-tc-input]'), before = i.value.slice(0, i.selectionStart || 0), m = before.match(/(^|\s)@([^\s@]{0,20})$/);
+        return m ? {q: m[2], start: before.length - m[2].length - 1, end: before.length} : null;
+    }
     function checkPicker() {
-        var tok = hashToken();
+        var mt = mentionToken();
         clearTimeout(picker.timer);
+        if (mt) {
+            var q = mt.q.toLowerCase();
+            picker.mode = 'mention'; picker.token = mt; picker.index = 0;
+            picker.items = state.members.filter(function (p) { return !p.me && p.name.toLowerCase().indexOf(q) !== -1; }).slice(0, 8);
+            if (!picker.items.length) return closePicker();
+            return renderPicker();
+        }
+        picker.mode = 'doc';
+        var tok = hashToken();
         if (!tok) return closePicker();
         picker.token = tok;
         picker.timer = setTimeout(function () {
@@ -593,7 +830,12 @@
     function renderPicker() {
         var box = $('[data-tc-picker]');
         box.hidden = false;
+        box.setAttribute('aria-label', picker.mode === 'mention' ? t('Mention someone') : t('Type # and a number to link a job or invoice'));
         box.innerHTML = picker.items.length ? picker.items.map(function (d, n) {
+            if (picker.mode === 'mention') {
+                return '<button type="button" class="tc-pick' + (n === picker.index ? ' active' : '') + '" role="option" data-tc-pick="' + n + '" aria-selected="' + (n === picker.index) + '">' +
+                    avatar(d) + '<span class="tc-pick-main"><span class="tc-pick-no">' + esc(d.name) + '</span><span class="tc-pick-sub">' + esc(d.subtitle || '') + '</span></span></button>';
+            }
             return '<button type="button" class="tc-pick' + (n === picker.index ? ' active' : '') + '" role="option" data-tc-pick="' + n + '" aria-selected="' + (n === picker.index) + '">' +
                 '<i class="bi ' + esc(d.icon || 'bi-file-earmark') + '"></i><span class="tc-pick-main"><span class="tc-pick-no">' + esc(d.no) + '<small>' + esc(d.label) + '</small></span>' +
                 '<span class="tc-pick-sub">' + esc(d.sub || '') + '</span></span></button>';
@@ -605,6 +847,13 @@
     function pick(n) {
         var d = picker.items[n], tok = picker.token, i = $('[data-tc-input]');
         if (!d || !tok) return;
+        if (picker.mode === 'mention') {
+            var ins = '@' + d.name + ' ';
+            i.value = i.value.slice(0, tok.start) + ins + i.value.slice(tok.end);
+            i.setSelectionRange(tok.start + ins.length, tok.start + ins.length);
+            closePicker(); autosize(); i.focus();
+            return;
+        }
         i.value = (i.value.slice(0, tok.start) + i.value.slice(tok.end)).replace(/\s{2,}/g, ' ');
         i.setSelectionRange(tok.start, tok.start);
         setDoc(d); closePicker(); autosize(); i.focus();
@@ -640,13 +889,17 @@
             state.since = Math.max(state.since, data.latest_id || 0);
             if (data.open && state.conv && data.open.id === state.conv.id) {
                 renderMessages(data.open.messages || [], 'append');
-                if (data.open.read_upto > state.readUpto) { state.readUpto = data.open.read_upto; updateTicks(); }
+                if (data.open.read_upto > state.readUpto || (data.open.read_any || 0) > state.readAny) {
+                    state.readUpto = Math.max(state.readUpto, data.open.read_upto); state.readAny = Math.max(state.readAny, data.open.read_any || 0); updateTicks();
+                }
+                // someone joined, left or the group was renamed: refresh the header and the member list
+                if ((data.open.messages || []).some(function (m) { return m.type === 'system'; }) && state.conv.type === 'group') refreshGroupHeader();
                 if (data.open.online) setOnline(data.open.online);
                 if ((data.open.messages || []).length) markRead();
             }
             incoming.forEach(function (m) {
                 var watching = isOpen() && !document.hidden && state.view === 'chat' && state.conv && state.conv.id === m.conversation_id;
-                if (!watching) notify(m);
+                if (!watching && m.alert !== false) notify(m);
             });
             // the list also refreshes now and then, so online dots and times stay current
             if (isOpen() && state.view === 'home' && !$('[data-tc-search]').value.trim() && (incoming.length || Date.now() - lastListAt > 20000)) loadList();
@@ -726,9 +979,20 @@
             if (e.target.closest('[data-tc-close]')) return close();
             if (e.target.closest('[data-tc-back]')) return showHome();
             if (e.target.closest('[data-tc-new]')) { $('[data-tc-search]').value = ''; return showHome('people'); }
+            if (e.target.closest('[data-tc-new-group]')) return openGroupForm('new');
+            if (e.target.closest('[data-tc-form-back]')) return closeForm();
+            if (e.target.closest('[data-tc-form-save]')) return saveForm();
+            if ((el = e.target.closest('[data-tc-toggle]'))) return toggleFormPerson(+el.getAttribute('data-tc-toggle'));
+            if ((el = e.target.closest('[data-tc-unpick]'))) { delete form.selected[el.getAttribute('data-tc-unpick')]; renderForm(); return $('[data-tc-form-search]').focus(); }
+            if (e.target.closest('[data-tc-info-open]')) return openInfo();
+            if (e.target.closest('[data-tc-info-back]')) { showView('chat'); return focusComposer(); }
+            if (e.target.closest('[data-tc-add-people]')) return openGroupForm('add');
+            if (e.target.closest('[data-tc-rename]')) return renameGroup();
+            if ((el = e.target.closest('[data-tc-remove]'))) return removeMember(+el.getAttribute('data-tc-remove'), el);
+            if ((el = e.target.closest('[data-tc-leave]'))) return removeMember(me, el);
             if (e.target.closest('[data-tc-send]')) return send();
             if (e.target.closest('[data-tc-attach]')) return $('[data-tc-file]').click();
-            if (e.target.closest('[data-tc-mic]')) return startRecording();
+            if (e.target.closest('[data-tc-mic]') || e.target.closest('[data-tc-mic-retry]')) return startRecording();
             if (e.target.closest('[data-tc-rec-send]')) return stopRecording(true);
             if (e.target.closest('[data-tc-rec-cancel]')) return stopRecording(false);
             if (e.target.closest('[data-tc-doc-remove]')) { setDoc(null); return focusComposer(); }
@@ -753,9 +1017,21 @@
             if (e.key === 'Escape') {
                 e.preventDefault(); e.stopPropagation();
                 if (!$('[data-tc-picker]').hidden) return closePicker();
+                if (state.view === 'group-form') return closeForm();
+                if (state.view === 'info') { showView('chat'); return focusComposer(); }
                 state.view === 'chat' ? showHome() : close();
                 return;
             }
+            if (state.view === 'group-form') {
+                var rows = Array.prototype.slice.call(panel.querySelectorAll('[data-tc-form-list] .tc-item')), at = rows.indexOf(document.activeElement);
+                if (e.key === 'Enter' && e.target.matches('[data-tc-group-name]')) { e.preventDefault(); return $('[data-tc-form-search]').focus(); }
+                if (e.key === 'ArrowDown' && rows.length) { e.preventDefault(); return rows[Math.min(at + 1, rows.length - 1)].focus(); }
+                if (e.key === 'ArrowUp' && rows.length) { e.preventDefault(); return at <= 0 ? $('[data-tc-form-search]').focus() : rows[at - 1].focus(); }
+                if (e.key === ' ' && at !== -1) { e.preventDefault(); return toggleFormPerson(+rows[at].getAttribute('data-tc-toggle')); }
+                if (e.key === 'Enter' && (at !== -1 || e.target.matches('[data-tc-form-search]'))) { e.preventDefault(); return saveForm(); }
+                return;
+            }
+            if (state.view === 'info' && e.key === 'Enter' && e.target.matches('[data-tc-rename-input]')) { e.preventDefault(); return renameGroup(); }
             if (state.view === 'chat' && e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyU' || e.code === 'KeyV')) {
                 e.preventDefault(); e.stopPropagation();
                 return e.code === 'KeyU' ? $('[data-tc-file]').click() : startRecording();
@@ -772,7 +1048,8 @@
             if (state.view === 'home' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) listNav(e);
             if (state.view === 'home' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.matches('[data-tc-tab]')) {
                 e.preventDefault();
-                showHome(state.tab === 'inbox' ? 'people' : 'inbox');
+                var tabs = ['inbox', 'people', 'groups'], ti = tabs.indexOf(state.tab);
+                showHome(tabs[(ti + (e.key === 'ArrowRight' ? 1 : 2)) % 3]);
                 setTimeout(function () { panel.querySelector('[data-tc-tab].active').focus(); }, 0);
             }
         });
@@ -785,6 +1062,7 @@
             if (e.key === 'Enter') { e.preventDefault(); var first = panel.querySelector('[data-tc-list] .tc-item'); if (first) first.click(); }
         });
         $('[data-tc-input]').addEventListener('input', function () { autosize(); checkPicker(); });
+        $('[data-tc-form-search]').addEventListener('input', renderForm);
         $('[data-tc-input]').addEventListener('click', checkPicker);
         $('[data-tc-input]').addEventListener('blur', function () { setTimeout(function () { if (!panel.contains(document.activeElement) || !document.activeElement.closest('[data-tc-picker]')) closePicker(); }, 150); });
         $('[data-tc-input]').addEventListener('paste', function (e) {

@@ -50,10 +50,11 @@ class ChatService
     // ---- reading ---------------------------------------------------------------------------------------
 
     /** The user's chats, newest first, each with the other person, the last message and the unread count. */
-    public function inbox(?string $search = null, int $limit = 50): array
+    public function inbox(?string $search = null, int $limit = 50, ?string $type = null): array
     {
         $convs = $this->tenant(Conversation::query())
             ->whereIn('id', $this->myConversationIds())
+            ->when($type, fn ($q) => $q->where('type', $type))
             ->whereNotNull('last_message_at')
             ->orderByDesc('last_message_at')->limit($search ? 300 : $limit)->get();
         if ($convs->isEmpty()) {
@@ -66,7 +67,7 @@ class ChatService
         $last = $this->tenant(Message::query())->whereIn('id', $lastIds)->get()->keyBy('conversation_id');
         $unread = $this->unreadByConversation($ids);
         $others = $this->otherPeople($ids);
-        $users = $this->users($others->flatten()->unique()->all());
+        $users = $this->users($others->flatten()->merge($last->pluck('user_id'))->unique()->all());
 
         $rows = [];
         foreach ($convs as $c) {
@@ -76,8 +77,9 @@ class ChatService
                 'type' => $c->type,
                 'title' => $c->type === 'group' ? $c->name : ($other['name'] ?? __('Former colleague')),
                 'person' => $c->type === 'group' ? null : $other,
-                'last' => isset($last[$c->id]) ? $this->preview($last[$c->id]) : null,
+                'last' => isset($last[$c->id]) ? $this->preview($last[$c->id], $c->type === 'group' ? $users : null) : null,
                 'unread' => $unread[$c->id] ?? 0,
+                'members' => $c->type === 'group' ? count($others[$c->id] ?? []) + 1 : null,
                 'at' => optional($c->last_message_at)->toIso8601String(),
             ];
             if ($search && !Str::contains(Str::lower($row['title'] . ' ' . ($row['last']['text'] ?? '')), Str::lower($search))) {
@@ -124,7 +126,112 @@ class ChatService
             'title' => $c->type === 'group' ? $c->name : ($other['name'] ?? __('Former colleague')),
             'person' => $c->type === 'group' ? null : $other,
             'read_upto' => $this->othersReadUpto($id),
+            'read_any' => $this->othersReadAny($id),
+            'members' => count($otherIds) + 1,
+            'can_manage' => $this->canManage($c),
+            'managed' => $c->type === 'group' && $c->direct_key !== null,
         ];
+    }
+
+    // ---- groups ----------------------------------------------------------------------------------------
+
+    /** A new group with the creator and the chosen colleagues; the creator manages it (rename, add, remove). */
+    public function createGroup(string $name, array $userIds): Conversation
+    {
+        $ids = $this->colleagueIds($userIds);
+        abort_if(!$ids, 422, __('Choose at least one person.'));
+
+        return DB::transaction(function () use ($name, $ids) {
+            $c = Conversation::create($this->tenantValues() + ['type' => 'group', 'name' => $name, 'created_by' => $this->me]);
+            foreach (array_merge([$this->me], $ids) as $uid) {
+                Participant::firstOrCreate(['conversation_id' => $c->id, 'user_id' => $uid] + $this->tenantValues());
+            }
+            $this->system($c->id, 'created', $ids, ['name' => $name]);
+
+            return $c;
+        });
+    }
+
+    /** People in a chat: card + manager flag + how far each has read. */
+    public function members(int $id): array
+    {
+        $c = $this->mine($id);
+        $rows = $this->tenant(Participant::query())->where('conversation_id', $id)->get(['user_id', 'last_read_message_id']);
+        $users = $this->users($rows->pluck('user_id')->all());
+
+        return $rows->map(fn ($r) => ($users[(int) $r->user_id] ?? ['id' => (int) $r->user_id, 'name' => __('Former colleague'), 'initials' => '?', 'online' => false, 'photo' => null, 'subtitle' => null])
+            + ['manager' => (int) $c->created_by === (int) $r->user_id && $c->direct_key === null, 'me' => (int) $r->user_id === $this->me, 'read_upto' => (int) $r->last_read_message_id])
+            ->sortBy(fn ($m) => [$m['me'] ? 0 : 1, $m['manager'] ? 0 : 1, Str::lower($m['name'])])->values()->all();
+    }
+
+    public function addMembers(int $id, array $userIds): void
+    {
+        $c = $this->mine($id);
+        abort_unless($this->canManage($c), 403);
+        $current = $this->tenant(Participant::query())->where('conversation_id', $id)->pluck('user_id')->map(fn ($v) => (int) $v)->all();
+        $ids = array_values(array_diff($this->colleagueIds($userIds), $current));
+        abort_if(!$ids, 422, __('Choose at least one person.'));
+        DB::transaction(function () use ($c, $ids) {
+            foreach ($ids as $uid) {
+                // starts as read up to now: a new member sees the history but it does not count as unread
+                Participant::firstOrCreate(['conversation_id' => $c->id, 'user_id' => $uid] + $this->tenantValues(),
+                    ['last_read_message_id' => (int) $this->tenant(Message::query())->where('conversation_id', $c->id)->max('id')]);
+            }
+            $this->system($c->id, 'added', $ids);
+        });
+    }
+
+    /** The manager removes someone; anyone may remove themselves (leave). A leaving manager hands over to the longest member. */
+    public function removeMember(int $id, int $userId): void
+    {
+        $c = $this->mine($id);
+        abort_unless($c->type === 'group', 422);
+        $self = $userId === $this->me;
+        abort_unless($self || $this->canManage($c), 403);
+        abort_unless($this->tenant(Participant::query())->where('conversation_id', $id)->where('user_id', $userId)->exists(), 404);
+
+        DB::transaction(function () use ($c, $userId, $self) {
+            $this->system($c->id, $self ? 'left' : 'removed', $self ? [] : [$userId]);
+            $this->tenant(Participant::query())->where('conversation_id', $c->id)->where('user_id', $userId)->delete();
+            if ((int) $c->created_by === $userId) {
+                $next = $this->tenant(Participant::query())->where('conversation_id', $c->id)->orderBy('id')->value('user_id');
+                $this->tenant(Conversation::query())->whereKey($c->id)->update(['created_by' => $next]);
+            }
+        });
+    }
+
+    public function renameGroup(int $id, string $name): void
+    {
+        $c = $this->mine($id);
+        abort_unless($this->canManage($c), 403);
+        if ($name === $c->name) {
+            return;
+        }
+        $this->tenant(Conversation::query())->whereKey($id)->update(['name' => $name, 'updated_at' => now()]);
+        $this->system($id, 'renamed', [], ['name' => $name]);
+    }
+
+    /** Only colleagues the host allows (same company, can sign in), never the user. */
+    private function colleagueIds(array $userIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $userIds), fn ($v) => $v > 0 && $v !== $this->me)));
+        if (!$ids) {
+            return [];
+        }
+
+        return $this->host->colleagues($this->user)->whereKey($ids)->get()->map(fn ($u) => (int) $u->getAuthIdentifier())->all();
+    }
+
+    /** Plain groups are managed by their creator; job threads and other app-made groups (direct_key set) by the app. */
+    private function canManage(Conversation $c): bool
+    {
+        return $c->type === 'group' && $c->direct_key === null && (int) $c->created_by === $this->me;
+    }
+
+    /** "X added Y" style line; the text is made per reader in present(). */
+    private function system(int $conversationId, string $event, array $userIds = [], array $extra = []): void
+    {
+        $this->store($conversationId, ['type' => 'system', 'body' => null, 'meta' => ['event' => $event, 'users' => array_values($userIds)] + $extra], false);
     }
 
     /** Messages of a chat, oldest first: the latest page, or older than $before, or newer than $after. */
@@ -138,7 +245,8 @@ class ChatService
             $rows = $q->when($before, fn ($w) => $w->where('id', '<', $before))
                 ->orderByDesc('id')->limit((int) config('team-chat.messages.page_size', 30))->get()->reverse()->values();
         }
-        $users = $this->users($rows->pluck('user_id')->unique()->all());
+        // senders plus the people named in "added / removed" lines
+        $users = $this->users($rows->pluck('user_id')->merge($rows->flatMap(fn ($m) => $m->meta['users'] ?? []))->unique()->all());
 
         return $rows->map(fn ($m) => $this->present($m, $users))->all();
     }
@@ -172,17 +280,19 @@ class ChatService
             ->whereNotIn('conversation_id', $muted ?: [0])
             ->where('user_id', '!=', $this->me)->where('id', '>', $since)
             ->orderBy('id')->limit(20)->get();
-        $users = $this->users($incoming->pluck('user_id')->unique()->all());
+        $users = $this->users($incoming->pluck('user_id')->merge($incoming->pluck('meta.users')->flatten())->unique()->all());
         $titles = $this->tenant(Conversation::query())->whereIn('id', $incoming->pluck('conversation_id')->unique())->pluck('name', 'id');
 
         $out = [
             'unread_total' => $this->unreadTotal(),
             'latest_id' => max($since, (int) $incoming->max('id')),
-            'incoming' => $incoming->map(fn ($m) => $this->present($m, $users) + ['group' => $titles[$m->conversation_id] ?? null])->all(),
+            // pop-ups: every direct message; in a group only when the user is @mentioned or was added
+            'incoming' => $incoming->map(fn ($m) => $this->present($m, $users) + ['group' => $titles[$m->conversation_id] ?? null,
+                'alert' => !isset($titles[$m->conversation_id]) || in_array($this->me, array_map('intval', array_merge($m->meta['mentions'] ?? [], ($m->meta['event'] ?? '') === 'added' || ($m->meta['event'] ?? '') === 'created' ? ($m->meta['users'] ?? []) : [])), true)])->all(),
         ];
         if ($open && $this->isParticipant($open)) {
             $out['open'] = ['id' => $open, 'messages' => $after ? $this->messages($open, null, $after) : [], 'read_upto' => $this->othersReadUpto($open),
-                'online' => $this->othersOnline($open)];
+                'read_any' => $this->othersReadAny($open), 'online' => $this->othersOnline($open)];
         }
 
         return $out;
@@ -212,23 +322,41 @@ class ChatService
     }
 
     /** $meta: extra data kept with the message (e.g. ['doc' => [...]] for a shared document); $body stays the readable text. */
-    public function send(int $conversationId, string $body, ?array $meta = null): array
+    public function send(int $conversationId, string $body, ?array $meta = null, array $mentions = []): array
     {
+        if ($ids = $this->mentionIds($conversationId, $mentions)) {
+            $meta = ($meta ?? []) + ['mentions' => $ids];
+        }
+
         return $this->store($conversationId, ['type' => 'text', 'body' => $body, 'meta' => $meta]);
+    }
+
+    /** @mentioned ids that really are other people in this chat. */
+    private function mentionIds(int $conversationId, array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn ($v) => $v > 0 && $v !== $this->me)));
+
+        return $ids ? $this->tenant(Participant::query())->where('conversation_id', $conversationId)->whereIn('user_id', $ids)
+            ->pluck('user_id')->map(fn ($v) => (int) $v)->all() : [];
     }
 
     /**
      * Text with one linked app record (typed with #). The record is re-read through the host (company + rights) and only its
      * type / id / number are kept; with no text the body is a readable line, so lists and other apps still show something.
      */
-    public function sendDocument(int $conversationId, string $text, string $type, int $id): array
+    public function sendDocument(int $conversationId, string $text, string $type, int $id, array $mentions = []): array
     {
         $this->mine($conversationId);
         $doc = $this->host->document($this->user, $type, $id);
         abort_unless($doc, 422, __('This document cannot be shared.'));
         $body = $text !== '' ? $text : '📄 ' . $doc['label'] . ' ' . $doc['no'] . (($doc['sub'] ?? '') !== '' ? ' · ' . $doc['sub'] : '') . "\n" . $doc['url'];
 
-        return $this->store($conversationId, ['type' => 'text', 'body' => $body, 'meta' => ['doc' => ['type' => $doc['type'], 'id' => (int) $doc['id'], 'no' => $doc['no']]]]);
+        $meta = ['doc' => ['type' => $doc['type'], 'id' => (int) $doc['id'], 'no' => $doc['no']]];
+        if ($ids = $this->mentionIds($conversationId, $mentions)) {
+            $meta['mentions'] = $ids;
+        }
+
+        return $this->store($conversationId, ['type' => 'text', 'body' => $body, 'meta' => $meta]);
     }
 
     /** A file or voice clip (already checked by SafeFile), kept on the private chat disk. */
@@ -257,7 +385,7 @@ class ChatService
         return $m;
     }
 
-    private function store(int $conversationId, array $values): array
+    private function store(int $conversationId, array $values, bool $announce = true): array
     {
         $c = $this->mine($conversationId);
         $message = DB::transaction(function () use ($c, $values) {
@@ -271,9 +399,11 @@ class ChatService
 
         $recipients = $this->tenant(Participant::query())->where('conversation_id', $c->id)->where('user_id', '!=', $this->me)
             ->pluck('user_id')->map(fn ($id) => (int) $id)->all();
-        MessageSent::dispatch($message, $recipients);
+        if ($announce) {
+            MessageSent::dispatch($message, $recipients);
+        }
 
-        return $this->present($message, $this->users([$this->me]));
+        return $this->present($message, $this->users(array_merge([$this->me], $values['meta']['users'] ?? [])));
     }
 
     /** Marks the chat read up to $messageId (never moves the mark back). */
@@ -338,7 +468,15 @@ class ChatService
         return collect($this->users($ids))->mapWithKeys(fn ($u) => [$u['id'] => $u['online']])->all();
     }
 
+    /** How far everyone else has read (the lowest mark): messages up to here are read by all (blue ticks). */
     private function othersReadUpto(int $conversationId): int
+    {
+        return (int) $this->tenant(Participant::query())->where('conversation_id', $conversationId)->where('user_id', '!=', $this->me)
+            ->min('last_read_message_id');
+    }
+
+    /** The furthest anyone else has read: up to here at least one person has read (grey double tick in groups). */
+    private function othersReadAny(int $conversationId): int
     {
         return (int) $this->tenant(Participant::query())->where('conversation_id', $conversationId)->where('user_id', '!=', $this->me)
             ->max('last_read_message_id');
@@ -404,7 +542,9 @@ class ChatService
                 'image' => in_array($m->file_mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true),
                 'duration' => $m->duration ? (int) $m->duration : null,
             ] : null,
-            'preview' => $gone ? __('Message deleted') : $this->previewText($m),
+            'mentions' => array_map('intval', $m->meta['mentions'] ?? []),
+            'system' => $m->type === 'system' ? $this->systemText($m, $users) : null,
+            'preview' => $gone ? __('Message deleted') : ($m->type === 'system' ? $this->systemText($m, $users) : $this->previewText($m)),
             'at' => $m->created_at->toIso8601String(),
         ];
     }
@@ -427,8 +567,35 @@ class ChatService
         };
     }
 
-    private function preview(Message $m): array
+    /** "Sara added Omar and Ali" in the reader's language; the user reads "You" for themselves. */
+    private function systemText(Message $m, array $users): string
     {
-        return ['text' => Str::limit($m->trashed() ? __('Message deleted') : $this->previewText($m), 80), 'type' => $m->type, 'mine' => (int) $m->user_id === $this->me];
+        $name = fn ($id) => (int) $id === $this->me ? __('You') : ($users[(int) $id]['name'] ?? __('Former colleague'));
+        $list = collect($m->meta['users'] ?? [])->map($name)->implode(', ');
+        $rep = ['actor' => $name($m->user_id), 'users' => $list, 'name' => (string) ($m->meta['name'] ?? '')];
+
+        return match ($m->meta['event'] ?? '') {
+            'created' => __(':actor created the group ":name"', $rep),
+            'added' => __(':actor added :users', $rep),
+            'removed' => __(':actor removed :users', $rep),
+            'left' => __(':actor left the group', $rep),
+            'renamed' => __(':actor renamed the group to ":name"', $rep),
+            default => '',
+        };
+    }
+
+    private function preview(Message $m, ?array $users = null): array
+    {
+        if ($m->type === 'system') {
+            $text = $this->systemText($m, $users ?? $this->users(array_merge([(int) $m->user_id], $m->meta['users'] ?? [])));
+        } else {
+            $text = $m->trashed() ? __('Message deleted') : $this->previewText($m);
+            // groups show who wrote the last message
+            if ($users !== null && (int) $m->user_id !== $this->me) {
+                $text = Str::before($users[(int) $m->user_id]['name'] ?? '', ' ') . ': ' . $text;
+            }
+        }
+
+        return ['text' => Str::limit($text, 80), 'type' => $m->type, 'mine' => (int) $m->user_id === $this->me];
     }
 }
