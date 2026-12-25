@@ -31,6 +31,9 @@ return [
     // Seconds between checks for new messages: panel open / panel closed / browser tab in the background.
     'poll_seconds' => ['open' => 4, 'closed' => 15, 'hidden' => 45],
 
+    // pdf.js (loaded only when a chat shows a PDF) draws PDF previews in the chat and the viewer. null = no PDF previews.
+    'pdfjs' => 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+
     'messages' => [
         'max_length' => 2000,
         'page_size' => 30,

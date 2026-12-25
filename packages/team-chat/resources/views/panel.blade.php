@@ -20,6 +20,8 @@
             '":name" was not uploaded. Allowed file types: :types.', 'Document not available', 'Remove', 'No documents found.',
             'Type # and a number to link a job or invoice', 'Drop files to send',
             'Enter to send · # link a document · Alt+U file · Alt+V voice · Esc back', 'Enter stop & send · Esc cancel',
+            'Could not play this voice clip.', 'Preview', 'Page :n', 'No preview for this file type. Download it to open.', 'Showing the first :n pages.',
+            '":name" is larger than this server accepts (:max).',
         ])->mapWithKeys(fn ($k) => [$k => __($k)]);
     @endphp
     <link rel="stylesheet" href="{{ \Durai\TeamChat\Http\Controllers\AssetController::url('team-chat.css') }}">
@@ -27,7 +29,7 @@
          data-me="{{ $tcUser->getAuthIdentifier() }}" data-csrf="{{ csrf_token() }}"
          data-base="{{ url(config('team-chat.routes.prefix', 'team-chat')) }}"
          data-poll='@json(config('team-chat.poll_seconds'))' data-max="{{ (int) config('team-chat.messages.max_length', 2000) }}"
-         data-upload-kb="{{ (int) config('team-chat.uploads.max_kb', 5120) }}" data-allowed='@json(config('team-chat.uploads.allowed_extensions'))'
+         data-upload-kb="{{ \Durai\TeamChat\Support\FileGuard::effectiveMaxKb() }}" data-pdfjs="{{ config('team-chat.pdfjs') }}" data-allowed='@json(config('team-chat.uploads.allowed_extensions'))'
          data-blocked='@json(config('team-chat.uploads.blocked_extensions'))' data-voice-max="{{ (int) config('team-chat.uploads.voice_max_seconds', 120) }}"
          data-i18n='@json($tcI18n)'>
 

@@ -181,7 +181,8 @@ class ChatService
             'incoming' => $incoming->map(fn ($m) => $this->present($m, $users) + ['group' => $titles[$m->conversation_id] ?? null])->all(),
         ];
         if ($open && $this->isParticipant($open)) {
-            $out['open'] = ['id' => $open, 'messages' => $after ? $this->messages($open, null, $after) : [], 'read_upto' => $this->othersReadUpto($open)];
+            $out['open'] = ['id' => $open, 'messages' => $after ? $this->messages($open, null, $after) : [], 'read_upto' => $this->othersReadUpto($open),
+                'online' => $this->othersOnline($open)];
         }
 
         return $out;
@@ -327,6 +328,14 @@ class ChatService
     {
         return $this->tenant(Participant::query())->whereIn('conversation_id', $ids ?: [0])->where('user_id', '!=', $this->me)
             ->get(['conversation_id', 'user_id'])->groupBy('conversation_id')->map(fn ($g) => $g->pluck('user_id')->map(fn ($v) => (int) $v)->all());
+    }
+
+    /** user id => online, for the other people of a chat (the header dot / "Active now" stays current while the chat is open). */
+    private function othersOnline(int $conversationId): array
+    {
+        $ids = $this->otherPeople([$conversationId])[$conversationId] ?? [];
+
+        return collect($this->users($ids))->mapWithKeys(fn ($u) => [$u['id'] => $u['online']])->all();
     }
 
     private function othersReadUpto(int $conversationId): int

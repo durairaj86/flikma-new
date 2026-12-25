@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix(config('team-chat.routes.prefix', 'team-chat'))->name('team-chat.')->group(function () {
     Route::get('assets/{file}', AssetController::class)->where('file', '[a-z\-]+\.(js|css)')->name('asset');
 
-    Route::middleware(config('team-chat.routes.middleware', ['web', 'auth']))->whereNumber(['conversation', 'user'])->group(function () {
+    // every chat address is a background request: none may become the session's "previous URL" (back() / language switch)
+    Route::middleware(array_merge(config('team-chat.routes.middleware', ['web', 'auth']), [NotPreviousUrl::class]))->whereNumber(['conversation', 'user'])->group(function () {
         Route::get('bootstrap', [ChatController::class, 'bootstrap'])->name('bootstrap');
         Route::get('poll', [ChatController::class, 'poll'])->name('poll');
         Route::get('inbox', [ChatController::class, 'inbox'])->name('inbox');
@@ -21,7 +22,6 @@ Route::prefix(config('team-chat.routes.prefix', 'team-chat'))->name('team-chat.'
             ->middleware('throttle:' . (int) config('team-chat.messages.per_minute', 40) . ',1')->name('upload');
         Route::post('conversations/{conversation}/read', [ChatController::class, 'read'])->name('read');
         Route::get('documents', [ChatController::class, 'documents'])->name('documents');
-        // loaded by <img> / <audio>: kept out of the session's "previous URL"
-        Route::get('files/{message}', [ChatController::class, 'file'])->whereNumber('message')->middleware(NotPreviousUrl::class)->name('file');
+        Route::get('files/{message}', [ChatController::class, 'file'])->whereNumber('message')->name('file');
     });
 });

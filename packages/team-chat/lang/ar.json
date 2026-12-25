@@ -76,5 +76,11 @@
     "Proforma invoice": "فاتورة مبدئية",
     "Collection": "التحصيل",
     "Payment": "دفعة",
-    "Draft": "مسودة"
+    "Draft": "مسودة",
+    "Could not play this voice clip.": "تعذر تشغيل هذا المقطع الصوتي.",
+    "Preview": "معاينة",
+    "Page :n": "الصفحة :n",
+    "No preview for this file type. Download it to open.": "لا تتوفر معاينة لهذا النوع من الملفات. قم بتنزيله لفتحه.",
+    "Showing the first :n pages.": "يتم عرض أول :n صفحة.",
+    "\":name\" is larger than this server accepts (:max).": "حجم \":name\" أكبر مما يقبله الخادم (:max)."
 }

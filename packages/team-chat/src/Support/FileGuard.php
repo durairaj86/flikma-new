@@ -70,6 +70,10 @@ class FileGuard
     public static function check(UploadedFile $file, ?array $allowed = null, ?int $maxKb = null): ?string
     {
         $name = $file->getClientOriginalName();
+        if (in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            $limit = self::readableSize(self::serverLimitKb() * 1024);
+            return __('":name" is larger than this server accepts (:max).', ['name' => $name, 'max' => $limit]);
+        }
         if (!$file->isValid()) {
             return self::msg('failed', $name);
         }
@@ -96,6 +100,25 @@ class FileGuard
         }
 
         return null;
+    }
+
+    /** The upload size PHP itself accepts (upload_max_filesize / post_max_size), in KB. */
+    public static function serverLimitKb(): int
+    {
+        $kb = function ($v) {
+            $v = trim((string) $v);
+            $n = (float) $v;
+            return (int) match (strtolower(substr($v, -1))) { 'g' => $n * 1048576, 'm' => $n * 1024, 'k' => $n, default => $n / 1024 };
+        };
+        $limits = array_filter([$kb(ini_get('upload_max_filesize')), $kb(ini_get('post_max_size'))]);
+
+        return $limits ? min($limits) : PHP_INT_MAX;
+    }
+
+    /** The chat upload limit that really applies: the configured one, or less when PHP accepts less. */
+    public static function effectiveMaxKb(): int
+    {
+        return min((int) config('team-chat.uploads.max_kb', 5120), self::serverLimitKb());
     }
 
     public static function readableSize(int $bytes): string

@@ -109,7 +109,9 @@
         setTimeout(function () { s.focus(); }, 0);
     }
 
+    var lastListAt = 0;
     function loadList() {
+        lastListAt = Date.now();
         var list = $('[data-tc-list]'), q = $('[data-tc-search]').value.trim(), tab = state.tab;
         if (!list.children.length) list.innerHTML = '<div class="tc-empty">' + esc(t('Loading...')) + '</div>';
         return api('GET', '/' + tab + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (data) {
@@ -199,6 +201,102 @@
         return ['bi-file-earmark', '#64748b'];
     }
 
+    function kindOf(f) {
+        var ext = (f.name || '').toLowerCase().split('.').pop();
+        if (f.image) return 'image';
+        if (f.mime === 'application/pdf' || ext === 'pdf') return 'pdf';
+        if (/^(txt|csv)$/.test(ext) || (f.mime || '').indexOf('text/') === 0) return 'text';
+        return 'other';
+    }
+
+    // ---- previews ---------------------------------------------------------------------------------
+    var pdfjsUrl = '', pdfjsPromise = null;
+    function pdfjs() {
+        if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+        if (!pdfjsUrl) return Promise.reject();
+        return pdfjsPromise = pdfjsPromise || new Promise(function (resolve, reject) {
+            var sc = document.createElement('script');
+            sc.src = pdfjsUrl; sc.async = true;
+            sc.onload = function () {
+                if (!window.pdfjsLib) return reject();
+                window.pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsUrl.replace(/pdf(\.min)?\.js$/, 'pdf.worker$1.js');
+                resolve(window.pdfjsLib);
+            };
+            sc.onerror = reject;
+            document.head.appendChild(sc);
+        });
+    }
+    function renderPdfPage(pdf, n, width) {
+        return pdf.getPage(n).then(function (page) {
+            var v1 = page.getViewport({scale: 1}), scale = width / v1.width, vp = page.getViewport({scale: scale * (window.devicePixelRatio || 1)});
+            var c = document.createElement('canvas');
+            c.width = vp.width; c.height = vp.height; c.style.width = width + 'px';
+            return page.render({canvasContext: c.getContext('2d'), viewport: vp}).promise.then(function () { return c; });
+        });
+    }
+    /** First-page pictures for PDFs and the first lines of text files in the bubbles that just appeared. */
+    function fillPreviews(root) {
+        root.querySelectorAll('[data-tc-pdf-thumb]:not([data-done])').forEach(function (el) {
+            el.setAttribute('data-done', '1');
+            pdfjs().then(function (lib) { return lib.getDocument({url: el.getAttribute('data-tc-pdf-thumb'), withCredentials: true}).promise; })
+                .then(function (pdf) { return renderPdfPage(pdf, 1, 220); })
+                .then(function (c) { el.innerHTML = ''; el.appendChild(c); el.classList.add('tc-ready'); })
+                .catch(function () {});
+        });
+        root.querySelectorAll('[data-tc-text-thumb]:not([data-done])').forEach(function (el) {
+            el.setAttribute('data-done', '1');
+            fetch(el.getAttribute('data-tc-text-thumb'), {credentials: 'same-origin', headers: {Range: 'bytes=0-1023'}})
+                .then(function (r) { return r.ok ? r.text() : ''; })
+                .then(function (txt) { el.textContent = txt.split(/\r?\n/).slice(0, 6).join('\n').slice(0, 400); if (!txt) el.remove(); })
+                .catch(function () { el.remove(); });
+        });
+    }
+
+    /** Full view over the page: picture, every PDF page (up to 30) or the text; Esc / the close button returns to the chat. */
+    var viewerReturn = null;
+    function openViewer(url, kind, name) {
+        closeViewer();
+        viewerReturn = document.activeElement;
+        var v = document.createElement('div');
+        v.className = 'tc-viewer'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', name); v.tabIndex = -1;
+        v.innerHTML = '<div class="tc-viewer-bar"><span class="tc-viewer-name">' + esc(name) + '</span>' +
+            '<a class="tc-viewer-btn" href="' + esc(url) + '?download=1" title="' + esc(t('Download')) + '"><i class="bi bi-download"></i></a>' +
+            '<button type="button" class="tc-viewer-btn" data-tc-viewer-close title="' + esc(t('Close')) + ' (Esc)" aria-label="' + esc(t('Close')) + '"><i class="bi bi-x-lg"></i></button></div>' +
+            '<div class="tc-viewer-body" data-tc-viewer-body><div class="tc-empty">' + esc(t('Loading...')) + '</div></div>';
+        document.body.appendChild(v);
+        v.addEventListener('click', function (e) { if (e.target.closest('[data-tc-viewer-close]') || e.target === v) closeViewer(); });
+        v.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeViewer(); } });
+        v.focus();
+        var body = v.querySelector('[data-tc-viewer-body]');
+        if (kind === 'image') {
+            body.innerHTML = '<img src="' + esc(url) + '" alt="' + esc(name) + '">';
+        } else if (kind === 'pdf') {
+            pdfjs().then(function (lib) { return lib.getDocument({url: url, withCredentials: true}).promise; }).then(function (pdf) {
+                body.innerHTML = '';
+                var pages = Math.min(pdf.numPages, 30), width = Math.min(900, window.innerWidth - 48), chain = Promise.resolve();
+                for (var n = 1; n <= pages; n++) (function (n) {
+                    chain = chain.then(function () { return renderPdfPage(pdf, n, width); }).then(function (c) {
+                        c.setAttribute('aria-label', t('Page :n', {n: n})); c.className = 'tc-viewer-page'; body.appendChild(c);
+                    });
+                })(n);
+                if (pdf.numPages > pages) chain.then(function () { body.insertAdjacentHTML('beforeend', '<div class="tc-viewer-note">' + esc(t('Showing the first :n pages.', {n: pages})) + '</div>'); });
+            }).catch(function () { body.innerHTML = '<div class="tc-viewer-note">' + esc(t('Could not load. Please try again.')) + '</div>'; });
+        } else if (kind === 'text') {
+            fetch(url, {credentials: 'same-origin'}).then(function (r) { return r.text(); })
+                .then(function (txt) { body.innerHTML = '<pre class="tc-viewer-text"></pre>'; body.firstChild.textContent = txt.slice(0, 200000); })
+                .catch(function () { body.innerHTML = '<div class="tc-viewer-note">' + esc(t('Could not load. Please try again.')) + '</div>'; });
+        } else {
+            body.innerHTML = '<div class="tc-viewer-note">' + esc(t('No preview for this file type. Download it to open.')) + '</div>';
+        }
+    }
+    function closeViewer() {
+        var v = document.querySelector('.tc-viewer');
+        if (!v) return;
+        v.remove();
+        if (viewerReturn && document.contains(viewerReturn)) viewerReturn.focus();
+        viewerReturn = null;
+    }
+
     function docHtml(d) {
         if (!d) return '';
         if (d.missing) return '<span class="tc-doc tc-missing"><i class="bi bi-file-earmark-lock"></i><span class="tc-doc-main"><span class="tc-doc-no">' + esc(d.no) + '</span><span class="tc-doc-sub">' + esc(t('Document not available')) + '</span></span></span>';
@@ -208,14 +306,19 @@
 
     function fileHtml(m) {
         var f = m.file;
-        if (m.type === 'voice') {
+        if (m.type === 'voice' || (f.mime || '').indexOf('audio/') === 0) {
             return '<span class="tc-voice" data-tc-voice="' + esc(f.url) + '" data-tc-dur="' + (f.duration || 0) + '"><button type="button" class="tc-play" data-tc-play title="' + esc(t('Play')) +
                 '" aria-label="' + esc(t('Play')) + ' ' + esc(t('Voice clip')) + '"><i class="bi bi-play-fill"></i></button><span class="tc-track" data-tc-track><i></i></span><small data-tc-time>' + clock(f.duration) + '</small></span>';
         }
-        if (f.image) return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener"><img class="tc-img" src="' + esc(f.url) + '" alt="' + esc(f.name) + '" loading="lazy"></a>';
-        var ic = fileIcon(f);
-        return '<a class="tc-file" href="' + esc(f.url) + '" target="_blank" rel="noopener" title="' + esc(t('Download')) + '"><span class="tc-file-ic" style="background:' + ic[1] + '"><i class="bi ' + ic[0] + '"></i></span>' +
-            '<span class="tc-file-main"><span class="tc-file-name">' + esc(f.name) + '</span><span class="tc-file-size">' + esc(size(f.size)) + '</span></span><i class="bi bi-download"></i></a>';
+        var attrs = ' data-tc-view-file="' + esc(f.url) + '" data-tc-kind="' + kindOf(f) + '" data-tc-name="' + esc(f.name) + '"';
+        if (f.image) return '<button type="button" class="tc-thumb"' + attrs + ' title="' + esc(t('Preview')) + '"><img class="tc-img" src="' + esc(f.url) + '" alt="' + esc(f.name) + '" loading="lazy"></button>';
+        var ic = fileIcon(f), kind = kindOf(f);
+        var preview = kind === 'pdf' && pdfjsUrl ? '<span class="tc-pdf-thumb" data-tc-pdf-thumb="' + esc(f.url) + '"><i class="bi bi-file-earmark-pdf"></i></span>'
+            : (kind === 'text' ? '<span class="tc-text-thumb" data-tc-text-thumb="' + esc(f.url) + '"></span>' : '');
+        return '<span class="tc-file-card">' + (preview ? '<button type="button" class="tc-thumb tc-thumb-doc"' + attrs + ' title="' + esc(t('Preview')) + '">' + preview + '</button>' : '') +
+            '<span class="tc-file"><span class="tc-file-ic" style="background:' + ic[1] + '"><i class="bi ' + ic[0] + '"></i></span>' +
+            '<button type="button" class="tc-file-main"' + attrs + ' title="' + esc(t('Preview')) + '"><span class="tc-file-name">' + esc(f.name) + '</span><span class="tc-file-size">' + esc(size(f.size)) + '</span></button>' +
+            '<a class="tc-dl" href="' + esc(f.url) + '?download=1" title="' + esc(t('Download')) + '" aria-label="' + esc(t('Download')) + ' ' + esc(f.name) + '"><i class="bi bi-download"></i></a></span></span>';
     }
 
     function messageHtml(m) {
@@ -271,6 +374,7 @@
             if (mode === 'replace' || nearBottom || msgs[msgs.length - 1].mine) box.scrollTop = box.scrollHeight;
         }
 
+        fillPreviews(box);
         state.lastId = Math.max(state.lastId, msgs[msgs.length - 1].id);
         if (!state.firstId || msgs[0].id < state.firstId) state.firstId = msgs[0].id;
         if ((mode === 'replace' || mode === 'prepend') && msgs.length >= 30 && !box.querySelector('.tc-more')) {
@@ -379,7 +483,8 @@
 
     // ---- voice clips ------------------------------------------------------------------------------
     function recorderMime() {
-        var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+        // MP4/AAC first: it plays everywhere (Safari / iPhone cannot play the WebM that Chrome records by default)
+        var types = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
         for (var i = 0; i < types.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) return types[i];
         return '';
     }
@@ -451,7 +556,8 @@
             time.textContent = clock(audio.currentTime);
         });
         audio.addEventListener('ended', function () { resetPlayer(box); player = null; });
-        audio.play().catch(function () { showError(t('Could not load. Please try again.')); });
+        audio.addEventListener('error', function () { resetPlayer(box); player = null; showError(t('Could not play this voice clip.')); });
+        audio.play().catch(function (e) { if (e && e.name !== 'AbortError') { resetPlayer(box); player = null; showError(t('Could not play this voice clip.')); } });
     }
     function resetPlayer(box) {
         box.querySelector('[data-tc-play] i').className = 'bi bi-play-fill';
@@ -535,14 +641,25 @@
             if (data.open && state.conv && data.open.id === state.conv.id) {
                 renderMessages(data.open.messages || [], 'append');
                 if (data.open.read_upto > state.readUpto) { state.readUpto = data.open.read_upto; updateTicks(); }
+                if (data.open.online) setOnline(data.open.online);
                 if ((data.open.messages || []).length) markRead();
             }
             incoming.forEach(function (m) {
                 var watching = isOpen() && !document.hidden && state.view === 'chat' && state.conv && state.conv.id === m.conversation_id;
                 if (!watching) notify(m);
             });
-            if (incoming.length && isOpen() && state.view === 'home' && !$('[data-tc-search]').value.trim()) loadList();
+            // the list also refreshes now and then, so online dots and times stay current
+            if (isOpen() && state.view === 'home' && !$('[data-tc-search]').value.trim() && (incoming.length || Date.now() - lastListAt > 20000)) loadList();
         }).catch(function () {}).then(function () { polling = false; schedule(); });
+    }
+
+    /** Updates the open chat's header when the other person comes online or leaves. */
+    function setOnline(map) {
+        var c = state.conv, p = c && c.person;
+        if (!p || !(p.id in map) || !!map[p.id] === !!p.online) return;
+        p.online = !!map[p.id];
+        c.read_upto = state.readUpto;
+        setHeader(c);
     }
 
     function setUnread(n) {
@@ -617,6 +734,7 @@
             if (e.target.closest('[data-tc-doc-remove]')) { setDoc(null); return focusComposer(); }
             if ((el = e.target.closest('[data-tc-pick]'))) return pick(+el.getAttribute('data-tc-pick'));
             if ((el = e.target.closest('[data-tc-play]'))) return togglePlay(el.closest('[data-tc-voice]'));
+            if ((el = e.target.closest('[data-tc-view-file]'))) return openViewer(el.getAttribute('data-tc-view-file'), el.getAttribute('data-tc-kind'), el.getAttribute('data-tc-name'));
             if ((el = e.target.closest('[data-tc-track]'))) return seek(el, e);
             if (e.target.closest('[data-tc-more]')) return loadOlder();
             if (e.target.closest('[data-tc-alerts-on]')) {
@@ -697,6 +815,7 @@
         base = panel.getAttribute('data-base'); csrf = panel.getAttribute('data-csrf'); me = +panel.getAttribute('data-me');
         maxLen = +panel.getAttribute('data-max') || 2000;
         uploadKb = +panel.getAttribute('data-upload-kb') || 5120;
+        pdfjsUrl = panel.getAttribute('data-pdfjs') || '';
         voiceMax = +panel.getAttribute('data-voice-max') || 120;
         try { allowed = JSON.parse(panel.getAttribute('data-allowed') || '[]'); blocked = JSON.parse(panel.getAttribute('data-blocked') || '[]'); } catch (e) {}
         if (!navigator.mediaDevices || !window.MediaRecorder) { var mic = $('[data-tc-mic]'); if (mic) mic.hidden = true; }

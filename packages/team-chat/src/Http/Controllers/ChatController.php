@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /** JSON endpoints behind the chat panel (resources/assets/team-chat.js). */
 class ChatController extends Controller
@@ -84,7 +85,7 @@ class ChatController extends Controller
         $chat = $this->chat($request);
         $voice = $request->boolean('voice');
         $data = $request->validate([
-            'file' => ['required', 'file', $voice ? new SafeFile(config('team-chat.uploads.voice_extensions')) : new SafeFile()],
+            'file' => ['required', $voice ? new SafeFile(config('team-chat.uploads.voice_extensions')) : new SafeFile()],
             'body' => ['nullable', 'string', 'max:' . (int) config('team-chat.messages.max_length', 2000), new CleanText()],
             'duration' => [$voice ? 'required' : 'nullable', 'integer', 'min:1', 'max:' . ((int) config('team-chat.uploads.voice_max_seconds', 120) + 5)],
         ], [], ['file' => __('file'), 'body' => __('message')]);
@@ -102,17 +103,30 @@ class ChatController extends Controller
         $disk = Storage::disk(config('team-chat.uploads.disk', 'local'));
         abort_unless($disk->exists($m->file_path), 404);
 
-        $inline = preg_match('#^(image/(jpeg|png|gif|webp)|audio/|video/(webm|ogg|mp4)$|application/(pdf|ogg)$)#', (string) $m->file_mime) === 1;
+        $mime = (string) $m->file_mime;
+        if ($m->type === 'voice' || str_starts_with($mime, 'audio/')) {
+            $mime = preg_replace('#^video/#', 'audio/', $mime);   // recorder files are often sniffed as video/webm or video/mp4
+        }
+        $inline = preg_match('#^(image/(jpeg|png|gif|webp)|audio/|video/(webm|ogg|mp4)$|application/(pdf|ogg)$)#', $mime) === 1;
         $headers = [
-            'Content-Type' => $m->file_mime ?: 'application/octet-stream',
+            'Content-Type' => $mime ?: 'application/octet-stream',
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'",
             'Cache-Control' => 'private, max-age=86400',
         ];
+        $disposition = $inline && !$request->boolean('download') ? 'inline' : 'attachment';
 
-        return $inline && !$request->boolean('download')
-            ? $disk->response($m->file_path, $m->file_name, $headers, 'inline')
-            : $disk->download($m->file_path, $m->file_name, $headers);
+        // a local disk gets a BinaryFileResponse: byte ranges (206) are needed by Safari / iPhone to play audio
+        try {
+            $path = $disk->path($m->file_path);
+        } catch (\Throwable) {
+            $path = null;
+        }
+        if ($path && is_file($path)) {
+            return response()->file($path, $headers)->setContentDisposition($disposition, $m->file_name, Str::ascii($m->file_name) ?: 'file');
+        }
+
+        return $disposition === 'inline' ? $disk->response($m->file_path, $m->file_name, $headers, 'inline') : $disk->download($m->file_path, $m->file_name, $headers);
     }
 
     public function documents(Request $request): JsonResponse
