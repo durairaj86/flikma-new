@@ -28,18 +28,18 @@ function headerEnabledForUser(): bool
 function authUserCompany()
 {
     $companyId = session('company_id');
-    
+
     if (!$companyId && auth()->check()) {
         $companyId = auth()->user()->company_id ?? null;
         if ($companyId) {
             session(['company_id' => $companyId]);
         }
     }
-    
+
     if ($companyId) {
         return \App\Models\Master\Company::companies();
     }
-    
+
     return false;
 }
 
@@ -254,7 +254,7 @@ function convert($amount, $currency = 'ريال سعودي')
 
 function appVersion(): string
 {
-    return "1.0.986";
+    return "1.0.987";
 }
 
 function toArabicNumber($number)
