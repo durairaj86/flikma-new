@@ -4196,3 +4196,22 @@ $(document)
         }, 450);
     });
 })();
+
+/* Row menus in lists (the ⋮ button in a table): positioned against the screen, not inside the table's scroll box, so a short
+   list (one row) or the last rows never cut the menu off. The items load after the menu opens, so it is placed again then. */
+(function () {
+    if (!window.jQuery || !window.bootstrap) return;
+    document.addEventListener('show.bs.dropdown', function (e) {
+        const toggle = e.target;
+        if (!toggle || !toggle.closest || !toggle.closest('table, .dataTables_wrapper')) return;
+        const dd = bootstrap.Dropdown.getOrCreateInstance(toggle);
+        dd._config.popperConfig = function (def) { return Object.assign({}, def, {strategy: 'fixed'}); };
+        if (dd._popper) dd._popper.setOptions(function (o) { return Object.assign({}, o, {strategy: 'fixed'}); });
+    });
+    document.addEventListener('shown.bs.dropdown', function (e) {
+        const toggle = e.target;
+        if (!toggle || !toggle.closest || !toggle.closest('table, .dataTables_wrapper')) return;
+        const dd = bootstrap.Dropdown.getInstance(toggle);
+        [150, 450, 900].forEach(function (t) { setTimeout(function () { if (dd && dd._popper) dd.update(); }, t); });
+    });
+})();
