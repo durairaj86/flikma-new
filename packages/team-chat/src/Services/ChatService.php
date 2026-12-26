@@ -293,8 +293,10 @@ class ChatService
         if ($open && !$this->isParticipant($open)) {
             $out['open_gone'] = $open;   // removed from the chat (or it was deleted): the panel closes it
         } elseif ($open) {
-            $out['open'] = ['id' => $open, 'messages' => $after ? $this->messages($open, null, $after) : [], 'read_upto' => $this->othersReadUpto($open),
-                'read_any' => $this->othersReadAny($open), 'online' => $this->othersOnline($open)];
+            // after = 0 (an empty chat, nothing shown yet) still sends what has arrived; the panel skips ids it already shows
+            $out['open'] = ['id' => $open, 'messages' => $this->messages($open, null, $after ?: null), 'read_upto' => $this->othersReadUpto($open),
+                'read_any' => $this->othersReadAny($open), 'online' => $this->othersOnline($open),
+                'members' => $this->tenant(Participant::query())->where('conversation_id', $open)->count()];
         }
 
         return $out;
@@ -359,6 +361,15 @@ class ChatService
         }
 
         return $this->store($conversationId, ['type' => 'text', 'body' => $body, 'meta' => $meta]);
+    }
+
+    /** A sticker from config('team-chat.stickers'), code "pack/code"; anything not listed is refused. */
+    public function sendSticker(int $conversationId, string $code): array
+    {
+        [$pack, $name] = explode('/', $code, 2) + [1 => ''];
+        abort_unless(isset(config('team-chat.stickers')[$pack][$name]), 422, __('This sticker is not available.'));
+
+        return $this->store($conversationId, ['type' => 'sticker', 'body' => null, 'meta' => ['sticker' => $pack . '/' . $name]]);
     }
 
     /** A file or voice clip (already checked by SafeFile), kept on the private chat disk. */
@@ -545,6 +556,7 @@ class ChatService
                 'duration' => $m->duration ? (int) $m->duration : null,
             ] : null,
             'mentions' => array_map('intval', $m->meta['mentions'] ?? []),
+            'sticker' => !$gone && $m->type === 'sticker' ? $this->stickerCard((string) ($m->meta['sticker'] ?? '')) : null,
             'system' => $m->type === 'system' ? $this->systemText($m, $users) : null,
             'preview' => $gone ? __('Message deleted') : ($m->type === 'system' ? $this->systemText($m, $users) : $this->previewText($m)),
             'at' => $m->created_at->toIso8601String(),
@@ -560,9 +572,20 @@ class ChatService
             ?? ['missing' => true, 'no' => (string) ($ref['no'] ?? '')];
     }
 
+    /** {code, url, label} for a sticker; a code that is no longer listed keeps its code with no picture. */
+    private function stickerCard(string $ref): array
+    {
+        [$pack, $code] = explode('/', $ref, 2) + [1 => ''];
+        $label = config('team-chat.stickers')[$pack][$code] ?? null;
+
+        return ['code' => $ref, 'label' => $label ? __($label) : __('Sticker'),
+            'url' => $label ? \Durai\TeamChat\Http\Controllers\AssetController::stickerUrl($ref) : null];
+    }
+
     private function previewText(Message $m): string
     {
         return match ($m->type) {
+            'sticker' => '🏷 ' . __('Sticker'),
             'voice' => '🎤 ' . __('Voice clip') . ($m->duration ? ' ' . intdiv($m->duration, 60) . ':' . str_pad((string) ($m->duration % 60), 2, '0', STR_PAD_LEFT) : ''),
             'file' => (str_starts_with((string) $m->file_mime, 'image/') ? '🖼 ' : '📎 ') . ($m->body ?: $m->file_name),
             default => isset($m->meta['doc']) && str_starts_with((string) $m->body, '📄 ') ? strtok((string) $m->body, "\n") : (string) $m->body,

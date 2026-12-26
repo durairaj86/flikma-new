@@ -131,6 +131,13 @@
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
         <div class="invoice-no-heading" data-no="{{ $job->row_no }}" style="font-size:1rem;margin:0;">{{ $job->row_no }}<span class="badge rounded-pill ms-2 fw-semibold {{ $jobStatus === 'Completed' ? 'bg-success-subtle text-success' : ($jobStatus === 'Pending' ? 'bg-warning-subtle text-warning' : 'bg-danger-subtle text-danger') }}">{{ __($jobStatus) }}</span></div>
         <div class="d-flex gap-2">
+            @if(auth()->user() && app(\Durai\TeamChat\Contracts\ChatHost::class)->canChat(auth()->user()))
+                {{-- the job's group chat with the job team, opened in the team chat panel (App\Services\TeamChat\JobThread) --}}
+                <button type="button" class="btn btn-sm btn-outline-primary" data-team-chat-thread="{{ url('operation/job/' . $job->id . '/team-chat') }}"
+                        title="{{ __('Chat with the job team') }}">
+                    <i class="bi bi-chat-dots me-1"></i>{{ __('Team chat') }}
+                </button>
+            @endif
             {{-- on the Jobs page JOB.printPreview prints it; anywhere else (a linked drawer) the drawer prints the page from data-print-url --}}
             <button type="button" class="btn btn-sm btn-outline-secondary linked-print" data-print-url="{{ url('operation/job/' . $job->id . '/print') }}"
                     onclick="if (window.JOB && JOB.printPreview && !this.closest('#linkedDrawer')) { JOB.printPreview('{{ $job->id }}'); }">

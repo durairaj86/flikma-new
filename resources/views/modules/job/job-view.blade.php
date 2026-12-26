@@ -72,6 +72,11 @@
     /* header actions moved in from the drawer body (Print): the same round icon button as the invoice and quotation drawers */
     .customer-drawer .drawer-head-actions .da-icon { width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: #4b5563; box-shadow: 0 1px 3px rgba(45, 58, 79, .18); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
     .customer-drawer .drawer-head-actions .da-icon:hover, .customer-drawer .drawer-head-actions .da-icon:focus-visible { background: #6366f1; color: #fff; outline: 0; }
+    /* text buttons moved in beside it (Team chat): the same white chip with an icon, violet on hover / keyboard focus */
+    .customer-drawer .drawer-head-actions .da-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: #fff; color: #4b5563; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; box-shadow: 0 1px 3px rgba(45, 58, 79, .18); transition: background .15s, color .15s; }
+    .customer-drawer .drawer-head-actions .da-btn i { font-size: 15px; margin: 0 !important; }
+    .customer-drawer .drawer-head-actions .da-btn:hover, .customer-drawer .drawer-head-actions .da-btn:focus-visible { background: #6366f1; color: #fff; outline: 0; }
+    .customer-drawer .drawer-head-actions .da-btn:disabled { opacity: .6; }
     .customer-drawer .dh-status { margin-inline-start: .4rem; vertical-align: middle; }
     .customer-drawer .offcanvas-header {
         border-bottom: 1px solid #e3e6f0;

@@ -19,6 +19,26 @@ class AssetController extends Controller
         ]);
     }
 
+    /** A sticker image (public, long cache): only codes listed in config('team-chat.stickers'). */
+    public function sticker(string $pack, string $code)
+    {
+        abort_unless(isset(config('team-chat.stickers')[$pack][$code]), 404);
+        foreach (['png' => 'image/png', 'webp' => 'image/webp'] as $ext => $mime) {
+            $file = dirname(__DIR__, 3) . '/resources/stickers/' . $pack . '/' . $code . '.' . $ext;
+            if (is_file($file)) {
+                return response()->file($file, ['Content-Type' => $mime, 'Cache-Control' => 'public, max-age=2592000', 'X-Content-Type-Options' => 'nosniff']);
+            }
+        }
+        abort(404);
+    }
+
+    public static function stickerUrl(string $ref): string
+    {
+        [$pack, $code] = explode('/', $ref, 2) + [1 => ''];
+
+        return route('team-chat.sticker', ['pack' => $pack, 'code' => $code]);
+    }
+
     public static function path(string $file): string
     {
         return dirname(__DIR__, 3) . '/resources/assets/' . $file;

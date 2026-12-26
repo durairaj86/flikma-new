@@ -34,6 +34,16 @@ return [
     // pdf.js (loaded only when a chat shows a PDF) draws PDF previews in the chat and the viewer. null = no PDF previews.
     'pdfjs' => 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
 
+    // Sticker packs: resources/stickers/<pack>/<code>.png (PNG / WebP only, never SVG). Labels are translated with __().
+    // A message stores 'pack/code' in meta.sticker; a code not listed here can not be sent.
+    'stickers' => [
+        'flikma' => [
+            'thank-you' => 'Thank you', 'done' => 'Done', 'approved' => 'Approved', 'on-the-way' => 'On the way',
+            'delivered' => 'Delivered', 'received' => 'Received', 'checking' => 'Checking', 'urgent' => 'Urgent',
+            'call-me' => 'Call me', 'welcome' => 'Welcome', 'good-morning' => 'Good morning', 'congrats' => 'Congrats',
+        ],
+    ],
+
     'messages' => [
         'max_length' => 2000,
         'page_size' => 30,

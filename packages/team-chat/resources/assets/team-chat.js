@@ -9,6 +9,9 @@
    - Groups: Groups tab, New group (name + people), group info (rename / add / remove for the creator, leave for anyone).
      "@" in a group picks a member to mention; only mentioned people get a pop-up (poll sends alert=false for the rest).
      Ticks: one = sent, grey double = read by some, blue double = read by everyone.
+   - [data-team-chat-thread="url"] on any page: POSTs to the host's URL and opens the chat it returns (the job drawer's "Team chat").
+   - Emoji and stickers: smiley button / Alt+E. Emoji go into the text (recently used kept in this browser); a sticker is sent
+     at once (type "sticker", meta.sticker "pack/code"). A message of only 1–3 emoji shows large without a bubble, like WhatsApp.
    - Keyboard: Alt+C toggle, Esc back / close, Up/Down move through lists, Enter opens / sends, Shift+Enter new line. */
 (function () {
     'use strict';
@@ -78,9 +81,28 @@
 
     // ---- open / close -----------------------------------------------------------------------------
     function isOpen() { return panel && !panel.hidden; }
+    /**
+     * Bootstrap drawers and dialogs keep keyboard focus inside themselves (a focus trap); the panel sits above them, so while it
+     * is open their traps are paused, and given back when it closes, or typing in the chat would jump back into the drawer.
+     */
+    var pausedTraps = [];
+    function pauseFocusTraps() {
+        if (!window.bootstrap) return;
+        document.querySelectorAll('.offcanvas.show, .modal.show').forEach(function (el) {
+            var inst = (bootstrap.Offcanvas && bootstrap.Offcanvas.getInstance(el)) || (bootstrap.Modal && bootstrap.Modal.getInstance(el));
+            var trap = inst && inst._focustrap;
+            if (trap && trap._isActive && !pausedTraps.some(function (p) { return p.trap === trap; })) { trap.deactivate(); pausedTraps.push({trap: trap, el: el}); }
+        });
+    }
+    function resumeFocusTraps() {
+        pausedTraps.forEach(function (p) { if (p.el.classList.contains('show')) p.trap.activate(); });
+        pausedTraps = [];
+    }
+
     function open(conversationId) {
         if (!panel) return;
         panel.hidden = false;
+        pauseFocusTraps();
         document.querySelectorAll('[data-team-chat-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'true'); b.classList.add('tc-active'); });
         showAlertsBar();
         if (conversationId) openConversation(conversationId);
@@ -91,6 +113,7 @@
     function close() {
         if (!panel) return;
         panel.hidden = true;
+        resumeFocusTraps();
         document.querySelectorAll('[data-team-chat-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); b.classList.remove('tc-active'); });
         var opener = document.querySelector('[data-team-chat-open]');
         if (opener && panel.contains(document.activeElement)) opener.focus();
@@ -175,7 +198,7 @@
         $('[data-tc-chat-name]').textContent = '';
         $('[data-tc-chat-status]').textContent = '';
         $('[data-tc-chat-ava]').outerHTML = '<span class="tc-ava" data-tc-chat-ava></span>';
-        hideError(); setDoc(null); endSlash(); closePicker();
+        hideError(); setDoc(null); endSlash(); closePicker(); toggleEmoji(false);
         if (rec) stopRecording(false);
         focusComposer();
         return api('GET', '/conversations/' + id).then(function (data) {
@@ -358,11 +381,15 @@
 
     function messageHtml(m, showName) {
         if (m.type === 'system') return '<div class="tc-sys" data-tc-msg="' + m.id + '" data-tc-at="' + esc(m.at) + '">' + esc(m.system || '') + '</div>';
-        var media = !!(m.file && m.file.image);
-        var cls = 'tc-b ' + (m.mine ? 'tc-out' : 'tc-in') + (m.deleted ? ' tc-deleted' : '') + (media ? ' tc-media' : '');
+        var media = !!(m.file && m.file.image), jumbo = !m.deleted && m.type === 'text' && !m.doc && emojiOnly(m.body);
+        var cls = 'tc-b ' + (m.mine ? 'tc-out' : 'tc-in') + (m.deleted ? ' tc-deleted' : '') + (media ? ' tc-media' : '') +
+            (jumbo ? ' tc-jumbo' : '') + (m.sticker ? ' tc-stickerb' : '');
         var parts = '';
         if (m.deleted) parts = esc(t('Message deleted'));
-        else {
+        else if (m.sticker) {
+            parts = m.sticker.url ? '<img class="tc-sticker-img" src="' + esc(m.sticker.url) + '" alt="' + esc(m.sticker.label) + '" title="' + esc(m.sticker.label) + '" loading="lazy">'
+                : '🏷 ' + esc(m.sticker.label);
+        } else {
             if (m.doc) parts += docHtml(m.doc);
             if (m.file) parts += fileHtml(m);
             if (m.body) parts += (parts ? '<span class="tc-cap">' : '') + mentionHtml(linkify(esc(m.body)), m) + (parts ? '</span>' : '');
@@ -447,6 +474,7 @@
     function send() {
         var input = $('[data-tc-input]'), btn = $('[data-tc-send]'), body = input.value.trim();
         if (slash) return;   // the box holds the search while a module is picked
+        toggleEmoji(false);
         if ((!body && !pendingDoc) || !state.conv || btn.disabled) return;
         btn.disabled = true; hideError(); closePicker();
         var payload = {body: body};
@@ -461,6 +489,87 @@
             var d = e && e.data, errs = d && d.errors;
             showError((errs && (errs.body || errs['doc.id'] || errs['doc.type'] || [])[0]) || (d && d.message) || t('Could not send. Please try again.'));
         }).then(function () { btn.disabled = false; input.focus(); });
+    }
+
+    // ---- emoji + stickers -------------------------------------------------------------------------
+    var EMOJI = {
+        Smileys: '😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 😏 🤔 🤨 😐 😑 😶 🙄 😬 😴 😌 😔 😢 😭 😤 😠 😡 🤯 😳 😱 😨 😰 🤗 🤭 🤫 😇 🤓 🥲 😮‍💨 🤒 🤧 😷',
+        Gestures: '👍 👎 👌 ✌️ 🤞 🤝 🙏 👏 🙌 👐 🤲 👋 🤙 💪 ☝️ 👆 👇 👈 👉 ✋ 🖐️ 🤚 ✍️ 👀 🫡 🤷 🤦 🙋 🙆 🙅 💁',
+        Work: '✅ ☑️ ✔️ ❌ ⚠️ ⏰ ⏳ 📅 📆 📌 📍 📎 📝 📄 📃 📑 📊 📈 📉 🧾 💰 💵 💳 🏦 📦 📫 📮 ✉️ 📧 📞 ☎️ 📱 💻 🖨️ 🔍 🔒 🔑 🗂️ 📁 🏷️ 💼 🧮',
+        Travel: '🚚 🚛 🚢 ⛴️ 🛳️ ✈️ 🛫 🛬 🚆 🚉 🚗 🏭 🏢 🏬 ⚓ 🛃 🛂 🌍 🌎 🌏 🗺️ 🧭 ⛽ 🚧 🌙 ☀️ 🌧️ ⛅',
+        Symbols: '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💯 🔥 ⭐ 🌟 ✨ 🎉 🎊 🎁 🏆 🥇 💡 🔔 📣 💬 💭 ❓ ❗ ➕ ➖ 🆗 🆕 🆘 🔴 🟠 🟡 🟢 🔵 ⚪'
+    };
+    var emojiTab = 'emoji', stickerPacks = null;
+    function recentEmoji() { try { return JSON.parse(localStorage.getItem('tc-recent-emoji') || '[]'); } catch (e) { return []; } }
+    function rememberEmoji(e) {
+        try { var r = recentEmoji().filter(function (x) { return x !== e; }); r.unshift(e); localStorage.setItem('tc-recent-emoji', JSON.stringify(r.slice(0, 24))); } catch (err) {}
+    }
+    function toggleEmoji(force) {
+        var box = $('[data-tc-emoji-box]'), show = force === undefined ? box.hidden : force;
+        box.hidden = !show;
+        $('[data-tc-emoji]').setAttribute('aria-expanded', show ? 'true' : 'false');
+        if (show) { closePicker(); renderEmoji(); setTimeout(function () { var f = box.querySelector('.tc-emo, .tc-stk'); if (f) f.focus(); }, 0); }
+    }
+    function renderEmoji() {
+        var body = $('[data-tc-emoji-body]');
+        panel.querySelectorAll('[data-tc-emoji-tab]').forEach(function (b) { var on = b.getAttribute('data-tc-emoji-tab') === emojiTab; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+        if (emojiTab === 'stickers') {
+            if (!stickerPacks) {
+                body.innerHTML = '<div class="tc-empty">' + esc(t('Loading...')) + '</div>';
+                api('GET', '/stickers').then(function (d) { stickerPacks = d.packs || []; renderEmoji(); }).catch(function () { body.innerHTML = '<div class="tc-empty">' + esc(t('Could not load. Please try again.')) + '</div>'; });
+                return;
+            }
+            body.innerHTML = stickerPacks.map(function (p) {
+                return '<div class="tc-stk-grid">' + p.items.map(function (it) {
+                    return '<button type="button" class="tc-stk" data-tc-sticker="' + esc(it.code) + '" title="' + esc(it.label) + '" aria-label="' + esc(t('Send sticker: :label', {label: it.label})) + '"><img src="' + esc(it.url) + '" alt="" loading="lazy"></button>';
+                }).join('') + '</div>';
+            }).join('');
+            return;
+        }
+        var recent = recentEmoji(), html = '';
+        var cats = (recent.length ? [['Recent', recent]] : []).concat(Object.keys(EMOJI).map(function (k) { return [k, EMOJI[k].split(' ')]; }));
+        cats.forEach(function (c) {
+            html += '<div class="tc-emo-sec">' + esc(t(c[0])) + '</div><div class="tc-emo-grid">' + c[1].map(function (e) {
+                return '<button type="button" class="tc-emo" data-tc-emo="' + esc(e) + '" aria-label="' + esc(e) + '">' + esc(e) + '</button>';
+            }).join('') + '</div>';
+        });
+        body.innerHTML = html;
+    }
+    function insertEmoji(e) {
+        var i = $('[data-tc-input]'), at = i.selectionStart == null ? i.value.length : i.selectionStart, end = i.selectionEnd == null ? at : i.selectionEnd;
+        i.value = i.value.slice(0, at) + e + i.value.slice(end);
+        i.setSelectionRange(at + e.length, at + e.length);
+        rememberEmoji(e); autosize();
+    }
+    function sendSticker(code) {
+        if (!state.conv) return;
+        toggleEmoji(false); hideError();
+        api('POST', '/conversations/' + state.conv.id + '/sticker', {code: code}).then(function (d) {
+            renderMessages([d.message], 'append'); lastMarked = state.lastId; focusComposer();
+        }).catch(function (e) { showError((e && e.data && e.data.message) || t('Could not send. Please try again.')); });
+    }
+    /** Arrow keys move through the emoji / sticker grid (rows by position on screen). */
+    function emojiNav(e) {
+        var cells = Array.prototype.slice.call(panel.querySelectorAll('[data-tc-emoji-body] .tc-emo, [data-tc-emoji-body] .tc-stk'));
+        var i = cells.indexOf(document.activeElement);
+        if (i === -1 || !/^Arrow/.test(e.key)) return false;
+        var cur = cells[i].getBoundingClientRect(), rtl = getComputedStyle(panel).direction === 'rtl', target = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') target = cells[i + ((e.key === 'ArrowRight') !== rtl ? 1 : -1)];
+        else {
+            var down = e.key === 'ArrowDown', best = Infinity;
+            cells.forEach(function (c) {
+                var r = c.getBoundingClientRect(), dy = r.top - cur.top;
+                if ((down && dy > 4) || (!down && dy < -4)) { var d = Math.abs(dy) * 10 + Math.abs(r.left - cur.left); if (d < best) { best = d; target = c; } }
+            });
+        }
+        if (target) { target.focus(); target.scrollIntoView({block: 'nearest'}); }
+        e.preventDefault();
+        return true;
+    }
+    /** Only 1–3 emoji and no other text: shown large, without a bubble. */
+    function emojiOnly(text) {
+        if (!text || text.length > 40) return false;
+        try { return /^(?:\s*(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:\uFE0F|\u200D(?:\p{Extended_Pictographic})|[\u{1F3FB}-\u{1F3FF}]|\uFE0F\u20E3)*){1,3}\s*$/u.test(text); } catch (e) { return false; }
     }
 
     // ---- groups -----------------------------------------------------------------------------------
@@ -673,6 +782,9 @@
      */
     function startRecording() {
         if (rec || !state.conv) return;
+        toggleEmoji(false);
+        // browsers only give the microphone to https:// or localhost pages; on plain http:// mediaDevices does not exist at all
+        if (window.isSecureContext === false) return showMicHelp('insecure');
         if (!navigator.mediaDevices || !window.MediaRecorder) { showError(t('This browser cannot record voice clips.')); return; }
         hideError(); hideMicHelp();
         // made now, inside the click: an audio context created later (after the permission prompt) often starts "suspended"
@@ -697,12 +809,19 @@
             asking: t('Your browser is asking to use the microphone. Choose Allow.'),
             blocked: t('The microphone is blocked for this site. Click the lock icon next to the web address, set Microphone to Allow, then press Try again.'),
             none: t('No microphone was found. Connect one or turn it on, then press Try again.'),
-            busy: t('The microphone is being used by another app. Close it, then press Try again.')
+            busy: t('The microphone is being used by another app. Close it, then press Try again.'),
+            insecure: t('Voice clips need a secure address (https://). This page is open with http://, so the browser does not allow the microphone.')
         }[kind];
-        var box = $('[data-tc-mic-help]');
-        box.innerHTML = '<i class="bi bi-mic-mute"></i><span>' + esc(text) + '</span>' + (kind === 'asking' ? '' : '<button type="button" data-tc-mic-retry>' + esc(t('Try again')) + '</button>');
+        var box = $('[data-tc-mic-help]'), action = '';
+        if (kind === 'insecure') {
+            var secure = location.href.replace(/^http:/, 'https:');
+            action = '<a href="' + esc(secure) + '" data-tc-secure>' + esc(t('Open the secure page')) + '</a>';
+        } else if (kind !== 'asking') {
+            action = '<button type="button" data-tc-mic-retry>' + esc(t('Try again')) + '</button>';
+        }
+        box.innerHTML = '<i class="bi bi-mic-mute"></i><span>' + esc(text) + '</span>' + action;
         box.hidden = false;
-        var retry = box.querySelector('[data-tc-mic-retry]');
+        var retry = box.querySelector('[data-tc-mic-retry], [data-tc-secure]');
         if (retry) retry.focus();
     }
     function hideMicHelp() { var b = $('[data-tc-mic-help]'); if (b) { b.hidden = true; b.innerHTML = ''; } }
@@ -765,7 +884,7 @@
         $('[data-tc-recorder]').hidden = true;
         $('[data-tc-recorder]').classList.remove('tc-silent');
         $('[data-tc-compose]').hidden = false;
-        $('[data-tc-hint]').textContent = t('Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back');
+        $('[data-tc-hint]').textContent = t('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Esc back');
         $('[data-tc-rec-time]').textContent = '0:00';
         focusComposer();
         var seconds = Math.max(1, Math.round((Date.now() - r.started) / 1000));
@@ -972,7 +1091,9 @@
                     state.readUpto = Math.max(state.readUpto, data.open.read_upto); state.readAny = Math.max(state.readAny, data.open.read_any || 0); updateTicks();
                 }
                 // someone joined, left or the group was renamed: refresh the header and the member list
-                if ((data.open.messages || []).some(function (m) { return m.type === 'system'; }) && state.conv.type === 'group') refreshGroupHeader();
+                // someone joined (also added by another app without a system line), left, or the group was renamed
+                var joined = state.conv.type === 'group' && data.open.members && data.open.members !== state.conv.members;
+                if (joined || ((data.open.messages || []).some(function (m) { return m.type === 'system'; }) && state.conv.type === 'group')) refreshGroupHeader();
                 if (data.open.online) setOnline(data.open.online);
                 if ((data.open.messages || []).length) markRead();
             }
@@ -1048,9 +1169,27 @@
         document.addEventListener('click', function (e) {
             var opener = e.target.closest('[data-team-chat-open]');
             if (opener) { e.preventDefault(); toggle(); }
+            // a host button that opens a chat of its own (e.g. a job's group): POST to its URL, which answers {conversation: {id}}
+            var thread = e.target.closest('[data-team-chat-thread]');
+            if (thread && !thread.disabled) {
+                e.preventDefault();
+                thread.disabled = true;
+                fetch(thread.getAttribute('data-team-chat-thread'), {method: 'POST', credentials: 'same-origin',
+                    headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf}})
+                    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
+                    .then(function (d) { open(d.conversation.id); })
+                    .catch(function (d) { if (window.toastr) toastr.error((d && d.message) || t('Could not load. Please try again.')); })
+                    .then(function () { thread.disabled = false; });
+            }
         });
         document.addEventListener('keydown', function (e) {
             if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyC') { e.preventDefault(); e.stopPropagation(); toggle(); }
+        }, true);
+
+        // a press anywhere outside the emoji box (other than its own button) closes it
+        document.addEventListener('mousedown', function (e) {
+            var box = panel && $('[data-tc-emoji-box]');
+            if (box && !box.hidden && !box.contains(e.target) && !e.target.closest('[data-tc-emoji]')) toggleEmoji(false);
         }, true);
 
         panel.addEventListener('click', function (e) {
@@ -1070,7 +1209,11 @@
             if ((el = e.target.closest('[data-tc-remove]'))) return removeMember(+el.getAttribute('data-tc-remove'), el);
             if ((el = e.target.closest('[data-tc-leave]'))) return removeMember(me, el);
             if (e.target.closest('[data-tc-send]')) return send();
-            if (e.target.closest('[data-tc-attach]')) return $('[data-tc-file]').click();
+            if (e.target.closest('[data-tc-attach]')) { toggleEmoji(false); return $('[data-tc-file]').click(); }
+            if (e.target.closest('[data-tc-emoji]')) return toggleEmoji();
+            if ((el = e.target.closest('[data-tc-emoji-tab]'))) { emojiTab = el.getAttribute('data-tc-emoji-tab'); renderEmoji(); return el.focus(); }
+            if ((el = e.target.closest('[data-tc-emo]'))) { insertEmoji(el.getAttribute('data-tc-emo')); return el.focus(); }
+            if ((el = e.target.closest('[data-tc-sticker]'))) return sendSticker(el.getAttribute('data-tc-sticker'));
             if (e.target.closest('[data-tc-mic]') || e.target.closest('[data-tc-mic-retry]')) return startRecording();
             if (e.target.closest('[data-tc-rec-send]')) return stopRecording(true);
             if (e.target.closest('[data-tc-rec-cancel]')) return stopRecording(false);
@@ -1097,8 +1240,10 @@
             if (slash && e.target.matches('[data-tc-input]') && e.key === 'Backspace' && !e.target.value) {
                 e.preventDefault(); endSlash(); e.target.value = '/'; return checkPicker();
             }
+            if (!$('[data-tc-emoji-box]').hidden && emojiNav(e)) return;
             if (e.key === 'Escape') {
                 e.preventDefault(); e.stopPropagation();
+                if (!$('[data-tc-emoji-box]').hidden) { toggleEmoji(false); return $('[data-tc-input]').focus(); }
                 if (slash) return endSlash();
                 if (!$('[data-tc-picker]').hidden) return closePicker();
                 if (state.view === 'group-form') return closeForm();
@@ -1116,9 +1261,9 @@
                 return;
             }
             if (state.view === 'info' && e.key === 'Enter' && e.target.matches('[data-tc-rename-input]')) { e.preventDefault(); return renameGroup(); }
-            if (state.view === 'chat' && e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyU' || e.code === 'KeyV')) {
+            if (state.view === 'chat' && e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyU' || e.code === 'KeyV' || e.code === 'KeyE')) {
                 e.preventDefault(); e.stopPropagation();
-                return e.code === 'KeyU' ? $('[data-tc-file]').click() : startRecording();
+                return e.code === 'KeyU' ? $('[data-tc-file]').click() : (e.code === 'KeyE' ? toggleEmoji() : startRecording());
             }
             if (pickerOpen && e.target.matches('[data-tc-input]')) {
                 if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -1187,7 +1332,8 @@
         pdfjsUrl = panel.getAttribute('data-pdfjs') || '';
         voiceMax = +panel.getAttribute('data-voice-max') || 120;
         try { allowed = JSON.parse(panel.getAttribute('data-allowed') || '[]'); blocked = JSON.parse(panel.getAttribute('data-blocked') || '[]'); } catch (e) {}
-        if (!navigator.mediaDevices || !window.MediaRecorder) { var mic = $('[data-tc-mic]'); if (mic) mic.hidden = true; }
+        // the mic stays visible on http:// so pressing it can explain why recording needs https://
+        if (window.isSecureContext !== false && (!navigator.mediaDevices || !window.MediaRecorder)) { var mic = $('[data-tc-mic]'); if (mic) mic.hidden = true; }
         // the panel and pop-ups sit outside page wrappers so no parent overflow / transform can clip them
         document.body.appendChild(panel);
         var toasts = document.querySelector('[data-tc-toasts]');

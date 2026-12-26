@@ -134,6 +134,28 @@ class ChatController extends Controller
         return response()->json(['message' => $chat->send($conversation, $body, null, $mentions)]);
     }
 
+    /** Sticker packs for the picker: [{pack, items: [{code: 'pack/code', label, url}]}]. */
+    public function stickers(Request $request): JsonResponse
+    {
+        $this->chat($request);
+        $packs = [];
+        foreach (config('team-chat.stickers', []) as $pack => $items) {
+            $packs[] = ['pack' => $pack, 'items' => collect($items)->map(fn ($label, $code) => [
+                'code' => $pack . '/' . $code, 'label' => __($label), 'url' => AssetController::stickerUrl($pack . '/' . $code),
+            ])->values()->all()];
+        }
+
+        return response()->json(['packs' => $packs]);
+    }
+
+    public function sendSticker(Request $request, int $conversation): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $data = $request->validate(['code' => ['required', 'string', 'max:80']]);
+
+        return response()->json(['message' => $chat->sendSticker($conversation, $data['code'])]);
+    }
+
     /** A file or a voice clip (voice=1 + duration in seconds), with an optional caption. */
     public function upload(Request $request, int $conversation): JsonResponse
     {

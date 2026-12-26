@@ -76,6 +76,8 @@ Route::namespace('operations')->prefix('operation')->group(function () {
     // DELETE (not GET): a link must never delete a job; refusals come back as 422 with the reasons
     Route::delete('/job/{id}/delete', [\App\Http\Controllers\Job\JobController::class, 'delete']);
     Route::get('/job/{id}/print', [JobController::class, 'print']);
+    // the job's group chat (team chat panel): found or created, the opener and the job team join; needs only the view right (config/modules.php)
+    Route::post('/job/{id}/team-chat', [\App\Http\Controllers\Job\JobTeamChatController::class, 'open'])->whereNumber('id')->middleware('throttle:30,1');
 
     // Drivers
 

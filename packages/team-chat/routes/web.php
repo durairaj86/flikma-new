@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix(config('team-chat.routes.prefix', 'team-chat'))->name('team-chat.')->group(function () {
     Route::get('assets/{file}', AssetController::class)->where('file', '[a-z\-]+\.(js|css)')->name('asset');
+    Route::get('stickers/{pack}/{code}.png', [AssetController::class, 'sticker'])->where(['pack' => '[a-z0-9\-]+', 'code' => '[a-z0-9\-]+'])->name('sticker');
 
     // every chat address is a background request: none may become the session's "previous URL" (back() / language switch)
     Route::middleware(array_merge(config('team-chat.routes.middleware', ['web', 'auth']), [NotPreviousUrl::class]))->whereNumber(['conversation', 'user'])->group(function () {
@@ -22,6 +23,9 @@ Route::prefix(config('team-chat.routes.prefix', 'team-chat'))->name('team-chat.'
             ->middleware('throttle:' . (int) config('team-chat.messages.per_minute', 40) . ',1')->name('upload');
         Route::post('conversations/{conversation}/read', [ChatController::class, 'read'])->name('read');
         Route::get('documents', [ChatController::class, 'documents'])->name('documents');
+        Route::get('stickers', [ChatController::class, 'stickers'])->name('stickers');
+        Route::post('conversations/{conversation}/sticker', [ChatController::class, 'sendSticker'])
+            ->middleware('throttle:' . (int) config('team-chat.messages.per_minute', 40) . ',1')->name('sticker.send');
         Route::get('document-types', [ChatController::class, 'documentTypes'])->name('document-types');
         Route::get('groups', [ChatController::class, 'groups'])->name('groups');
         Route::post('groups', [ChatController::class, 'createGroup'])->middleware('throttle:20,1')->name('groups.store');

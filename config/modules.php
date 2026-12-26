@@ -80,7 +80,7 @@ return [
         'label' => 'Operations (Jobs)',
         'prefixes' => ['operation'],
         'children' => [
-            'jobs' => ['label' => 'Jobs', 'prefixes' => ['operation/jobs', 'operation/job']],
+            'jobs' => ['label' => 'Jobs', 'prefixes' => ['operation/jobs', 'operation/job'], 'custom_actions' => ['team-chat' => 'view']],
             'bookings' => ['label' => 'Bookings', 'prefixes' => ['operation/bookings', 'operation/booking'], 'status_enum' => BookingEnum::class],
             'arrival-notices' => ['label' => 'Arrival Notices', 'prefixes' => ['operation/arrival-notices', 'operation/arrival-notice']],
             'delivery-orders' => ['label' => 'Delivery Orders', 'prefixes' => ['operation/delivery-orders', 'operation/delivery-order']],
