@@ -453,6 +453,21 @@
                     <a href="#" aria-label="X" style="color:rgba(255,255,255,.45);font-size:1.05rem;"><i class="bi bi-twitter-x"></i></a>
                     <a href="#" aria-label="YouTube" style="color:rgba(255,255,255,.45);font-size:1.05rem;"><i class="bi bi-youtube"></i></a>
                 </div>
+                {{-- FlikmaChat phone app: both open its install page, which shows the right steps (or store) for the phone --}}
+                @php($chatInstall = rtrim(config('services.flikmachat.url'), '/') . '/install')
+                <div class="mt-4" style="font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.3);">FlikmaChat app</div>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <a href="{{ $chatInstall }}?os=android" target="_blank" rel="noopener" class="d-inline-flex align-items-center gap-2 text-decoration-none"
+                       style="padding:.45rem .9rem .45rem .7rem;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.05);color:#fff;">
+                        <i class="bi bi-android2" style="font-size:1.5rem;line-height:1;color:#3ddc84;"></i>
+                        <span class="d-flex flex-column" style="line-height:1.15;"><small style="font-size:.65rem;color:rgba(255,255,255,.5);">Get it for</small><strong style="font-size:.9rem;">Android</strong></span>
+                    </a>
+                    <a href="{{ $chatInstall }}?os=ios" target="_blank" rel="noopener" class="d-inline-flex align-items-center gap-2 text-decoration-none"
+                       style="padding:.45rem .9rem .45rem .7rem;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.05);color:#fff;">
+                        <i class="bi bi-apple" style="font-size:1.45rem;line-height:1;"></i>
+                        <span class="d-flex flex-column" style="line-height:1.15;"><small style="font-size:.65rem;color:rgba(255,255,255,.5);">Get it for</small><strong style="font-size:.9rem;">iPhone</strong></span>
+                    </a>
+                </div>
             </div>
 
             <div class="col-6 col-lg-2">

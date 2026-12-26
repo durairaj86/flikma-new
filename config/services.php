@@ -67,4 +67,9 @@ return [
         'website_id' => env('CRISP_WEBSITE_ID'),
     ],
 
+    // FlikmaChat, the phone app (separate project, same database): the website footer links to its install page
+    'flikmachat' => [
+        'url' => env('FLIKMACHAT_URL', 'https://chat.flikma.com'),
+    ],
+
 ];
