@@ -213,9 +213,9 @@ body.has-top-header .tc-toasts { top: 70px; inset-inline-end: 16px; }
 .tc-ava.tc-group { border-radius: 11px; font-size: 17px; }
 .tc-sys { align-self: center; max-width: 90%; text-align: center; font-size: 11.5px; color: var(--tc-muted); background: var(--tc-bg); border: 1px dashed var(--tc-line); border-radius: 10px; padding: 3px 10px; }
 .tc-who { display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tc-mention { font-weight: 600; border-radius: 4px; padding: 0 2px; background: var(--tc-tint); color: var(--tc-accent); }
-.tc-mention.tc-me { background: #fef3c7; color: #92400e; }
-.tc-out .tc-mention { background: rgba(255, 255, 255, .22); color: #fff; }
+.tc-mention { font-weight: 600; color: var(--tc-accent); }
+.tc-mention.tc-me { color: #c2410c; }
+.tc-out .tc-mention { color: #fde68a; }
 .tc-meta .tc-some { opacity: .9; }
 .tc-field { display: block; margin: 10px 12px 0; border: 1px solid var(--tc-line); border-radius: 10px; padding: 6px 10px; }
 .tc-field:focus-within { border-color: var(--tc-accent); }
