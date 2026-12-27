@@ -94,6 +94,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('payment', [SettingController::class, 'updatePayment'])->name('payment.update');
             Route::post('social', [SettingController::class, 'updateSocial'])->name('social.update');
             Route::post('chat', [SettingController::class, 'updateChat'])->name('chat.update');
+            Route::post('flikmachat/alert-check', [SettingController::class, 'addAlertCheck'])->name('flikmachat.alert-check.add');
+            Route::delete('flikmachat/alert-check/{user}', [SettingController::class, 'removeAlertCheck'])->whereNumber('user')->name('flikmachat.alert-check.remove');
             Route::post('popup', [SettingController::class, 'updatePopup'])->name('popup.update');
             Route::post('alerts', [SettingController::class, 'updateAlerts'])->name('alerts.update');
             Route::post('alerts/test-error', [SettingController::class, 'testError'])->name('alerts.test-error');

@@ -13,6 +13,14 @@ class Setting extends Model
     /** keys whose value is encrypted at rest */
     public const SECRET = ['mail_password', 'stripe_secret', 'paypal_secret'];
 
+    /** FlikmaChat phone app: users who see Settings › Alerts check (a testing screen, hidden from everyone else). JSON list of user ids. */
+    public const FLIKMACHAT_ALERT_CHECK = 'flikmachat_alert_check_users';
+
+    public static function flikmachatAlertCheckUsers(): array
+    {
+        return array_values(array_unique(array_map('intval', json_decode((string) static::get(self::FLIKMACHAT_ALERT_CHECK, '[]'), true) ?: [])));
+    }
+
     public static function get(string $key, $default = null)
     {
         $setting = static::where('key', $key)->first();

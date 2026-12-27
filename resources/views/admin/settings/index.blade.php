@@ -216,6 +216,33 @@
     </div>
 </div>
 
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mt-4" id="flikmachat">
+    <div class="card-header bg-white border-0 py-3 px-4">
+        <span class="fw-bold text-dark">FlikmaChat: Alerts check</span>
+        <div class="small text-muted">A testing screen in the phone app that shows why lock-screen alerts may not arrive (server keys, alert checker, this phone). Only the users listed here see it, under Settings and in the Inbox.</div>
+    </div>
+    <div class="card-body p-4 pt-2">
+        @forelse ($chatCheckUsers as $u)
+            <div class="d-flex align-items-center justify-content-between gap-3 py-2 border-bottom">
+                <div><span class="fw-semibold">{{ $u->name }}</span> <span class="text-secondary small">{{ $u->email }}@if ($u->company) &middot; {{ $u->company }}@endif</span></div>
+                <form action="{{ route('admin.settings.flikmachat.alert-check.remove', $u->id) }}" method="POST">@csrf @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hide Alerts check for {{ $u->name }}"><i class="bi bi-x-lg"></i> Remove</button>
+                </form>
+            </div>
+        @empty
+            <p class="text-secondary small mb-2">Nobody sees Alerts check yet.</p>
+        @endforelse
+        <form action="{{ route('admin.settings.flikmachat.alert-check.add') }}" method="POST" class="row g-2 align-items-end mt-2">@csrf
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="fc-check-email">Add user by email</label>
+                <input type="email" class="form-control @error('email') is-invalid @enderror" id="fc-check-email" name="email" value="{{ old('email') }}" maxlength="191" placeholder="name@company.com" required>
+                @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <div class="col-md-3"><button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Show Alerts check</button></div>
+        </form>
+    </div>
+</div>
+
 <div class="card border-0 shadow-sm rounded-4 overflow-hidden mt-4" id="slack-alerts">
     <div class="card-header bg-white border-0 py-3 px-4">
         <span class="fw-bold text-dark">Slack alerts</span>

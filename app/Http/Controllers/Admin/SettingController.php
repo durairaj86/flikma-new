@@ -24,6 +24,10 @@ class SettingController extends Controller
             'maintenance' => Setting::maintenance(),
             'chat' => Setting::websiteChat(),
             'popup' => Setting::homePopup(),
+            // every company (the User model's company scope would show only the admin's own)
+            'chatCheckUsers' => \Illuminate\Support\Facades\DB::table('users')->whereIn('users.id', Setting::flikmachatAlertCheckUsers() ?: [0])
+                ->leftJoin('companies', 'companies.id', '=', 'users.company_id')->orderBy('users.name')
+                ->get(['users.id', 'users.name', 'users.email', 'companies.name as company']),
         ]);
     }
 
@@ -104,6 +108,32 @@ class SettingController extends Controller
     }
 
     /** Which live-chat widget the public website shows (Collect.chat, Crisp or none). */
+    /** FlikmaChat › Alerts check: give one user (by email) the testing screen in the phone app. */
+    public function addAlertCheck(Request $request)
+    {
+        $data = $request->validate(['email' => ['required', 'email', 'max:191']]);
+        $user = \Illuminate\Support\Facades\DB::table('users')->where('email', $data['email'])->first(['id', 'name', 'email']);
+        if (!$user) {
+            return back()->withErrors(['email' => 'No user with this email.'])->withInput()->withFragment('flikmachat');
+        }
+        $ids = Setting::flikmachatAlertCheckUsers();
+        if (!in_array($user->id, $ids, true)) {
+            Setting::set(Setting::FLIKMACHAT_ALERT_CHECK, json_encode(array_merge($ids, [$user->id])), 'flikmachat');
+            ActivityLog::log('updated', 'settings', null, 'FlikmaChat Alerts check turned on for ' . $user->email);
+        }
+
+        return redirect()->to(route('admin.settings.index') . '#flikmachat')->with('success', 'Alerts check is now shown to ' . $user->name . ' in FlikmaChat.');
+    }
+
+    public function removeAlertCheck(int $user)
+    {
+        Setting::set(Setting::FLIKMACHAT_ALERT_CHECK, json_encode(array_values(array_diff(Setting::flikmachatAlertCheckUsers(), [$user]))), 'flikmachat');
+        $email = \Illuminate\Support\Facades\DB::table('users')->where('id', $user)->value('email');
+        ActivityLog::log('updated', 'settings', null, 'FlikmaChat Alerts check turned off for ' . ($email ?: '#' . $user));
+
+        return redirect()->to(route('admin.settings.index') . '#flikmachat')->with('success', 'Alerts check hidden for ' . ($email ?: 'that user') . '.');
+    }
+
     public function updateChat(Request $request)
     {
         $data = $request->validate([
