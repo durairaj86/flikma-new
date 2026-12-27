@@ -672,9 +672,11 @@
                     '<button type="button" class="tc-btn tc-btn-light" data-tc-add-people><i class="bi bi-person-plus"></i> ' + esc(t('Add people')) + '</button>';
             }
             html += '<div class="tc-sec">' + esc(t('Members')) + '</div><div class="tc-members">' + items.map(function (p) {
-                var actions = c.can_manage && !p.me ? '<button type="button" class="tc-mini" data-tc-remove="' + p.id + '">' + esc(t('Remove')) + '</button>' : '';
+                var admin = p.is_admin || p.manager;
+                var actions = c.can_manage && !p.me ? '<span class="tc-mini-row"><button type="button" class="tc-mini" data-tc-admin="' + p.id + '" data-tc-admin-set="' + (admin ? 0 : 1) + '">' +
+                    esc(admin ? t('Remove as admin') : t('Make admin')) + '</button><button type="button" class="tc-mini" data-tc-remove="' + p.id + '">' + esc(t('Remove')) + '</button></span>' : '';
                 return '<div class="tc-item">' + avatar(p) + '<span class="tc-item-main"><span class="tc-item-top"><span>' + esc(p.me ? t('You') : p.name) +
-                    (p.manager ? '<b class="tc-badge">' + esc(t('Manager')) + '</b>' : '') + '</span></span><span class="tc-item-sub"><span>' + esc(p.online ? t('Active now') : (p.subtitle || '')) +
+                    (admin ? '<b class="tc-badge">' + esc(t('Group admin')) + '</b>' : '') + '</span></span><span class="tc-item-sub"><span>' + esc(p.online ? t('Active now') : (p.subtitle || '')) +
                     '</span></span></span>' + actions + '</div>';
             }).join('') + '</div>';
             html += '<button type="button" class="tc-btn tc-btn-danger" data-tc-leave><i class="bi bi-box-arrow-right tc-flip"></i> ' + esc(t('Leave group')) + '</button>';
@@ -697,6 +699,12 @@
         api('DELETE', '/conversations/' + state.conv.id + '/members/' + userId).then(function () {
             if (leaving) { showHome('groups'); } else { openInfo(); }
         }).catch(function (e) { showError((e && e.data && e.data.message) || t('Could not send. Please try again.')); });
+    }
+    function setAdmin(userId, admin, btn) {
+        btn.disabled = true;
+        api('PATCH', '/conversations/' + state.conv.id + '/members/' + userId, {admin: admin}).then(function () {
+            openInfo();
+        }).catch(function (e) { btn.disabled = false; showError((e && e.data && e.data.message) || t('Could not send. Please try again.')); });
     }
     function renameGroup() {
         var name = $('[data-tc-rename-input]').value.trim();
@@ -960,7 +968,7 @@
         slash = null;
         var i = $('[data-tc-input]');
         $('[data-tc-slash]').hidden = true; $('[data-tc-slash]').innerHTML = '';
-        i.placeholder = t('Type a message... ( / to share a job, invoice ...)');
+        i.placeholder = t('Message ( / to share )');
         if (!keepText) i.value = '';
         closePicker();
     }
@@ -1206,6 +1214,7 @@
             if (e.target.closest('[data-tc-info-back]')) { showView('chat'); return focusComposer(); }
             if (e.target.closest('[data-tc-add-people]')) return openGroupForm('add');
             if (e.target.closest('[data-tc-rename]')) return renameGroup();
+            if ((el = e.target.closest('[data-tc-admin]'))) return setAdmin(+el.getAttribute('data-tc-admin'), el.getAttribute('data-tc-admin-set') === '1', el);
             if ((el = e.target.closest('[data-tc-remove]'))) return removeMember(+el.getAttribute('data-tc-remove'), el);
             if ((el = e.target.closest('[data-tc-leave]'))) return removeMember(me, el);
             if (e.target.closest('[data-tc-send]')) return send();

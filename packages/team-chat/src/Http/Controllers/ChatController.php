@@ -79,6 +79,15 @@ class ChatController extends Controller
         return response()->json(['left' => $user === (int) $request->user()->getAuthIdentifier()]);
     }
 
+    public function setAdmin(Request $request, int $conversation, int $user): JsonResponse
+    {
+        $chat = $this->chat($request);
+        $data = $request->validate(['admin' => ['required', 'boolean']]);
+        $chat->setAdmin($conversation, $user, (bool) $data['admin']);
+
+        return response()->json(['conversation' => $chat->conversation($conversation), 'items' => $chat->members($conversation)]);
+    }
+
     public function rename(Request $request, int $conversation): JsonResponse
     {
         $chat = $this->chat($request);

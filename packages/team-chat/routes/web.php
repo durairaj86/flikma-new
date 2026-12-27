@@ -32,6 +32,7 @@ Route::prefix(config('team-chat.routes.prefix', 'team-chat'))->name('team-chat.'
         Route::post('groups', [ChatController::class, 'createGroup'])->middleware('throttle:20,1')->name('groups.store');
         Route::get('conversations/{conversation}/members', [ChatController::class, 'members'])->name('members');
         Route::post('conversations/{conversation}/members', [ChatController::class, 'addMembers'])->name('members.add');
+        Route::patch('conversations/{conversation}/members/{user}', [ChatController::class, 'setAdmin'])->name('members.admin');
         Route::delete('conversations/{conversation}/members/{user}', [ChatController::class, 'removeMember'])->name('members.remove');
         Route::patch('conversations/{conversation}', [ChatController::class, 'rename'])->name('rename');
         Route::get('files/{message}', [ChatController::class, 'file'])->whereNumber('message')->name('file');

@@ -135,7 +135,7 @@ class ChatService
 
     // ---- groups ----------------------------------------------------------------------------------------
 
-    /** A new group with the creator and the chosen colleagues; the creator manages it (rename, add, remove). */
+    /** A new group with the creator and the chosen colleagues; the creator is its first admin (rename, add, remove, make admins). */
     public function createGroup(string $name, array $userIds): Conversation
     {
         $ids = $this->colleagueIds($userIds);
@@ -144,7 +144,7 @@ class ChatService
         return DB::transaction(function () use ($name, $ids) {
             $c = Conversation::create($this->tenantValues() + ['type' => 'group', 'name' => $name, 'created_by' => $this->me]);
             foreach (array_merge([$this->me], $ids) as $uid) {
-                Participant::firstOrCreate(['conversation_id' => $c->id, 'user_id' => $uid] + $this->tenantValues());
+                Participant::firstOrCreate(['conversation_id' => $c->id, 'user_id' => $uid] + $this->tenantValues(), ['is_admin' => $uid === $this->me]);
             }
             $this->system($c->id, 'created', $ids, ['name' => $name]);
 
@@ -152,15 +152,15 @@ class ChatService
         });
     }
 
-    /** People in a chat: card + manager flag + how far each has read. */
+    /** People in a chat: card + admin flag + how far each has read. 'manager' is kept as an alias of is_admin for older clients. */
     public function members(int $id): array
     {
         $c = $this->mine($id);
-        $rows = $this->tenant(Participant::query())->where('conversation_id', $id)->get(['user_id', 'last_read_message_id']);
+        $rows = $this->tenant(Participant::query())->where('conversation_id', $id)->get(['user_id', 'is_admin', 'last_read_message_id']);
         $users = $this->users($rows->pluck('user_id')->all());
 
         return $rows->map(fn ($r) => ($users[(int) $r->user_id] ?? ['id' => (int) $r->user_id, 'name' => __('Former colleague'), 'initials' => '?', 'online' => false, 'photo' => null, 'subtitle' => null])
-            + ['manager' => (int) $c->created_by === (int) $r->user_id && $c->direct_key === null, 'me' => (int) $r->user_id === $this->me, 'read_upto' => (int) $r->last_read_message_id])
+            + ['is_admin' => $admin = $r->is_admin && $c->type === 'group' && $c->direct_key === null, 'manager' => $admin, 'me' => (int) $r->user_id === $this->me, 'read_upto' => (int) $r->last_read_message_id])
             ->sortBy(fn ($m) => [$m['me'] ? 0 : 1, $m['manager'] ? 0 : 1, Str::lower($m['name'])])->values()->all();
     }
 
@@ -181,7 +181,7 @@ class ChatService
         });
     }
 
-    /** The manager removes someone; anyone may remove themselves (leave). A leaving manager hands over to the longest member. */
+    /** An admin removes someone; anyone may remove themselves (leave). When the last admin goes, the longest member becomes admin. */
     public function removeMember(int $id, int $userId): void
     {
         $c = $this->mine($id);
@@ -193,11 +193,42 @@ class ChatService
         DB::transaction(function () use ($c, $userId, $self) {
             $this->system($c->id, $self ? 'left' : 'removed', $self ? [] : [$userId]);
             $this->tenant(Participant::query())->where('conversation_id', $c->id)->where('user_id', $userId)->delete();
-            if ((int) $c->created_by === $userId) {
-                $next = $this->tenant(Participant::query())->where('conversation_id', $c->id)->orderBy('id')->value('user_id');
-                $this->tenant(Conversation::query())->whereKey($c->id)->update(['created_by' => $next]);
-            }
+            $this->keepAnAdmin($c);
         });
+    }
+
+    /** An admin makes a member an admin or takes it away (also from themselves); plain groups only. */
+    public function setAdmin(int $id, int $userId, bool $admin): void
+    {
+        $c = $this->mine($id);
+        abort_unless($this->canManage($c), 403);
+        $row = $this->tenant(Participant::query())->where('conversation_id', $id)->where('user_id', $userId)->first();
+        abort_unless($row, 404);
+        if ((bool) $row->is_admin === $admin) {
+            return;
+        }
+        abort_if(!$admin && !$this->tenant(Participant::query())->where('conversation_id', $id)->where('is_admin', true)->whereKeyNot($row->id)->exists(),
+            422, __('A group needs at least one admin.'));
+
+        DB::transaction(function () use ($c, $row, $userId, $admin) {
+            $this->tenant(Participant::query())->whereKey($row->id)->update(['is_admin' => $admin, 'updated_at' => now()]);
+            $this->system($c->id, $admin ? 'admin_added' : 'admin_removed', [$userId]);
+            $this->keepAnAdmin($c);
+        });
+    }
+
+    /** A group is never left without an admin: the longest-standing member takes over (created_by follows for older clients). */
+    private function keepAnAdmin(Conversation $c): void
+    {
+        $members = $this->tenant(Participant::query())->where('conversation_id', $c->id);
+        if ((clone $members)->where('is_admin', true)->exists()) {
+            return;
+        }
+        $next = (clone $members)->orderBy('id')->first();
+        if ($next) {
+            $this->tenant(Participant::query())->whereKey($next->id)->update(['is_admin' => true, 'updated_at' => now()]);
+            $this->tenant(Conversation::query())->whereKey($c->id)->update(['created_by' => $next->user_id]);
+        }
     }
 
     public function renameGroup(int $id, string $name): void
@@ -222,10 +253,11 @@ class ChatService
         return $this->host->colleagues($this->user)->whereKey($ids)->get()->map(fn ($u) => (int) $u->getAuthIdentifier())->all();
     }
 
-    /** Plain groups are managed by their creator; job threads and other app-made groups (direct_key set) by the app. */
+    /** Plain groups are managed by their admins; job threads and other app-made groups (direct_key set) by the app. */
     private function canManage(Conversation $c): bool
     {
-        return $c->type === 'group' && $c->direct_key === null && (int) $c->created_by === $this->me;
+        return $c->type === 'group' && $c->direct_key === null
+            && $this->tenant(Participant::query())->where('conversation_id', $c->id)->where('user_id', $this->me)->where('is_admin', true)->exists();
     }
 
     /** "X added Y" style line; the text is made per reader in present(). */
@@ -606,6 +638,8 @@ class ChatService
             'removed' => __(':actor removed :users', $rep),
             'left' => __(':actor left the group', $rep),
             'renamed' => __(':actor renamed the group to ":name"', $rep),
+            'admin_added' => __(':actor made :users an admin', $rep),
+            'admin_removed' => __(':actor removed :users as admin', $rep),
             default => '',
         };
     }

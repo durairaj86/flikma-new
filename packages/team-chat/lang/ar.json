@@ -126,7 +126,7 @@
     "Search :module by number or name": "ابحث في :module بالرقم أو الاسم",
     "No results.": "لا توجد نتائج.",
     "Latest": "الأحدث",
-    "Type a message... ( / to share a job, invoice ...)": "اكتب رسالة... ( / لمشاركة مهمة أو فاتورة ...)",
+    "Message ( / to share )": "رسالة ( / للمشاركة )",
     "Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back": "Enter للإرسال · / مشاركة سجل · @ إشارة · Alt+U ملف · Alt+V صوت · Esc رجوع",
     "Customer": "العميل",
     "You are no longer in this chat.": "لم تعد عضوًا في هذه الدردشة.",
@@ -156,5 +156,11 @@
     "Call me": "اتصل بي",
     "Welcome": "أهلًا وسهلًا",
     "Good morning": "صباح الخير",
-    "Congrats": "مبروك"
+    "Congrats": "مبروك",
+    "Group admin": "مشرف المجموعة",
+    "Make admin": "تعيين كمشرف",
+    "Remove as admin": "إزالة من الإشراف",
+    ":actor made :users an admin": "عيّن :actor :users مشرفًا",
+    ":actor removed :users as admin": "أزال :actor :users من الإشراف",
+    "A group needs at least one admin.": "يجب أن يكون للمجموعة مشرف واحد على الأقل."
 }

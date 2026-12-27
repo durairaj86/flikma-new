@@ -10,7 +10,7 @@ class Participant extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['muted' => 'boolean'];
+    protected $casts = ['muted' => 'boolean', 'is_admin' => 'boolean'];
 
     public function conversation()
     {

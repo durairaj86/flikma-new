@@ -23,12 +23,12 @@
             'Could not play this voice clip.', 'Preview', 'Page :n', 'No preview for this file type. Download it to open.', 'Showing the first :n pages.',
             '":name" is larger than this server accepts (:max).',
             'Groups', 'New group', 'Group name', 'Search groups', 'No groups yet.', ':n members', 'Create group (:n)', 'Add people', 'Add (:n)', 'Cancel',
-            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Choose at least one person.',
+            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Group admin', 'Make admin', 'Remove as admin', 'Choose at least one person.',
             'Enter a group name.', 'You', 'Members', 'Mention someone', 'Read by everyone', 'Read by some', 'Managed by Flikma for this job',
             'Space to tick · Enter to create', 'No one else to add.',
             'You are no longer in this chat.', 'Emoji and stickers', 'Emoji', 'Stickers', 'Sticker', 'Recent', 'Smileys', 'Gestures', 'Work',
             'Travel', 'Symbols', 'Send sticker: :label', 'This sticker is not available.',
-            'Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Esc back', 'Voice clips need a secure address (https://). This page is open with http://, so the browser does not allow the microphone.', 'Open the secure page', 'Pick what to share', 'Search :module by number or name', 'No results.', 'Latest', 'Type a message... ( / to share a job, invoice ...)',
+            'Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Esc back', 'Voice clips need a secure address (https://). This page is open with http://, so the browser does not allow the microphone.', 'Open the secure page', 'Pick what to share', 'Search :module by number or name', 'No results.', 'Latest', 'Message ( / to share )',
             'Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back',
             'Your browser is asking to use the microphone. Choose Allow.', 'Try again', 'No sound. Is your microphone on and not muted?',
             'The microphone is blocked for this site. Click the lock icon next to the web address, set Microphone to Allow, then press Try again.',
@@ -108,7 +108,7 @@
                     <button type="button" class="tc-ibtn" data-tc-attach title="{{ __('Attach a file') }} (Alt+U)" aria-label="{{ __('Attach a file') }}"><i class="bi bi-paperclip"></i></button>
                     <input type="file" data-tc-file hidden multiple accept="{{ collect(config('team-chat.uploads.allowed_extensions'))->map(fn ($e) => '.' . $e)->implode(',') }}">
                     <textarea data-tc-input rows="1" maxlength="{{ (int) config('team-chat.messages.max_length', 2000) }}"
-                              placeholder="{{ __('Type a message... ( / to share a job, invoice ...)') }}" aria-label="{{ __('Type a message...') }}"></textarea>
+                              placeholder="{{ __('Message ( / to share )') }}" aria-label="{{ __('Type a message...') }}"></textarea>
                     <button type="button" class="tc-ibtn tc-mic" data-tc-mic title="{{ __('Record a voice clip') }} (Alt+V)" aria-label="{{ __('Record a voice clip') }}"><i class="bi bi-mic-fill"></i></button>
                     <button type="button" class="tc-send" data-tc-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
                 </div>
