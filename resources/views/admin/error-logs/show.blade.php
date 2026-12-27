@@ -26,7 +26,7 @@
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
-                <div class="card-header bg-white border-0 py-3 px-4"><span class="fw-bold text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Error</span></div>
+                <div class="card-header bg-white border-0 py-3 px-4">@if($log->level === 'slow')<span class="fw-bold" style="color:#b45309"><i class="bi bi-hourglass-split me-1"></i>Slow</span>@else<span class="fw-bold text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Error</span>@endif</div>
                 <div class="card-body pt-0">
                     <div class="font-monospace small text-dark mb-2" style="white-space: pre-wrap; word-break: break-word">{{ $log->message }}</div>
                     <table class="table table-borderless table-sm small mb-0">
@@ -34,8 +34,8 @@
                         <tr><th class="text-secondary ps-0">Where</th><td class="font-monospace" style="word-break: break-all">{{ $log->file ? $log->file . ':' . $log->line : '-' }}</td></tr>
                     </table>
                     @if($log->trace)
-                        <details class="mt-2">
-                            <summary class="small text-secondary">Stack trace (latest time)</summary>
+                        <details class="mt-2" @if($log->level === 'slow') open @endif>
+                            <summary class="small text-secondary">{{ $log->level === 'slow' ? 'Slowest / repeated queries (latest time)' : 'Stack trace (latest time)' }}</summary>
                             <pre class="el-trace mt-2">{{ $log->trace }}</pre>
                         </details>
                     @endif

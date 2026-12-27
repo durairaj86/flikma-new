@@ -15,7 +15,7 @@ class ErrorLogController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->only(['q', 'status', 'company', 'from', 'to']);
+        $filters = $request->only(['q', 'status', 'kind', 'company', 'from', 'to']);
         $status = $filters['status'] ?? null;
 
         $stats = [
@@ -25,6 +25,7 @@ class ErrorLogController extends Controller
             'today' => ErrorLogOccurrence::where('occurred_at', '>=', today())->count(),
             'resolved' => ErrorLog::where('status', 'resolved')->count(),
             'ignored' => ErrorLog::where('status', 'ignored')->count(),
+            'slow' => ErrorLog::whereIn('status', ['open', 'in_progress'])->where('level', 'slow')->count(),
         ];
 
         $companyFilter = (int) ($filters['company'] ?? 0);
@@ -35,6 +36,8 @@ class ErrorLogController extends Controller
             ->when($status === 'recurred', fn ($q) => $q->whereIn('status', ['open', 'in_progress'])->where('recurred_count', '>', 0))
             ->when($status === 'all', fn ($q) => $q)
             ->when(isset(ErrorLog::STATUSES[$status ?? '']), fn ($q) => $q->where('status', $status))
+            ->when(($filters['kind'] ?? '') === 'slow', fn ($q) => $q->where('level', 'slow'))
+            ->when(($filters['kind'] ?? '') === 'errors', fn ($q) => $q->where('level', '!=', 'slow'))
             ->when($companyFilter, fn ($q) => $q->whereExists(fn ($w) => $w->from('error_log_occurrences')
                 ->whereColumn('error_log_id', 'error_logs.id')->where('company_id', $companyFilter)))
             ->when(trim($filters['q'] ?? '') !== '', function ($q) use ($filters) {

@@ -377,7 +377,8 @@ class ChatService
     {
         $this->mine($conversationId);
         $ext = strtolower($file->getClientOriginalExtension());
-        $dir = trim(config('team-chat.uploads.path', 'team-chat'), '/') . '/' . ($this->tenant ?? 'all') . '/' . now()->format('Y/m');
+        // uploads.path is an optional folder inside the disk; empty = straight into the disk's folder
+        $dir = ltrim(trim((string) config('team-chat.uploads.path', 'team-chat'), '/') . '/' . ($this->tenant ?? 'all') . '/' . now()->format('Y/m'), '/');
         $path = $file->storeAs($dir, Str::uuid() . '.' . $ext, config('team-chat.uploads.disk', 'local'));
         abort_unless($path, 500, __('Could not send. Please try again.'));
         $name = $voice ? __('Voice clip') . '.' . $ext : Str::limit(preg_replace('/[\x00-\x1F\x7F\/\\\\]+/u', '_', $file->getClientOriginalName()), 180, '');

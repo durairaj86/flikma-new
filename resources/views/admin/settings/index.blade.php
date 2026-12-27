@@ -269,6 +269,20 @@
                     <button type="submit" class="btn btn-sm btn-outline-secondary" formaction="{{ route('admin.settings.alerts.health') }}" formnovalidate title="Reads the current values and shows them here; sends nothing">Check now</button>
                 </div>
             </div>
+            @php($slow = $alerts['_slow'] ?? \App\Services\SlackAlert::SLOW_DEFAULTS)
+            <div class="row g-2 align-items-center mb-3 pb-3 border-bottom">
+                <div class="col-lg-3">
+                    <div class="fw-semibold text-dark">Slow limits</div>
+                    <div class="small text-muted">Sent to the <em>Slow queries</em> channel with the slowest queries, the code line that ran each and repeated (N+1) queries. Also filed in <a href="{{ route('admin.error-logs.index', ['kind' => 'slow']) }}">Error Log</a>.</div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label small mb-0" for="alert_slow_query_ms">One query slower than (ms)</label><input type="text" inputmode="numeric" id="alert_slow_query_ms" name="alert_slow_query_ms" class="form-control form-control-sm integer @error('alert_slow_query_ms') is-invalid @enderror" value="{{ old('alert_slow_query_ms', $slow['query_ms']) }}">@error('alert_slow_query_ms')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                        <div class="col-6"><label class="form-label small mb-0" for="alert_slow_page_ms">Page / request slower than (ms)</label><input type="text" inputmode="numeric" id="alert_slow_page_ms" name="alert_slow_page_ms" class="form-control form-control-sm integer @error('alert_slow_page_ms') is-invalid @enderror" value="{{ old('alert_slow_page_ms', $slow['page_ms']) }}">@error('alert_slow_page_ms')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                    </div>
+                </div>
+                <div class="col-lg-3 small text-muted">Same page or query is sent once per 10 minutes; every time still counts in Error Log.</div>
+            </div>
             @php($dec = \App\Services\SlackAlert::lastDecision())
             <div class="alert alert-light border small d-flex flex-wrap align-items-center gap-2 mb-3">
                 <div class="flex-grow-1">

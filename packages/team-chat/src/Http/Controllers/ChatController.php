@@ -178,7 +178,8 @@ class ChatController extends Controller
     {
         $m = $this->chat($request)->fileMessage($message);
         $disk = Storage::disk(config('team-chat.uploads.disk', 'local'));
-        abort_unless($disk->exists($m->file_path), 404);
+        $stored = self::storedPath($disk, (string) $m->file_path);
+        abort_unless($stored !== null, 404);
 
         $mime = (string) $m->file_mime;
         if ($m->type === 'voice' || str_starts_with($mime, 'audio/')) {
@@ -195,7 +196,7 @@ class ChatController extends Controller
 
         // a local disk gets a BinaryFileResponse: byte ranges (206) are needed by Safari / iPhone to play audio
         try {
-            $path = $disk->path($m->file_path);
+            $path = $disk->path($stored);
         } catch (\Throwable) {
             $path = null;
         }
@@ -203,10 +204,27 @@ class ChatController extends Controller
             return response()->file($path, $headers)->setContentDisposition($disposition, $m->file_name, Str::ascii($m->file_name) ?: 'file');
         }
 
-        return $disposition === 'inline' ? $disk->response($m->file_path, $m->file_name, $headers, 'inline') : $disk->download($m->file_path, $m->file_name, $headers);
+        return $disposition === 'inline' ? $disk->response($stored, $m->file_name, $headers, 'inline') : $disk->download($stored, $m->file_name, $headers);
     }
 
     /** "#" search over everything (2+ characters), or with ?type= one module from the "/" menu (empty search = latest). */
+    /**
+     * Where a message's file really is on the disk. Files saved before the folder change carry a "team-chat/" (or other old
+     * uploads.path) prefix while the disk's folder already ends in it, so the path is also tried without its first folder.
+     */
+    private static function storedPath($disk, string $path): ?string
+    {
+        if ($path !== '' && $disk->exists($path)) {
+            return $path;
+        }
+        $short = str_contains($path, '/') ? substr($path, strpos($path, '/') + 1) : '';
+        if ($short !== '' && !preg_match('#^\d+/\d{4}/\d{2}/#', $path) && $disk->exists($short)) {
+            return $short;
+        }
+
+        return null;
+    }
+
     public function documents(Request $request): JsonResponse
     {
         $this->chat($request);

@@ -52,8 +52,8 @@ return [
 
     'uploads' => [
         // Where chat files are kept (a private disk: files are only served to people in the chat).
-        'disk' => 'local',
-        'path' => 'team-chat',
+        'disk' => 'chat',   // config/filesystems.php: storage/app/private/chat, shared with the FlikmaChat app
+        'path' => '',   // files straight into the chat disk's folder (storage/app/private/chat/team-chat/{company}/Y/m)
 
         // Largest file allowed in chat, in KB (5 MB).
         'max_kb' => 5120,

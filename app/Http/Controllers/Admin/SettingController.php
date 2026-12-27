@@ -135,7 +135,9 @@ class SettingController extends Controller
                 }
             }];
         }
-        $request->validate($rules);
+        $rules['alert_slow_query_ms'] = 'nullable|integer|min:100|max:600000';
+        $rules['alert_slow_page_ms'] = 'nullable|integer|min:500|max:600000';
+        $request->validate($rules, [], ['alert_slow_query_ms' => 'slow query limit (ms)', 'alert_slow_page_ms' => 'slow page limit (ms)']);
 
         foreach (array_keys(\App\Services\SlackAlert::CHANNELS) as $ch) {
             $url = trim((string) $request->input("alert_{$ch}_webhook"));
@@ -147,6 +149,9 @@ class SettingController extends Controller
         Setting::set('alert_monitor_enabled', $request->boolean('alert_monitor_enabled') ? '1' : '0', 'alerts');
         foreach (['cpu', 'memory', 'disk'] as $k) {
             Setting::set("alert_monitor_{$k}", (string) ($request->input("alert_monitor_{$k}") ?: $d[$k]), 'alerts');
+        }
+        foreach (['query_ms', 'page_ms'] as $k) {
+            Setting::set("alert_slow_{$k}", (string) ($request->input("alert_slow_{$k}") ?: \App\Services\SlackAlert::SLOW_DEFAULTS[$k]), 'alerts');
         }
         \App\Services\SlackAlert::forget();
         ActivityLog::log('updated', 'settings', null, 'Updated Slack alerts');

@@ -20,7 +20,11 @@ class SlackAlert
         'enquiries' => ['New enquiries', 'Website contact form'],
         'backups' => ['Database backups', 'The result of the daily database backup (failures are always worth watching)'],
         'tickets' => ['Support tickets', 'A user raises a ticket (issue or suggestion) from the right bar'],
+        'slow' => ['Slow queries', 'A page, job or database query that takes too long — with the queries that made it slow (the Server errors webhook can be reused)'],
     ];
+
+    /** Slow query / slow page thresholds (Admin → Settings → Slack alerts → Slow queries), in milliseconds. */
+    public const SLOW_DEFAULTS = ['query_ms' => 1000, 'page_ms' => 5000];
 
     /** Server health monitor defaults (Admin → Settings → Slack alerts → Server health). Alerts go to the Server errors channel. */
     public const MONITOR_DEFAULTS = ['enabled' => false, 'cpu' => 90, 'memory' => 90, 'disk' => 10];
@@ -51,6 +55,10 @@ class SlackAlert
                     'memory' => (int) ($saved['alert_monitor_memory'] ?? $d['memory']),
                     'disk' => (int) ($saved['alert_monitor_disk'] ?? $d['disk']),
                 ];
+                $out['_slow'] = [
+                    'query_ms' => (int) ($saved['alert_slow_query_ms'] ?? self::SLOW_DEFAULTS['query_ms']),
+                    'page_ms' => (int) ($saved['alert_slow_page_ms'] ?? self::SLOW_DEFAULTS['page_ms']),
+                ];
                 @file_put_contents(self::fallbackFile(), json_encode($out), LOCK_EX);
 
                 return $out;
@@ -75,6 +83,11 @@ class SlackAlert
     public static function monitor(): array
     {
         return (self::settings()['_monitor'] ?? []) + self::MONITOR_DEFAULTS;
+    }
+
+    public static function slowLimits(): array
+    {
+        return (self::settings()['_slow'] ?? []) + self::SLOW_DEFAULTS;
     }
 
     public static function forget(): void
@@ -327,7 +340,7 @@ class SlackAlert
     }
 
     /** One line of plain text: no markup that Slack would turn into mentions or links. */
-    private static function clean(?string $s, int $max): string
+    public static function clean(?string $s, int $max): string
     {
         $s = trim(preg_replace('/\s+/', ' ', (string) $s));
         $s = str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $s);

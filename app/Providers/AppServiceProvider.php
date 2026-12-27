@@ -76,6 +76,7 @@ class AppServiceProvider extends ServiceProvider
                     : \App\Services\Support\ErrorLogRecorder::message($e->level, (string) $e->message);
             }
         });
+        \App\Services\SlowQueryWatcher::register();   // slow pages / queries → Slack 'Slow queries' + Error Log
         \App\Models\ContactMessage::created(fn ($message) => \App\Services\SlackAlert::newEnquiry($message));
 
         // /admin/log-viewer (System Logs in the admin panel) is for platform admins only

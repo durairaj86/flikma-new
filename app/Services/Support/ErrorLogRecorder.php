@@ -76,10 +76,30 @@ class ErrorLogRecorder
         }
     }
 
-    /** Find or open the issue, add the history row. The write runs after the response in a web request. */
-    private static function file(array $issue, array $occurrence): void
+    /**
+     * A slow page or slow query from SlowQueryWatcher: $key groups it (the page, or the query with values blanked), the summary is
+     * the message and $detail (slowest / repeated queries) goes where an exception's stack trace would.
+     */
+    public static function slow(string $kind, string $key, string $summary, string $detail, ?string $where = null): void
     {
-        $issue['fingerprint'] = md5(($issue['exception_class'] ?? 'log:' . $issue['level']) . '|' . $issue['file'] . ':' . $issue['line'] . '|' . self::normalise($issue['message']));
+        try {
+            [$file, $line] = $where && preg_match('/^(.+):(\d+)$/', $where, $m) ? [$m[1], (int) $m[2]] : [$where, null];
+            self::file([
+                'level' => 'slow',
+                'exception_class' => $kind,
+                'message' => mb_substr($summary, 0, 5000),
+                'file' => $file ? mb_substr($file, 0, 500) : null,
+                'line' => $line,
+                'trace' => mb_substr($detail, 0, 20000),
+            ], self::where(null), md5('slow|' . $kind . '|' . $key), true);   // already after the response
+        } catch (Throwable) {
+        }
+    }
+
+    /** Find or open the issue, add the history row. The write runs after the response in a web request. */
+    private static function file(array $issue, array $occurrence, ?string $fingerprint = null, bool $now = false): void
+    {
+        $issue['fingerprint'] = $fingerprint ?? md5(($issue['exception_class'] ?? 'log:' . $issue['level']) . '|' . $issue['file'] . ':' . $issue['line'] . '|' . self::normalise($issue['message']));
 
         $run = function () use ($issue, $occurrence) {
             if (self::$busy) {
@@ -106,6 +126,9 @@ class ErrorLogRecorder
                 if ($issue['trace']) {
                     $changes['trace'] = $issue['trace'];
                 }
+                if ($issue['file']) {
+                    $changes += ['file' => $issue['file'], 'line' => $issue['line']];   // a slow query can be run from another place
+                }
                 if ($log->status === 'resolved' && $log->occurrences > 0) {
                     // it was fixed but came back: same ticket, back to Open, marked as recurred
                     $changes += ['status' => 'open', 'recurred_count' => DB::raw('recurred_count + 1'), 'recurred_at' => $now, 'resolved_at' => null, 'resolved_by' => null];
@@ -126,8 +149,8 @@ class ErrorLogRecorder
             }
         };
 
-        if (app()->runningInConsole()) {
-            $run();     // queue workers never "terminate" between jobs
+        if ($now || app()->runningInConsole()) {
+            $run();     // queue workers never "terminate" between jobs; a callback added while terminating would never run
         } else {
             app()->terminating($run);
         }
@@ -179,7 +202,7 @@ class ErrorLogRecorder
     }
 
     /** Same issue, different ids/amounts/names: blank numbers and quoted values before hashing. */
-    private static function normalise(string $message): string
+    public static function normalise(string $message): string
     {
         $m = preg_replace("/'[^']*'|\"[^\"]*\"|`[^`]*`/", '?', $message);
         $m = preg_replace('/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/i', 'U', $m);

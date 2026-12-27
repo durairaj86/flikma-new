@@ -40,6 +40,17 @@ return [
             'report' => false,
         ],
 
+        // team chat files only (packages/team-chat, config team-chat.uploads.disk). The FlikmaChat app writes to the very same
+        // folder (its FLIKMA_STORAGE_PATH = this root, e.g. .../storage/app/private/chat/team-chat), so a file sent from either
+        // app opens in both. Files are kept as {company}/Y/m/<uuid>.<ext> directly in this folder.
+        'chat' => [
+            'driver' => 'local',
+            'root' => env('TEAM_CHAT_STORAGE_PATH', storage_path('app/private/chat/team-chat')),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

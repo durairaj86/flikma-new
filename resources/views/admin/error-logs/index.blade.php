@@ -10,6 +10,7 @@
             ['params' => ['status' => 'open'], 'on' => $status === 'open', 'label' => 'Open', 'value' => $stats['open'], 'color' => '#dc2626'],
             ['params' => ['status' => 'recurred'], 'on' => $status === 'recurred', 'label' => 'Came back', 'value' => $stats['recurred'], 'color' => '#9333ea'],
             ['params' => ['status' => 'all', 'from' => today()->toDateString()], 'on' => $status === 'all' && ($filters['from'] ?? '') === today()->toDateString(), 'label' => 'Hits today', 'value' => $stats['today'], 'color' => '#0ea5e9'],
+            ['params' => ['kind' => 'slow'], 'on' => ! $status && ($filters['kind'] ?? '') === 'slow', 'label' => 'Slow to do', 'value' => $stats['slow'], 'color' => '#b45309'],
             ['params' => ['status' => 'resolved'], 'on' => $status === 'resolved', 'label' => 'Resolved', 'value' => $stats['resolved'], 'color' => '#16a34a'],
             ['params' => ['status' => 'ignored'], 'on' => $status === 'ignored', 'label' => 'Ignored', 'value' => $stats['ignored'], 'color' => '#6b7280'],
         ];
@@ -18,7 +19,7 @@
 
     <div class="mb-4">
         <h1 class="h3 fw-bold text-dark mb-1">Error Log</h1>
-        <p class="text-muted mb-0">Server errors, one ticket per issue. When the same issue happens again — even after it was resolved — it is added to that ticket's history (count, time, company) instead of a new ticket.</p>
+        <p class="text-muted mb-0">Server errors and slow pages / queries, one ticket per issue. When the same issue happens again — even after it was resolved — it is added to that ticket's history (count, time, company) instead of a new ticket.</p>
     </div>
 
     <div class="el-stats mb-4">
@@ -32,7 +33,7 @@
 
     <form method="GET" action="{{ route('admin.error-logs.index') }}" class="el-filters mb-4">
         <div class="row g-3 align-items-end">
-            <div class="col-lg-4">
+            <div class="col-lg-2">
                 <label class="form-label small fw-semibold text-secondary" for="el-q">Search</label>
                 <div class="position-relative">
                     <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted" style="left: 12px;"></i>
@@ -46,6 +47,14 @@
                     @foreach(['recurred' => 'Came back after resolved'] + \App\Models\Support\ErrorLog::STATUSES + ['all' => 'All'] as $val => $lbl)
                         <option value="{{ $val }}" @selected($status === $val)>{{ $lbl }}</option>
                     @endforeach
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small fw-semibold text-secondary" for="el-kind">Kind</label>
+                <select name="kind" id="el-kind" class="form-select">
+                    <option value="">Errors + slow</option>
+                    <option value="errors" @selected(($filters['kind'] ?? '') === 'errors')>Errors only</option>
+                    <option value="slow" @selected(($filters['kind'] ?? '') === 'slow')>Slow pages / queries</option>
                 </select>
             </div>
             <div class="col-6 col-lg-2">
@@ -82,7 +91,7 @@
             @php($url = route('admin.error-logs.show', $l->id))
             @php($lc = $lastCompany[$l->id] ?? null)
             <div class="el-row {{ $l->status === 'open' ? 'is-open' : '' }}" onclick="location.href='{{ $url }}'" tabindex="0" onkeydown="if (event.key === 'Enter' && event.target === this) location.href='{{ $url }}'">
-                <div class="el-count" title="Happened {{ number_format($l->occurrences) }} {{ \Illuminate\Support\Str::plural('time', $l->occurrences) }}">
+                <div class="el-count {{ $l->level === 'slow' ? 'is-slow' : '' }}" title="Happened {{ number_format($l->occurrences) }} {{ \Illuminate\Support\Str::plural('time', $l->occurrences) }}">
                     <div class="el-count-num">{{ $l->occurrences > 9999 ? '9999+' : number_format($l->occurrences) }}</div>
                     <div class="el-count-lbl">{{ \Illuminate\Support\Str::plural('time', $l->occurrences) }}</div>
                 </div>
@@ -126,7 +135,7 @@
 
 @push('styles')
 <style>
-    .el-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+    .el-stats { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
     @media (max-width: 1199.98px) { .el-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 575.98px) { .el-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .el-stat { display: block; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 18px; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
@@ -141,6 +150,8 @@
     .el-row:hover, .el-row:focus { background: #f8fafc; outline: none; }
     .el-row.is-open { box-shadow: inset 3px 0 0 #dc2626; }
     .el-count { flex: 0 0 64px; text-align: center; background: #fef2f2; border-radius: 10px; padding: 6px 4px; }
+    .el-count.is-slow { background: #fffbeb; }
+    .el-count.is-slow .el-count-num, .el-count.is-slow .el-count-lbl { color: #b45309; }
     .el-count-num { font-weight: 700; color: #b91c1c; font-variant-numeric: tabular-nums; line-height: 1.2; }
     .el-count-lbl { font-size: .68rem; color: #9f1239; text-transform: uppercase; letter-spacing: .04em; }
     .el-main { flex: 1 1 auto; min-width: 0; }
