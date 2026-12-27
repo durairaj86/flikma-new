@@ -88,6 +88,18 @@ class ChatController extends Controller
         return response()->json(['conversation' => $chat->conversation($conversation), 'items' => $chat->members($conversation)]);
     }
 
+    public function react(Request $request, int $message): JsonResponse
+    {
+        $data = $request->validate(['emoji' => ['nullable', 'string', 'max:16']]);
+
+        return response()->json($this->chat($request)->react($message, $data['emoji'] ?? null));
+    }
+
+    public function info(Request $request, int $message): JsonResponse
+    {
+        return response()->json($this->chat($request)->info($message));
+    }
+
     public function rename(Request $request, int $conversation): JsonResponse
     {
         $chat = $this->chat($request);
@@ -266,7 +278,8 @@ class ChatController extends Controller
     public function poll(Request $request): JsonResponse
     {
         return response()->json($this->chat($request)->poll(
-            $request->integer('since'), $request->integer('open') ?: null, $request->integer('after')
+            $request->integer('since'), $request->integer('open') ?: null, $request->integer('after'),
+            $request->has('rx') ? $request->integer('rx') : null
         ));
     }
 

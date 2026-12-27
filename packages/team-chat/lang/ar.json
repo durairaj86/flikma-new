@@ -163,5 +163,22 @@
     ":actor removed :users as admin": "أزال :actor :users من الإشراف",
     "A group needs at least one admin.": "يجب أن يكون للمجموعة مشرف واحد على الأقل.",
     "Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back": "Enter للإرسال · / مشاركة · @ إشارة · Alt+E رموز · Alt+U ملف · Alt+V صوت · Alt+B الدردشة السابقة · Esc رجوع",
-    "Chat privately with :name": "دردشة خاصة مع :name"
+    "Chat privately with :name": "دردشة خاصة مع :name",
+    "Retry": "إعادة المحاولة",
+    "Not sent": "لم يُرسل",
+    "React or see info": "تفاعل أو اعرض المعلومات",
+    "React": "تفاعل",
+    "Info": "معلومات",
+    "Copy": "نسخ",
+    "Message info": "معلومات الرسالة",
+    "Delivered to": "وصلت إلى",
+    "Not delivered yet": "لم تصل بعد",
+    "No one yet.": "لا أحد بعد.",
+    "This reaction is not available.": "هذا التفاعل غير متاح.",
+    "Seen by": "شاهدها",
+    "Everyone has seen it.": "شاهدها الجميع.",
+    "Seen": "تمت المشاهدة",
+    "Seen by everyone": "شاهدها الجميع",
+    "Seen by some": "شاهدها البعض",
+    "Message not sent: it talks about a crime, a threat or another offence, which is not allowed in the team chat.": "لم تُرسل الرسالة: تتحدث عن جريمة أو تهديد أو مخالفة، وهذا غير مسموح في دردشة الفريق."
 }

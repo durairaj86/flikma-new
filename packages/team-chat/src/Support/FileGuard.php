@@ -80,6 +80,11 @@ class FileGuard
         if ($error = self::unsafe($file)) {
             return $error;
         }
+        // unsafe() lets an HTML table through in .xls/.csv/.txt for the importers; files that get shared and opened (chat) never
+        $mime = self::mime($file);
+        if (in_array($mime, self::HTML_MIMES, true) || self::looksLikeCode($file, $mime)) {
+            return self::msg('unsafe', $name);
+        }
 
         $maxKb ??= (int) config('team-chat.uploads.max_kb', 5120);
         if ($file->getSize() > $maxKb * 1024) {

@@ -17,7 +17,7 @@
     'use strict';
 
     var panel, T = {}, base, csrf, me, polls, maxLen, uploadKb, allowed = [], blocked = [], voiceMax;
-    var state = {view: 'home', tab: 'inbox', conv: null, lastId: 0, firstId: 0, readUpto: 0, readAny: 0, since: 0, unread: 0, loadingOlder: false, members: []};
+    var state = {view: 'home', tab: 'inbox', conv: null, lastId: 0, firstId: 0, readUpto: 0, readAny: 0, delivUpto: 0, rx: 0, since: 0, unread: 0, loadingOlder: false, members: []};
     var form = {mode: 'new', selected: {}, people: [], index: -1};
     var timer = null, polling = false, stopped = false, searchTimer = null, notifyAsked = false;
     var modules = null, slash = null;   // "/" menu: the modules (loaded once) and the one picked
@@ -196,7 +196,7 @@
         // (kept through a visit to the Inbox, which clears state.conv)
         if (state.curId && state.curId !== id) state.prevId = state.curId;
         state.curId = id;
-        state.conv = {id: id}; state.lastId = 0; state.firstId = 0; state.readUpto = 0; state.readAny = 0; state.members = []; lastMarked = 0;
+        state.conv = {id: id}; state.lastId = 0; state.firstId = 0; state.readUpto = 0; state.readAny = 0; state.delivUpto = 0; state.rx = 0; state.members = []; lastMarked = 0; closeMsgMenu();
         showView('chat');
         $('[data-tc-msgs]').innerHTML = '<div class="tc-hello">' + esc(t('Loading...')) + '</div>';
         $('[data-tc-chat-name]').textContent = '';
@@ -228,6 +228,8 @@
 
     function setHeader(c) {
         state.conv = c; state.readUpto = c.read_upto || 0; state.readAny = c.read_any || state.readUpto;
+        if (c.delivered_upto != null) state.delivUpto = Math.max(state.delivUpto, c.delivered_upto);
+        if (c.rx != null && !state.rx) state.rx = c.rx;
         $('[data-tc-chat-ava]').outerHTML = convAvatar(c).replace('class="tc-ava', 'data-tc-chat-ava class="tc-ava');
         $('[data-tc-chat-name]').textContent = c.title;
         var st = $('[data-tc-chat-status]'), who = $('[data-tc-info-open]');
@@ -380,10 +382,106 @@
         return html;
     }
     function tickHtml(m) {
-        var group = state.conv && state.conv.type === 'group', all = m.id <= state.readUpto, some = m.id <= state.readAny;
-        var cls = all ? 'bi-check2-all tc-read' : (some ? 'bi-check2-all tc-some' : 'bi-check2');
-        var title = all ? (group ? t('Read by everyone') : t('Read')) : (some ? t('Read by some') : t('Sent'));
+        var group = state.conv && state.conv.type === 'group', all = m.id <= state.readUpto, some = m.id <= state.readAny, got = m.id <= state.delivUpto;
+        // our own marks (not ticks): plane = sent, filled plane = reached, eye = seen (blue when everyone has seen it)
+        var cls = all ? 'bi-eye-fill tc-read' : (some ? 'bi-eye tc-some' : (got ? 'bi-send-fill tc-some' : 'bi-send'));
+        var title = all ? (group ? t('Seen by everyone') : t('Seen')) : (some ? t('Seen by some') : (got ? t('Delivered') : t('Sent')));
         return '<i class="bi ' + cls + '" data-tc-tick title="' + esc(title) + '"></i>';
+    }
+
+    /** Chips under a bubble: "👍 2"; pressing one adds / takes away that reaction; the title lists who. */
+    function reactsHtml(list) {
+        if (!list || !list.length) return '<span class="tc-reacts" data-tc-reacts hidden></span>';
+        return '<span class="tc-reacts" data-tc-reacts>' + list.map(function (r) {
+            return '<button type="button" class="tc-react' + (r.mine ? ' tc-mine' : '') + '" data-tc-react="' + esc(r.emoji) + '" title="' + esc((r.names || []).join(', ')) + '">' +
+                esc(r.emoji) + (r.count > 1 ? '<small>' + r.count + '</small>' : '') + '</button>';
+        }).join('') + '</span>';
+    }
+    function setReactions(id, list) {
+        var el = panel.querySelector('[data-tc-msg="' + id + '"] [data-tc-reacts]');
+        if (el) el.outerHTML = reactsHtml(list);
+    }
+    function react(id, emoji) {
+        closeMsgMenu();
+        api('POST', '/messages/' + id + '/react', {emoji: emoji}).then(function (d) {
+            setReactions(d.message_id, d.reactions);
+            state.rx = Math.max(state.rx, d.rx || 0);
+        }).catch(function (e) { showError((e && e.data && e.data.message) || t('Could not send. Please try again.')); });
+    }
+
+    // ---- long-press / right-click / ⌄ menu: reactions, Info (my messages), Copy -------------------------------
+    function openMsgMenu(bubble) {
+        var reactionList = [];
+        try { reactionList = JSON.parse(panel.getAttribute('data-reactions') || '[]'); } catch (e) {}
+        closeMsgMenu();
+        if (!bubble || bubble.classList.contains('tc-deleted')) return;
+        var id = +bubble.getAttribute('data-tc-msg'), mine = bubble.hasAttribute('data-tc-mine');
+        var current = (bubble.querySelector('.tc-react.tc-mine') || {}).getAttribute ? bubble.querySelector('.tc-react.tc-mine').getAttribute('data-tc-react') : null;
+        var text = (bubble.querySelector('.tc-cap') || bubble).cloneNode(true);
+        text.querySelectorAll('.tc-meta, .tc-reacts, .tc-act, .tc-who, .tc-file-card, .tc-voice, .tc-thumb, .tc-doc').forEach(function (n) { n.remove(); });
+        var copy = text.textContent.trim();
+        var html = '<div class="tc-msgmenu" data-tc-msgmenu role="menu" data-for="' + id + '"><div class="tc-msgmenu-emojis">' + reactionList.map(function (e) {
+            return '<button type="button" role="menuitem" data-tc-pick-react="' + esc(e) + '" class="' + (e === current ? 'tc-mine' : '') + '" aria-label="' + esc(t('React')) + ' ' + esc(e) + '">' + esc(e) + '</button>';
+        }).join('') + '</div>' +
+            (mine ? '<button type="button" role="menuitem" class="tc-msgmenu-row" data-tc-msg-info><i class="bi bi-info-circle"></i> ' + esc(t('Info')) + '</button>' : '') +
+            (copy ? '<button type="button" role="menuitem" class="tc-msgmenu-row" data-tc-msg-copy><i class="bi bi-copy"></i> ' + esc(t('Copy')) + '</button>' : '') + '</div>';
+        var box = $('[data-tc-msgs]');
+        box.insertAdjacentHTML('beforeend', html);
+        var menu = box.lastElementChild;
+        menu._copy = copy;
+        // above the bubble when there is room, else below; kept inside the message area
+        var bt = bubble.offsetTop, bh = bubble.offsetHeight, mh = menu.offsetHeight, mw = menu.offsetWidth;
+        var top = bt - mh - 6 >= box.scrollTop ? bt - mh - 6 : bt + bh + 6;
+        menu.style.top = top + 'px';
+        var left = mine ? bubble.offsetLeft + bubble.offsetWidth - mw : bubble.offsetLeft;
+        menu.style.left = Math.max(6, Math.min(left, box.clientWidth - mw - 6)) + 'px';
+        if (top + mh > box.scrollTop + box.clientHeight) box.scrollTop = top + mh - box.clientHeight + 8;
+        menu.querySelector('button').focus();
+    }
+    function closeMsgMenu(refocus) {
+        var m = panel && panel.querySelector('[data-tc-msgmenu]');
+        if (!m) return;
+        var id = m.getAttribute('data-for');
+        m.remove();
+        if (refocus) { var b = panel.querySelector('[data-tc-msg="' + id + '"] [data-tc-act]'); if (b) b.focus(); }
+    }
+    function menuNav(e) {
+        var m = panel.querySelector('[data-tc-msgmenu]');
+        if (!m || !m.contains(document.activeElement)) return false;
+        var items = Array.prototype.slice.call(m.querySelectorAll('button')), at = items.indexOf(document.activeElement);
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMsgMenu(true); return true; }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            var step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+            if (document.dir === 'rtl' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) step = -step;
+            items[(at + step + items.length) % items.length].focus();
+            return true;
+        }
+        if (e.key === 'Tab') { closeMsgMenu(); return false; }
+        return false;
+    }
+
+    /** Message info (my own messages): who it reached and who read it, with times. */
+    function openMsgInfo(id) {
+        closeMsgMenu();
+        showView('msg-info');
+        var body = $('[data-tc-msginfo-body]');
+        body.innerHTML = '<div class="tc-empty">' + esc(t('Loading...')) + '</div>';
+        api('GET', '/messages/' + id + '/info').then(function (d) {
+            if (state.view !== 'msg-info') return;
+            var when = function (iso) { return iso ? esc(dayLabel(iso) + ' · ' + fmt(iso, {hour: '2-digit', minute: '2-digit'})) : ''; };
+            var row = function (p, iso) { return '<div class="tc-item">' + avatar(p) + '<span class="tc-item-main"><span class="tc-item-top"><span>' + esc(p.name) + '</span></span>' +
+                '<span class="tc-item-sub"><span>' + (iso ? when(iso) : '') + '</span></span></span></div>'; };
+            var m = d.message, people = d.members || [];
+            var read = people.filter(function (p) { return p.read; }), got = people.filter(function (p) { return p.delivered && !p.read; }), wait = people.filter(function (p) { return !p.delivered; });
+            var html = '<div class="tc-msginfo-msg">' + messageHtml(Object.assign({}, m, {reactions: []}), false) + '</div>';
+            html += '<div class="tc-sec"><i class="bi bi-eye-fill tc-read"></i> ' + esc(t('Seen by')) + '</div>' + (read.length ? read.map(function (p) { return row(p, p.read_at); }).join('') : '<div class="tc-empty tc-small">' + esc(t('No one yet.')) + '</div>');
+            html += '<div class="tc-sec"><i class="bi bi-send-fill"></i> ' + esc(t('Delivered to')) + '</div>' + (got.length ? got.map(function (p) { return row(p, p.delivered_at); }).join('') : '<div class="tc-empty tc-small">' + esc(people.length && !wait.length ? t('Everyone has seen it.') : t('No one yet.')) + '</div>');
+            if (wait.length) html += '<div class="tc-sec"><i class="bi bi-send"></i> ' + esc(t('Not delivered yet')) + '</div>' + wait.map(function (p) { return row(p, null); }).join('');
+            body.innerHTML = html;
+            body.querySelectorAll('.tc-act').forEach(function (b) { b.remove(); });
+            $('[data-tc-msginfo-back]').focus();
+        }).catch(function () { body.innerHTML = '<div class="tc-empty">' + esc(t('Could not load. Please try again.')) + '</div>'; });
     }
 
     function messageHtml(m, showName) {
@@ -403,8 +501,9 @@
         }
         var tick = m.mine ? tickHtml(m) : '';
         var name = showName && !m.mine ? '<span class="tc-who" style="color:' + colour(m.user_id) + '">' + esc(m.name) + '</span>' : '';
-        return '<div class="' + cls + '" data-tc-msg="' + m.id + '" data-tc-user="' + m.user_id + '" data-tc-at="' + esc(m.at) + '">' + name + parts +
-            '<span class="tc-meta">' + esc(fmt(m.at, {hour: '2-digit', minute: '2-digit'})) + tick + '</span></div>';
+        var act = m.deleted ? '' : '<button type="button" class="tc-act" data-tc-act title="' + esc(t('React or see info')) + '" aria-label="' + esc(t('React or see info')) + '"><i class="bi bi-chevron-down"></i></button>';
+        return '<div class="' + cls + '" data-tc-msg="' + m.id + '" data-tc-user="' + m.user_id + '" data-tc-at="' + esc(m.at) + '"' + (m.mine ? ' data-tc-mine' : '') + '>' + act + name + parts +
+            '<span class="tc-meta">' + esc(fmt(m.at, {hour: '2-digit', minute: '2-digit'})) + tick + '</span>' + reactsHtml(m.reactions) + '</div>';
     }
 
     /** mode: replace (first page), append (new), prepend (older page) */
@@ -440,7 +539,8 @@
             box.insertAdjacentHTML('afterbegin', html);
             box.scrollTop = box.scrollHeight - oldHeight;
         } else {
-            box.insertAdjacentHTML('beforeend', html);
+            var sending = mode === 'append' && box.querySelector('.tc-pending');
+            if (sending) sending.insertAdjacentHTML('beforebegin', html); else box.insertAdjacentHTML('beforeend', html);
             if (mode === 'replace' || nearBottom || msgs[msgs.length - 1].mine) box.scrollTop = box.scrollHeight;
         }
 
@@ -730,28 +830,94 @@
         var parts = name.toLowerCase().split('.').slice(1);
         if (parts.some(function (p) { return blocked.indexOf(p) !== -1; }) || /svg/i.test(f.type || '')) return t('":name" was not uploaded. SVG, HTML, script and program files are not allowed.', {name: name});
         if (allowed.length && allowed.indexOf(ext) === -1) return t('":name" was not uploaded. Allowed file types: :types.', {name: name, types: allowed.join(', ')});
-        if (f.size > uploadKb * 1024) return t('":name" is :size. Files must be :max or smaller.', {name: name, size: size(f.size), max: size(uploadKb * 1024)});
         return null;
+    }
+    function checkSize(f) {
+        if (f.size > uploadKb * 1024) return t('":name" is :size. Files must be :max or smaller.', {name: f.name || 'file', size: size(f.size), max: size(uploadKb * 1024)});
+        return null;
+    }
+
+    /**
+     * Big photos are made smaller before upload, keeping what the eye sees: at most 2560 px on the long side, JPEG at 0.88
+     * (PNGs with see-through parts stay PNG). The smaller copy is used only when it really is smaller; GIFs (animation) are
+     * left alone. The server still checks every file (type, content, 5 MB).
+     */
+    function shrinkPhoto(f) {
+        var type = (f.type || '').toLowerCase();
+        if (!/^image\/(jpeg|png|webp)$/.test(type) || !window.createImageBitmap || f.size < 400 * 1024) return Promise.resolve(f);
+        return createImageBitmap(f, {imageOrientation: 'from-image'}).then(function (bmp) {
+            var max = 2560, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+            var c = document.createElement('canvas');
+            c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+            var g = c.getContext('2d');
+            g.drawImage(bmp, 0, 0, c.width, c.height);
+            if (bmp.close) bmp.close();
+            var keepPng = false;
+            if (type === 'image/png') {
+                var px = g.getImageData(0, 0, c.width, c.height).data;
+                for (var i = 3; i < px.length; i += 16) { if (px[i] < 255) { keepPng = true; break; } }
+            }
+            var outType = keepPng ? 'image/png' : 'image/jpeg';
+            return new Promise(function (resolve) { c.toBlob(resolve, outType, 0.88); }).then(function (blob) {
+                if (!blob || blob.size >= f.size) return f;
+                var name = keepPng ? f.name : String(f.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg';
+                return new File([blob], name, {type: outType, lastModified: Date.now()});
+            });
+        }).catch(function () { return f; });
     }
 
     function uploadFiles(list) {
         var files = Array.prototype.slice.call(list || []);
         if (!files.length || !state.conv) return;
         hideError();
-        var errors = [], queue = files.filter(function (f) { var e = checkFile(f); if (e) errors.push(e); return !e; });
-        if (errors.length) showError(errors.join('\n'));
-        (function next() {
+        var errors = [], ok = files.filter(function (f) { var e = checkFile(f); if (e) errors.push(e); return !e; });
+        Promise.all(ok.map(shrinkPhoto)).then(function (shrunk) {
+            var queue = shrunk.filter(function (f) { var e = checkSize(f); if (e) errors.push(e); return !e; });
+            if (errors.length) showError(errors.join('\n'));
+            next(queue);
+        });
+        function next(queue) {
             var f = queue.shift();
             if (!f) return;
             var caption = '';
             if (!queue.length) { caption = $('[data-tc-input]').value.trim(); }
-            upload(f, {body: caption}).then(function (ok) { if (ok && caption) { $('[data-tc-input]').value = ''; autosize(); } next(); });
-        })();
+            upload(f, {body: caption}).then(function (sent) { if (sent && caption) { $('[data-tc-input]').value = ''; autosize(); } next(queue); });
+        }
     }
 
-    /** Posts one file with XHR (for the progress line); resolves true when sent. */
+    /**
+     * WhatsApp style: the file shows at once as my own bubble (photo / file card / voice) with a progress ring; the ring's ×
+     * cancels. When the server answers, the real message replaces it; on failure it stays with "Not sent" and Retry.
+     */
+    function pendingHtml(file, label, extra) {
+        var ring = '<span class="tc-ring" data-tc-ring><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="tc-ring-bg" cx="18" cy="18" r="15.5"/>' +
+            '<circle class="tc-ring-fg" cx="18" cy="18" r="15.5" pathLength="100"/></svg><button type="button" data-tc-cancel title="' + esc(t('Cancel')) + '" aria-label="' + esc(t('Cancel')) + ' ' + esc(label) + '"><i class="bi bi-x-lg"></i></button></span>';
+        var isImage = /^image\/(png|jpe?g|gif|webp|bmp)$/i.test(file.type || ''), body;
+        if (extra && extra.voice) {
+            body = '<span class="tc-voice">' + ring + '<span class="tc-track"><i></i></span><small>' + clock(extra.duration || 0) + '</small></span>';
+        } else if (isImage) {
+            body = '<span class="tc-thumb tc-pending-img"><img class="tc-img" src="' + esc(URL.createObjectURL(file)) + '" alt="' + esc(label) + '">' + ring + '</span>';
+        } else {
+            var ic = fileIcon({name: label, mime: file.type || ''});
+            body = '<span class="tc-file-card"><span class="tc-file"><span class="tc-file-ic" style="background:' + ic[1] + '"><i class="bi ' + ic[0] + '"></i></span>' +
+                '<span class="tc-file-main"><span class="tc-file-name">' + esc(label) + '</span><span class="tc-file-size">' + esc(size(file.size || 0)) + '</span></span>' + ring + '</span></span>';
+        }
+        var cap = extra && extra.body ? '<span class="tc-cap">' + linkify(esc(extra.body)) + '</span>' : '';
+        return '<div class="tc-b tc-out tc-pending' + (isImage ? ' tc-media' : '') + '">' + body + cap +
+            '<span class="tc-meta"><span data-tc-pending-state>' + esc(fmt(new Date().toISOString(), {hour: '2-digit', minute: '2-digit'})) + '</span><i class="bi bi-clock" title="' + esc(t('Sending...')) + '"></i></span></div>';
+    }
+
+    /** Posts one file with XHR (for the progress ring); resolves true when sent. */
     function upload(file, extra, name) {
-        var convId = state.conv.id, info = $('[data-tc-info]'), label = name || file.name || t('Voice clip');
+        var convId = state.conv.id, label = name || file.name || t('Voice clip');
+        if (extra && extra.voice) label = t('Voice clip');
+        var box = $('[data-tc-msgs]'), hello = box.querySelector('.tc-hello');
+        if (hello) hello.remove();
+        box.insertAdjacentHTML('beforeend', pendingHtml(file, label, extra));
+        var el = box.lastElementChild, fg = el.querySelector('.tc-ring-fg'), img = el.querySelector('.tc-pending-img img');
+        box.scrollTop = box.scrollHeight;
+        var done = function () { if (img) URL.revokeObjectURL(img.src); el.remove(); };
+
         return new Promise(function (resolve) {
             var fd = new FormData();
             fd.append('file', file, name || file.name);
@@ -761,23 +927,35 @@
             xhr.setRequestHeader('Accept', 'application/json');
             xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
             xhr.setRequestHeader('X-CSRF-TOKEN', csrf);
+            var failed = function (msg) {
+                // stays in the chat as "Not sent": Retry sends the same file again, × drops it
+                el.classList.add('tc-failed');
+                var r = el.querySelector('[data-tc-ring]');
+                if (r) r.outerHTML = '<button type="button" class="tc-retry" data-tc-retry title="' + esc(t('Retry')) + '" aria-label="' + esc(t('Retry')) + ' ' + esc(label) + '"><i class="bi bi-arrow-clockwise"></i></button>';
+                el.querySelector('.tc-meta').innerHTML = '<span class="tc-notsent"><i class="bi bi-exclamation-circle"></i> ' + esc(t('Not sent')) + '</span>' +
+                    '<button type="button" class="tc-mini" data-tc-drop>' + esc(t('Remove')) + '</button>';
+                el.querySelector('[data-tc-retry]').addEventListener('click', function () { done(); if (state.conv && state.conv.id === convId) upload(file, extra, name); });
+                el.querySelector('[data-tc-drop]').addEventListener('click', done);
+                if (msg) showError(msg);
+                resolve(false);
+            };
+            el.querySelector('[data-tc-cancel]').addEventListener('click', function () { xhr.abort(); done(); resolve(false); });
             xhr.upload.onprogress = function (e) {
-                if (e.lengthComputable) { info.hidden = false; info.textContent = t('Uploading :name... :p%', {name: label, p: Math.round(e.loaded / e.total * 100)}); }
+                if (e.lengthComputable && fg) fg.style.strokeDashoffset = String(100 - Math.max(4, Math.round(e.loaded / e.total * 100)));
             };
             xhr.onload = function () {
-                info.hidden = true;
                 var data = {};
                 try { data = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
                 if (xhr.status >= 200 && xhr.status < 300 && data.message) {
+                    done();
                     if (state.conv && state.conv.id === convId) { renderMessages([data.message], 'append'); lastMarked = state.lastId; }
                     resolve(true);
                 } else {
                     var errs = data.errors || {};
-                    showError((errs.file || errs.body || errs.duration || [])[0] || data.message || t('Could not send. Please try again.'));
-                    resolve(false);
+                    failed((errs.file || errs.body || errs.duration || [])[0] || data.message || t('Could not send. Please try again.'));
                 }
             };
-            xhr.onerror = function () { info.hidden = true; showError(t('Could not send. Please try again.')); resolve(false); };
+            xhr.onerror = function () { failed(t('Could not send. Please try again.')); };
             xhr.send(fd);
         });
     }
@@ -1091,7 +1269,7 @@
         if (polling || stopped) return;
         polling = true;
         var openId = isOpen() && state.view === 'chat' && state.conv ? state.conv.id : 0;
-        var q = '?since=' + state.since + (openId ? '&open=' + openId + '&after=' + state.lastId : '');
+        var q = '?since=' + state.since + (openId ? '&open=' + openId + '&after=' + state.lastId + '&rx=' + state.rx : '');
         api('GET', '/poll' + q).then(function (data) {
             setUnread(data.unread_total || 0);
             var incoming = data.incoming || [];
@@ -1102,6 +1280,9 @@
             }
             if (data.open && state.conv && data.open.id === state.conv.id) {
                 renderMessages(data.open.messages || [], 'append');
+                if (data.open.reactions) Object.keys(data.open.reactions).forEach(function (mid) { setReactions(mid, data.open.reactions[mid]); });
+                if (data.open.rx) state.rx = Math.max(state.rx, data.open.rx);
+                if ((data.open.delivered_upto || 0) > state.delivUpto) { state.delivUpto = data.open.delivered_upto; updateTicks(); }
                 if (data.open.read_upto > state.readUpto || (data.open.read_any || 0) > state.readAny) {
                     state.readUpto = Math.max(state.readUpto, data.open.read_upto); state.readAny = Math.max(state.readAny, data.open.read_any || 0); updateTicks();
                 }
@@ -1229,6 +1410,30 @@
             if (box && !box.hidden && !box.contains(e.target) && !e.target.closest('[data-tc-emoji]')) toggleEmoji(false);
         }, true);
 
+        // right-click, or a long press (finger or held mouse button), opens the message menu (like WhatsApp)
+        var msgs = $('[data-tc-msgs]'), pressTimer = null, longPressed = false;
+        msgs.addEventListener('contextmenu', function (e) {
+            var b = e.target.closest('[data-tc-msg]');
+            if (!b || b.classList.contains('tc-sys') || String(window.getSelection() || '').trim() || e.target.closest('a')) return;
+            e.preventDefault();
+            openMsgMenu(b);
+        });
+        msgs.addEventListener('pointerdown', function (e) {
+            longPressed = false;
+            var b = e.target.closest('[data-tc-msg]');
+            if (e.button !== 0 || !b || b.classList.contains('tc-sys') || e.target.closest('[data-tc-act], .tc-react, a, audio, [data-tc-play], [data-tc-track]')) return;
+            clearTimeout(pressTimer);
+            pressTimer = setTimeout(function () { longPressed = true; openMsgMenu(b); if (navigator.vibrate) navigator.vibrate(15); }, 480);
+        });
+        // the click that ends a long press must not open the photo / close the menu it just opened
+        msgs.addEventListener('click', function (e) {
+            if (longPressed) { longPressed = false; e.preventDefault(); e.stopPropagation(); }
+        }, true);
+        ['pointerup', 'pointercancel', 'pointermove'].forEach(function (ev) {
+            msgs.addEventListener(ev, function (e) { if (ev !== 'pointermove' || Math.abs(e.movementX) + Math.abs(e.movementY) > 6) clearTimeout(pressTimer); });
+        });
+        msgs.addEventListener('scroll', function () { clearTimeout(pressTimer); });
+
         panel.addEventListener('click', function (e) {
             var el;
             if (e.target.closest('[data-tc-close]')) return close();
@@ -1243,6 +1448,17 @@
             if (e.target.closest('[data-tc-info-back]')) { showView('chat'); return focusComposer(); }
             if (e.target.closest('[data-tc-add-people]')) return openGroupForm('add');
             if (e.target.closest('[data-tc-rename]')) return renameGroup();
+            if ((el = e.target.closest('[data-tc-pick-react]'))) return react(+el.closest('[data-tc-msgmenu]').getAttribute('data-for'), el.getAttribute('data-tc-pick-react'));
+            if ((el = e.target.closest('[data-tc-msg-info]'))) return openMsgInfo(+el.closest('[data-tc-msgmenu]').getAttribute('data-for'));
+            if ((el = e.target.closest('[data-tc-msg-copy]'))) {
+                var mm = el.closest('[data-tc-msgmenu]'), txt = mm._copy || '';
+                if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
+                return closeMsgMenu(true);
+            }
+            if ((el = e.target.closest('[data-tc-msginfo-back]'))) { showView('chat'); return focusComposer(); }
+            if ((el = e.target.closest('[data-tc-act]'))) return openMsgMenu(el.closest('[data-tc-msg]'));
+            if ((el = e.target.closest('[data-tc-react]'))) return react(+el.closest('[data-tc-msg]').getAttribute('data-tc-msg'), el.getAttribute('data-tc-react'));
+            if (!e.target.closest('[data-tc-msgmenu]')) closeMsgMenu();
             if ((el = e.target.closest('[data-tc-dm]'))) return startWith(+el.getAttribute('data-tc-dm'));
             if ((el = e.target.closest('[data-tc-admin]'))) return setAdmin(+el.getAttribute('data-tc-admin'), el.getAttribute('data-tc-admin-set') === '1', el);
             if ((el = e.target.closest('[data-tc-remove]'))) return removeMember(+el.getAttribute('data-tc-remove'), el);
@@ -1280,6 +1496,8 @@
                 e.preventDefault(); endSlash(); e.target.value = '/'; return checkPicker();
             }
             if (!$('[data-tc-emoji-box]').hidden && emojiNav(e)) return;
+            if (menuNav(e)) return;
+            if (e.key === 'Escape' && state.view === 'msg-info') { e.preventDefault(); e.stopPropagation(); showView('chat'); return focusComposer(); }
             if (e.key === 'Escape') {
                 e.preventDefault(); e.stopPropagation();
                 if (!$('[data-tc-emoji-box]').hidden) { toggleEmoji(false); return $('[data-tc-input]').focus(); }

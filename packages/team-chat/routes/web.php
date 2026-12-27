@@ -35,6 +35,8 @@ Route::prefix(config('team-chat.routes.prefix', 'team-chat'))->name('team-chat.'
         Route::patch('conversations/{conversation}/members/{user}', [ChatController::class, 'setAdmin'])->name('members.admin');
         Route::delete('conversations/{conversation}/members/{user}', [ChatController::class, 'removeMember'])->name('members.remove');
         Route::patch('conversations/{conversation}', [ChatController::class, 'rename'])->name('rename');
+        Route::post('messages/{message}/react', [ChatController::class, 'react'])->whereNumber('message')->middleware('throttle:60,1')->name('react');
+        Route::get('messages/{message}/info', [ChatController::class, 'info'])->whereNumber('message')->name('info');
         Route::get('files/{message}', [ChatController::class, 'file'])->whereNumber('message')->name('file');
     });
 });

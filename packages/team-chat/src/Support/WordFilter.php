@@ -16,39 +16,54 @@ class WordFilter
     /** @var array<int, string> normalised blocked phrases, each wrapped in spaces */
     private array $phrases;
 
-    public function __construct(array $words, array $allow = [])
+    /** @var array<string, true> the normalised phrases that are about crime, threats or offences (crime-*.txt lists) */
+    private array $crime = [];
+
+    public function __construct(array $words, array $allow = [], array $crimeWords = [])
     {
         $allowed = array_flip(array_map(fn ($w) => self::normalise($w), $allow));
         $phrases = [];
-        foreach ($words as $word) {
+        foreach (array_merge($words, $crimeWords) as $word) {
             $n = self::normalise($word);
             if ($n !== '' && !isset($allowed[$n])) {
                 $phrases[' ' . $n . ' '] = true;
             }
         }
+        foreach ($crimeWords as $word) {
+            $this->crime[self::normalise($word)] = true;
+        }
         $this->phrases = array_keys($phrases);
+    }
+
+    /** True when a firstMatch() result comes from a crime / threat list (it gets its own message). */
+    public function isCrime(?string $match): bool
+    {
+        return $match !== null && isset($this->crime[$match]);
     }
 
     public static function fromConfig(): self
     {
         $cfg = config('team-chat.word_filter', []);
         $words = $cfg['extra'] ?? [];
+        $crime = $cfg['crime_extra'] ?? [];
         $files = $cfg['files'] ?? [];
         if ($cfg['default_lists'] ?? true) {
             $files = array_merge(glob(dirname(__DIR__, 2) . '/resources/words/*.txt') ?: [], $files);
         }
         foreach ($files as $file) {
             if (is_readable($file)) {
+                // files named crime-*.txt hold crime / threat / offence wording
+                $isCrime = str_starts_with(basename($file), 'crime');
                 foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
                     $line = trim($line);
                     if ($line !== '' && !str_starts_with($line, '#')) {
-                        $words[] = $line;
+                        $isCrime ? $crime[] = $line : $words[] = $line;
                     }
                 }
             }
         }
 
-        return new self($words, $cfg['allow'] ?? []);
+        return new self($words, $cfg['allow'] ?? [], $crime);
     }
 
     public function isClean(?string $text): bool

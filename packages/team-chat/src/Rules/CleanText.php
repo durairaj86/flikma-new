@@ -14,8 +14,13 @@ class CleanText implements ValidationRule
         if (!config('team-chat.word_filter.enabled', true) || !is_string($value)) {
             return;
         }
-        if (!app(WordFilter::class)->isClean($value)) {
-            $fail(__('Message not sent: it contains words that are not allowed. Please rewrite it.'));
+        $filter = app(WordFilter::class);
+        $match = $filter->firstMatch($value);
+        if ($match === null) {
+            return;
         }
+        $fail($filter->isCrime($match)
+            ? __('Message not sent: it talks about a crime, a threat or another offence, which is not allowed in the team chat.')
+            : __('Message not sent: it contains words that are not allowed. Please rewrite it.'));
     }
 }

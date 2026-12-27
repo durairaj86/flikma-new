@@ -36,6 +36,9 @@ return [
 
     // Sticker packs: resources/stickers/<pack>/<code>.png (PNG / WebP only, never SVG). Labels are translated with __().
     // A message stores 'pack/code' in meta.sticker; a code not listed here can not be sent.
+    // Long-press reactions, in menu order. One per person per message; the same one again takes it away.
+    'reactions' => ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '✅'],
+
     'stickers' => [
         'flikma' => [
             'thank-you' => 'Thank you', 'done' => 'Done', 'approved' => 'Approved', 'on-the-way' => 'On the way',
@@ -94,6 +97,9 @@ return [
 
         // Extra words without editing the files.
         'extra' => [],
+
+        // Extra crime / threat / offence wording (refused with its own message), like the crime-*.txt lists.
+        'crime_extra' => [],
 
         // Words that look like a blocked word but are fine (e.g. place names).
         'allow' => [],

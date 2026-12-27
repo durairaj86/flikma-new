@@ -23,7 +23,7 @@
             'Could not play this voice clip.', 'Preview', 'Page :n', 'No preview for this file type. Download it to open.', 'Showing the first :n pages.',
             '":name" is larger than this server accepts (:max).',
             'Groups', 'New group', 'Group name', 'Search groups', 'No groups yet.', ':n members', 'Create group (:n)', 'Add people', 'Add (:n)', 'Cancel',
-            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Group admin', 'Chat privately with :name', 'Make admin', 'Remove as admin', 'Choose at least one person.',
+            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Group admin', 'Chat privately with :name', 'Retry', 'Not sent', 'React or see info', 'React', 'Info', 'Copy', 'Message info', 'Seen by', 'Delivered to', 'Not delivered yet', 'No one yet.', 'Everyone has seen it.', 'Seen', 'Seen by everyone', 'Seen by some', 'Delivered', 'Make admin', 'Remove as admin', 'Choose at least one person.',
             'Enter a group name.', 'You', 'Members', 'Mention someone', 'Read by everyone', 'Read by some', 'Managed by Flikma for this job',
             'Space to tick · Enter to create', 'No one else to add.',
             'You are no longer in this chat.', 'Emoji and stickers', 'Emoji', 'Stickers', 'Sticker', 'Recent', 'Smileys', 'Gestures', 'Work',
@@ -41,7 +41,7 @@
          data-base="{{ url(config('team-chat.routes.prefix', 'team-chat')) }}"
          data-poll='@json(config('team-chat.poll_seconds'))' data-max="{{ (int) config('team-chat.messages.max_length', 2000) }}"
          data-upload-kb="{{ \Durai\TeamChat\Support\FileGuard::effectiveMaxKb() }}" data-pdfjs="{{ config('team-chat.pdfjs') }}" data-allowed='@json(config('team-chat.uploads.allowed_extensions'))'
-         data-blocked='@json(config('team-chat.uploads.blocked_extensions'))' data-voice-max="{{ (int) config('team-chat.uploads.voice_max_seconds', 120) }}"
+         data-blocked='@json(config('team-chat.uploads.blocked_extensions'))' data-voice-max="{{ (int) config('team-chat.uploads.voice_max_seconds', 120) }}" data-reactions='@json(array_values(config('team-chat.reactions', [])))'
          data-i18n='@json($tcI18n)'>
 
         {{-- home: inbox / people --}}
@@ -151,6 +151,15 @@
                 <div class="tc-chat-who"><div class="tc-chat-name">{{ __('Group info') }}</div></div>
             </header>
             <div class="tc-info-body" data-tc-info-body></div>
+        </section>
+
+        {{-- message info: who it reached / read, with times --}}
+        <section class="tc-view" data-tc-view="msg-info" hidden>
+            <header class="tc-chat-head">
+                <button type="button" class="tc-icon-btn tc-plain" data-tc-msginfo-back title="{{ __('Back') }} (Esc)" aria-label="{{ __('Back') }}"><i class="bi bi-chevron-left tc-flip"></i></button>
+                <div class="tc-chat-who"><div class="tc-chat-name">{{ __('Message info') }}</div></div>
+            </header>
+            <div class="tc-info-body" data-tc-msginfo-body></div>
         </section>
     </div>
     <div class="tc-toasts" data-tc-toasts aria-live="polite"></div>

@@ -127,6 +127,8 @@ class ChatService
             'person' => $c->type === 'group' ? null : $other,
             'read_upto' => $this->othersReadUpto($id),
             'read_any' => $this->othersReadAny($id),
+            'delivered_upto' => $this->othersDeliveredUpto($id),
+            'rx' => $this->reactionCursor($id),
             'members' => count($otherIds) + 1,
             'can_manage' => $this->canManage($c),
             'managed' => $c->type === 'group' && $c->direct_key !== null,
@@ -279,8 +281,9 @@ class ChatService
         }
         // senders plus the people named in "added / removed" lines
         $users = $this->users($rows->pluck('user_id')->merge($rows->flatMap(fn ($m) => $m->meta['users'] ?? []))->unique()->all());
+        $reactions = $this->reactionMap($rows->pluck('id')->all());
 
-        return $rows->map(fn ($m) => $this->present($m, $users))->all();
+        return $rows->map(fn ($m) => ['reactions' => $reactions[$m->id] ?? []] + $this->present($m, $users))->all();
     }
 
     /** How many colleagues show as online now. */
@@ -304,8 +307,9 @@ class ChatService
      * One check for news: unread total, messages from others newer than $since (for pop-ups, muted chats left out),
      * and — when a chat is open — its messages newer than $after and the other side's read mark.
      */
-    public function poll(int $since, ?int $open = null, int $after = 0): array
+    public function poll(int $since, ?int $open = null, int $after = 0, ?int $rx = null): array
     {
+        $this->markDelivered();
         $muted = $this->tenant(Participant::query())->where('user_id', $this->me)->where('muted', true)->pluck('conversation_id')->all();
         $incoming = $this->tenant(Message::query())
             ->whereIn('conversation_id', $this->myConversationIds())
@@ -327,8 +331,16 @@ class ChatService
         } elseif ($open) {
             // after = 0 (an empty chat, nothing shown yet) still sends what has arrived; the panel skips ids it already shows
             $out['open'] = ['id' => $open, 'messages' => $this->messages($open, null, $after ?: null), 'read_upto' => $this->othersReadUpto($open),
-                'read_any' => $this->othersReadAny($open), 'online' => $this->othersOnline($open),
+                'read_any' => $this->othersReadAny($open), 'delivered_upto' => $this->othersDeliveredUpto($open), 'online' => $this->othersOnline($open),
                 'members' => $this->tenant(Participant::query())->where('conversation_id', $open)->count()];
+            if ($rx !== null) {
+                // reactions added, changed or taken away since the screen's cursor: the full list of each such message
+                $changed = $this->tenant(DB::table('chat_message_reactions'))->where('conversation_id', $open)->where('id', '>', $rx)
+                    ->distinct()->pluck('message_id')->map(fn ($v) => (int) $v)->all();
+                $map = $this->reactionMap($changed);
+                $out['open']['reactions'] = (object) collect($changed)->mapWithKeys(fn ($id) => [$id => $map[$id] ?? []])->all();
+                $out['open']['rx'] = $this->reactionCursor($open);
+            }
         }
 
         return $out;
@@ -438,7 +450,7 @@ class ChatService
             $m = Message::create($this->tenantValues() + ['conversation_id' => $c->id, 'user_id' => $this->me] + $values);
             $this->tenant(Conversation::query())->whereKey($c->id)->update(['last_message_at' => $m->created_at, 'updated_at' => now()]);
             $this->tenant(Participant::query())->where('conversation_id', $c->id)->where('user_id', $this->me)
-                ->update(['last_read_message_id' => $m->id]);
+                ->update(['last_read_message_id' => $m->id, 'delivered_upto' => $m->id]);
 
             return $m;
         });
@@ -456,10 +468,130 @@ class ChatService
     public function markRead(int $conversationId, int $messageId): void
     {
         $this->mine($conversationId);
-        $max = (int) $this->tenant(Message::query())->where('conversation_id', $conversationId)->max('id');
-        $this->tenant(Participant::query())->where('conversation_id', $conversationId)->where('user_id', $this->me)
-            ->where('last_read_message_id', '<', min($messageId, $max))
-            ->update(['last_read_message_id' => min($messageId, $max), 'updated_at' => now()]);
+        $upto = min($messageId, (int) $this->tenant(Message::query())->where('conversation_id', $conversationId)->max('id'));
+        $p = $this->tenant(Participant::query())->where('conversation_id', $conversationId)->where('user_id', $this->me)->first();
+        if (!$p || $upto <= (int) $p->last_read_message_id) {
+            return;
+        }
+        $this->tenant(Participant::query())->whereKey($p->id)
+            ->update(['last_read_message_id' => $upto, 'delivered_upto' => max($upto, (int) $p->delivered_upto), 'updated_at' => now()]);
+        if ($upto > (int) $p->delivered_upto) {
+            $this->receipt($conversationId, 'delivered', $upto);
+        }
+        $this->receipt($conversationId, 'read', $upto);
+    }
+
+    /**
+     * Messages from others that reached this user's screen (any poll counts, the panel open or not) move their delivered
+     * mark forward; one query, which only looks at messages above each chat's current mark.
+     */
+    public function markDelivered(): void
+    {
+        $tc = $this->tenantCol;
+        $rows = DB::table('chat_participants as p')
+            ->join('chat_messages as m', function ($j) use ($tc) {
+                $j->on('m.conversation_id', '=', 'p.conversation_id')->on('m.id', '>', 'p.delivered_upto')
+                    ->where('m.user_id', '!=', $this->me)->whereNull('m.deleted_at');
+                if ($tc) {
+                    $j->on("m.$tc", '=', "p.$tc");
+                }
+            })
+            ->where('p.user_id', $this->me)
+            ->when($tc, fn ($q) => $q->where("p.$tc", $this->tenant))
+            ->groupBy('p.id', 'p.conversation_id')
+            ->get([DB::raw('p.id as pid'), 'p.conversation_id', DB::raw('MAX(m.id) as upto')]);
+        foreach ($rows as $r) {
+            $this->tenant(Participant::query())->whereKey($r->pid)->where('delivered_upto', '<', $r->upto)
+                ->update(['delivered_upto' => $r->upto]);
+            $this->receipt((int) $r->conversation_id, 'delivered', (int) $r->upto);
+        }
+    }
+
+    private function receipt(int $conversationId, string $kind, int $upto): void
+    {
+        DB::table('chat_receipts')->insert($this->tenantValues() + [
+            'conversation_id' => $conversationId, 'user_id' => $this->me, 'kind' => $kind, 'upto_id' => $upto, 'created_at' => now(),
+        ]);
+    }
+
+    // ---- reactions and message info ----------------------------------------------------------------------
+
+    /** One reaction per person: a new emoji replaces theirs, the same one (or null) takes it away. */
+    public function react(int $messageId, ?string $emoji): array
+    {
+        $m = $this->tenant(Message::query())->whereKey($messageId)->whereIn('conversation_id', $this->myConversationIds())->first();
+        abort_unless($m, 404);
+        abort_if($m->type === 'system', 422);
+        abort_unless($emoji === null || in_array($emoji, config('team-chat.reactions', []), true), 422, __('This reaction is not available.'));
+
+        DB::transaction(function () use ($m, $emoji) {
+            $q = fn () => $this->tenant(DB::table('chat_message_reactions'))->where('message_id', $m->id)->where('user_id', $this->me);
+            $old = $q()->lockForUpdate()->value('emoji');
+            $q()->delete();
+            // a new row even when taking it away, so other screens see the change by id
+            DB::table('chat_message_reactions')->insert($this->tenantValues() + [
+                'conversation_id' => $m->conversation_id, 'message_id' => $m->id, 'user_id' => $this->me,
+                'emoji' => $emoji !== null && $emoji !== $old ? $emoji : null, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        });
+
+        return ['message_id' => $m->id, 'reactions' => $this->reactionMap([$m->id])[$m->id] ?? [], 'rx' => $this->reactionCursor((int) $m->conversation_id)];
+    }
+
+    /** [message id => [{emoji, count, mine, names}]], emojis in the configured order. */
+    private function reactionMap(array $messageIds): array
+    {
+        if (!$messageIds) {
+            return [];
+        }
+        $rows = $this->tenant(DB::table('chat_message_reactions'))->whereIn('message_id', $messageIds)->whereNotNull('emoji')
+            ->orderBy('id')->get(['message_id', 'user_id', 'emoji']);
+        if ($rows->isEmpty()) {
+            return [];
+        }
+        $users = $this->users($rows->pluck('user_id')->all());
+        $order = array_flip(config('team-chat.reactions', []));
+
+        return $rows->groupBy('message_id')->map(fn ($g) => $g->groupBy('emoji')->map(fn ($e, $emoji) => [
+            'emoji' => (string) $emoji,
+            'count' => $e->count(),
+            'mine' => $e->contains(fn ($r) => (int) $r->user_id === $this->me),
+            'names' => $e->map(fn ($r) => (int) $r->user_id === $this->me ? __('You') : ($users[(int) $r->user_id]['name'] ?? __('Former colleague')))->values()->all(),
+        ])->sortBy(fn ($r) => $order[$r['emoji']] ?? 99)->values()->all())->all();
+    }
+
+    private function reactionCursor(int $conversationId): int
+    {
+        return (int) $this->tenant(DB::table('chat_message_reactions'))->where('conversation_id', $conversationId)->max('id');
+    }
+
+    /** Message info, for the sender only: per other member when it reached them and when they read it. */
+    public function info(int $messageId): array
+    {
+        $m = $this->tenant(Message::query())->whereKey($messageId)->whereIn('conversation_id', $this->myConversationIds())->first();
+        abort_unless($m, 404);
+        abort_unless((int) $m->user_id === $this->me && $m->type !== 'system', 403);
+
+        // people who joined after the message are left out (they were never sent it)
+        $parts = $this->tenant(Participant::query())->where('conversation_id', $m->conversation_id)->where('user_id', '!=', $this->me)
+            ->where('created_at', '<=', $m->created_at)->get(['user_id', 'last_read_message_id', 'delivered_upto']);
+        $times = $this->tenant(DB::table('chat_receipts'))->where('conversation_id', $m->conversation_id)->where('upto_id', '>=', $m->id)
+            ->whereIn('user_id', $parts->pluck('user_id'))->groupBy('user_id', 'kind')
+            ->get(['user_id', 'kind', DB::raw('MIN(created_at) as at')])->groupBy('user_id');
+        $users = $this->users(array_merge([$this->me], $parts->pluck('user_id')->all()));
+        $iso = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->toIso8601String() : null;
+
+        $members = $parts->map(function ($p) use ($m, $times, $users, $iso) {
+            $t = ($times[$p->user_id] ?? collect())->pluck('at', 'kind');
+            $read = (int) $p->last_read_message_id >= $m->id;
+            $delivered = $read || (int) $p->delivered_upto >= $m->id;
+
+            return ($users[(int) $p->user_id] ?? ['id' => (int) $p->user_id, 'name' => __('Former colleague'), 'initials' => '?', 'photo' => null])
+                + ['read' => $read, 'read_at' => $read ? $iso($t['read'] ?? null) : null,
+                   'delivered' => $delivered, 'delivered_at' => $delivered ? $iso($t['delivered'] ?? ($t['read'] ?? null)) : null];
+        })->sortBy(fn ($r) => [$r['read'] ? 0 : ($r['delivered'] ? 1 : 2), $r['read_at'] ?? $r['delivered_at'] ?? ''])->values()->all();
+
+        return ['message' => $this->present($m, $users), 'members' => $members];
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------
@@ -522,6 +654,13 @@ class ChatService
     }
 
     /** The furthest anyone else has read: up to here at least one person has read (grey double tick in groups). */
+    /** Newest message that has reached every other member (what they read has reached them too). */
+    private function othersDeliveredUpto(int $conversationId): int
+    {
+        return (int) $this->tenant(Participant::query())->where('conversation_id', $conversationId)->where('user_id', '!=', $this->me)
+            ->min(DB::raw('GREATEST(delivered_upto, last_read_message_id)'));
+    }
+
     private function othersReadAny(int $conversationId): int
     {
         return (int) $this->tenant(Participant::query())->where('conversation_id', $conversationId)->where('user_id', '!=', $this->me)
@@ -589,6 +728,7 @@ class ChatService
                 'duration' => $m->duration ? (int) $m->duration : null,
             ] : null,
             'mentions' => array_map('intval', $m->meta['mentions'] ?? []),
+            'reactions' => [],
             'sticker' => !$gone && $m->type === 'sticker' ? $this->stickerCard((string) ($m->meta['sticker'] ?? '')) : null,
             'system' => $m->type === 'system' ? $this->systemText($m, $users) : null,
             'preview' => $gone ? __('Message deleted') : ($m->type === 'system' ? $this->systemText($m, $users) : $this->previewText($m)),
