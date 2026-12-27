@@ -306,6 +306,8 @@
         if (panel.classList.contains('is-open')) { showTab(tab); return; }
         lastFocus = document.activeElement;
         pauseFocusTraps();
+        // the slide is switched on at the first open, never during page load (see the CSS)
+        if (!panel.classList.contains('st-anim')) { panel.classList.add('st-anim'); void panel.offsetWidth; }
         panel.classList.add('is-open');
         panel.setAttribute('aria-hidden', 'false');
         if (tab === 'new') {

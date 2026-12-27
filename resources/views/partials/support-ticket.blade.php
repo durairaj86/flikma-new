@@ -27,114 +27,6 @@
             'Draw on the screenshot to show the problem. Hold Shift for straight lines. Blur hides private data.',
         ])->mapWithKeys(fn ($k) => [$k => __($k)]);
     @endphp
-    <div id="supportTicketPanel" class="support-ticket-panel" role="dialog" aria-modal="false" aria-labelledby="supportTicketHeading" aria-hidden="true"
-         data-url="{{ route('support-tickets.store') }}" data-csrf="{{ csrf_token() }}" data-error-page="{{ !empty($ticketErrorPage) ? $ticketErrorPage : '' }}"
-         data-i18n='@json($ticketI18n)' data-editor-i18n='@json($editorI18n)'
-         data-editor-src="{{ asset('js/screenshot-editor.js') }}?v={{ appVersion() }}"
-         data-mine-url="{{ route('support-tickets.mine') }}">
-        <form id="supportTicketForm" class="support-ticket-inner" novalidate>
-            <div class="support-ticket-header">
-                <div class="fw-bold d-flex align-items-center gap-2" id="supportTicketHeading">
-                    <i class="bi bi-ticket-perforated text-primary"></i>
-                    <span>{{ __('Raise a ticket') }}</span>
-                </div>
-                <button type="button" class="support-ticket-close" data-ticket-close aria-label="{{ __('Close') }}">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-
-            <div class="support-ticket-tabs" role="tablist">
-                <button type="button" role="tab" class="is-active" aria-selected="true" data-ticket-tab="new"><i class="bi bi-plus-circle"></i> {{ __('New ticket') }}</button>
-                <button type="button" role="tab" aria-selected="false" data-ticket-tab="mine"><i class="bi bi-list-ul"></i> {{ __('My tickets') }}</button>
-            </div>
-
-            <div class="support-ticket-body support-ticket-mine d-none" data-ticket-pane="mine" role="tabpanel">
-                <div data-ticket-mine></div>
-            </div>
-
-            <div class="support-ticket-body" data-ticket-pane="new" role="tabpanel">
-                <label class="form-label small text-muted mb-1" for="supportTicketUrl">{{ __('Page link') }}</label>
-                <div class="input-group input-group-sm mb-1">
-                    <input type="text" class="form-control" id="supportTicketUrl" name="page_url" maxlength="2000" autocomplete="off">
-                    <button type="button" class="btn btn-outline-secondary" data-ticket-copy title="{{ __('Copy link') }}" aria-label="{{ __('Copy link') }}">
-                        <i class="bi bi-clipboard"></i>
-                    </button>
-                </div>
-                <div class="support-ticket-note small mb-3" data-ticket-copy-note></div>
-
-                <div class="alert alert-danger py-2 px-3 small mb-3 d-none" data-ticket-error-box>
-                    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle"></i> {{ __('This page showed an error. A screenshot is attached to the ticket.') }}</div>
-                    <ul class="mb-0 ps-3 support-ticket-errors" data-ticket-error-list></ul>
-                </div>
-
-                <div class="mb-3">
-                    <div class="support-ticket-shot d-none" data-ticket-shot>
-                        <button type="button" class="support-ticket-shot-view" data-ticket-shot-edit title="{{ __('Highlight / mark up') }}">
-                            <img alt="{{ __('Screenshot') }}" data-ticket-shot-img>
-                        </button>
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-sm btn-primary" data-ticket-shot-edit>
-                                <i class="bi bi-brush"></i> {{ __('Highlight / mark up') }}
-                            </button>
-                            <button type="button" class="btn btn-sm btn-light border" data-ticket-shot-remove>
-                                <i class="bi bi-trash"></i> {{ __('Remove screenshot') }}
-                            </button>
-                        </div>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ticket-shot-add>
-                        <i class="bi bi-camera"></i> {{ __('Attach screenshot') }}
-                    </button>
-                    <span class="small text-muted ms-2" data-ticket-shot-status></span>
-                </div>
-
-                <div class="mb-3">
-                    <div class="support-ticket-images d-none mb-2" data-ticket-images></div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ticket-image-add>
-                        <i class="bi bi-image"></i> {{ __('Upload image') }}
-                    </button>
-                    <span class="small text-muted ms-2">{{ __('or paste / drop an image here') }}</span>
-                    <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden data-ticket-image-input>
-                    <div class="small text-danger mt-1" data-ticket-images-status></div>
-                </div>
-
-                <div class="mb-3" role="radiogroup" aria-label="{{ __('Type') }}">
-                    <div class="form-label small text-muted mb-1">{{ __('Type') }}</div>
-                    <div class="btn-group w-100" role="group">
-                        <input type="radio" class="btn-check" name="type" id="supportTicketIssue" value="issue" checked>
-                        <label class="btn btn-outline-danger btn-sm" for="supportTicketIssue"><i class="bi bi-bug"></i> {{ __('Issue') }}</label>
-                        <input type="radio" class="btn-check" name="type" id="supportTicketSuggestion" value="suggestion">
-                        <label class="btn btn-outline-primary btn-sm" for="supportTicketSuggestion"><i class="bi bi-lightbulb"></i> {{ __('Suggestion') }}</label>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label small text-muted mb-1" for="supportTicketTitle">{{ __('Title') }} <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control form-control-sm" id="supportTicketTitle" name="title" maxlength="150" required autocomplete="off">
-                </div>
-
-                <div class="mb-2">
-                    <label class="form-label small text-muted mb-1" for="supportTicketDescription">{{ __('Details') }} <span class="text-danger">*</span></label>
-                    <textarea class="form-control form-control-sm" id="supportTicketDescription" name="description" rows="6" maxlength="5000" required
-                              placeholder="{{ __('What happened, or what would you like us to add?') }}"></textarea>
-                </div>
-                <div class="small text-danger" data-ticket-message></div>
-            </div>
-
-            <div class="support-ticket-footer" data-ticket-pane="new">
-                <span class="small text-muted me-auto">Ctrl+Enter</span>
-                <button type="button" class="btn btn-light btn-sm" data-ticket-close>{{ __('Cancel') }}</button>
-                <button type="submit" class="btn btn-primary btn-sm" data-ticket-submit>
-                    <i class="bi bi-send"></i> {{ __('Raise a ticket') }}
-                </button>
-            </div>
-        </form>
-    </div>
-
-    {{-- While a modal is open the rail sits under its backdrop and cannot be clicked: this copy floats above it (shown by CSS only then). --}}
-    <button type="button" class="support-ticket-fab" data-support-ticket title="{{ __('Raise a ticket') }} (Alt+T)" aria-label="{{ __('Raise a ticket') }}">
-        <i class="bi bi-ticket-perforated"></i>
-    </button>
-
     <style>
         .support-ticket-panel {
             position: fixed;
@@ -147,10 +39,12 @@
             box-shadow: -12px 0 32px rgba(0, 0, 0, .18);
             z-index: 1065; /* above the rail (1090 drops to 1040 under a modal) and above an open modal (1055), so an error in a modal can be reported */
             transform: translateX(105%);
-            transition: transform .25s ease;
             visibility: hidden;
         }
         .support-ticket-panel.is-open { transform: translateX(0); visibility: visible; }
+        /* the slide only after the page has loaded (support-ticket.js adds st-anim), so a refresh never shows the drawer sliding away */
+        .support-ticket-panel.st-anim { transition: transform .25s ease, visibility 0s linear .25s; }
+        .support-ticket-panel.st-anim.is-open { transition: transform .25s ease, visibility 0s; }
         body:not(.modal-open) .support-ticket-panel { z-index: 1100; }
         [dir="rtl"] .support-ticket-panel { right: auto; left: 0; transform: translateX(-105%); box-shadow: 12px 0 32px rgba(0, 0, 0, .18); }
         [dir="rtl"] .support-ticket-panel.is-open { transform: translateX(0); }
@@ -266,4 +160,112 @@
         [data-theme="dark"] .support-ticket-fab { background: rgba(45, 49, 60, .85); color: #ced4da; }
         @media print { .support-ticket-panel, .support-ticket-fab { display: none !important; } }
     </style>
+    <div id="supportTicketPanel" class="support-ticket-panel" role="dialog" aria-modal="false" aria-labelledby="supportTicketHeading" aria-hidden="true"
+         data-url="{{ route('support-tickets.store') }}" data-csrf="{{ csrf_token() }}" data-error-page="{{ !empty($ticketErrorPage) ? $ticketErrorPage : '' }}"
+         data-i18n='@json($ticketI18n)' data-editor-i18n='@json($editorI18n)'
+         data-editor-src="{{ asset('js/screenshot-editor.js') }}?v={{ appVersion() }}"
+         data-mine-url="{{ route('support-tickets.mine') }}">
+        <form id="supportTicketForm" class="support-ticket-inner" novalidate>
+            <div class="support-ticket-header">
+                <div class="fw-bold d-flex align-items-center gap-2" id="supportTicketHeading">
+                    <i class="bi bi-ticket-perforated text-primary"></i>
+                    <span>{{ __('Raise a ticket') }}</span>
+                </div>
+                <button type="button" class="support-ticket-close" data-ticket-close aria-label="{{ __('Close') }}">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="support-ticket-tabs" role="tablist">
+                <button type="button" role="tab" class="is-active" aria-selected="true" data-ticket-tab="new"><i class="bi bi-plus-circle"></i> {{ __('New ticket') }}</button>
+                <button type="button" role="tab" aria-selected="false" data-ticket-tab="mine"><i class="bi bi-list-ul"></i> {{ __('My tickets') }}</button>
+            </div>
+
+            <div class="support-ticket-body support-ticket-mine d-none" data-ticket-pane="mine" role="tabpanel">
+                <div data-ticket-mine></div>
+            </div>
+
+            <div class="support-ticket-body" data-ticket-pane="new" role="tabpanel">
+                <label class="form-label small text-muted mb-1" for="supportTicketUrl">{{ __('Page link') }}</label>
+                <div class="input-group input-group-sm mb-1">
+                    <input type="text" class="form-control" id="supportTicketUrl" name="page_url" maxlength="2000" autocomplete="off">
+                    <button type="button" class="btn btn-outline-secondary" data-ticket-copy title="{{ __('Copy link') }}" aria-label="{{ __('Copy link') }}">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                </div>
+                <div class="support-ticket-note small mb-3" data-ticket-copy-note></div>
+
+                <div class="alert alert-danger py-2 px-3 small mb-3 d-none" data-ticket-error-box>
+                    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle"></i> {{ __('This page showed an error. A screenshot is attached to the ticket.') }}</div>
+                    <ul class="mb-0 ps-3 support-ticket-errors" data-ticket-error-list></ul>
+                </div>
+
+                <div class="mb-3">
+                    <div class="support-ticket-shot d-none" data-ticket-shot>
+                        <button type="button" class="support-ticket-shot-view" data-ticket-shot-edit title="{{ __('Highlight / mark up') }}">
+                            <img alt="{{ __('Screenshot') }}" data-ticket-shot-img>
+                        </button>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-primary" data-ticket-shot-edit>
+                                <i class="bi bi-brush"></i> {{ __('Highlight / mark up') }}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light border" data-ticket-shot-remove>
+                                <i class="bi bi-trash"></i> {{ __('Remove screenshot') }}
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ticket-shot-add>
+                        <i class="bi bi-camera"></i> {{ __('Attach screenshot') }}
+                    </button>
+                    <span class="small text-muted ms-2" data-ticket-shot-status></span>
+                </div>
+
+                <div class="mb-3">
+                    <div class="support-ticket-images d-none mb-2" data-ticket-images></div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ticket-image-add>
+                        <i class="bi bi-image"></i> {{ __('Upload image') }}
+                    </button>
+                    <span class="small text-muted ms-2">{{ __('or paste / drop an image here') }}</span>
+                    <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden data-ticket-image-input>
+                    <div class="small text-danger mt-1" data-ticket-images-status></div>
+                </div>
+
+                <div class="mb-3" role="radiogroup" aria-label="{{ __('Type') }}">
+                    <div class="form-label small text-muted mb-1">{{ __('Type') }}</div>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="type" id="supportTicketIssue" value="issue" checked>
+                        <label class="btn btn-outline-danger btn-sm" for="supportTicketIssue"><i class="bi bi-bug"></i> {{ __('Issue') }}</label>
+                        <input type="radio" class="btn-check" name="type" id="supportTicketSuggestion" value="suggestion">
+                        <label class="btn btn-outline-primary btn-sm" for="supportTicketSuggestion"><i class="bi bi-lightbulb"></i> {{ __('Suggestion') }}</label>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-muted mb-1" for="supportTicketTitle">{{ __('Title') }} <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control form-control-sm" id="supportTicketTitle" name="title" maxlength="150" required autocomplete="off">
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label small text-muted mb-1" for="supportTicketDescription">{{ __('Details') }} <span class="text-danger">*</span></label>
+                    <textarea class="form-control form-control-sm" id="supportTicketDescription" name="description" rows="6" maxlength="5000" required
+                              placeholder="{{ __('What happened, or what would you like us to add?') }}"></textarea>
+                </div>
+                <div class="small text-danger" data-ticket-message></div>
+            </div>
+
+            <div class="support-ticket-footer" data-ticket-pane="new">
+                <span class="small text-muted me-auto">Ctrl+Enter</span>
+                <button type="button" class="btn btn-light btn-sm" data-ticket-close>{{ __('Cancel') }}</button>
+                <button type="submit" class="btn btn-primary btn-sm" data-ticket-submit>
+                    <i class="bi bi-send"></i> {{ __('Raise a ticket') }}
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {{-- While a modal is open the rail sits under its backdrop and cannot be clicked: this copy floats above it (shown by CSS only then). --}}
+    <button type="button" class="support-ticket-fab" data-support-ticket title="{{ __('Raise a ticket') }} (Alt+T)" aria-label="{{ __('Raise a ticket') }}">
+        <i class="bi bi-ticket-perforated"></i>
+    </button>
+
 @endauth
