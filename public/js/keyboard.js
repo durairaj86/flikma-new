@@ -633,6 +633,7 @@
             ['Alt + S', 'Save the form'],
             ['Alt + C', 'Open / close the team chat (Esc goes back, Enter sends)'],
             ['Alt + B', 'In the team chat: back to the chat you were in before'],
+            ['Alt + P', 'In the team chat: take a picture of the screen, mark it up and send it'],
             ['Alt + T', 'Raise a support ticket (the page link, and a screenshot when the page showed an error, are added)'],
             ['Alt + L', 'Lock the screen (every open Flikma tab locks; unlock with your password)'],
             ['Esc', 'Close dropdown, menu or form'],

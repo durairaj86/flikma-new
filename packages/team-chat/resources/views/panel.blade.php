@@ -7,6 +7,14 @@
 @endphp
 @if($tcUser && $tcHost->canChat($tcUser))
     @php
+        $tcEditor = config('team-chat.capture.editor');
+        $tcEditor = $tcEditor && !preg_match('#^https?://#', $tcEditor) ? asset($tcEditor) . '?v=' . @filemtime(public_path($tcEditor)) : $tcEditor;
+        // the mark-up editor's own labels, translated here (it shows them as given)
+        $tcEditorI18n = collect([
+            'Mark up screenshot', 'Select / move', 'Crop', 'Arrow', 'Line', 'Rectangle', 'Ellipse', 'Pen', 'Highlighter', 'Text', 'Numbered step',
+            'Blur (hide private data)', 'Custom colour', 'Size', 'Undo', 'Redo', 'Delete selected', 'Fit / 100%', 'Cancel', 'Done', 'Apply',
+            'Draw on the screenshot to show the problem. Hold Shift for straight lines. Blur hides private data.',
+        ])->mapWithKeys(fn ($k) => [$k => __($k)]);
         $tcI18n = collect([
             'Team chat', 'Inbox', 'People', 'Search people or messages', 'Search people', 'New chat', 'Close', 'Minimise', 'Back',
             'No chats yet. Start one from People.', 'No one found.', 'No messages match.', 'Loading...', 'Could not load. Please try again.',
@@ -23,12 +31,12 @@
             'Could not play this voice clip.', 'Preview', 'Page :n', 'No preview for this file type. Download it to open.', 'Showing the first :n pages.',
             '":name" is larger than this server accepts (:max).',
             'Groups', 'New group', 'Group name', 'Search groups', 'No groups yet.', ':n members', 'Create group (:n)', 'Add people', 'Add (:n)', 'Cancel',
-            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Group admin', 'Chat privately with :name', 'Retry', 'Not sent', 'React or see info', 'React', 'Info', 'Copy', 'Message info', 'Seen by', 'Delivered to', 'Not delivered yet', 'No one yet.', 'Everyone has seen it.', 'Seen', 'Seen by everyone', 'Seen by some', 'Delivered', 'Make admin', 'Remove as admin', 'Choose at least one person.',
+            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Group admin', 'Chat privately with :name', 'Retry', 'Not sent', 'Screen capture and mark up', 'Taking the screen picture...', 'Could not take the screen picture.', 'screen-capture', 'React or see info', 'React', 'Info', 'Copy', 'Message info', 'Seen by', 'Delivered to', 'Not delivered yet', 'No one yet.', 'Everyone has seen it.', 'Seen', 'Seen by everyone', 'Seen by some', 'Delivered', 'Make admin', 'Remove as admin', 'Choose at least one person.',
             'Enter a group name.', 'You', 'Members', 'Mention someone', 'Read by everyone', 'Read by some', 'Managed by Flikma for this job',
             'Space to tick · Enter to create', 'No one else to add.',
             'You are no longer in this chat.', 'Emoji and stickers', 'Emoji', 'Stickers', 'Sticker', 'Recent', 'Smileys', 'Gestures', 'Work',
             'Travel', 'Symbols', 'Send sticker: :label', 'This sticker is not available.',
-            'Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back', 'Voice clips need a secure address (https://). This page is open with http://, so the browser does not allow the microphone.', 'Open the secure page', 'Pick what to share', 'Search :module by number or name', 'No results.', 'Latest', 'Message ( / to share )',
+            'Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+P screen · Alt+V voice · Alt+B previous chat · Esc back', 'Voice clips need a secure address (https://). This page is open with http://, so the browser does not allow the microphone.', 'Open the secure page', 'Pick what to share', 'Search :module by number or name', 'No results.', 'Latest', 'Message ( / to share )',
             'Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back',
             'Your browser is asking to use the microphone. Choose Allow.', 'Try again', 'No sound. Is your microphone on and not muted?',
             'The microphone is blocked for this site. Click the lock icon next to the web address, set Microphone to Allow, then press Try again.',
@@ -42,6 +50,7 @@
          data-poll='@json(config('team-chat.poll_seconds'))' data-max="{{ (int) config('team-chat.messages.max_length', 2000) }}"
          data-upload-kb="{{ \Durai\TeamChat\Support\FileGuard::effectiveMaxKb() }}" data-pdfjs="{{ config('team-chat.pdfjs') }}" data-allowed='@json(config('team-chat.uploads.allowed_extensions'))'
          data-blocked='@json(config('team-chat.uploads.blocked_extensions'))' data-voice-max="{{ (int) config('team-chat.uploads.voice_max_seconds', 120) }}" data-reactions='@json(array_values(config('team-chat.reactions', [])))'
+         data-capture-lib="{{ config('team-chat.capture.html2canvas') }}" data-editor-src="{{ $tcEditor }}" data-editor-i18n='@json($tcEditorI18n)'
          data-i18n='@json($tcI18n)'>
 
         {{-- home: inbox / people --}}
@@ -106,6 +115,9 @@
                 <div class="tc-compose" data-tc-compose>
                     <button type="button" class="tc-ibtn" data-tc-emoji title="{{ __('Emoji and stickers') }} (Alt+E)" aria-label="{{ __('Emoji and stickers') }}" aria-expanded="false"><i class="bi bi-emoji-smile"></i></button>
                     <button type="button" class="tc-ibtn" data-tc-attach title="{{ __('Attach a file') }} (Alt+U)" aria-label="{{ __('Attach a file') }}"><i class="bi bi-paperclip"></i></button>
+                    @if(config('team-chat.capture.html2canvas'))
+                        <button type="button" class="tc-ibtn" data-tc-capture title="{{ __('Screen capture and mark up') }} (Alt+P)" aria-label="{{ __('Screen capture and mark up') }}"><i class="bi bi-camera"></i></button>
+                    @endif
                     <input type="file" data-tc-file hidden multiple accept="{{ collect(config('team-chat.uploads.allowed_extensions'))->map(fn ($e) => '.' . $e)->implode(',') }}">
                     <textarea data-tc-input rows="1" maxlength="{{ (int) config('team-chat.messages.max_length', 2000) }}"
                               placeholder="{{ __('Message ( / to share )') }}" aria-label="{{ __('Type a message...') }}"></textarea>
@@ -120,7 +132,7 @@
                     <button type="button" class="tc-send" data-tc-rec-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
                 </div>
             </div>
-            <div class="tc-hint" data-tc-hint>{{ __('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back') }}</div>
+            <div class="tc-hint" data-tc-hint>{{ __('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+P screen · Alt+V voice · Alt+B previous chat · Esc back') }}</div>
             <div class="tc-drop" data-tc-drop hidden><i class="bi bi-cloud-arrow-up"></i> {{ __('Drop files to send') }}</div>
         </section>
 

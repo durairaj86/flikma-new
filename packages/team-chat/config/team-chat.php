@@ -34,6 +34,14 @@ return [
     // pdf.js (loaded only when a chat shows a PDF) draws PDF previews in the chat and the viewer. null = no PDF previews.
     'pdfjs' => 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
 
+    // Screen capture button in the chat (Alt+P): html2canvas-pro takes a picture of the page (null hides the button).
+    // 'editor' = optional mark-up script (a path under public/ or a full URL) that defines
+    // window.FKScreenshotEditor.open(blob, strings, {unchangedAsBlob: true}) → Promise<Blob|null> (null = cancelled); without it the picture is sent as it is.
+    'capture' => [
+        'html2canvas' => 'https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js',
+        'editor' => null,
+    ],
+
     // Sticker packs: resources/stickers/<pack>/<code>.png (PNG / WebP only, never SVG). Labels are translated with __().
     // A message stores 'pack/code' in meta.sticker; a code not listed here can not be sent.
     // Long-press reactions, in menu order. One per person per message; the same one again takes it away.

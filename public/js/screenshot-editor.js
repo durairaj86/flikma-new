@@ -1,6 +1,8 @@
 /* Screenshot mark-up editor (ported from the Framezo extension's editor, without library / download / Pro parts).
-   FKScreenshotEditor.open(blob, strings) shows a full-screen editor over everything and resolves with the marked-up
-   JPEG blob on Done, or null on Cancel. Used by the "Raise a ticket" drawer (public/js/support-ticket.js).
+   FKScreenshotEditor.open(blob, strings, opts) shows a full-screen editor over everything and resolves with the marked-up
+   JPEG blob on Done, or null on Cancel. Done without any change resolves null too ("keep the original"), unless
+   opts.unchangedAsBlob is set: then it resolves with the original blob (the team chat sends it).
+   Used by the "Raise a ticket" drawer (public/js/support-ticket.js) and the team chat's screen capture.
    Tools: select/move, crop, arrow, line, rectangle, ellipse, pen, highlighter, text, numbered step, blur. */
 (function () {
     'use strict';
@@ -31,7 +33,7 @@
     var root, canvas, ctx, stage, wrap, textEditor, S = {};
     var base = null, shapes = [], undoStack = [], redoStack = [], tool = 'rect', color = COLORS[0], widthLevel = 4, unit = 1;
     var zoom = 1, fitMode = true, selected = null, draft = null, drag = null, cropRect = null, editingText = null, stepCounter = 1;
-    var textIsNew = false, textOriginal = null, resolver = null;
+    var textIsNew = false, textOriginal = null, resolver = null, inputBlob = null, opts = {};
 
     function $(id) { return root.querySelector('[data-ed="' + id + '"]'); }
     function L(key) { return S[key] || key; }
@@ -629,7 +631,7 @@
     function done() {
         if (editingText) commitText();
         if (!base) return close(null);
-        if (!undoStack.length) return close(null); // nothing changed: keep the original
+        if (!undoStack.length) return close(opts.unchangedAsBlob ? inputBlob : null); // nothing changed: keep the original
         var btn = $('done');
         btn.disabled = true; // a large screenshot takes a moment to encode
         flatten().toBlob(function (blob) { btn.disabled = false; close(blob); }, 'image/jpeg', 0.85);
@@ -643,8 +645,10 @@
         if (r) r(result);
     }
 
-    function open(blob, strings) {
+    function open(blob, strings, options) {
         S = strings || {};
+        opts = options || {};
+        inputBlob = blob;
         if (!root) build();
         if (resolver) close(null);
         root.classList.add('is-open');

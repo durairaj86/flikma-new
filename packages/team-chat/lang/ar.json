@@ -162,7 +162,6 @@
     ":actor made :users an admin": "عيّن :actor :users مشرفًا",
     ":actor removed :users as admin": "أزال :actor :users من الإشراف",
     "A group needs at least one admin.": "يجب أن يكون للمجموعة مشرف واحد على الأقل.",
-    "Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back": "Enter للإرسال · / مشاركة · @ إشارة · Alt+E رموز · Alt+U ملف · Alt+V صوت · Alt+B الدردشة السابقة · Esc رجوع",
     "Chat privately with :name": "دردشة خاصة مع :name",
     "Retry": "إعادة المحاولة",
     "Not sent": "لم يُرسل",
@@ -180,5 +179,9 @@
     "Seen": "تمت المشاهدة",
     "Seen by everyone": "شاهدها الجميع",
     "Seen by some": "شاهدها البعض",
-    "Message not sent: it talks about a crime, a threat or another offence, which is not allowed in the team chat.": "لم تُرسل الرسالة: تتحدث عن جريمة أو تهديد أو مخالفة، وهذا غير مسموح في دردشة الفريق."
+    "Message not sent: it talks about a crime, a threat or another offence, which is not allowed in the team chat.": "لم تُرسل الرسالة: تتحدث عن جريمة أو تهديد أو مخالفة، وهذا غير مسموح في دردشة الفريق.",
+    "Screen capture and mark up": "لقطة شاشة مع التحديد",
+    "Taking the screen picture...": "جارٍ التقاط الشاشة...",
+    "Could not take the screen picture.": "تعذّر التقاط الشاشة.",
+    "Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+P screen · Alt+V voice · Alt+B previous chat · Esc back": "Enter للإرسال · / مشاركة · @ إشارة · Alt+E رموز · Alt+U ملف · Alt+P الشاشة · Alt+V صوت · Alt+B الدردشة السابقة · Esc رجوع"
 }

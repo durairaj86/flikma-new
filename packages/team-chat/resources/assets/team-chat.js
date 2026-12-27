@@ -907,6 +907,60 @@
             '<span class="tc-meta"><span data-tc-pending-state>' + esc(fmt(new Date().toISOString(), {hour: '2-digit', minute: '2-digit'})) + '</span><i class="bi bi-clock" title="' + esc(t('Sending...')) + '"></i></span></div>';
     }
 
+    // ---- screen capture + mark up (Alt+P) ------------------------------------------------------------
+    function loadScript(src, ready) {
+        if (ready()) return Promise.resolve(ready());
+        return new Promise(function (resolve, reject) {
+            var s = document.createElement('script');
+            s.src = src;
+            s.onload = function () { ready() ? resolve(ready()) : reject(new Error(src)); };
+            s.onerror = reject;
+            document.head.appendChild(s);
+        });
+    }
+    /**
+     * A picture of the page as the user sees it (this panel and its pop-ups left out), opened in the mark-up editor when
+     * the app has one (arrows, boxes, highlighter, blur ...); Done sends it like an attached photo, Cancel sends nothing.
+     */
+    var capturing = false;
+    function captureScreen() {
+        var lib = panel.getAttribute('data-capture-lib'), editorSrc = panel.getAttribute('data-editor-src');
+        if (!lib || !state.conv || capturing) return;
+        capturing = true;
+        var info = $('[data-tc-info]'), btn = $('[data-tc-capture]'), convId = state.conv.id;
+        info.hidden = false; info.textContent = t('Taking the screen picture...');
+        if (btn) btn.disabled = true;
+        closeMsgMenu(); toggleEmoji(false);
+        var toasts = document.querySelector('[data-tc-toasts]');
+        loadScript(lib, function () { return window.html2canvas; }).then(function (h2c) {
+            return h2c(document.body, {
+                useCORS: true, logging: false, scale: Math.min(window.devicePixelRatio || 1, 1.5),
+                x: window.scrollX, y: window.scrollY, width: window.innerWidth, height: window.innerHeight,
+                ignoreElements: function (el) { return el === panel || el === toasts; }
+            });
+        }).then(function (canvas) {
+            return new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
+        }).then(function (blob) {
+            if (!blob) throw new Error('empty');
+            info.hidden = true;
+            if (!editorSrc) return blob;
+            var strings = {};
+            try { strings = JSON.parse(panel.getAttribute('data-editor-i18n') || '{}'); } catch (e) {}
+            return loadScript(editorSrc, function () { return window.FKScreenshotEditor; }).then(function (ed) { return ed.open(blob, strings, {unchangedAsBlob: true}); });
+        }).then(function (edited) {
+            if (!edited || !state.conv || state.conv.id !== convId) return;
+            var stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+            uploadFiles([new File([edited], t('screen-capture') + '-' + stamp + '.jpg', {type: 'image/jpeg'})]);
+        }).catch(function () {
+            info.hidden = true;
+            showError(t('Could not take the screen picture.'));
+        }).then(function () {
+            capturing = false;
+            if (btn) btn.disabled = false;
+            focusComposer();
+        });
+    }
+
     /** Posts one file with XHR (for the progress ring); resolves true when sent. */
     function upload(file, extra, name) {
         var convId = state.conv.id, label = name || file.name || t('Voice clip');
@@ -1077,7 +1131,7 @@
         $('[data-tc-recorder]').hidden = true;
         $('[data-tc-recorder]').classList.remove('tc-silent');
         $('[data-tc-compose]').hidden = false;
-        $('[data-tc-hint]').textContent = t('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back');
+        $('[data-tc-hint]').textContent = t('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+P screen · Alt+V voice · Alt+B previous chat · Esc back');
         $('[data-tc-rec-time]').textContent = '0:00';
         focusComposer();
         var seconds = Math.max(1, Math.round((Date.now() - r.started) / 1000));
@@ -1448,6 +1502,7 @@
             if (e.target.closest('[data-tc-info-back]')) { showView('chat'); return focusComposer(); }
             if (e.target.closest('[data-tc-add-people]')) return openGroupForm('add');
             if (e.target.closest('[data-tc-rename]')) return renameGroup();
+            if (e.target.closest('[data-tc-capture]')) return captureScreen();
             if ((el = e.target.closest('[data-tc-pick-react]'))) return react(+el.closest('[data-tc-msgmenu]').getAttribute('data-for'), el.getAttribute('data-tc-pick-react'));
             if ((el = e.target.closest('[data-tc-msg-info]'))) return openMsgInfo(+el.closest('[data-tc-msgmenu]').getAttribute('data-for'));
             if ((el = e.target.closest('[data-tc-msg-copy]'))) {
@@ -1521,6 +1576,10 @@
             if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyB' && state.prevId) {
                 e.preventDefault(); e.stopPropagation();
                 return openConversation(state.prevId);
+            }
+            if (state.view === 'chat' && e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyP' && $('[data-tc-capture]')) {
+                e.preventDefault(); e.stopPropagation();
+                return captureScreen();
             }
             if (state.view === 'chat' && e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyU' || e.code === 'KeyV' || e.code === 'KeyE')) {
                 e.preventDefault(); e.stopPropagation();
