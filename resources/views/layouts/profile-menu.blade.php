@@ -525,6 +525,52 @@
             box-shadow: none;
         }
 
+        /* Count badges (team chat, notifications, briefing): a small rounded square on the top-right corner, like a
+           WhatsApp unread count. Styled here because briefing.css (the old home of .briefing-badge) only loads for users
+           who have the briefing; without it the number sat beside the icon as plain text. The icon buttons must not
+           clip it (.profile-menu-btn hides overflow for the avatar photo). */
+        .profile-menu-btn-bell { overflow: visible; }
+        .profile-menu-fixed .briefing-badge {
+            position: absolute;
+            top: -5px;
+            right: -6px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 4px;
+            border-radius: 6px;
+            background: #ef4444;
+            color: #fff;
+            font-size: .64rem;
+            font-weight: 700;
+            line-height: 18px;
+            text-align: center;
+            border: 2px solid #fff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+            font-variant-numeric: tabular-nums;
+            pointer-events: none;
+        }
+        .profile-menu-fixed .briefing-badge:empty,
+        .profile-menu-fixed .briefing-badge.d-none,
+        .profile-menu-fixed .briefing-badge[hidden] { display: none; }
+        [dir="rtl"] .profile-menu-fixed .briefing-badge { right: auto; left: -6px; }
+
+        /* Unread team chat: WhatsApp green badge and a green icon until the messages are read */
+        .profile-menu-fixed [data-team-chat-badge] { background: #25d366; }
+        .profile-menu-fixed [data-team-chat-open]:has([data-team-chat-badge]:not(.d-none):not([hidden]):not(:empty)) {
+            background: #e7f9ee;
+            border-color: #e7f9ee;
+            color: #128c4b;
+        }
+        /* Unread notifications: the bell turns red the same way */
+        .profile-menu-fixed #activity-feed:has([data-notif-badge]:not(.d-none):not(:empty)) {
+            background: #fdecec;
+            border-color: #fdecec;
+            color: #dc2626;
+        }
+        [data-theme="dark"] .profile-menu-fixed .briefing-badge { border-color: #1e2129; }
+        [data-theme="dark"] .profile-menu-fixed [data-team-chat-open]:has([data-team-chat-badge]:not(.d-none):not([hidden]):not(:empty)) { background: #123a24; border-color: #123a24; color: #4ade80; }
+        [data-theme="dark"] .profile-menu-fixed #activity-feed:has([data-notif-badge]:not(.d-none):not(:empty)) { background: #3b1717; border-color: #3b1717; color: #f87171; }
+
         .profile-menu-rail-divider {
             width: 28px;
             height: 1px;
