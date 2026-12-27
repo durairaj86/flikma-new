@@ -107,14 +107,17 @@ body.has-top-header .tc-panel { inset-inline-end: 16px; }
 /* new-message pop-ups */
 .tc-toasts { position: fixed; top: 16px; inset-inline-end: 78px; z-index: 1110; display: flex; flex-direction: column; gap: 8px; width: 340px; max-width: calc(100vw - 32px); }
 body.has-top-header .tc-toasts { top: 70px; inset-inline-end: 16px; }
+/* a dark card with a green edge, so a new message stands out on the light app pages (and still reads on dark ones) */
 .tc-toast { display: flex; gap: 10px; width: 100%; text-align: start; border: 0; padding: 11px 12px; border-radius: 14px; cursor: pointer;
-    background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #1a1f36); box-shadow: 0 14px 40px rgba(15, 23, 42, .25), 0 0 0 1px rgba(15, 23, 42, .07);
+    background: #1f2937; color: #fff; border-inline-start: 4px solid #25d366;
+    box-shadow: 0 14px 40px rgba(15, 23, 42, .35), 0 0 0 1px rgba(255, 255, 255, .08);
     animation: tc-in .18s ease-out; font-size: 13px; }
-.tc-toast .tc-ava { background: var(--team-chat-accent, #6366f1); }
+.tc-toast:hover { background: #111827; }
+.tc-toast .tc-ava { background: var(--team-chat-accent, #6366f1); color: #fff; }
 .tc-toast-main { flex: 1; min-width: 0; }
-.tc-toast-top { display: flex; justify-content: space-between; font-weight: 700; }
-.tc-toast-top small { font-weight: 500; color: var(--bs-secondary-color, #6c757d); }
-.tc-toast-text { color: var(--bs-secondary-color, #6c757d); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-toast-top { display: flex; justify-content: space-between; font-weight: 700; color: #fff; }
+.tc-toast-top small { font-weight: 500; color: #4ade80; }
+.tc-toast-text { color: #d1d5db; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes tc-in { from { opacity: 0; transform: translateY(-6px); } }
 
 /* phase 3: files, voice clips, linked documents */

@@ -554,12 +554,22 @@
         .profile-menu-fixed .briefing-badge[hidden] { display: none; }
         [dir="rtl"] .profile-menu-fixed .briefing-badge { right: auto; left: -6px; }
 
-        /* Unread team chat: WhatsApp green badge and a green icon until the messages are read */
-        .profile-menu-fixed [data-team-chat-badge] { background: #25d366; }
-        .profile-menu-fixed [data-team-chat-open]:has([data-team-chat-badge]:not(.d-none):not([hidden]):not(:empty)) {
-            background: #e7f9ee;
-            border-color: #e7f9ee;
-            color: #128c4b;
+        /* Unread team chat: the icon turns solid WhatsApp green (white glyph, soft pulse) with a red count badge until read */
+        .profile-menu-fixed [data-team-chat-open]:has([data-team-chat-badge]:not(.d-none):not([hidden]):not(:empty)),
+        .profile-menu-fixed [data-team-chat-open]:has([data-team-chat-badge]:not(.d-none):not([hidden]):not(:empty)):hover {
+            background: #25d366;
+            border-color: #25d366;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(37, 211, 102, .45);
+            animation: fk-chat-unread 2s ease-out infinite;
+        }
+        @keyframes fk-chat-unread {
+            0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, .55); }
+            70% { box-shadow: 0 0 0 8px rgba(37, 211, 102, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .profile-menu-fixed [data-team-chat-open] { animation: none !important; }
         }
         /* Unread notifications: the bell turns red the same way */
         .profile-menu-fixed #activity-feed:has([data-notif-badge]:not(.d-none):not(:empty)) {
@@ -568,7 +578,6 @@
             color: #dc2626;
         }
         [data-theme="dark"] .profile-menu-fixed .briefing-badge { border-color: #1e2129; }
-        [data-theme="dark"] .profile-menu-fixed [data-team-chat-open]:has([data-team-chat-badge]:not(.d-none):not([hidden]):not(:empty)) { background: #123a24; border-color: #123a24; color: #4ade80; }
         [data-theme="dark"] .profile-menu-fixed #activity-feed:has([data-notif-badge]:not(.d-none):not(:empty)) { background: #3b1717; border-color: #3b1717; color: #f87171; }
 
         .profile-menu-rail-divider {
