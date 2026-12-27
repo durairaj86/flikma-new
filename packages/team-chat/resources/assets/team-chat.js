@@ -1140,9 +1140,31 @@
         if (c) { c.textContent = label; c.hidden = n === 0; }
     }
 
+    // ---- tab title ---------------------------------------------------------------------------------
+    // A message that comes while this tab is in the background shows in the tab's title, swapping every 1.5 s with
+    // "(unread) page title", like WhatsApp Web; coming back to the tab puts the page's own title back.
+    var baseTitle = null, titleTimer = null;
+    function titleAlert(who, text) {
+        if (!document.hidden) return;
+        if (baseTitle === null) baseTitle = document.title;
+        clearInterval(titleTimer);
+        var line = '💬 ' + who + ': ' + (text || t('New message')).replace(/\s+/g, ' ').slice(0, 60), on = true;
+        var swap = function () {
+            document.title = on ? line : (state.unread ? '(' + (state.unread > 99 ? '99+' : state.unread) + ') ' : '') + baseTitle;
+            on = !on;
+        };
+        swap();
+        titleTimer = setInterval(swap, 1500);
+    }
+    function titleRestore() {
+        clearInterval(titleTimer); titleTimer = null;
+        if (baseTitle !== null) { document.title = baseTitle; baseTitle = null; }
+    }
+
     // ---- notifications ----------------------------------------------------------------------------
     function notify(m) {
         var text = m.preview || m.body || '', title = m.name + (m.group ? ' · ' + m.group : '');
+        titleAlert(title, text);
         if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
             try {
                 var n = new Notification(title, {body: text.slice(0, 140), tag: 'team-chat-' + m.conversation_id, lang: lang});
@@ -1337,7 +1359,7 @@
         });
         $('[data-tc-msgs]').addEventListener('scroll', function () { if (this.scrollTop < 40 && this.querySelector('.tc-more')) loadOlder(); });
 
-        document.addEventListener('visibilitychange', function () { if (!document.hidden) { markRead(); schedule(500); } else schedule(); });
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) { titleRestore(); markRead(); schedule(500); } else schedule(); });
     }
 
     function init() {
