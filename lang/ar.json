@@ -7883,5 +7883,19 @@
     "new message|new messages": "رسائل جديدة|رسالة جديدة|رسالتان جديدتان|رسائل جديدة|رسالة جديدة|رسالة جديدة",
     "Could not lock the screen.": "تعذر قفل الشاشة.",
     "Too many wrong passwords. Please sign in again.": "محاولات خاطئة كثيرة. يرجى تسجيل الدخول مرة أخرى.",
-    "Wrong password. :n attempt left.|Wrong password. :n attempts left.": "كلمة مرور خاطئة. المحاولات المتبقية: :n"
+    "Wrong password. :n attempt left.|Wrong password. :n attempts left.": "كلمة مرور خاطئة. المحاولات المتبقية: :n",
+    "Team Conversation": "محادثات الفريق",
+    "Read what your team writes in the team chat, with the files they send. Only you (the Super User) can open this page.": "اقرأ ما يكتبه فريقك في دردشة الفريق مع الملفات التي يرسلونها. أنت وحدك (المستخدم الرئيسي) يمكنك فتح هذه الصفحة.",
+    "Search name, person or message": "ابحث بالاسم أو الشخص أو الرسالة",
+    "Show files only": "عرض الملفات فقط",
+    "people": "الأشخاص",
+    "Nothing matches your search.": "لا توجد نتائج مطابقة لبحثك.",
+    "No team conversations yet.": "لا توجد محادثات للفريق بعد.",
+    "Pick a conversation on the left to read it.": "اختر محادثة من القائمة لقراءتها.",
+    "Show older messages": "عرض الرسائل الأقدم",
+    "No files in this conversation.": "لا توجد ملفات في هذه المحادثة.",
+    "No messages yet.": "لا توجد رسائل بعد.",
+    "Former colleague": "زميل سابق",
+    "Conversation": "محادثة",
+    "Sticker": "ملصق"
 }

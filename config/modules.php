@@ -203,6 +203,7 @@ return [
             'period-closing' => ['label' => 'Period Closing', 'prefixes' => ['masters/period-closing'], 'owner_only' => true,
                 'custom_actions' => ['close' => 'approve', 'reopen' => 'confirm'],
                 'action_labels' => ['approve' => 'Close', 'confirm' => 'Reopen']],
+            'team-conversations' => ['label' => 'Team Conversation', 'prefixes' => ['masters/team-conversations'], 'owner_only' => true],
             'seaports' => ['label' => 'Seaports', 'prefixes' => ['masters/transport/directories/seaports', 'masters/transport/directories/seaport']],
             'airports' => ['label' => 'Airports', 'prefixes' => ['masters/transport/directories/airports', 'masters/transport/directories/airport']],
             'shipping-lines' => ['label' => 'Shipping Lines', 'prefixes' => ['masters/transport/directories/shipping-lines', 'masters/transport/directories/shipping-line']],

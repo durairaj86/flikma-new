@@ -179,3 +179,9 @@ Route::post('/masters/unit/{id}/status/{status}', [\App\Http\Controllers\Master\
 // Vehicles and drivers moved to the Fleet menu (routes/fleet.php): the old Masters addresses send there
 Route::redirect('/masters/vehicles', '/fleet/vehicles', 301);
 Route::redirect('/masters/drivers', '/fleet/drivers', 301);
+
+// Team Conversation: the Super User reads every team chat of the company, with its files (read only)
+Route::middleware('owner')->group(function () {
+    Route::get('/masters/team-conversations', [\App\Http\Controllers\Master\TeamConversationController::class, 'index'])->name('team-conversations');
+    Route::get('/masters/team-conversations/file/{message}', [\App\Http\Controllers\Master\TeamConversationController::class, 'file'])->whereNumber('message');
+});

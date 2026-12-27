@@ -95,6 +95,16 @@
                 @endif
             </li>
 
+            <!-- Team Conversation: the Super User reads the team chats; nobody else sees this item -->
+            @if(isSuperUser())
+            <li class="nav-item" data-url="/masters/team-conversations">
+                <a href="{{ asset('/masters/team-conversations') }}"
+                   class="nav-link d-flex align-items-center py-2 {{ $page1 == 'team-conversations' ? 'active' : 'text-dark' }}">
+                    <i class="bi bi-chat-square-text text-secondary me-2"></i> {{ __('Team Conversation') }}
+                </a>
+            </li>
+            @endif
+
             <!-- Transport Directory -->
             <li class="nav-item">
                 <button class="nav-link d-flex align-items-center py-2 w-100 border-0 bg-transparent text-dark"
