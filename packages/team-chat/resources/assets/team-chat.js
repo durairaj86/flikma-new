@@ -372,7 +372,10 @@
     function mentionHtml(html, m) {
         if (!m.mentions || !m.mentions.length) return html;
         state.members.filter(function (p) { return m.mentions.indexOf(p.id) !== -1 || (p.me && m.mentions.indexOf(me) !== -1); }).forEach(function (p) {
-            html = html.split(esc('@' + p.name)).join('<span class="tc-mention' + (p.id === me ? ' tc-me' : '') + '">' + esc('@' + p.name) + '</span>');
+            // someone else's name opens a private chat with them (a side talk away from the group)
+            var tag = p.id === me ? '<span class="tc-mention tc-me">' + esc('@' + p.name) + '</span>'
+                : '<button type="button" class="tc-mention" data-tc-dm="' + p.id + '" title="' + esc(t('Chat privately with :name', {name: p.name})) + '">' + esc('@' + p.name) + '</button>';
+            html = html.split(esc('@' + p.name)).join(tag);
         });
         return html;
     }
@@ -1218,6 +1221,7 @@
             if (e.target.closest('[data-tc-info-back]')) { showView('chat'); return focusComposer(); }
             if (e.target.closest('[data-tc-add-people]')) return openGroupForm('add');
             if (e.target.closest('[data-tc-rename]')) return renameGroup();
+            if ((el = e.target.closest('[data-tc-dm]'))) return startWith(+el.getAttribute('data-tc-dm'));
             if ((el = e.target.closest('[data-tc-admin]'))) return setAdmin(+el.getAttribute('data-tc-admin'), el.getAttribute('data-tc-admin-set') === '1', el);
             if ((el = e.target.closest('[data-tc-remove]'))) return removeMember(+el.getAttribute('data-tc-remove'), el);
             if ((el = e.target.closest('[data-tc-leave]'))) return removeMember(me, el);

@@ -23,7 +23,7 @@
             'Could not play this voice clip.', 'Preview', 'Page :n', 'No preview for this file type. Download it to open.', 'Showing the first :n pages.',
             '":name" is larger than this server accepts (:max).',
             'Groups', 'New group', 'Group name', 'Search groups', 'No groups yet.', ':n members', 'Create group (:n)', 'Add people', 'Add (:n)', 'Cancel',
-            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Group admin', 'Make admin', 'Remove as admin', 'Choose at least one person.',
+            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Group admin', 'Chat privately with :name', 'Make admin', 'Remove as admin', 'Choose at least one person.',
             'Enter a group name.', 'You', 'Members', 'Mention someone', 'Read by everyone', 'Read by some', 'Managed by Flikma for this job',
             'Space to tick · Enter to create', 'No one else to add.',
             'You are no longer in this chat.', 'Emoji and stickers', 'Emoji', 'Stickers', 'Sticker', 'Recent', 'Smileys', 'Gestures', 'Work',

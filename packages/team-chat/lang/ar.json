@@ -162,5 +162,6 @@
     ":actor made :users an admin": "عيّن :actor :users مشرفًا",
     ":actor removed :users as admin": "أزال :actor :users من الإشراف",
     "A group needs at least one admin.": "يجب أن يكون للمجموعة مشرف واحد على الأقل.",
-    "Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back": "Enter للإرسال · / مشاركة · @ إشارة · Alt+E رموز · Alt+U ملف · Alt+V صوت · Alt+B الدردشة السابقة · Esc رجوع"
+    "Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back": "Enter للإرسال · / مشاركة · @ إشارة · Alt+E رموز · Alt+U ملف · Alt+V صوت · Alt+B الدردشة السابقة · Esc رجوع",
+    "Chat privately with :name": "دردشة خاصة مع :name"
 }
