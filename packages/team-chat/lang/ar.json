@@ -144,7 +144,6 @@
     "Symbols": "رموز",
     "Send sticker: :label": "إرسال ملصق: :label",
     "This sticker is not available.": "هذا الملصق غير متاح.",
-    "Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Esc back": "Enter للإرسال · / مشاركة · @ إشارة · Alt+E رموز · Alt+U ملف · Alt+V صوت · Esc رجوع",
     "Thank you": "شكرًا لك",
     "Done": "تم",
     "Approved": "تمت الموافقة",
@@ -162,5 +161,6 @@
     "Remove as admin": "إزالة من الإشراف",
     ":actor made :users an admin": "عيّن :actor :users مشرفًا",
     ":actor removed :users as admin": "أزال :actor :users من الإشراف",
-    "A group needs at least one admin.": "يجب أن يكون للمجموعة مشرف واحد على الأقل."
+    "A group needs at least one admin.": "يجب أن يكون للمجموعة مشرف واحد على الأقل.",
+    "Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back": "Enter للإرسال · / مشاركة · @ إشارة · Alt+E رموز · Alt+U ملف · Alt+V صوت · Alt+B الدردشة السابقة · Esc رجوع"
 }

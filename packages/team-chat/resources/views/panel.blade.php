@@ -28,7 +28,7 @@
             'Space to tick · Enter to create', 'No one else to add.',
             'You are no longer in this chat.', 'Emoji and stickers', 'Emoji', 'Stickers', 'Sticker', 'Recent', 'Smileys', 'Gestures', 'Work',
             'Travel', 'Symbols', 'Send sticker: :label', 'This sticker is not available.',
-            'Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Esc back', 'Voice clips need a secure address (https://). This page is open with http://, so the browser does not allow the microphone.', 'Open the secure page', 'Pick what to share', 'Search :module by number or name', 'No results.', 'Latest', 'Message ( / to share )',
+            'Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back', 'Voice clips need a secure address (https://). This page is open with http://, so the browser does not allow the microphone.', 'Open the secure page', 'Pick what to share', 'Search :module by number or name', 'No results.', 'Latest', 'Message ( / to share )',
             'Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back',
             'Your browser is asking to use the microphone. Choose Allow.', 'Try again', 'No sound. Is your microphone on and not muted?',
             'The microphone is blocked for this site. Click the lock icon next to the web address, set Microphone to Allow, then press Try again.',
@@ -120,7 +120,7 @@
                     <button type="button" class="tc-send" data-tc-rec-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
                 </div>
             </div>
-            <div class="tc-hint" data-tc-hint>{{ __('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Esc back') }}</div>
+            <div class="tc-hint" data-tc-hint>{{ __('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back') }}</div>
             <div class="tc-drop" data-tc-drop hidden><i class="bi bi-cloud-arrow-up"></i> {{ __('Drop files to send') }}</div>
         </section>
 

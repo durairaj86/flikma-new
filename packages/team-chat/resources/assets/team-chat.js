@@ -192,6 +192,10 @@
 
     // ---- chat -------------------------------------------------------------------------------------
     function openConversation(id) {
+        // remembered for Alt+B: jump back to the chat you were in before (e.g. after answering a pop-up)
+        // (kept through a visit to the Inbox, which clears state.conv)
+        if (state.curId && state.curId !== id) state.prevId = state.curId;
+        state.curId = id;
         state.conv = {id: id}; state.lastId = 0; state.firstId = 0; state.readUpto = 0; state.readAny = 0; state.members = []; lastMarked = 0;
         showView('chat');
         $('[data-tc-msgs]').innerHTML = '<div class="tc-hello">' + esc(t('Loading...')) + '</div>';
@@ -892,7 +896,7 @@
         $('[data-tc-recorder]').hidden = true;
         $('[data-tc-recorder]').classList.remove('tc-silent');
         $('[data-tc-compose]').hidden = false;
-        $('[data-tc-hint]').textContent = t('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Esc back');
+        $('[data-tc-hint]').textContent = t('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+V voice · Alt+B previous chat · Esc back');
         $('[data-tc-rec-time]').textContent = '0:00';
         focusComposer();
         var seconds = Math.max(1, Math.round((Date.now() - r.started) / 1000));
@@ -1270,6 +1274,10 @@
                 return;
             }
             if (state.view === 'info' && e.key === 'Enter' && e.target.matches('[data-tc-rename-input]')) { e.preventDefault(); return renameGroup(); }
+            if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyB' && state.prevId) {
+                e.preventDefault(); e.stopPropagation();
+                return openConversation(state.prevId);
+            }
             if (state.view === 'chat' && e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyU' || e.code === 'KeyV' || e.code === 'KeyE')) {
                 e.preventDefault(); e.stopPropagation();
                 return e.code === 'KeyU' ? $('[data-tc-file]').click() : (e.code === 'KeyE' ? toggleEmoji() : startRecording());
