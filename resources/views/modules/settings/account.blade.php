@@ -26,7 +26,7 @@
                                                 <div class="profile-pic me-4 position-relative">
                                                     {{-- Profile Image with ID for JS Preview --}}
                                                     @if($user->profile_photo_path)
-                                                        <img src="{{ asset($user->profile_photo_path) }}"
+                                                        <img src="{{ profilePhotoUrl($user->profile_photo_path) }}"
                                                              class="rounded-circle shadow-lg"
                                                              width="80" height="80" alt="{{ __('Profile Picture') }}"
                                                              id="profile_photo_preview">

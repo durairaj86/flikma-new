@@ -36,7 +36,7 @@ class TeamChatHost extends DefaultHost implements ChatHostDocumentTypes
             'name' => (string) ($user->name ?: $user->email),
             // the user's own chat "About" label (set in FlikmaChat's Profile) comes first; ?? null until the column exists on the server
             'subtitle' => ($user->chat_about ?? null) ?: ($user->designation ?: ($user->department ?: null)),
-            'photo' => $user->profile_photo_path ? asset($user->profile_photo_path) : null,
+            'photo' => profilePhotoUrl($user->profile_photo_path),
         ];
     }
 

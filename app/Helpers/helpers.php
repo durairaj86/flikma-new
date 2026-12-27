@@ -254,7 +254,7 @@ function convert($amount, $currency = 'ريال سعودي')
 
 function appVersion(): string
 {
-    return "1.0.989";
+    return "1.0.990";
 }
 
 function toArabicNumber($number)
@@ -572,4 +572,22 @@ function invoiceNumberLabel($invoice): string
     $status = $invoice->status instanceof \BackedEnum ? $invoice->status->value : $invoice->status;
 
     return (int) $status === \App\Enums\CustomerInvoiceEnum::DRAFT->value ? 'DRAFT' : (string) ($invoice->row_no ?: '-');
+}
+
+/**
+ * Public URL of a user's profile photo. users.profile_photo_path is saved without "storage/" (profile-photos/{company}/{user}/...)
+ * by Account settings and FlikmaChat's Profile; older rows may still carry the prefix. Served from /storage (symlink or the
+ * storage.fallback route), so the plain asset($path) only worked on Valet.
+ */
+function profilePhotoUrl(?string $path): ?string
+{
+    $path = ltrim((string) $path, '/');
+    if ($path === '') {
+        return null;
+    }
+    if (preg_match('#^https?://#i', $path)) {
+        return $path;
+    }
+
+    return asset('storage/' . preg_replace('#^storage/#', '', $path));
 }

@@ -157,7 +157,7 @@
                         onclick="event.stopPropagation(); window.dispatchEvent(new CustomEvent('open-profile-panel'));">
                     @php $userName = $user->name ?? __('Guest'); @endphp
                     @if($user->profile_photo_path ?? null)
-                        <img src="{{ asset($user->profile_photo_path) }}" class="rounded-circle" width="38" height="38" alt="User" style="object-fit: cover;">
+                        <img src="{{ profilePhotoUrl($user->profile_photo_path) }}" class="rounded-circle" width="38" height="38" alt="User" style="object-fit: cover;">
                     @else
                         <div class="rounded-circle bg-primary text-white d-flex justify-content-center align-items-center fw-bold shadow-sm" style="width: 38px; height: 38px; font-size: 0.85rem;">
                             {{ getInitials($userName) }}
