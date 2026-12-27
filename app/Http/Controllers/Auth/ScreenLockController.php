@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Durai\TeamChat\Contracts\ChatHost;
+use Durai\TeamChat\Services\ChatService;
 
 /** Lock screen (right bar lock icon / Alt+L). The lock is a session flag, so every tab of this browser is locked; see App\Http\Middleware\ScreenLock. */
 class ScreenLockController extends Controller
@@ -40,13 +42,20 @@ class ScreenLockController extends Controller
             'canUnlock' => (bool) $this->passwordOwner($request)?->password,
             'attemptsLeft' => self::MAX_ATTEMPTS - (int) $request->session()->get('screen_lock_attempts', 0),
             'lockedAt' => $request->session()->get('screen_locked_at'),
+            'chatUnread' => $this->chatUnread($request),
         ])->header('Cache-Control', 'no-store');
     }
 
     /** Is this browser's session still locked (lock screen tabs check when they come back into view). */
     public function status(Request $request)
     {
-        return response()->json(['locked' => (bool) $request->session()->get('screen_locked')]);
+        $unread = $this->chatUnread($request);
+
+        return response()->json([
+            'locked' => (bool) $request->session()->get('screen_locked'),
+            'chat_unread' => $unread,
+            'chat_label' => $unread === null ? null : trans_choice('new message|new messages', $unread),
+        ]);
     }
 
     public function unlock(Request $request)
@@ -78,6 +87,24 @@ class ScreenLockController extends Controller
 
         return redirect()->route('screen-lock.show', ['r' => $return])
             ->withErrors(['password' => trans_choice('Wrong password. :n attempt left.|Wrong password. :n attempts left.', self::MAX_ATTEMPTS - $attempts, ['n' => self::MAX_ATTEMPTS - $attempts])]);
+    }
+
+    /** Unread team chat messages, shown on the lock screen as a count only (never who sent what), like a phone's lock screen; null = no chat. */
+    private function chatUnread(Request $request): ?int
+    {
+        $user = $request->user();
+        if (!$user || !app()->bound(ChatHost::class)) {
+            return null;
+        }
+        try {
+            $host = app(ChatHost::class);
+
+            return $host->canChat($user) ? (new ChatService($host, $user))->unreadTotal() : null;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     /** Whose password unlocks: the signed-in user, or the admin behind "Login as" (they do not know the company user's password). */

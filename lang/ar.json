@@ -7880,6 +7880,7 @@
     "Sign in again": "تسجيل الدخول مرة أخرى",
     "Locked :time ago": "مقفل منذ :time",
     "Locked just now": "تم القفل الآن",
+    "new message|new messages": "رسائل جديدة|رسالة جديدة|رسالتان جديدتان|رسائل جديدة|رسالة جديدة|رسالة جديدة",
     "Could not lock the screen.": "تعذر قفل الشاشة.",
     "Too many wrong passwords. Please sign in again.": "محاولات خاطئة كثيرة. يرجى تسجيل الدخول مرة أخرى.",
     "Wrong password. :n attempt left.|Wrong password. :n attempts left.": "كلمة مرور خاطئة. المحاولات المتبقية: :n"

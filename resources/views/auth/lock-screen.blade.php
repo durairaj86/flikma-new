@@ -69,6 +69,14 @@
         .clock .time .sep { animation: blink 1s steps(1) infinite; }
         .clock .date { margin-top: 8px; font-size: 1.05rem; color: rgba(255,255,255,.7); }
         @keyframes blink { 50% { opacity: .25; } }
+        /* unread team chat, count only (like a phone's lock screen) */
+        .chat-note { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 6px 14px 6px 10px; border-radius: 999px;
+            background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); color: #fff; font-size: .9rem; font-weight: 600;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: rise .5s ease-out both; }
+        .chat-note[hidden] { display: none; }
+        .chat-note .ico { position: relative; width: 26px; height: 26px; border-radius: 50%; background: #25d366; display: grid; place-items: center; font-size: .85rem; }
+        .chat-note .num { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px;
+            border-radius: 6px; background: #ef4444; color: #fff; font-size: .75rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 
         .card {
             width: 100%; max-width: 400px; padding: 30px 28px 24px; border-radius: 22px; text-align: center;
@@ -149,6 +157,13 @@
     <div class="clock" aria-live="off">
         <div class="time" id="lockTime">--<span class="sep">:</span>--</div>
         <div class="date" id="lockDate">{{ now()->timezone(authUserCompany()?->timezone ?: config('app.timezone'))->translatedFormat('l, d F Y') }}</div>
+        @if($chatUnread !== null)
+            <div class="chat-note" id="lockChat" role="status" @if(!$chatUnread) hidden @endif>
+                <span class="ico" aria-hidden="true"><i class="bi bi-chat-dots-fill"></i></span>
+                <span class="num" id="lockChatNum">{{ $chatUnread > 99 ? '99+' : $chatUnread }}</span>
+                <span id="lockChatText">{{ trans_choice('new message|new messages', $chatUnread) }}</span>
+            </div>
+        @endif
     </div>
 
     <section class="card" aria-labelledby="lockName">
@@ -207,7 +222,8 @@
     'use strict';
     var isAr = {{ $isAr ? 'true' : 'false' }};
     var tz = @json(authUserCompany()?->timezone ?: config('app.timezone'));
-    var t = @json(['lockedFor' => __('Locked :time ago'), 'justNow' => __('Locked just now')]);
+    @php($lockStrings = ['lockedFor' => __('Locked :time ago'), 'justNow' => __('Locked just now')])
+    var t = {!! json_encode($lockStrings, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};
 
     // live clock in the company's time zone
     var timeEl = document.getElementById('lockTime'), dateEl = document.getElementById('lockDate');
@@ -250,13 +266,24 @@
         });
     }
 
-    // unlocked in another tab: leave the lock screen here too
+    // unlocked in another tab: leave the lock screen here too; the same check refreshes the unread chat count
+    var chatNote = document.getElementById('lockChat');
     function backIfUnlocked() {
         fetch(@json(route('screen-lock.status')), {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
             .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) { if (d && !d.locked) location.replace(@json($return)); })
+            .then(function (d) {
+                if (!d) return;
+                if (!d.locked) return location.replace(@json($return));
+                if (chatNote && typeof d.chat_unread === 'number') {
+                    var n = d.chat_unread;
+                    chatNote.hidden = n === 0;
+                    document.getElementById('lockChatNum').textContent = n > 99 ? '99+' : n;
+                    document.getElementById('lockChatText').textContent = d.chat_label || '';
+                }
+            })
             .catch(function () {});
     }
+    setInterval(function () { if (!document.hidden) backIfUnlocked(); }, 30000);
     try {
         var ch = new BroadcastChannel('flikma-screen-lock');
         ch.onmessage = function (e) { if (e.data === 'unlock') location.replace(@json($return)); };
