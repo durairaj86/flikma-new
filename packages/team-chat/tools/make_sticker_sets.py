@@ -1,8 +1,9 @@
 """
-FlikmaChat sticker sets: die-cut business stickers (the icon itself in a colour that suits it, white line icon, bilingual label, slim white cut-out edge).
+FlikmaChat sticker sets: modern text stickers. Each set has its own colour standard (SET_COLOUR): the words in bold capitals on a
+tag in the set colour, the Arabic on a tag in the set's deep colour, a small icon in a white circle, a slight tilt, a white cut-out edge. The per-sticker colours in SETS are no longer used.
 Icons: Bootstrap Icons (MIT licence, (c) The Bootstrap Authors) from the font; ship, anchor and the sports balls / bat / shuttle
 are drawn here. Arabic is shaped with raqm.
-    python3 tools/make_sticker_sets.py [path to bootstrap-icons/font]   -> resources/stickers/<set>/<code>.png (512 x 512)
+    python3 tools/make_sticker_sets.py [path to bootstrap-icons/font]   -> resources/stickers/<set>/<code>.webp (512 x 512)
 """
 import json, math, os, sys
 import numpy as np
@@ -73,7 +74,18 @@ SETS = {
         ('practice', 'Practice', 'تدريب', 'stopwatch-fill', '#26A69A', '#00796B'),
         ('team', 'Team', 'الفريق', 'people-fill', '#5C6BC0', '#3949AB'),
         ('gaming', 'Gaming', 'ألعاب', 'controller', '#7E57C2', '#4527A0')],
+    'flikma': [                           # the classic set
+        ('thank-you', 'Thank you', 'شكراً', 'heart-fill', '', ''), ('done', 'Done', 'تم', 'check-circle-fill', '', ''),
+        ('approved', 'Approved', 'تمت الموافقة', 'patch-check-fill', '', ''), ('on-the-way', 'On the way', 'في الطريق', '@truck', '', ''),
+        ('delivered', 'Delivered', 'تم التسليم', 'box2-heart-fill', '', ''), ('received', 'Received', 'تم الاستلام', 'inbox-fill', '', ''),
+        ('checking', 'Checking', 'جارٍ التحقق', 'search', '', ''), ('urgent', 'Urgent', 'عاجل', 'exclamation-triangle-fill', '', ''),
+        ('call-me', 'Call me', 'اتصل بي', 'telephone-fill', '', ''), ('welcome', 'Welcome', 'أهلاً وسهلاً', 'door-open-fill', '', ''),
+        ('good-morning', 'Good morning', 'صباح الخير', 'brightness-high-fill', '', ''), ('congrats', 'Congrats', 'مبروك', 'stars', '', '')],
 }
+# one colour standard per set (main colour, deep colour for the Arabic line)
+SET_COLOUR = {'logistics': ('#e66e3c', '#643228'), 'office': ('#3278f0', '#1e3c8c'), 'greetings': ('#e63c6e', '#8c1e46'),
+              'sports': ('#64c86e', '#285a3c'), 'flikma': ('#8c78f0', '#46329b')}
+INK = (0, 0, 0)
 
 ICON_BOX = (S // 2 - 560, 150, S // 2 + 560, 1260)     # where the icon sits
 
@@ -178,31 +190,96 @@ def shade3d(shape_alpha, top, bottom):
     rgba = np.dstack([col, (a * 255).astype(np.uint8)])
     return Image.fromarray(rgba, 'RGBA').resize((S, S), Image.LANCZOS)
 
-def card(top, bottom, en, ar, icon):
-    """A die-cut sticker: the icon as a smooth 3D shape in its colour, the label under it, a thick white edge and a shadow."""
-    shape = Image.new('RGBA', (S, S), (0, 0, 0, 0))          # the icon in white = its shape
-    sd = ImageDraw.Draw(shape)
-    if icon.startswith('@'):
-        drawn(sd, shape, icon[1:])
-    else:
-        glyph(sd, icon)
-    art = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    # the icon's own soft shadow on the sticker (gives it depth above the white)
-    sh = shape.split()[-1].filter(ImageFilter.GaussianBlur(22)).point(lambda v: int(v * .35))
-    art.paste(tuple(int(c * .45) for c in bottom) + (255,), (14, 30), sh)
-    art.alpha_composite(shade3d(shape.split()[-1], top, bottom))
-    d = ImageDraw.Draw(art)
-    maxw = S - 2 * PAD - 120
-    fe = fit(d, en, FONT_LATIN, 210, maxw)
-    fa = fit(d, ar, FONT_ARABIC, 175, maxw, direction='rtl', language='ar')
-    d.text((S // 2, 1500), en, font=fe, fill=bottom, anchor='mm')
-    d.text((S // 2, 1745), ar, font=fa, fill=bottom, anchor='mm', direction='rtl', language='ar')
-    # thick white cut-out edge around icon and label, then a soft shadow
+def mask_np(img):
+    return np.asarray(img.split()[-1], dtype=np.uint8) > 127
+
+def flat_cel(out, m, body, outline=30, shift=(-46, -54)):
+    """Paints shape m (bool array) flat in body colour with a darker crescent bottom-right, a shine top-left and a dark outline."""
+    shade = tuple(int(v * .8) for v in body)
+    light = tuple(int(v + (255 - v) * .5) for v in body)
+    ring = ndimage.distance_transform_edt(~m) <= outline
+    moved = np.roll(np.roll(m, shift[1], axis=0), shift[0], axis=1)
+    arr = np.asarray(out).copy()
+    arr[ring] = INK + (255,)
+    arr[m] = shade + (255,)
+    arr[m & moved] = body + (255,)
+    ys, xs = np.nonzero(m)
+    if len(xs):
+        x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+        cx, cy, rx, ry = x0 + (x1 - x0) * .27, y0 + (y1 - y0) * .2, (x1 - x0) * .1, (y1 - y0) * .05
+        yy, xx = np.ogrid[:S, :S]
+        u, v = (xx - cx) * .8 + (yy - cy) * .6, -(xx - cx) * .6 + (yy - cy) * .8
+        arr[m & (moved) & ((u / max(rx, 1)) ** 2 + (v / max(ry, 1)) ** 2 <= 1)] = light + (255,)
+    return Image.fromarray(arr, 'RGBA')
+
+# Some stickers in each set are one of our characters holding a sign (animated, see make_line_stickers.py): code -> pose
+SET_CHAR = {'logistics': 'otto', 'office': 'kobi', 'greetings': 'mochi', 'sports': 'bean', 'flikma': 'cubby'}
+SIGNED = {
+    'logistics': {'on-the-way': 'hi', 'delivered': 'yes', 'delayed': 'shocked', 'tracking': 'thinking'},
+    'office': {'approved': 'yes', 'call-me': 'hi', 'please-wait': 'thinking', 'good-job': 'yes'},
+    'greetings': {'good-morning': 'hi', 'thank-you': 'thanks', 'welcome': 'hi', 'well-done': 'party'},
+    'sports': {'we-won': 'party', 'game-on': 'yes', 'match-day': 'hi', 'team': 'party'},
+    'flikma': {'thank-you': 'thanks', 'done': 'yes', 'urgent': 'shocked', 'congrats': 'party'},
+}
+
+def signed(key, en, ar, pose):
+    """Frames of a character over a sign in the set colour with the words (English, Arabic under it)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import make_line_stickers as ml
+    body, deep = (H(c) for c in SET_COLOUR[key])
+    sign = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); d = ImageDraw.Draw(sign)
+    fe = ImageFont.truetype(FONT_LATIN, 46)
+    while d.textlength(en, font=fe) > 400 and fe.size > 26:
+        fe = ImageFont.truetype(FONT_LATIN, fe.size - 2)
+    fa = ImageFont.truetype(FONT_ARABIC, 40, layout_engine=ImageFont.Layout.RAQM)
+    w = max(d.textlength(en, font=fe), d.textlength(ar, font=fa, direction='rtl', language='ar')) + 70
+    d.rounded_rectangle([256 - w / 2, 334, 256 + w / 2, 482], radius=28, fill=body + (255,), outline=(0, 0, 0, 255), width=7)
+    d.text((256, 378), en, font=fe, fill=(255, 255, 255, 255), anchor='mm')
+    d.text((256, 440), ar, font=fa, fill=(255, 255, 255, 255), anchor='mm', direction='rtl', language='ar')
+    sign = sign.rotate(-4, resample=Image.BICUBIC, center=(256, 408))
+    frames = []
+    for i in range(ml.FRAMES):
+        f = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
+        f.alpha_composite(ml.frame(SET_CHAR[key], pose, i / ml.FRAMES).resize((360, 360), Image.LANCZOS), (76, 0))
+        f.alpha_composite(sign)
+        frames.append(f)
+    return frames
+
+def icon_mask(icon):
+    shape = Image.new('RGBA', (S, S), (0, 0, 0, 0)); sd = ImageDraw.Draw(shape)
+    drawn(sd, shape, icon[1:]) if icon.startswith('@') else glyph(sd, icon)
+    return shape.split()[-1].crop(shape.split()[-1].getbbox())
+
+def card(key, en, ar, icon):
+    """A modern text sticker: the words in bold capitals on a tag in the set colour, the Arabic on a second tag in the set's deep
+    colour, a small icon in a white circle on the corner, a slight tilt and a white cut-out edge."""
+    body, deep = (H(c) for c in SET_COLOUR[key])
+    art = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(art)
+    words = en.upper()
+    r = 140                                                     # the icon's white circle, inside the tag before the words
+    f = fit(d, words, FONT_LATIN, 300, S - 420 - 2 * r - 220)
+    tw = d.textlength(words, font=f)
+    w = 70 + 2 * r + 50 + tw + 100
+    x0, x1 = S / 2 - w / 2, S / 2 + w / 2
+    d.rounded_rectangle([x0, 800, x1, 1200], radius=200, fill=body + (255,))
+    d.text((x0 + 70 + 2 * r + 50, 1000), words, font=f, fill=(255, 255, 255, 255), anchor='lm')
+    fa = fit(d, ar, FONT_ARABIC, 190, S - 800, direction='rtl', language='ar')
+    aw = d.textlength(ar, font=fa, direction='rtl', language='ar')
+    d.rounded_rectangle([S / 2 - aw / 2 - 80, 1250, S / 2 + aw / 2 + 80, 1520], radius=135, fill=deep + (255,))
+    d.text((S / 2, 1382), ar, font=fa, fill=(255, 255, 255, 255), anchor='mm', direction='rtl', language='ar')
+    cx, cy = x0 + 70 + r, 1000
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 255, 255, 255))
+    m = icon_mask(icon)
+    k = (r * 1.2) / max(m.size)
+    m = m.resize((max(1, int(m.size[0] * k)), max(1, int(m.size[1] * k))), Image.LANCZOS)
+    col = Image.new('RGBA', m.size, body + (255,)); col.putalpha(m)
+    art.alpha_composite(col, (int(cx - m.size[0] / 2), int(cy - m.size[1] / 2)))
+    art = art.rotate(-6, resample=Image.BICUBIC, center=(S / 2, 1050))
     a = art.split()[-1].point(lambda v: 255 if v > 40 else 0)
-    edge = a.filter(ImageFilter.GaussianBlur(30)).point(lambda v: 255 if v > 5 else 0).filter(ImageFilter.GaussianBlur(3))
-    shadow = edge.filter(ImageFilter.GaussianBlur(34)).point(lambda v: int(v * .30))
+    edge = a.filter(ImageFilter.GaussianBlur(34)).point(lambda v: 255 if v > 5 else 0).filter(ImageFilter.GaussianBlur(2))
+    shadow = edge.filter(ImageFilter.GaussianBlur(30)).point(lambda v: int(v * .28))
     out = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    out.paste((0, 0, 0, 255), (0, 26), shadow)
+    out.paste((0, 0, 0, 255), (0, 24), shadow)
     out.paste((255, 255, 255, 255), (0, 0), edge)
     out.alpha_composite(art)
     return out.resize((512, 512), Image.LANCZOS)
@@ -211,7 +288,16 @@ assert features.check('raqm'), 'Arabic needs Pillow with raqm'
 for key, items in SETS.items():
     os.makedirs(os.path.join(OUT, key), exist_ok=True)
     for code, en, ar, icon, top, bottom in items:
-        card(H(top), H(bottom), en, ar, icon).save(os.path.join(OUT, key, code + '.png'), optimize=True)
+        path = os.path.join(OUT, key, code + '.webp')
+        if code in SIGNED.get(key, {}):
+            import make_line_stickers as ml
+            fr = signed(key, en, ar, SIGNED[key][code])
+            fr[0].save(path, save_all=True, append_images=fr[1:], duration=ml.MS, loop=0, quality=90, method=4)
+        else:
+            card(key, en, ar, icon).save(path, quality=92, method=6)
+        old = os.path.join(OUT, key, code + '.png')
+        if os.path.exists(old):
+            os.remove(old)
     print(key, len(items))
 # the PHP side reads this list (config): set => code => English label
 json.dump({k: {it[0]: it[1] for it in v} for k, v in SETS.items()}, open(os.path.join(OUT, 'sets.json'), 'w'), indent=1)

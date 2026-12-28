@@ -54,5 +54,19 @@
   "practice": "Practice",
   "team": "Team",
   "gaming": "Gaming"
+ },
+ "flikma": {
+  "thank-you": "Thank you",
+  "done": "Done",
+  "approved": "Approved",
+  "on-the-way": "On the way",
+  "delivered": "Delivered",
+  "received": "Received",
+  "checking": "Checking",
+  "urgent": "Urgent",
+  "call-me": "Call me",
+  "welcome": "Welcome",
+  "good-morning": "Good morning",
+  "congrats": "Congrats"
  }
 }
