@@ -29,21 +29,38 @@ MOUTH, TONGUE = INK, PINK
 
 
 # ---- drawing helpers ----
-def gradient(c, col):
-    """Top-left a lighter tint, bottom-right the exact palette colour (white bodies fade softly toward the palette grey)."""
-    x0, y0, x1, y1 = c.fill_extents()
-    g = cairo.LinearGradient(x0, y0, x0 + (x1 - x0) * .4, y1)
-    if col == WHITE:
-        g.add_color_stop_rgb(0, *WHITE); g.add_color_stop_rgb(.55, *WHITE); g.add_color_stop_rgb(1, *(1 - (1 - v) * .35 for v in GREY))
-    else:
-        g.add_color_stop_rgb(0, *(v + (1 - v) * .38 for v in col)); g.add_color_stop_rgb(.85, *col)
+# Tailwind-style gradients (to bottom-right) made only of palette colours: each colour's "from -> via -> to" stops.
+STOPS = {}
+def dk(col, k):
+    return tuple(v * k for v in col)
+def vivid(col, sat=1.35, val=1.08):
+    """The palette colour with more saturation and light, for bright stickers."""
+    import colorsys
+    h, s_, v = colorsys.rgb_to_hsv(*col)
+    return colorsys.hsv_to_rgb(h, min(1, s_ * sat), min(1, v * val))
+def lift(col, k):
+    return tuple(v + (1 - v) * k for v in col)
+def _stops():
+    pass                                    # flat colours: each set has its own colour standard (THEMES)
+BODY = {}
+CURRENT = [None]
+
+def gradient(c, col, ext=None, keep=False):
+    """White bodies like the reference look; every coloured part gets a palette gradient. keep = never turn white (arms)."""
+    if not STOPS:
+        _stops()
+    x0, y0, x1, y1 = ext or c.fill_extents()
+
+    g = cairo.LinearGradient(x0, y0, x1, y1)
+    for pos, sc in ((0, col),):
+        g.add_color_stop_rgb(pos, *sc)
     return g
 
-def fill_stroke(c, fill, w=W, alpha=1.0):
+def fill_stroke(c, fill, w=W, alpha=1.0, keep=False):
     if fill == INK:
         c.set_source_rgba(*fill, alpha)
     else:
-        c.set_source(gradient(c, fill))
+        c.set_source(gradient(c, fill, keep=keep))
     c.fill_preserve()
     c.set_source_rgb(*INK); c.set_line_width(w); c.stroke()
 
@@ -71,10 +88,15 @@ def line(c, pts, w=W, col=INK):
 
 def limb(c, a, ctrl, b, width, fill):
     """A sausage-shaped arm or leg from a through ctrl to b, with the outline round it."""
-    for wdt, col in ((width + 2 * W, INK), (width, fill)):
+    for wdt, col in ((width + 2 * W * 1.25, INK), (width, fill)):
         c.new_path(); c.move_to(*a)
         c.curve_to(a[0] + (ctrl[0] - a[0]) * 2 / 3, a[1] + (ctrl[1] - a[1]) * 2 / 3, b[0] + (ctrl[0] - b[0]) * 2 / 3, b[1] + (ctrl[1] - b[1]) * 2 / 3, *b)
-        c.set_source_rgb(*col); c.set_line_width(wdt); c.stroke()
+        c.set_line_width(wdt)
+        if col == INK:
+            c.set_source_rgb(*col)
+        else:
+            c.set_source(gradient(c, col, c.stroke_extents(), keep=True))
+        c.stroke()
 
 def heart_path(c, x, y, r):
     c.new_path(); c.move_to(x, y + r * .95)
@@ -83,7 +105,7 @@ def heart_path(c, x, y, r):
     c.close_path()
 
 def heart(c, x, y, r, fill=RED, w=W):
-    heart_path(c, x, y, r); fill_stroke(c, fill, w)
+    heart_path(c, x, y, r); fill_stroke(c, fill, w, keep=True)
     spot(c, x - r * .55, y - r * .35, r * .18, r * .12, WHITE, 1, -.6)
 
 def star(c, x, y, r, fill=GOLD, rot=0.0):
@@ -214,136 +236,188 @@ def flower(c, x, y, r):
         oval(c, x + math.cos(a) * r, y + math.sin(a) * r, r * .85, r * .85, MINT, w=W * .75)
     oval(c, x, y, r * .58, r * .58, CORAL, w=W * .75)
 
-# Puff: a white hamster with a brown cap of fur, pink ears and feet, a mint flower
+# Each set has its own colour standard (one bold body colour family per set), drawn flat with a darker shade crescent,
+# a small shine and a thick outline. Colours: body, shade, light (shine), belly, and the set's accents.
+def theme(body, belly, **acc):
+    t = {'body': hexc(body), 'belly': hexc(belly)}
+    t['shade'] = tuple(v * .8 for v in t['body'])
+    t['light'] = tuple(v + (1 - v) * .5 for v in t['body'])
+    t.update({k: hexc(v) for k, v in acc.items()})
+    return t
+
+THEMES = {
+    'puff':  theme('#f0b450', '#fadcb4', cap='#a06e5a', accent='#e63c6e', leaf='#64c86e', feet='#dca0aa'),
+    'otto':  theme('#c8643c', '#fadcb4', dark='#643228', accent='#f0e650', feet='#643228'),
+    'kobi':  theme('#a0c8f0', '#ffffff', dark='#3278f0', leaf='#64c86e', feet='#ffffff'),
+    'mochi': theme('#e63c6e', '#fadcb4', leaf='#64c86e', feet='#9628be'),
+    'bean':  theme('#6ed278', '#fadcb4', dark='#285a3c', hat='#f0e650', pom='#e66e46', feet='#285a3c'),
+    'cubby': theme('#8c78f0', '#ffffff', dark='#64a0f0', accent='#e63c6e', feet='#6e5ad2'),
+}
+WO = W * 1.25            # the thicker outline round bodies
+
+def cel(c, shape, T, dx=-20, dy=-24):
+    """Flat body colour with a darker shade along the bottom-right and a small shine at the top-left, then the outline."""
+    shape(c); x0, y0, x1, y1 = c.fill_extents()
+    c.save(); shape(c); c.clip()
+    shape(c); fill_only(c, T['shade'])
+    c.save(); c.translate(dx, dy); shape(c); fill_only(c, T['body']); c.restore()
+    spot(c, x0 + (x1 - x0) * .27, y0 + (y1 - y0) * .16, (x1 - x0) * .1, (y1 - y0) * .045, T['light'], 1, -.6)
+    c.restore()
+    shape(c); c.set_source_rgb(*INK); c.set_line_width(WO); c.stroke()
+
+def round_shape(x, y, rx, ry):
+    return lambda c: (c.new_path(), ellipse(c, x, y, rx, ry))
+
+# Puff: a golden hamster with a cream face and tummy, a tan cap of fur and a pink-centred green flower
 def puff_back(c):
+    T = THEMES['puff']
     for side in (-1, 1):
-        oval(c, 512 + side * 150, 368, 60, 58, BROWN)
-        spot(c, 512 + side * 150, 372, 30, 28, BLUSH)
+        oval(c, 512 + side * 150, 368, 60, 58, T['cap'], w=WO)
+        spot(c, 512 + side * 150, 372, 30, 28, T['feet'])
 
 def puff_body(c):
+    T = THEMES['puff']
     for side in (-1, 1):
-        oval(c, 512 + side * 92, 872, 52, 26, BLUSH)
-    blob(c, 330, 880, 258); fill_stroke(c, WHITE)
-    c.save(); blob(c, 330, 880, 258); c.clip()                  # the brown cap over the top of the head
+        oval(c, 512 + side * 92, 872, 52, 26, T['feet'], w=WO)
+    shape = lambda c: blob(c, 330, 880, 258)
+    cel(c, shape, T)
+    c.save(); shape(c); c.clip()
     c.new_path(); c.move_to(240, 300); c.line_to(784, 300); c.line_to(784, 430)
-    c.curve_to(680, 470, 600, 405, 512, 425); c.curve_to(424, 405, 344, 470, 240, 430); c.close_path(); fill_only(c, BROWN)
+    c.curve_to(680, 470, 600, 405, 512, 425); c.curve_to(424, 405, 344, 470, 240, 430); c.close_path(); fill_only(c, T['cap'])
     c.new_path(); c.move_to(240, 430); c.curve_to(344, 470, 424, 405, 512, 425); c.curve_to(600, 405, 680, 470, 784, 430)
     c.set_source_rgb(*INK); c.set_line_width(W * .8); c.stroke()
+    spot(c, 512, 720, 168, 146, T['belly']); spot(c, 512, 560, 140, 84, T['belly'])
     c.restore()
-    blob(c, 330, 880, 258); c.set_source_rgb(*INK); c.set_line_width(W); c.stroke()
-    flower(c, 372, 336, 24)
-    spot(c, 512, 538, 13, 9, PINK)
-    return Rig(fx=512, ey=490, edx=100, my=556, s=1.3, cheek=(170, 572), skin=WHITE, arm=WHITE, shoulder=(198, 660), arm_w=50,
-               teeth=True, belly=(512, 740), foot_y=880)
+    shape(c); c.set_source_rgb(*INK); c.set_line_width(WO); c.stroke()
+    for k in range(5):
+        a = k * 2 * math.pi / 5 - .3
+        oval(c, 372 + math.cos(a) * 24, 336 + math.sin(a) * 24, 20, 20, T['leaf'], w=W * .75)
+    oval(c, 372, 336, 14, 14, T['accent'], w=W * .75)
+    spot(c, 512, 538, 13, 9, T['accent'])
+    return Rig(fx=512, ey=490, edx=100, my=556, s=1.3, cheek=(170, 572), skin=T['body'], arm=T['body'], shoulder=(198, 660), arm_w=50,
+               teeth=True, belly=(512, 740), foot_y=880, blush=hexc('#e63c6e'))
 
-# Otto: a brown otter with a white face and belly, pink inner ears, a coral bow tie and a long tail
+# Otto: a rust-orange otter with a cream face and belly, dark brown ears, feet and tail tip, a yellow bow tie
 def otto_back(c):
+    T = THEMES['otto']
     c.new_path(); c.move_to(640, 840); c.curve_to(760, 860, 850, 820, 880, 760); c.curve_to(860, 860, 760, 900, 640, 890); c.close_path()
-    fill_stroke(c, BROWN)
+    fill_stroke(c, T['body'], WO)
     for side in (-1, 1):
-        oval(c, 512 + side * 140, 372, 42, 40, BROWN)
-        spot(c, 512 + side * 140, 376, 20, 18, BLUSH)
+        oval(c, 512 + side * 140, 372, 42, 40, T['dark'], w=WO)
+        spot(c, 512 + side * 140, 376, 20, 18, T['body'])
 
 def otto_body(c):
+    T = THEMES['otto']
     for side in (-1, 1):
-        oval(c, 512 + side * 88, 884, 54, 26, BROWN)
-    blob(c, 340, 890, 212); fill_stroke(c, BROWN)
-    c.new_path(); c.move_to(512, 395)                           # white face: round over the eyes, down over the muzzle
+        oval(c, 512 + side * 88, 884, 54, 26, T['feet'], w=WO)
+    cel(c, lambda c: blob(c, 340, 890, 212), T)
+    c.new_path(); c.move_to(512, 395)
     c.curve_to(630, 395, 676, 470, 668, 540); c.curve_to(660, 612, 590, 640, 512, 640)
-    c.curve_to(434, 640, 364, 612, 356, 540); c.curve_to(348, 470, 394, 395, 512, 395); c.close_path(); fill_stroke(c, WHITE, W * .8)
-    c.new_path(); ellipse(c, 512, 770, 128, 108); fill_stroke(c, WHITE, W * .8)
+    c.curve_to(434, 640, 364, 612, 356, 540); c.curve_to(348, 470, 394, 395, 512, 395); c.close_path(); fill_stroke(c, T['belly'], W * .85)
+    c.new_path(); ellipse(c, 512, 770, 128, 108); fill_stroke(c, T['belly'], W * .85)
     c.new_path(); c.move_to(486, 518); c.curve_to(490, 504, 534, 504, 538, 518); c.curve_to(536, 536, 522, 546, 512, 546)
-    c.curve_to(502, 546, 488, 536, 486, 518); c.close_path(); fill_stroke(c, INK, W * .7)
+    c.curve_to(502, 546, 488, 536, 486, 518); c.close_path(); fill_stroke(c, T['dark'], W * .7)
     for side in (-1, 1):
         for k, dy in enumerate((-6, 12)):
             line(c, [(512 + side * 112, 556 + dy), (512 + side * (160 + k * 8), 548 + dy * 1.8)], W * .55)
         c.new_path(); c.move_to(512, 664); c.line_to(512 + side * 62, 636); c.curve_to(512 + side * 72, 664, 512 + side * 72, 674, 512 + side * 62, 694); c.close_path()
-        fill_stroke(c, CORAL, W * .85)
-    oval(c, 512, 665, 18, 18, CORAL, w=W * .8)
-    return Rig(fx=512, ey=462, edx=88, my=570, s=1.2, cheek=(132, 566), skin=WHITE, arm=BROWN, shoulder=(170, 680), arm_w=48,
-               belly=(512, 770), foot_y=890)
+        fill_stroke(c, T['accent'], W * .85)
+    oval(c, 512, 665, 18, 18, T['accent'], w=W * .8)
+    return Rig(fx=512, ey=462, edx=88, my=570, s=1.2, cheek=(132, 566), skin=T['belly'], arm=T['body'], shoulder=(170, 680), arm_w=48,
+               belly=(512, 770), foot_y=890, blush=hexc('#e63c6e'))
 
-# Kobi: a grey koala with white ear fluff and belly, a black nose and a mint leaf
+# Kobi: a sky-blue koala with white ear fluff and tummy, a deep-blue nose and a green leaf
 def kobi_back(c):
+    T = THEMES['kobi']
     for side in (-1, 1):
-        oval(c, 512 + side * 205, 352, 96, 92, GREY)
+        oval(c, 512 + side * 205, 352, 96, 92, T['body'], w=WO)
         scallop(c, 512 + side * 205, 360, 50, 48, 9, 12); c.set_source_rgb(*WHITE); c.fill()
-    oval(c, 512, 770, 190, 135, GREY)
+    cel(c, round_shape(512, 770, 190, 135), T)
     line(c, [(650, 300), (690, 240), (740, 200)], W * .9, INK)
     for lx, ly, rot in ((680, 252, -.9), (712, 218, .4), (744, 196, -.5)):
-        oval(c, lx, ly, 30, 15, MINT, rot=rot, w=W * .7)
+        oval(c, lx, ly, 30, 15, T['leaf'], rot=rot, w=W * .7)
 
 def kobi_body(c):
+    T = THEMES['kobi']
     for side in (-1, 1):
-        oval(c, 512 + side * 90, 892, 56, 26, WHITE)
-    spot(c, 512, 800, 120, 85, WHITE)
-    c.new_path(); ellipse(c, 512, 480, 238, 196); fill_stroke(c, GREY)
+        oval(c, 512 + side * 90, 892, 56, 26, T['feet'], w=WO)
+    spot(c, 512, 805, 118, 80, T['belly'])
+    cel(c, round_shape(512, 480, 238, 196), T)
     c.new_path(); c.move_to(512, 455); c.curve_to(560, 455, 566, 520, 556, 548); c.curve_to(548, 572, 476, 572, 468, 548)
-    c.curve_to(458, 520, 464, 455, 512, 455); c.close_path(); fill_stroke(c, INK)
+    c.curve_to(458, 520, 464, 455, 512, 455); c.close_path(); fill_stroke(c, T['dark'])
     spot(c, 494, 482, 9, 15, WHITE, 1, .2)
-    return Rig(fx=512, ey=448, edx=122, my=592, s=1.3, cheek=(178, 535), skin=GREY, arm=GREY, shoulder=(150, 735), arm_w=50,
-               belly=(512, 800), foot_y=892)
+    return Rig(fx=512, ey=448, edx=122, my=592, s=1.3, cheek=(178, 535), skin=T['body'], arm=T['body'], shoulder=(150, 735), arm_w=50,
+               belly=(512, 800), foot_y=892, blush=hexc('#e63c6e'))
 
-# Mochi: a pink round blob with a white tummy and a mint sprout (redrawn in this style)
+# Mochi: a hot-pink round blob with a cream tummy, purple feet and a green sprout
 def mochi_back(c):
-    sw = 0
-    line(c, [(512, 350), (516, 300), (522, 262)], W * 1.6, INK)
-    line(c, [(512, 350), (516, 300), (522, 262)], W * .6, MINT)
+    T = THEMES['mochi']
+    line(c, [(512, 350), (516, 300), (522, 262)], W * 1.8, INK)
+    line(c, [(512, 350), (516, 300), (522, 262)], W * .7, T['leaf'])
     for side in (-1, 1):
-        oval(c, 522 + side * 44, 250, 46, 24, MINT, rot=side * -.35)
+        oval(c, 522 + side * 44, 250, 46, 24, T['leaf'], rot=side * -.35, w=WO * .85)
 
 def mochi_body(c):
+    T = THEMES['mochi']
     for side in (-1, 1):
-        oval(c, 512 + side * 100, 872, 56, 28, PINK)
-    c.new_path(); ellipse(c, 512, 610, 272, 262); fill_stroke(c, PINK)
-    c.new_path(); ellipse(c, 512, 700, 168, 140); fill_only(c, WHITE)
-    return Rig(fx=512, ey=520, edx=102, my=590, s=1.3, cheek=(178, 600), blush=BLUSH, skin=PINK, arm=PINK, shoulder=(222, 680), arm_w=50,
-               belly=(512, 740), foot_y=872)
+        oval(c, 512 + side * 100, 872, 56, 28, T['feet'], w=WO)
+    shape = round_shape(512, 610, 272, 262)
+    cel(c, shape, T)
+    c.save(); shape(c); c.clip(); spot(c, 512, 712, 166, 132, T['belly']); c.restore()
+    shape(c); c.set_source_rgb(*INK); c.set_line_width(WO); c.stroke()
+    return Rig(fx=512, ey=520, edx=102, my=590, s=1.3, cheek=(178, 600), blush=hexc('#f2a9c1'), skin=T['body'], arm=T['body'],
+               shoulder=(222, 680), arm_w=50, belly=(512, 740), foot_y=872)
 
-# Bean: a tall mint bean with a white tummy and a coral beanie with a white pompom (redrawn in this style)
+# Bean: a green bean with a cream tummy, a yellow beanie with a coral pompom, deep-green feet
 def bean_back(c):
     pass
 
 def bean_body(c):
+    T = THEMES['bean']
     for side in (-1, 1):
-        oval(c, 512 + side * 84, 884, 54, 26, MINT)
-    blob(c, 300, 890, 222); fill_stroke(c, MINT)
-    c.new_path(); ellipse(c, 512, 740, 140, 130); fill_only(c, WHITE)
-    c.save(); blob(c, 300, 890, 222); c.clip()
-    c.new_path(); c.rectangle(260, 280, 504, 120); fill_only(c, CORAL)
+        oval(c, 512 + side * 84, 884, 54, 26, T['feet'], w=WO)
+    shape = lambda c: blob(c, 300, 890, 222)
+    cel(c, shape, T)
+    c.save(); shape(c); c.clip()
+    spot(c, 512, 750, 140, 126, T['belly'])
+    c.new_path(); c.rectangle(260, 280, 504, 120); fill_only(c, T['hat'])
     c.restore()
     c.new_path(); c.move_to(296, 400); c.curve_to(400, 420, 624, 420, 728, 400)
-    c.line_to(732, 440); c.curve_to(624, 462, 400, 462, 292, 440); c.close_path(); fill_stroke(c, CORAL, W * .85)
-    c.new_path(); c.move_to(300 + 6, 390)
-    blob(c, 300, 890, 222); c.set_source_rgb(*INK); c.set_line_width(W); c.stroke()
+    c.line_to(732, 440); c.curve_to(624, 462, 400, 462, 292, 440); c.close_path(); fill_stroke(c, T['hat'], W * .9)
+    shape(c); c.set_source_rgb(*INK); c.set_line_width(WO); c.stroke()
     for k in range(5):
         line(c, [(372 + k * 70, 410), (372 + k * 70, 444)], W * .5)
-    scallop(c, 512, 286, 38, 36, 8, 9); fill_stroke(c, WHITE, W * .8)
-    return Rig(fx=512, ey=536, edx=92, my=610, s=1.25, cheek=(150, 616), skin=MINT, arm=MINT, shoulder=(188, 700), arm_w=48,
-               belly=(512, 760), foot_y=884)
+    scallop(c, 512, 286, 38, 36, 8, 9); fill_stroke(c, T['pom'], W * .85)
+    return Rig(fx=512, ey=536, edx=92, my=610, s=1.25, cheek=(150, 616), skin=T['body'], arm=T['body'], shoulder=(188, 700), arm_w=48,
+               belly=(512, 760), foot_y=884, blush=hexc('#e63c6e'))
 
-# Cubby: a violet rounded cube with round ears, a white face and tummy and a blue bow tie (redrawn in this style)
+# Cubby: a purple rounded cube with a white face and tummy, pink inner ears and a blue bow tie
 def cubby_back(c):
+    T = THEMES['cubby']
     for side in (-1, 1):
-        oval(c, 512 + side * 190, 318, 70, 68, VIOLET)
-        spot(c, 512 + side * 190, 318, 36, 34, BLUSH)
+        oval(c, 512 + side * 190, 318, 70, 68, T['body'], w=WO)
+        spot(c, 512 + side * 190, 318, 36, 34, T['accent'])
+
+def cubby_shape(c):
+    r, x0, y0, x1, y1 = 150, 252, 330, 772, 890
+    c.new_path(); c.move_to(x0 + r, y0); c.line_to(x1 - r, y0); c.curve_to(x1, y0, x1, y0, x1, y0 + r); c.line_to(x1, y1 - r)
+    c.curve_to(x1, y1, x1, y1, x1 - r, y1); c.line_to(x0 + r, y1); c.curve_to(x0, y1, x0, y1, x0, y1 - r); c.line_to(x0, y0 + r)
+    c.curve_to(x0, y0, x0, y0, x0 + r, y0); c.close_path()
 
 def cubby_body(c):
+    T = THEMES['cubby']
     for side in (-1, 1):
-        oval(c, 512 + side * 96, 884, 56, 26, VIOLET)
-    c.new_path(); r, x0, y0, x1, y1 = 150, 252, 330, 772, 890
-    c.move_to(x0 + r, y0); c.line_to(x1 - r, y0); c.curve_to(x1, y0, x1, y0, x1, y0 + r); c.line_to(x1, y1 - r)
-    c.curve_to(x1, y1, x1, y1, x1 - r, y1); c.line_to(x0 + r, y1); c.curve_to(x0, y1, x0, y1, x0, y1 - r); c.line_to(x0, y0 + r)
-    c.curve_to(x0, y0, x0, y0, x0 + r, y0); c.close_path(); fill_stroke(c, VIOLET)
-    c.new_path(); ellipse(c, 512, 530, 200, 140); fill_stroke(c, WHITE, W * .8)
-    c.new_path(); ellipse(c, 512, 790, 140, 80); fill_stroke(c, WHITE, W * .8)
+        oval(c, 512 + side * 96, 884, 56, 26, T['feet'], w=WO)
+    cel(c, cubby_shape, T)
+    c.new_path(); ellipse(c, 512, 530, 200, 140); fill_stroke(c, T['belly'], W * .85)
+    c.new_path(); ellipse(c, 512, 790, 140, 80); fill_stroke(c, T['belly'], W * .85)
     for side in (-1, 1):
         c.new_path(); c.move_to(512, 690); c.line_to(512 + side * 66, 660); c.curve_to(512 + side * 76, 690, 512 + side * 76, 700, 512 + side * 66, 720); c.close_path()
-        fill_stroke(c, BLUE, W * .85)
-    oval(c, 512, 690, 19, 19, BLUE, w=W * .8)
-    spot(c, 512, 548, 14, 10, PINK)
-    return Rig(fx=512, ey=500, edx=98, my=572, s=1.25, cheek=(150, 580), skin=WHITE, arm=VIOLET, shoulder=(222, 690), arm_w=50,
-               belly=(512, 790), foot_y=884)
+        fill_stroke(c, T['dark'], W * .85)
+    oval(c, 512, 690, 19, 19, T['dark'], w=W * .8)
+    spot(c, 512, 548, 14, 10, T['accent'])
+    return Rig(fx=512, ey=500, edx=98, my=572, s=1.25, cheek=(150, 580), skin=T['belly'], arm=T['body'], shoulder=(222, 690), arm_w=50,
+               belly=(512, 790), foot_y=884, blush=hexc('#f2a9c1'))
 
 CHARS = {'puff': (puff_back, puff_body), 'otto': (otto_back, otto_body), 'kobi': (kobi_back, kobi_body),
          'mochi': (mochi_back, mochi_body), 'bean': (bean_back, bean_body), 'cubby': (cubby_back, cubby_body)}
@@ -419,6 +493,7 @@ def frame(name, expr, t):
 
     c.save()
     c.translate(512 + shake, 905 + bounce); c.rotate(tilt); c.scale(1.02 / sq ** .5, 1.02 * sq); c.translate(-512, -905)
+    CURRENT[0] = name
     back, body = CHARS[name]
     back(c)
     r = body(c)
@@ -534,8 +609,9 @@ if __name__ == '__main__':
             for col, (code, _) in enumerate(EXPR):
                 sheet.alpha_composite(frame(name, code, .3).resize((256, 256), Image.LANCZOS), (col * 256, row * 256))
         sheet.save(sys.argv[2]); sys.exit()
-    listing = {}
-    for name in CHARS:
+    only = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[1] == '--only' else list(CHARS)
+    listing = json.load(open(os.path.join(OUT, 'stickers_line.json'))) if only != list(CHARS) else {}
+    for name in only:
         os.makedirs(os.path.join(OUT, name), exist_ok=True)
         listing[name] = {}
         for code, label in EXPR:
