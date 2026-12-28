@@ -47,7 +47,12 @@ return [
     // Long-press reactions, in menu order. One per person per message; the same one again takes it away.
     'reactions' => ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '✅'],
 
-    'stickers' => [
+    // Sticker sets (Logistics, Office, Greetings, Sports) drawn by packages/team-chat/tools/make_sticker_sets.py, which also writes
+    // the list (sets.json: set => code => English label); 'flikma' is the classic set. FlikmaChat lets each person add / remove sets.
+    // + character sets (Mochi, Bean, Cubby) from packages/team-chat/tools/make_character_stickers.py (characters.json)
+    // + line-art animated sets (Puff, Otto, Kobi) from packages/team-chat/tools/make_line_stickers.py (stickers_line.json), listed first
+    // + 3D animated sets (Kiko, Pip, Bruno) from packages/team-chat/tools/make_3d_stickers.py (stickers3d.json), listed first
+    'stickers' => (json_decode((string) @file_get_contents(__DIR__ . '/../resources/stickers/stickers_line.json'), true) ?: []) + (json_decode((string) @file_get_contents(__DIR__ . '/../resources/stickers/stickers3d.json'), true) ?: []) + (json_decode((string) @file_get_contents(__DIR__ . '/../resources/stickers/characters.json'), true) ?: []) + (json_decode((string) @file_get_contents(__DIR__ . '/../resources/stickers/sets.json'), true) ?: []) + [
         'flikma' => [
             'thank-you' => 'Thank you', 'done' => 'Done', 'approved' => 'Approved', 'on-the-way' => 'On the way',
             'delivered' => 'Delivered', 'received' => 'Received', 'checking' => 'Checking', 'urgent' => 'Urgent',
@@ -59,6 +64,8 @@ return [
         'max_length' => 2000,
         'page_size' => 30,
         'per_minute' => 40,   // sends per user per minute
+        'delete_minutes' => 1440,   // own messages can be deleted for everyone this long after sending (0 = any time)
+        'forward_max' => 5,         // chats one message can be forwarded to at once
     ],
 
     'uploads' => [

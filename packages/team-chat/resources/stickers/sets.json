@@ -1,0 +1,58 @@
+{
+ "logistics": {
+  "on-the-way": "On the way",
+  "shipped": "Shipped",
+  "air-cargo": "Air cargo",
+  "customs-cleared": "Customs cleared",
+  "delivered": "Delivered",
+  "loading": "Loading",
+  "delayed": "Delayed",
+  "documents-ready": "Documents ready",
+  "in-warehouse": "In warehouse",
+  "at-port": "At port",
+  "tracking": "Tracking",
+  "worldwide": "Worldwide"
+ },
+ "office": {
+  "approved": "Approved",
+  "noted": "Noted",
+  "meeting": "Meeting",
+  "call-me": "Call me",
+  "please-wait": "Please wait",
+  "deadline": "Deadline",
+  "invoice-sent": "Invoice sent",
+  "payment-received": "Payment received",
+  "please-review": "Please review",
+  "good-job": "Good job",
+  "scheduled": "Scheduled",
+  "email-sent": "Email sent"
+ },
+ "greetings": {
+  "good-morning": "Good morning",
+  "good-night": "Good night",
+  "thank-you": "Thank you",
+  "congratulations": "Congratulations",
+  "welcome": "Welcome",
+  "happy-birthday": "Happy birthday",
+  "coffee-break": "Coffee break",
+  "weekend": "Happy weekend",
+  "well-done": "Well done",
+  "get-well": "Get well soon",
+  "new-year": "Happy new year",
+  "eid-mubarak": "Eid Mubarak"
+ },
+ "sports": {
+  "cricket": "Cricket",
+  "volleyball": "Volleyball",
+  "football": "Football",
+  "badminton": "Badminton",
+  "cycling": "Cycling",
+  "match-day": "Match day",
+  "we-won": "We won!",
+  "man-of-the-match": "Player of the match",
+  "game-on": "Game on",
+  "practice": "Practice",
+  "team": "Team",
+  "gaming": "Gaming"
+ }
+}

@@ -95,6 +95,19 @@ class ChatController extends Controller
         return response()->json($this->chat($request)->react($message, $data['emoji'] ?? null));
     }
 
+    public function forward(Request $request, int $message): JsonResponse
+    {
+        $data = $request->validate(['conversations' => ['required', 'array', 'min:1', 'max:' . (int) config('team-chat.messages.forward_max', 5)], 'conversations.*' => ['integer']],
+            ['conversations.required' => __('Choose at least one chat.')]);
+
+        return response()->json(['messages' => $this->chat($request)->forward($message, $data['conversations'])]);
+    }
+
+    public function destroyMessage(Request $request, int $message): JsonResponse
+    {
+        return response()->json($this->chat($request)->deleteMessage($message));
+    }
+
     public function info(Request $request, int $message): JsonResponse
     {
         return response()->json($this->chat($request)->info($message));
@@ -143,9 +156,13 @@ class ChatController extends Controller
             'doc.id' => ['required_with:doc.type', 'integer', 'min:1'],
             'mentions' => ['nullable', 'array', 'max:50'],
             'mentions.*' => ['integer'],
+            'reply_to' => ['nullable', 'integer', 'min:1'],
         ], [], ['body' => __('message')]);
         $mentions = $data['mentions'] ?? [];
         $body = trim(preg_replace("/\r\n?/", "\n", (string) ($data['body'] ?? '')));
+        if (!$hasDoc && !empty($data['reply_to'])) {
+            return response()->json(['message' => $chat->reply($conversation, $body, (int) $data['reply_to'], $mentions)]);
+        }
 
         if ($hasDoc) {
             return response()->json(['message' => $chat->sendDocument($conversation, $body, $data['doc']['type'], (int) $data['doc']['id'], $mentions)]);
@@ -195,6 +212,65 @@ class ChatController extends Controller
      * Serves a chat file to people in the chat. Pictures, audio and PDF open in the browser; anything else downloads.
      * nosniff + a sandbox policy stop a file from ever running as a page.
      */
+    /**
+     * A light copy of a chat photo for the message list: at most 640 px on the long side, WebP, made once and kept on the chat disk
+     * (thumbs/<hash>.webp). Small photos, GIFs and anything GD cannot read are served as the original. Tapping opens the original.
+     */
+    public function thumb(Request $request, int $message)
+    {
+        $m = $this->chat($request)->fileMessage($message);
+        if (!in_array($m->file_mime, ['image/jpeg', 'image/png', 'image/webp'], true) || !function_exists('imagewebp')) {
+            return $this->file($request, $message);
+        }
+        $disk = Storage::disk(config('team-chat.uploads.disk', 'local'));
+        $stored = self::storedPath($disk, (string) $m->file_path);
+        abort_unless($stored !== null, 404);
+        $thumb = 'thumbs/' . sha1($stored) . '.webp';
+        $headers = ['Content-Type' => 'image/webp', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=2592000'];
+        if (!$disk->exists($thumb)) {
+            $made = self::makeThumb((string) $disk->get($stored), 640);
+            if ($made === null) {
+                return $this->file($request, $message);   // already small, too big for memory, or unreadable: the original
+            }
+            $disk->put($thumb, $made);
+        }
+        try {
+            $path = $disk->path($thumb);
+        } catch (\Throwable) {
+            $path = null;
+        }
+
+        return $path && is_file($path) ? response()->file($path, $headers) : response($disk->get($thumb), 200, $headers);
+    }
+
+    /** WebP bytes of the photo shrunk to $max px (camera rotation applied), or null when there is nothing to gain. */
+    private static function makeThumb(string $bytes, int $max): ?string
+    {
+        $size = @getimagesizefromstring($bytes);
+        if (!$size || ($size[0] <= $max && $size[1] <= $max) || $size[0] * $size[1] > 40_000_000) {
+            return null;
+        }
+        $img = @imagecreatefromstring($bytes);
+        if (!$img) {
+            return null;
+        }
+        // iPhone photos often keep their turn in the EXIF tag instead of the pixels
+        if (($size[2] ?? 0) === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $exif = @exif_read_data('data://image/jpeg;base64,' . base64_encode($bytes));
+            $img = match ((int) ($exif['Orientation'] ?? 1)) {
+                3 => imagerotate($img, 180, 0), 6 => imagerotate($img, -90, 0), 8 => imagerotate($img, 90, 0), default => $img,
+            };
+        }
+        $w = imagesx($img); $h = imagesy($img); $k = $max / max($w, $h);
+        $out = imagecreatetruecolor(max(1, (int) round($w * $k)), max(1, (int) round($h * $k)));
+        imagealphablending($out, false); imagesavealpha($out, true);
+        imagecopyresampled($out, $img, 0, 0, 0, 0, imagesx($out), imagesy($out), $w, $h);
+        ob_start(); imagewebp($out, null, 82); $data = (string) ob_get_clean();
+        imagedestroy($img); imagedestroy($out);
+
+        return $data !== '' ? $data : null;
+    }
+
     public function file(Request $request, int $message)
     {
         $m = $this->chat($request)->fileMessage($message);

@@ -23,7 +23,7 @@ class AssetController extends Controller
     public function sticker(string $pack, string $code)
     {
         abort_unless(isset(config('team-chat.stickers')[$pack][$code]), 404);
-        foreach (['png' => 'image/png', 'webp' => 'image/webp'] as $ext => $mime) {
+        foreach (['webp' => 'image/webp', 'png' => 'image/png'] as $ext => $mime) {   // an animated WebP wins over a still PNG
             $file = dirname(__DIR__, 3) . '/resources/stickers/' . $pack . '/' . $code . '.' . $ext;
             if (is_file($file)) {
                 return response()->file($file, ['Content-Type' => $mime, 'Cache-Control' => 'public, max-age=2592000', 'X-Content-Type-Options' => 'nosniff']);
@@ -35,8 +35,11 @@ class AssetController extends Controller
     public static function stickerUrl(string $ref): string
     {
         [$pack, $code] = explode('/', $ref, 2) + [1 => ''];
+        // ?v = the file's time: phones cache stickers for 30 days, so a redrawn sticker gets a new address
+        $base = dirname(__DIR__, 3) . '/resources/stickers/' . $pack . '/' . $code;
+        $file = is_file($base . '.webp') ? $base . '.webp' : $base . '.png';
 
-        return route('team-chat.sticker', ['pack' => $pack, 'code' => $code]);
+        return route('team-chat.sticker', ['pack' => $pack, 'code' => $code] + (is_file($file) ? ['v' => filemtime($file)] : []));
     }
 
     public static function path(string $file): string

@@ -272,7 +272,8 @@ class ChatService
     public function messages(int $id, ?int $before = null, ?int $after = null): array
     {
         $this->mine($id);
-        $q = $this->tenant(Message::query())->where('conversation_id', $id);
+        // deleted messages stay in the history as "Message deleted" (present() blanks them)
+        $q = $this->tenant(Message::withTrashed())->where('conversation_id', $id);
         if ($after) {
             $rows = $q->where('id', '>', $after)->orderBy('id')->limit(200)->get();
         } else {
@@ -341,6 +342,9 @@ class ChatService
                 $out['open']['reactions'] = (object) collect($changed)->mapWithKeys(fn ($id) => [$id => $map[$id] ?? []])->all();
                 $out['open']['rx'] = $this->reactionCursor($open);
             }
+            // messages deleted in the last 15 minutes, so open chats blank them without reloading
+            $out['open']['deleted'] = $this->tenant(Message::onlyTrashed())->where('conversation_id', $open)
+                ->where('deleted_at', '>=', now()->subMinutes(15))->pluck('id')->map(fn ($v) => (int) $v)->all();
         }
 
         return $out;
@@ -377,6 +381,61 @@ class ChatService
         }
 
         return $this->store($conversationId, ['type' => 'text', 'body' => $body, 'meta' => $meta]);
+    }
+
+    /**
+     * A reply: text that quotes another message of the same chat. The quote is a snapshot (who, a short preview, whether it was a
+     * photo), so it still reads right after that message is deleted.
+     */
+    public function reply(int $conversationId, string $body, int $replyTo, array $mentions = []): array
+    {
+        $this->mine($conversationId);
+        $q = $this->tenant(Message::query())->where('conversation_id', $conversationId)->whereKey($replyTo)->first();
+        abort_unless($q && $q->type !== 'system', 422, __('The message you reply to is not in this chat.'));
+        $who = $this->users([(int) $q->user_id])[(int) $q->user_id] ?? null;
+
+        return $this->send($conversationId, $body, ['reply' => [
+            'id' => (int) $q->id, 'user_id' => (int) $q->user_id, 'name' => $who['name'] ?? __('Former colleague'), 'type' => $q->type,
+            'text' => Str::limit($this->previewText($q), 140), 'image' => (bool) $q->file_path && str_starts_with((string) $q->file_mime, 'image/'),
+            'sticker' => $q->type === 'sticker' ? (string) ($q->meta['sticker'] ?? '') : null,
+        ]], $mentions);
+    }
+
+    /**
+     * Forwards one message (text, file, voice clip, sticker, shared record or location) into up to forward_max of the user's chats.
+     * A file is not copied: the new message points at the same stored file. Marked meta.forwarded.
+     */
+    public function forward(int $messageId, array $conversationIds): array
+    {
+        $m = $this->tenant(Message::query())->whereKey($messageId)->first();
+        abort_unless($m && $this->isParticipant((int) $m->conversation_id), 404);
+        abort_if($m->type === 'system', 422, __('This message cannot be forwarded.'));
+        $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', $conversationIds)))), 0, (int) config('team-chat.messages.forward_max', 5));
+        abort_unless($ids, 422, __('Choose at least one chat.'));
+        foreach ($ids as $id) {
+            $this->mine($id);   // 404 before anything is sent when one of them is not the user's chat
+        }
+        $meta = array_intersect_key($m->meta ?? [], array_flip(['doc', 'sticker', 'location'])) + ['forwarded' => true];
+        $values = ['type' => $m->type, 'body' => $m->body, 'meta' => $meta];
+        if ($m->file_path) {
+            $values += ['file_path' => $m->file_path, 'file_name' => $m->file_name, 'file_size' => $m->file_size, 'file_mime' => $m->file_mime, 'duration' => $m->duration];
+        }
+
+        return array_map(fn ($id) => $this->store($id, $values), $ids);
+    }
+
+    /** Deletes the user's own message for everyone (soft delete: it shows as "Message deleted"), within delete_minutes of sending. */
+    public function deleteMessage(int $messageId): array
+    {
+        $m = $this->tenant(Message::query())->whereKey($messageId)->first();
+        abort_unless($m && $this->isParticipant((int) $m->conversation_id), 404);
+        abort_unless((int) $m->user_id === $this->me && $m->type !== 'system', 403, __('You can only delete your own messages.'));
+        $limit = (int) config('team-chat.messages.delete_minutes', 1440);
+        abort_if($limit > 0 && $m->created_at->lt(now()->subMinutes($limit)), 422,
+            __('Messages older than :h hours can no longer be deleted.', ['h' => max(1, intdiv($limit, 60))]));
+        $m->delete();
+
+        return ['id' => (int) $m->id, 'conversation_id' => (int) $m->conversation_id];
     }
 
     /** @mentioned ids that really are other people in this chat. */
@@ -705,6 +764,10 @@ class ChatService
         $gone = $m->trashed();
         $doc = !$gone && isset($m->meta['doc']['type'], $m->meta['doc']['id']) ? $this->docCard($m->meta['doc']) : null;
         $body = $gone ? null : $m->body;
+        $meta = $gone ? null : $m->meta;
+        if (isset($meta['reply'])) {
+            $meta['reply']['thumb'] = $this->replyThumb($meta['reply']);
+        }
 
         return [
             'id' => $m->id,
@@ -717,10 +780,12 @@ class ChatService
             // a body that is only the readable line of a shared document is replaced by the card
             'body' => $doc && str_starts_with((string) $body, '📄 ') ? null : $body,
             'deleted' => $gone,
-            'meta' => $gone ? null : $m->meta,
+            'meta' => $meta,
             'doc' => $doc,
             'file' => !$gone && $m->file_path ? [
                 'url' => route('team-chat.file', $m->id),
+                // the light copy for the message list (photos); the original opens on tap
+                'thumb' => in_array($m->file_mime, ['image/jpeg', 'image/png', 'image/webp'], true) ? route('team-chat.file.thumb', $m->id) : null,
                 'name' => $m->file_name,
                 'size' => (int) $m->file_size,
                 'mime' => $m->file_mime,
@@ -743,6 +808,16 @@ class ChatService
 
         return $this->docCache[$key] ??= $this->host->document($this->user, (string) $ref['type'], (int) $ref['id'])
             ?? ['missing' => true, 'no' => (string) ($ref['no'] ?? '')];
+    }
+
+    /** The small picture at the side of a reply's quote: the quoted sticker, or the light copy of the quoted photo. */
+    private function replyThumb(array $r): ?string
+    {
+        if (!empty($r['sticker'])) {
+            return $this->stickerCard((string) $r['sticker'])['url'];
+        }
+
+        return !empty($r['image']) && !empty($r['id']) ? route('team-chat.file.thumb', (int) $r['id']) : null;
     }
 
     /** {code, url, label} for a sticker; a code that is no longer listed keeps its code with no picture. */

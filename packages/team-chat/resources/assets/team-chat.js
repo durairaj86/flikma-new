@@ -361,7 +361,7 @@
                 '" aria-label="' + esc(t('Play')) + ' ' + esc(t('Voice clip')) + '"><i class="bi bi-play-fill"></i></button><span class="tc-track" data-tc-track><i></i></span><small data-tc-time>' + clock(f.duration) + '</small></span>';
         }
         var attrs = ' data-tc-view-file="' + esc(f.url) + '" data-tc-kind="' + kindOf(f) + '" data-tc-name="' + esc(f.name) + '"';
-        if (f.image) return '<button type="button" class="tc-thumb"' + attrs + ' title="' + esc(t('Preview')) + '"><img class="tc-img" src="' + esc(f.url) + '" alt="' + esc(f.name) + '" loading="lazy"></button>';
+        if (f.image) return '<button type="button" class="tc-thumb"' + attrs + ' title="' + esc(t('Preview')) + '"><img class="tc-img" src="' + esc(f.thumb || f.url) + '" alt="' + esc(f.name) + '" loading="lazy"></button>';
         var ic = fileIcon(f), kind = kindOf(f);
         var preview = kind === 'pdf' && pdfjsUrl ? '<span class="tc-pdf-thumb" data-tc-pdf-thumb="' + esc(f.url) + '"><i class="bi bi-file-earmark-pdf"></i></span>'
             : (kind === 'text' ? '<span class="tc-text-thumb" data-tc-text-thumb="' + esc(f.url) + '"></span>' : '');

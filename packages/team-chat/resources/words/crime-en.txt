@@ -1,0 +1,95 @@
+# Messages about crime, threats or other offences are refused with their own message ("crime-" lists).
+# Whole words / phrases, same matching as en.txt. Kept to clear wording so normal logistics talk is not blocked
+# (no "drugs", "explosives", "weapons", "stolen" on their own: pharma, dangerous goods and theft reports are real work).
+# threats and violence
+i will kill you
+kill you
+gonna kill you
+going to kill you
+kill him
+kill her
+i will hurt you
+hurt your family
+beat you up
+break your legs
+you are dead
+you're dead
+stab you
+shoot you
+murder
+murdered
+murderer
+rape
+raped
+rapist
+terrorist
+terrorists
+terrorism
+suicide bomb
+suicide bomber
+plant a bomb
+bomb threat
+daesh
+# extortion
+blackmail
+blackmailed
+blackmailing
+extortion
+extort
+pay or else
+# drugs
+cocaine
+heroin
+hashish
+marijuana
+methamphetamine
+crystal meth
+captagon
+ecstasy pills
+drug dealer
+drug dealers
+sell drugs
+selling drugs
+buy drugs
+# bribery, fraud, smuggling
+bribe
+bribes
+bribed
+bribing
+bribery
+kickback
+kickbacks
+money laundering
+launder money
+launder the money
+black money
+smuggle
+smuggled
+smuggler
+smugglers
+smuggling
+fake invoice
+fake invoices
+fake documents
+fake stamp
+forged
+forgery
+forge the
+under the table
+undervalue the invoice
+under invoice
+under invoicing
+hide from customs
+avoid customs
+evade customs
+customs evasion
+tax evasion
+evade tax
+steal money
+steal from the company
+illegal weapons
+sell guns
+buy a gun
+child porn
+porn
+pornography
