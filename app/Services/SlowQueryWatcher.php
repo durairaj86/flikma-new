@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Services\Support\ErrorLogRecorder;
+use Closure;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,7 @@ class SlowQueryWatcher
     private static bool $busy = false;
     private static int $count = 0;
     private static float $dbMs = 0;
+    private static float $connectMs = 0;   // opening the database connection (not part of any query)
     private static array $top = [];        // [ms, sql, where]
     private static array $repeats = [];    // md5 => [count, ms, sql, where]
     private static ?array $limits = null;
@@ -38,10 +41,28 @@ class SlowQueryWatcher
     {
         try {
             DB::listen(fn (QueryExecuted $q) => self::query($q));
+            DB::beforeExecuting(fn ($sql, $bindings, Connection $c) => self::connect($c));
             if (! app()->runningInConsole()) {
                 app()->terminating(fn () => self::finishRequest());
             }
         } catch (Throwable) {
+        }
+    }
+
+    /**
+     * Laravel opens the connection lazily inside the first query's timer, so the first query of every request (the auth
+     * "select * from users where id = ?") was blamed for a slow connect. Open it here, timed on its own.
+     */
+    private static function connect(Connection $c): void
+    {
+        try {
+            if ($c->getRawPdo() instanceof Closure) {
+                $t = microtime(true);
+                $c->getPdo();
+                self::$connectMs += (microtime(true) - $t) * 1000;
+            }
+        } catch (Throwable) {
+            // a failed connect is retried (and reported) by the query itself
         }
     }
 
@@ -124,7 +145,8 @@ class SlowQueryWatcher
             $loops = array_values(array_filter(self::$repeats, fn ($r) => $r[0] >= self::REPEAT));
             usort($loops, fn ($a, $b) => $b[1] <=> $a[1]);
 
-            if ($pageMs < $limits['page_ms'] && $worst < $limits['query_ms']) {
+            $slowConnect = self::$connectMs >= $limits['query_ms'];
+            if ($pageMs < $limits['page_ms'] && $worst < $limits['query_ms'] && ! $slowConnect) {
                 return;
             }
 
@@ -141,26 +163,32 @@ class SlowQueryWatcher
             foreach (array_slice($loops, 0, 3) as [$n, $ms, $sql, $where]) {
                 $loopLines[] = 'Ran ' . number_format($n) . '× = ' . self::ms($ms) . ' — ' . SlackAlert::clean($sql, 300) . ($where ? ' — at ' . $where : '') . ' (query in a loop: load it once / eager-load)';
             }
-            $outside = $pageMs - self::$dbMs;
+            $outside = $pageMs - self::$dbMs - self::$connectMs;
             $loopMs = array_sum(array_column($loops, 1));
             $cause = match (true) {
+                $slowConnect => 'Opening the database connection took ' . self::ms(self::$connectMs) . ' (no query was slow): the database server or network was busy — check MySQL load, max_connections, skip_name_resolve.',
                 $worst >= $limits['query_ms'] => 'Slow query: ' . self::ms($worst) . ' in one query.',
                 $outside > self::$dbMs => 'Most time (' . self::ms($outside) . ') was outside the database: PHP work, an external API, a file or e-mail call.',
                 $loopMs > self::$dbMs / 2 => 'Repeated queries (N+1): ' . self::ms($loopMs) . ' of the database time.',
                 default => 'Database time spread over ' . number_format(self::$count) . ' queries.',
             };
 
-            $summary = $what . ' took ' . self::ms($pageMs) . ' (database ' . self::ms(self::$dbMs) . ' in ' . number_format(self::$count) . ' queries). ' . $cause;
+            $connect = self::$connectMs >= 50 ? ', connect ' . self::ms(self::$connectMs) : '';
+            $summary = $what . ' took ' . self::ms($pageMs) . ' (database ' . self::ms(self::$dbMs) . ' in ' . number_format(self::$count) . ' queries' . $connect . '). ' . $cause;
             $detail = "Slowest queries:\n" . ($lines ? implode("\n", $lines) : '(none over 50 ms)') . ($loopLines ? "\n\nRepeated queries:\n" . implode("\n", $loopLines) : '');
 
-            // Error Log: one ticket per page (or per slow query), every time it is slow adds history
-            ErrorLogRecorder::slow(
-                $worst >= $limits['query_ms'] ? 'Slow query' : 'Slow page',
-                $worst >= $limits['query_ms'] ? 'query|' . ErrorLogRecorder::normalise(self::$top[0][1]) : 'page|' . $what,
-                $summary . ($worst >= $limits['query_ms'] ? "\nQuery: " . self::$top[0][1] : ''),
-                $detail,
-                $worst >= $limits['query_ms'] ? self::$top[0][2] : null,
-            );
+            // Error Log: one ticket per page (or per slow query / slow connect), every time it is slow adds history
+            if ($slowConnect && $worst < $limits['query_ms']) {
+                ErrorLogRecorder::slow('Slow DB connection', 'connect|' . DB::getDefaultConnection(), $summary, $detail);
+            } else {
+                ErrorLogRecorder::slow(
+                    $worst >= $limits['query_ms'] ? 'Slow query' : 'Slow page',
+                    $worst >= $limits['query_ms'] ? 'query|' . ErrorLogRecorder::normalise(self::$top[0][1]) : 'page|' . $what,
+                    $summary . ($worst >= $limits['query_ms'] ? "\nQuery: " . self::$top[0][1] : ''),
+                    $detail,
+                    $worst >= $limits['query_ms'] ? self::$top[0][2] : null,
+                );
+            }
 
             if (! Cache::add('slack_slow_' . md5($what), 1, self::DEDUPE_SECONDS)) {
                 return;
@@ -171,7 +199,7 @@ class SlowQueryWatcher
             // already after the response: send now (a callback added while terminating would never run)
             SlackAlert::send('slow', implode("\n", array_filter([
                 ':turtle: *' . config('app.name') . '* (' . config('app.env') . ') — slow page `' . $what . '` *' . self::ms($pageMs) . '*',
-                'Database: ' . self::ms(self::$dbMs) . ' in ' . number_format(self::$count) . ' queries · outside database: ' . self::ms(max(0, $outside)),
+                'Database: ' . self::ms(self::$dbMs) . ' in ' . number_format(self::$count) . ' queries' . $connect . ' · outside database: ' . self::ms(max(0, $outside)),
                 'Cause: ' . $cause,
                 'Page: ' . SlackAlert::clean($req->fullUrl(), 300),
                 $user,
