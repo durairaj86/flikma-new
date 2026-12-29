@@ -107,12 +107,8 @@
                             <img src="{{ companyLogo() }}" style="max-width: 190px; max-height: 56px;">
                         @else
                             <div style="width: 42px; height: 42px; background: var(--accent); border-radius: 6px; color: #fff; font-size: 20pt; font-weight: bold; text-align: center; line-height: 42px;">{{ strtoupper(substr($company->name ?? 'F', 0, 1)) }}</div>
+                            <div class="dark" style="font-size: 11pt; font-weight: bold; margin-top: 6px;">{{ $company->name }}</div>
                         @endif
-                        <div class="dark" style="font-size: 11pt; font-weight: bold; margin-top: 6px;">{{ $company->name }}</div>
-                        <div class="muted" style="font-size: 8pt; line-height: 1.5; margin-top: 2px;">
-                            @if($company->address){{ $company->address }}, @endif{{ $company->city }}@if($company->postal_code) {{ $company->postal_code }}@endif
-                            @if($company->vat_number)<br>VAT No: <strong class="dark">{{ $company->vat_number }}</strong>@if($company->cr_number) &nbsp;·&nbsp; CR No: <strong class="dark">{{ $company->cr_number }}</strong>@endif @endif
-                        </div>
                     </td>
                     <td width="30%" valign="top" align="center" style="text-align: center; padding-top: 4px;">
                         <div style="font-size: 17pt; font-weight: 900; letter-spacing: 1px; color: var(--accent); line-height: 1.1;">{{ $pl['title'] }}</div>

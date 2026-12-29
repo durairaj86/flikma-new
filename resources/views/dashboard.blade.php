@@ -175,6 +175,9 @@
         .dash-item .kpi-compare { height: 64px; }
         .dash-item .kpi-list { margin-top: 8px; }
         .dash-item .kpi-list-row { padding: 4px 0; }
+        /* A list widget fills the rest of its card and scrolls when it has more rows than fit. */
+        .dash-item .kpi:has(> .kpi-list) { display: flex; flex-direction: column; }
+        .dash-item .kpi > .kpi-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
         .dash-item.dash-large { grid-row: span 2; }
         .dash-large > .kpi-tall { position: absolute; inset: 0; height: auto; max-height: none; }
         .dash-handle { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 0 14px; line-height: 1; cursor: grab;
