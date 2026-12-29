@@ -14,6 +14,7 @@ class DynamicMail extends Mailable
         public array $mailAttachments = [],
         public ?string $fromAddress = null,
         public ?string $fromName = null,
+        public ?string $replyToAddress = null,
     ) {
     }
 
@@ -26,6 +27,9 @@ class DynamicMail extends Mailable
             $this->text($this->mailView . '-text', $this->mailData);
         }
         $this->from($this->fromAddress ?: config('mail.from.address'), $this->fromName ?: 'Flikma');
+        if ($this->replyToAddress) {
+            $this->replyTo($this->replyToAddress, $this->fromName);
+        }
 
         foreach ($this->mailAttachments as $a) {
             if (!empty($a['path']) && is_file($a['path'])) {

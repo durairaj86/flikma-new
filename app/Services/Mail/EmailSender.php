@@ -30,19 +30,17 @@ class EmailSender
     }
 
     /**
-     * Enquiry rate requests and quotations: from the logged-in user when the company sends through its own mail server
-     * (Settings › Email Sending), else the default sender. No choice in the drawer.
+     * Enquiry rate requests and quotations: sent from the server's address (the company's own server, else the default one)
+     * with the logged-in user's name, and replies go to the user's own email. Works on any server, no "Send As" needed.
      */
     public static function loginUser(Request $request): array
     {
-        return self::usesLogin() ? ['from_address' => $request->user()->email, 'from_name' => $request->user()->name ?: self::DEFAULT_NAME] : [];
-    }
+        $user = $request->user();
+        if (!$user || !filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
+            return [];
+        }
+        $company = optional(authUserCompany())->name;
 
-    /** The logged-in user's address is used: the company's own mail server is active and the user has a valid email. */
-    public static function usesLogin(): bool
-    {
-        $user = auth()->user();
-
-        return $user && filter_var($user->email, FILTER_VALIDATE_EMAIL) && CompanySmtp::active((int) companyId() ?: null);
+        return ['from_name' => $company ? $user->name . ' - ' . $company : $user->name, 'reply_to' => $user->email];
     }
 }

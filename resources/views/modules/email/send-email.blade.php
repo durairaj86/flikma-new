@@ -9,12 +9,12 @@
         <form id="sendEmailForm" enctype="multipart/form-data">
             <!-- From: the company's default sender, or the logged-in user's own address -->
             @php($me = auth()->user())
-            @if(!empty($fromLogin))
-            {{-- enquiries and quotations: the logged-in user when the company's own mail server is set up, else the default sender; no choice --}}
+            @if(!empty($fromLogin) && $me && filter_var($me->email, FILTER_VALIDATE_EMAIL))
+            {{-- enquiries and quotations: sent with the logged-in user's name, and replies come to their own email; no choice --}}
             <div class="mb-3">
                 <label for="emailFromFixed" class="form-label mb-1">{{ __('From') }}</label>
-                <input type="text" id="emailFromFixed" class="form-control" readonly tabindex="-1"
-                       value="{{ \App\Services\Mail\EmailSender::usesLogin() ? $me->name . ' <' . $me->email . '>' : __('Default') }}">
+                <input type="text" id="emailFromFixed" class="form-control" readonly tabindex="-1" value="{{ $me->name }} <{{ $me->email }}>">
+                <small class="text-muted">{{ __('Replies come to your email.') }}</small>
             </div>
             @else
             <div class="mb-3">

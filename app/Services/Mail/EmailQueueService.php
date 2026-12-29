@@ -22,7 +22,7 @@ class EmailQueueService
 
     /**
      * Store an email.
-     * options: type, cc, from_address, from_name, attachments [[path,name,mime]], sensitive (bool), expires_at, send_after, company_id,
+     * options: type, cc, from_address, from_name, reply_to, attachments [[path,name,mime]], sensitive (bool), expires_at, send_after, company_id,
      *          related_type / related_id (the record it was sent for, which lists it with its status)
      */
     public function enqueue(string $to, string $subject, string $view, array $data = [], array $options = []): EmailQueue
@@ -36,6 +36,7 @@ class EmailQueueService
             'cc' => $options['cc'] ?? null,
             'from_address' => $options['from_address'] ?? null,
             'from_name' => $options['from_name'] ?? null,
+            'reply_to' => $options['reply_to'] ?? null,
             'subject' => $subject,
             'view' => $view,
             'data_json' => $data,
@@ -77,7 +78,10 @@ class EmailQueueService
             $own = CompanySmtp::mailerFor($email->company_id, $email->type);
             [$fromAddress, $fromName] = $email->from_address ? [$email->from_address, $email->from_name]
                 : ($own ? CompanySmtp::sender($email->company_id) : [null, null]);
-            $mail = new DynamicMail($email->subject, $email->view, $email->data_json ?? [], $email->attachments_json ?? [], $fromAddress, $fromName);
+            if (!$email->from_address && $email->from_name) {
+                $fromName = $email->from_name;   // the server's address with a person's name (enquiries, quotations)
+            }
+            $mail = new DynamicMail($email->subject, $email->view, $email->data_json ?? [], $email->attachments_json ?? [], $fromAddress, $fromName, $email->reply_to);
             ($own ?? Mail::mailer())->to(array_map('trim', explode(',', $email->to)))
                 ->when($email->cc, fn($m) => $m->cc(array_map('trim', explode(',', $email->cc))))
                 ->send($mail);
