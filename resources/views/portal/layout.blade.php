@@ -65,6 +65,7 @@
     @endif
 @endif
 <script src="{{ asset('js/tom-select@2.4.3/tom-select.complete.min.js') }}"></script>
+<script src="{{ asset('js/tom-select-flip.js') }}?v={{ appVersion() }}"></script>
 <script src="{{ asset('js/flatpickr/flatpickr.js') }}"></script>
 @include('includes.library-locale')
 <script>

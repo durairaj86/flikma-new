@@ -20,6 +20,7 @@
 --}}
 
 <script src="{{ asset('js/tom-select@2.4.3/tom-select.complete.min.js') }}"></script>
+<script src="{{ asset('js/tom-select-flip.js') }}?v={{ appVersion() }}"></script>
 
 
 {{--@if(env('APP_JS') !== 'local')
