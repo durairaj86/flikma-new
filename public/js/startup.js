@@ -758,6 +758,7 @@ let webModal = {
             maxHeight: 'max-height:75vh;',
             minHeight: 'min-height:75vh;',
             heightPct: null,   // e.g. 90: the whole modal (header, form, footer) is 90% of the page height
+            pageCallback: true, // false for a form that belongs to another module (CRM activity): the page's own form.openCallback is not run on it
         };
         let settings = $.extend({}, defaults, options); // merge options
 
@@ -871,7 +872,10 @@ let webModal = {
                     // Insert content into modal
                     $('#globalModalBody').html(data);
                     webModal.buttons('globalModal');
-                    loadJs('form.openCallback');
+                    // a page callback that fails must not leave the form without its dropdowns and date pickers
+                    if (settings.pageCallback) {
+                        try { loadJs('form.openCallback'); } catch (e) { console.error(e); }
+                    }
                     //selectPicker('#moduleForm');
                     initTomSelectForm();
                     datepicker();

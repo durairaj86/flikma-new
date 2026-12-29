@@ -180,6 +180,7 @@ window.CRM = {
             size: 'md',
             scroll: true,
             minHeight: 'min-height:0;',
+            pageCallback: false,
             callBack: CRM.bindActivityForm
         });
     },
