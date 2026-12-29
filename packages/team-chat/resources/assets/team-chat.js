@@ -99,14 +99,15 @@
         pausedTraps = [];
     }
 
-    function open(conversationId) {
+    /** opts.quiet: opened for an arriving message, so the cursor stays where the user is typing; opts.blink: message id to blink */
+    function open(conversationId, opts) {
         if (!panel) return;
         panel.hidden = false;
         setMinimised(false);
         pauseFocusTraps();
         document.querySelectorAll('[data-team-chat-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'true'); b.classList.add('tc-active'); });
         showAlertsBar();
-        if (conversationId) openConversation(conversationId);
+        if (conversationId) openConversation(conversationId, opts);
         else if (state.view === 'chat' && state.conv) { focusComposer(); markRead(); }
         else { showHome(); }
         schedule(0);
@@ -210,7 +211,8 @@
     }
 
     // ---- chat -------------------------------------------------------------------------------------
-    function openConversation(id) {
+    function openConversation(id, opts) {
+        opts = opts || {};
         // remembered for Alt+B: jump back to the chat you were in before (e.g. after answering a pop-up)
         // (kept through a visit to the Inbox, which clears state.conv)
         if (state.curId && state.curId !== id) state.prevId = state.curId;
@@ -223,7 +225,7 @@
         $('[data-tc-chat-ava]').outerHTML = '<span class="tc-ava" data-tc-chat-ava></span>';
         hideError(); setDoc(null); endSlash(); closePicker(); toggleEmoji(false);
         if (rec) stopRecording(false);
-        focusComposer();
+        if (!opts.quiet) focusComposer();
         return api('GET', '/conversations/' + id).then(function (data) {
             if (!state.conv || state.conv.id !== id) return;
             setHeader(data.conversation);
@@ -234,10 +236,35 @@
                 $('[data-tc-msgs]').innerHTML = '';
                 renderMessages(data.messages || [], 'replace');
                 markRead();
+                if (opts.blink) blinkMessage(opts.blink);
             });
         }).catch(function () {
             $('[data-tc-msgs]').innerHTML = '<div class="tc-hello">' + esc(t('Could not load. Please try again.')) + '</div>';
         });
+    }
+
+    /** Draws the eye to a message that just arrived: the bubble pulses a few times, and so does the panel's edge. */
+    function blinkMessage(id) {
+        var b = panel.querySelector('[data-tc-msgs] [data-tc-msg="' + id + '"]');
+        if (b) {
+            b.scrollIntoView({block: 'nearest'});
+            b.classList.remove('tc-blink'); void b.offsetWidth; b.classList.add('tc-blink');
+            setTimeout(function () { b.classList.remove('tc-blink'); }, 3200);
+        }
+        panel.classList.remove('tc-attn'); void panel.offsetWidth; panel.classList.add('tc-attn');
+        setTimeout(function () { panel.classList.remove('tc-attn'); }, 3200);
+    }
+
+    /**
+     * A message for the user (any direct message; in a group when mentioned or added) while the chat is closed or showing
+     * the Inbox: the panel opens on that chat by itself and the message blinks, without taking the cursor away from the
+     * page. Busy in another chat, recording, picking or marking up a screen picture: only the pop-up card, so nothing is
+     * pulled away from under the user.
+     */
+    function canAutoOpen() {
+        if (rec || capturing || (window.FKScreenshotEditor && FKScreenshotEditor.isOpen && FKScreenshotEditor.isOpen())) return false;
+        if (!isOpen()) return true;
+        return state.view === 'home' && !$('[data-tc-search]').value.trim();
     }
 
     function startWith(personId) {
@@ -1366,9 +1393,19 @@
                 if (data.open.online) setOnline(data.open.online);
                 if ((data.open.messages || []).length) markRead();
             }
+            var opened = false;
             incoming.forEach(function (m) {
                 var watching = isOpen() && !document.hidden && state.view === 'chat' && state.conv && state.conv.id === m.conversation_id;
-                if (!watching && m.alert !== false) notify(m);
+                if (watching) { if (m.alert !== false) blinkMessage(m.id); return; }
+                if (m.alert === false) return;
+                // the first such message opens its chat; any more from other chats show as pop-up cards
+                if (!opened && canAutoOpen()) {
+                    opened = true;
+                    if (document.hidden) notify(m, true);   // desktop notification only
+                    open(m.conversation_id, {quiet: true, blink: m.id});
+                    return;
+                }
+                notify(m);
             });
             // the list also refreshes now and then, so online dots and times stay current
             if (isOpen() && state.view === 'home' && !$('[data-tc-search]').value.trim() && (incoming.length || Date.now() - lastListAt > 20000)) loadList();
@@ -1416,7 +1453,7 @@
     }
 
     // ---- notifications ----------------------------------------------------------------------------
-    function notify(m) {
+    function notify(m, desktopOnly) {
         var text = m.preview || m.body || '', title = m.name + (m.group ? ' · ' + m.group : '');
         titleAlert(title, text);
         if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
@@ -1426,11 +1463,11 @@
             } catch (e) {}
         }
         var box = document.querySelector('[data-tc-toasts]');
-        if (!box) return;
+        if (!box || desktopOnly) return;
         var old = box.querySelector('[data-tc-toast="' + m.conversation_id + '"]');
         if (old) old.remove();
         var el = document.createElement('button');
-        el.type = 'button'; el.className = 'tc-toast'; el.setAttribute('data-tc-toast', m.conversation_id);
+        el.type = 'button'; el.className = 'tc-toast tc-blink'; el.setAttribute('data-tc-toast', m.conversation_id);
         el.innerHTML = avatar({id: m.user_id, initials: m.initials}) + '<span class="tc-toast-main"><span class="tc-toast-top"><span>' + esc(title) +
             '</span><small>' + esc(fmt(m.at, {hour: '2-digit', minute: '2-digit'})) + '</small></span><span class="tc-toast-text">' + esc(text) + '</span></span>';
         el.title = t('Open chat');

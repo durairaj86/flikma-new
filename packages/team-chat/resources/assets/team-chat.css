@@ -353,3 +353,12 @@ button.tc-mention:hover, button.tc-mention:focus-visible { text-decoration: unde
 .tc-msginfo-msg .tc-b { align-self: flex-end; max-width: 90%; }
 .tc-sec .tc-read { color: #0ea5e9; }
 .tc-empty.tc-small { padding: 6px 10px; font-size: 12.5px; text-align: start; }
+
+/* a message that just arrived: the bubble pulses (3 times), the panel's edge glows, pop-up cards pulse too */
+@keyframes tc-blink { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--team-chat-accent, #6366f1) 55%, transparent); } }
+@keyframes tc-attn { 0%, 100% { box-shadow: 0 20px 50px rgba(15, 23, 42, .28), 0 0 0 1px rgba(15, 23, 42, .07); } 50% { box-shadow: 0 20px 50px rgba(15, 23, 42, .28), 0 0 0 3px var(--team-chat-accent, #6366f1); } }
+.tc-b.tc-blink, .tc-toast.tc-blink { animation: tc-blink .9s ease-in-out 3; }
+.tc-panel.tc-attn { animation: tc-attn .9s ease-in-out 3; }
+@media (prefers-reduced-motion: reduce) {
+    .tc-b.tc-blink, .tc-toast.tc-blink, .tc-panel.tc-attn { animation: none; outline: 2px solid var(--team-chat-accent, #6366f1); outline-offset: 2px; }
+}
