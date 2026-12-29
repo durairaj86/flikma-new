@@ -380,3 +380,10 @@ button.tc-mention:hover, button.tc-mention:focus-visible { text-decoration: unde
 .tc-attach-menu button:hover, .tc-attach-menu button:focus-visible { background: var(--tc-soft); outline: none; }
 .tc-att-ico { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--att); color: #fff; font-size: 20px; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
 .tc-panel .tc-compose-box textarea:focus, .tc-panel .tc-compose-box textarea:focus-visible { outline: 0; box-shadow: none; border: 0; }
+/* the site's own input focus style (border + glow) must not draw a second box inside these fields */
+.tc-panel .tc-field input:focus, .tc-panel .tc-field input:focus-visible { outline: 0; box-shadow: none; border: 0; background: transparent; }
+.tc-field:focus-within { box-shadow: 0 0 0 3px var(--tc-tint); }
+.tc-panel .tc-rename input:focus { outline: 0; box-shadow: 0 0 0 3px var(--tc-tint); border-color: var(--tc-accent); }
+/* the tick only for picked people (it is white, so it showed on the dark theme's empty boxes) */
+.tc-chk i { visibility: hidden; }
+.tc-item[aria-selected="true"] .tc-chk i { visibility: visible; }

@@ -1,7 +1,7 @@
 """
 FlikmaChat 3D stickers, animated: three original characters (Kiko the kitten, Pip the penguin, Bruno the puppy), 12 expressions each.
-Rendered in real 3D here (no outlines): every part is an ellipsoid or a raised shape with a depth and a surface direction, lit by a
-key light, a soft fill, a rim light and glossy highlights, with soft shadows where parts meet. White die-cut edge like the other sets.
+Rendered in real 3D here (no outlines, no white border): every part is an ellipsoid or a raised shape with a depth and a surface direction, lit by a
+key light, a soft fill, a rim light and glossy highlights, with soft shadows where parts meet.
 All shapes are drawn by this script; nothing is copied from any other sticker or emoji set.
     python3 tools/make_3d_stickers.py              -> resources/stickers/<character>/<expression>.webp (512 x 512) + stickers3d.json
     python3 tools/make_3d_stickers.py --preview F  -> one still of every sticker in a contact sheet F (to check the drawing)
@@ -493,14 +493,14 @@ if __name__ == '__main__':
         sheet = Image.new('RGBA', (len(EXPR) * 256, len(only) * 256), (232, 236, 244, 255))
         for r, name in enumerate(only):
             for c, (code, _) in enumerate(EXPR):
-                sheet.alpha_composite(die_cut(frame(name, code, .3)).resize((256, 256), Image.LANCZOS), (c * 256, r * 256))
+                sheet.alpha_composite(frame(name, code, .3).resize((256, 256), Image.LANCZOS), (c * 256, r * 256))
         sheet.save(sys.argv[2]); sys.exit()
     listing = {}
     for name in CHARS:
         os.makedirs(os.path.join(OUT, name), exist_ok=True)
         listing[name] = {}
         for code, label in EXPR:
-            frames = [die_cut(frame(name, code, i / FRAMES)).resize((512, 512), Image.LANCZOS) for i in range(FRAMES)]
+            frames = [frame(name, code, i / FRAMES).resize((512, 512), Image.LANCZOS) for i in range(FRAMES)]
             frames[0].save(os.path.join(OUT, name, code + '.webp'), save_all=True, append_images=frames[1:], duration=MS, loop=0, quality=78, method=4)
             listing[name][code] = label
             print(name, code, flush=True)
