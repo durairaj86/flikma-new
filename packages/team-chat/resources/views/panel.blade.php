@@ -16,7 +16,7 @@
             'Draw on the screenshot to show the problem. Hold Shift for straight lines. Blur hides private data.',
         ])->mapWithKeys(fn ($k) => [$k => __($k)]);
         $tcI18n = collect([
-            'Team chat', 'Inbox', 'People', 'Search people or messages', 'Search people', 'New chat', 'Close', 'Minimise', 'Back',
+            'Team chat', 'Inbox', 'People', 'Search people or messages', 'Search people', 'New chat', 'Close', 'Minimise', 'Restore', 'Back',
             'No chats yet. Start one from People.', 'No one found.', 'No messages match.', 'Loading...', 'Could not load. Please try again.',
             'Type a message...', 'Send', 'Sending...', 'Could not send. Please try again.', 'Earlier messages', 'Today', 'Yesterday',
             'Active now', 'Offline', 'You', 'Sent', 'Read', 'Message deleted', ':n online', ':n unread', 'New message', 'Open chat',
@@ -62,6 +62,7 @@
                         <h2 id="tcTitle">{{ __('Team chat') }}</h2>
                         <div class="tc-sub"><span>{{ $subtitle ?? '' }}</span> <span data-tc-online></span></div>
                     </div>
+                    <button type="button" class="tc-icon-btn" data-tc-min title="{{ __('Minimise') }}" aria-label="{{ __('Minimise') }}"><i class="bi bi-dash-lg"></i></button>
                     <button type="button" class="tc-icon-btn" data-tc-close title="{{ __('Close') }} (Esc)" aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
                 </div>
                 <div class="tc-tabs" role="tablist">
@@ -94,6 +95,7 @@
                     <span class="tc-chat-name" data-tc-chat-name></span>
                     <span class="tc-chat-status" data-tc-chat-status></span>
                 </button>
+                <button type="button" class="tc-icon-btn tc-plain" data-tc-min title="{{ __('Minimise') }}" aria-label="{{ __('Minimise') }}"><i class="bi bi-dash-lg"></i></button>
                 <button type="button" class="tc-icon-btn tc-plain" data-tc-close title="{{ __('Close') }}" aria-label="{{ __('Close') }}"><i class="bi bi-x-lg"></i></button>
             </header>
             <div class="tc-msgs" data-tc-msgs aria-live="polite"></div>

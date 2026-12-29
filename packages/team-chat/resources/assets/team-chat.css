@@ -25,6 +25,14 @@ body.has-top-header .tc-panel { inset-inline-end: 16px; }
 .tc-panel button { font: inherit; cursor: pointer; }
 .tc-panel :focus-visible, .tc-toasts :focus-visible { outline: 2px solid var(--tc-accent); outline-offset: 2px; }
 [dir="rtl"] .tc-flip { display: inline-block; transform: scaleX(-1); }
+/* minimised: only the header stays, as a bar; a click on it (or Alt+C) brings the panel back where it was */
+.tc-panel.tc-min { height: auto; }
+.tc-panel.tc-min .tc-view > :not(header), .tc-panel.tc-min .tc-tabs, .tc-panel.tc-min [data-tc-back] { display: none !important; }
+.tc-panel.tc-min header { cursor: pointer; border-bottom: 0; }
+.tc-panel.tc-min [data-tc-min] i::before { content: "\f286"; }   /* bi-chevron-up */
+@media (max-width: 575.98px) {
+    .tc-panel.tc-min, body.has-top-header .tc-panel.tc-min { top: auto; }
+}
 
 /* header */
 .tc-head { background: linear-gradient(135deg, var(--tc-accent), var(--tc-accent-2)); color: #fff; padding: 14px 14px 12px; }

@@ -80,7 +80,7 @@
     }
 
     // ---- open / close -----------------------------------------------------------------------------
-    function isOpen() { return panel && !panel.hidden; }
+    function isOpen() { return panel && !panel.hidden && !panel.classList.contains('tc-min'); }
     /**
      * Bootstrap drawers and dialogs keep keyboard focus inside themselves (a focus trap); the panel sits above them, so while it
      * is open their traps are paused, and given back when it closes, or typing in the chat would jump back into the drawer.
@@ -102,6 +102,7 @@
     function open(conversationId) {
         if (!panel) return;
         panel.hidden = false;
+        setMinimised(false);
         pauseFocusTraps();
         document.querySelectorAll('[data-team-chat-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'true'); b.classList.add('tc-active'); });
         showAlertsBar();
@@ -113,6 +114,7 @@
     function close() {
         if (!panel) return;
         panel.hidden = true;
+        setMinimised(false);
         resumeFocusTraps();
         document.querySelectorAll('[data-team-chat-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); b.classList.remove('tc-active'); });
         var opener = document.querySelector('[data-team-chat-open]');
@@ -120,6 +122,23 @@
         schedule();
     }
     function toggle() { isOpen() ? close() : open(); }
+    function setMinimised(on) {
+        panel.classList.toggle('tc-min', on);
+        panel.querySelectorAll('[data-tc-min]').forEach(function (b) {
+            var label = on ? t('Restore') : t('Minimise');
+            b.title = label; b.setAttribute('aria-label', label);
+        });
+    }
+    /** Shrinks the panel to its header bar; the open chat, draft and scroll stay as they were. */
+    function minimise() {
+        if (!panel) return;
+        toggleEmoji(false); closeMsgMenu(); closePicker();
+        setMinimised(true);
+        resumeFocusTraps();
+        var b = $('[data-tc-view="' + state.view + '"] [data-tc-min]');
+        if (b) b.focus();
+        schedule();
+    }
 
     function showView(name) {
         state.view = name;
@@ -1491,6 +1510,8 @@
         panel.addEventListener('click', function (e) {
             var el;
             if (e.target.closest('[data-tc-close]')) return close();
+            if (panel.classList.contains('tc-min')) { if (e.target.closest('header')) open(); return; }
+            if (e.target.closest('[data-tc-min]')) return minimise();
             if (e.target.closest('[data-tc-back]')) return showHome();
             if (e.target.closest('[data-tc-new]')) { $('[data-tc-search]').value = ''; return showHome('people'); }
             if (e.target.closest('[data-tc-new-group]')) return openGroupForm('new');
@@ -1545,6 +1566,7 @@
         });
 
         panel.addEventListener('keydown', function (e) {
+            if (panel.classList.contains('tc-min')) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } return; }
             var pickerOpen = !$('[data-tc-picker]').hidden && picker.items.length;
             if (rec && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); stopRecording(e.key === 'Enter'); return; }
             if (slash && e.target.matches('[data-tc-input]') && e.key === 'Backspace' && !e.target.value) {
