@@ -1342,7 +1342,7 @@ class QuotationController extends Controller
         // Store the email; the worker sends it within a minute.
         app(\App\Services\Mail\EmailQueueService::class)->enqueue(
             $request->to, $request->subject, 'emails.generic', $data,
-            ['type' => 'quotation', 'cc' => $request->cc, 'attachments' => $attachments] + \App\Services\Mail\EmailSender::forRequest($request)
+            ['type' => 'quotation', 'cc' => $request->cc, 'attachments' => $attachments] + \App\Services\Mail\EmailSender::loginUser($request)
         );
 
         return response()->json([

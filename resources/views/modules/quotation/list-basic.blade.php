@@ -242,7 +242,7 @@
 
     @include('modules.quotation.quotation-view')
     @include('modules.common.linked-drawer', ['mainWidth' => 55, 'subWidth' => 40])
-    @include('modules.email.send-email', ['customerLink' => true])
+    @include('modules.email.send-email', ['customerLink' => true, 'fromLogin' => true])
     @include('modules.workflows.quotation')
 
     <script>

@@ -9,6 +9,14 @@
         <form id="sendEmailForm" enctype="multipart/form-data">
             <!-- From: the company's default sender, or the logged-in user's own address -->
             @php($me = auth()->user())
+            @if(!empty($fromLogin))
+            {{-- enquiries and quotations: the logged-in user when the company's own mail server is set up, else the default sender; no choice --}}
+            <div class="mb-3">
+                <label for="emailFromFixed" class="form-label mb-1">{{ __('From') }}</label>
+                <input type="text" id="emailFromFixed" class="form-control" readonly tabindex="-1"
+                       value="{{ \App\Services\Mail\EmailSender::usesLogin() ? $me->name . ' <' . $me->email . '>' : __('Default') }}">
+            </div>
+            @else
             <div class="mb-3">
                 <label for="emailFrom" class="form-label mb-1">{{ __('From') }}</label>
                 <select id="emailFrom" name="from_choice" class="form-select">
@@ -24,6 +32,7 @@
                 </select>
                 <small class="text-muted d-none" id="emailFromHint">{{ __('Replies come to your own mailbox, so agent rates in them are not read into the enquiry automatically.') }}</small>
             </div>
+            @endif
             <!-- To / CC -->
             @if(!empty($agentPicker))
                 {{-- enquiries: pick agents from Sales > Agents, and/or type other addresses; an address in both gets one email --}}

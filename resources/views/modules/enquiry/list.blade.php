@@ -248,7 +248,7 @@
     </main>
     @include('modules.enquiry.enquiry-view')
     @include('modules.common.linked-drawer', ['mainWidth' => 45, 'subWidth' => 40, 'measure' => true])
-    @include('modules.email.send-email', ['agentPicker' => true])
+    @include('modules.email.send-email', ['agentPicker' => true, 'fromLogin' => true])
 
     <style>
         .wf-box {

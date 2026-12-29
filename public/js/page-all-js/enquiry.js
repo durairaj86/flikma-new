@@ -442,7 +442,6 @@ ENQUIRY = {
                                     // show where each email stands: the enquiry drawer opens on its Emails tab
                                     drawerEl.addEventListener('hidden.bs.offcanvas', () => ENQUIRY.list.openDrawer(id, row.attr('data-name') || '', 'emails'), {once: true});
                                     form.reset();
-                                    try { const from = localStorage.getItem('emailFromChoice'); if (from) $('#emailFrom').val(from).trigger('change'); } catch (err) {}
                                     if (window.emailToSelect) window.emailToSelect.clear(true);
                                 },
                                 error: function (xhr) {

@@ -297,7 +297,7 @@
             <div id="dtFooter" class="d-none d-flex justify-content-between align-items-center px-3 py-2 border-top small text-muted flex-shrink-0"></div>
         </div>
     </main>
-    @include('modules.email.send-email')
+    @include('modules.email.send-email', ['fromLogin' => true])
     @include('modules.quotation.quotation-view')
 
     @include('modules.workflows.quotation')

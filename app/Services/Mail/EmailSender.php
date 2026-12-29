@@ -28,4 +28,21 @@ class EmailSender
 
         return [];
     }
+
+    /**
+     * Enquiry rate requests and quotations: from the logged-in user when the company sends through its own mail server
+     * (Settings › Email Sending), else the default sender. No choice in the drawer.
+     */
+    public static function loginUser(Request $request): array
+    {
+        return self::usesLogin() ? ['from_address' => $request->user()->email, 'from_name' => $request->user()->name ?: self::DEFAULT_NAME] : [];
+    }
+
+    /** The logged-in user's address is used: the company's own mail server is active and the user has a valid email. */
+    public static function usesLogin(): bool
+    {
+        $user = auth()->user();
+
+        return $user && filter_var($user->email, FILTER_VALIDATE_EMAIL) && CompanySmtp::active((int) companyId() ?: null);
+    }
 }

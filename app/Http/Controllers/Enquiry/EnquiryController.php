@@ -272,7 +272,7 @@ class EnquiryController extends Controller
                 'related_type' => 'enquiry', 'related_id' => $enquiry->id,
                 'cc' => $cc->isNotEmpty() ? $cc->implode(',') : null,
                 'attachments' => $attachments,
-            ] + \App\Services\Mail\EmailSender::forRequest($request));
+            ] + \App\Services\Mail\EmailSender::loginUser($request));
             $sent++;
         }
 
