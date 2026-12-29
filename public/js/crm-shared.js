@@ -216,6 +216,7 @@ window.CRM = {
             $.get(GLOBAL_FN.buildUrl('sales/activity/subjects'), {type: typeEl.value}, function (rows) {
                 const current = keep ? ts.getValue() : '';
                 ts.clearOptions();
+                ts.removeOption('');   // clearOptions keeps the empty option, which then shows as a "Search..." row in the list
                 rows.forEach(r => ts.addOption({value: String(r.id), text: r.text}));
                 if (current) ts.setValue(current, true); else ts.clear(true);
                 ts.refreshOptions(false);
