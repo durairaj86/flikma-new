@@ -17,7 +17,7 @@ class CompanySmtp
      * (codes, password and portal access, welcome, staff reminders and alerts, newsletters) always use the .env server,
      * and so does any type not listed here.
      */
-    public const BUSINESS_TYPES = ['quotation', 'enquiry-rate-request', 'customer_statement', 'supplier_statement', 'payment-reminder'];
+    public const BUSINESS_TYPES = ['quotation', 'enquiry-rate-request', 'customer_statement', 'supplier_statement', 'payment-reminder', 'document-email'];
 
     public const MODES = ['default' => 'Flikma mail server (default)', 'own' => 'Our own SMTP server'];
 

@@ -12,8 +12,14 @@
             <div class="mb-3">
                 <label for="emailFrom" class="form-label mb-1">{{ __('From') }}</label>
                 <select id="emailFrom" name="from_choice" class="form-select">
-                    @php([$defAddress, $defName] = \App\Services\Mail\EmailSender::defaultSender())
-                    <option value="default">{{ __('Default') }}: {{ $defName }} &lt;{{ $defAddress }}&gt;</option>
+                    {{-- the company's own mail server when set up (Settings), else the software's own sender, whose address is never shown --}}
+                    @if(\App\Services\Mail\CompanySmtp::active(companyId()))
+                        @php([$defAddress, $defName] = \App\Services\Mail\CompanySmtp::sender(companyId()))
+                        @php($defName = $defName === \App\Services\Mail\EmailSender::DEFAULT_NAME ? (optional(authUserCompany())->name ?: $defName) : $defName)
+                        <option value="default">{{ __('Company email') }}: {{ $defName }} &lt;{{ $defAddress }}&gt;</option>
+                    @else
+                        <option value="default">{{ __('Default') }}</option>
+                    @endif
                     @if($me && $me->email)<option value="me">{{ __('My email') }}: {{ $me->name }} &lt;{{ $me->email }}&gt;</option>@endif
                 </select>
                 <small class="text-muted d-none" id="emailFromHint">{{ __('Replies come to your own mailbox, so agent rates in them are not read into the enquiry automatically.') }}</small>
@@ -42,13 +48,13 @@
             @else
             <div class="mb-3">
                 <label for="emailTo" class="form-label">{{ __('To') }}</label>
-                <input type="email" class="form-control" id="emailTo" name="to"
+                <input type="email" multiple class="form-control" id="emailTo" name="to"
                        placeholder="{{ __('Enter recipient email') }}" required>
             </div>
             @endif
             <div class="mb-3">
                 <label for="emailCc" class="form-label">{{ __('CC') }}</label>
-                <input type="email" class="form-control" id="emailCc" name="cc"
+                <input type="email" multiple class="form-control" id="emailCc" name="cc"
                        placeholder="{{ __('Enter CC email (optional)') }}">
             </div>
 

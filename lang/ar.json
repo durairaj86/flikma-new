@@ -7898,5 +7898,19 @@
     "Former colleague": "زميل سابق",
     "Conversation": "محادثة",
     "Sticker": "ملصق",
-    "This account has entries posted to it, so it cannot be made inactive.": "هذا الحساب عليه قيود مرحّلة، لذلك لا يمكن جعله غير نشط."
+    "This account has entries posted to it, so it cannot be made inactive.": "هذا الحساب عليه قيود مرحّلة، لذلك لا يمكن جعله غير نشط.",
+    "Company email": "بريد الشركة",
+    "This record has no email address. Type the address in To.": "لا يوجد بريد إلكتروني لهذا السجل. اكتب العنوان في خانة إلى.",
+    "The email could not be sent.": "تعذر إرسال البريد الإلكتروني.",
+    "Message from :company": "رسالة من :company",
+    ":doc :no from :company": ":doc :no من :company",
+    "Sir / Madam": "السيد / السيدة",
+    "Please find our invoice :no for :amount.": "مرفق فاتورتنا رقم :no بمبلغ :amount.",
+    "It is due on :date.": "تستحق في :date.",
+    "Please find our credit note :no for :amount.": "مرفق إشعار الدائن رقم :no بمبلغ :amount.",
+    "This is about your invoice :no (our reference :ref).": "بخصوص فاتورتكم رقم :no (مرجعنا :ref).",
+    "Please find our proforma invoice :no for :amount.": "مرفق الفاتورة المبدئية رقم :no بمبلغ :amount.",
+    "This is about job :no.": "بخصوص المهمة رقم :no.",
+    "Best regards,": "مع أطيب التحيات،",
+    "Credit note": "إشعار دائن"
 }

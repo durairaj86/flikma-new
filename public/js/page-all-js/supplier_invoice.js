@@ -377,8 +377,7 @@ SUPPLIER_INVOICE = {
             },
             email(row) {
                 $('#row_email').off().on('click', function () {
-                    let drawer = new bootstrap.Offcanvas(document.getElementById('sendEmailDrawer'));
-                    drawer.show();
+                    openDocumentEmail('supplier_invoice', row.attr('data-id'));
                 });
             }
         }

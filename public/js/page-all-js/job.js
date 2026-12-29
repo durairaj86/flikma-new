@@ -1172,8 +1172,7 @@ JOB = {
             },
             email(row) {
                 $('#row_email').off().on('click', function () {
-                    let drawer = new bootstrap.Offcanvas(document.getElementById('sendEmailDrawer'));
-                    drawer.show();
+                    openDocumentEmail('job', row.attr('data-id'));
                 });
             }
         }

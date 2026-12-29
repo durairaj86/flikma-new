@@ -84,6 +84,9 @@ Route::middleware(['auth', 'verified', 'module.permission'])->group(function () 
     Route::get('/customer/{id}/create', [\App\Http\Controllers\Customer\CustomerController::class, 'edit']);
     Route::post('/customer/{id}/create', [\App\Http\Controllers\Customer\CustomerController::class, 'store']);
     Route::delete('/customer/{id}', [\App\Http\Controllers\Customer\CustomerController::class, 'delete'])->whereNumber('id');
+    // "Send Email" from a list row: fill the drawer, then queue the email (rights checked per document type in the controller)
+    Route::get('/document-email/{type}/{id}', [\App\Http\Controllers\Common\DocumentEmailController::class, 'compose'])->whereNumber('id');
+    Route::post('/document-email/{type}/{id}', [\App\Http\Controllers\Common\DocumentEmailController::class, 'send'])->whereNumber('id');
     Route::get('/customer/create/quick', [\App\Http\Controllers\Customer\CustomerController::class, 'quickModal']);
     Route::post('/customer/create/quick', [\App\Http\Controllers\Customer\CustomerController::class, 'quickStore']);
     Route::get('customer/{id}/actions', [\App\Http\Controllers\Customer\CustomerController::class, 'actions']);

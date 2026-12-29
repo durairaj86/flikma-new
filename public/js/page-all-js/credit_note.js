@@ -238,8 +238,7 @@ CREDIT_NOTE = {
             },
             email(row) {
                 $('#row_email').off().on('click', function () {
-                    let drawer = new bootstrap.Offcanvas(document.getElementById('sendEmailDrawer'));
-                    drawer.show();
+                    openDocumentEmail('credit_note', row.attr('data-id'));
                 });
             }
         }

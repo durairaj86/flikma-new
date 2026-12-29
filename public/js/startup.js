@@ -4219,3 +4219,36 @@ $(document)
         [150, 450, 900].forEach(function (t) { setTimeout(function () { if (dd && dd._popper) dd.update(); }, t); });
     });
 })();
+
+
+/**
+ * "Send Email" from a list row (customer, customer_invoice, credit_note, supplier_invoice, proforma, job): fills the shared drawer
+ * with the customer's / supplier's email, a subject and a message from the server, then queues the email on send.
+ */
+function openDocumentEmail(type, id) {
+    var url = GLOBAL_FN.buildUrl('document-email/' + type + '/' + id), form = $('#sendEmailForm');
+    if (!form.length) return;
+    $.get(url).done(function (d) {
+        form[0].reset();
+        $('#emailTo').val(d.to || '');
+        $('#emailSubject').val(d.subject || '');
+        $('#emailBody').val(d.body || '');
+        var el = document.getElementById('sendEmailDrawer');
+        bootstrap.Offcanvas.getOrCreateInstance(el).show();
+        el.addEventListener('shown.bs.offcanvas', function () { $(d.to ? '#emailSubject' : '#emailTo').trigger('focus'); }, {once: true});
+        if (!d.to && window.toastr) toastr.info(trans('This record has no email address. Type the address in To.'));
+        form.off('submit').on('submit', function (e) {
+            e.preventDefault();
+            var btn = form.find('button[type="submit"]'), label = btn.html();
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>' + trans('Sending...'));
+            $.ajax({url: url, type: 'POST', data: new FormData(this), processData: false, contentType: false})
+                .done(function (r) {
+                    bootstrap.Offcanvas.getOrCreateInstance(el).hide();
+                    toastr.success(r.message);
+                    form[0].reset();
+                })
+                .fail(function (x) { toastr.error((x.responseJSON && x.responseJSON.message) || trans('The email could not be sent.')); })
+                .always(function () { btn.prop('disabled', false).html(label); });
+        });
+    }).fail(function (x) { toastr.error((x.responseJSON && x.responseJSON.message) || trans('The email could not be sent.')); });
+}

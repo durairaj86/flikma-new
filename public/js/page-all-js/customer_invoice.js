@@ -402,8 +402,7 @@ CUSTOMER_INVOICE = {
             },
             email(row) {
                 $('#row_email').off().on('click', function () {
-                    let drawer = new bootstrap.Offcanvas(document.getElementById('sendEmailDrawer'));
-                    drawer.show();
+                    openDocumentEmail('customer_invoice', row.attr('data-id'));
                 });
             },
             recordPayment(row) {

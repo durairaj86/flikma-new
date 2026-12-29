@@ -342,8 +342,7 @@ CUSTOMER = {
             },
             email(row) {
                 $('#row_email').off().on('click', function () {
-                    let drawer = new bootstrap.Offcanvas(document.getElementById('sendEmailDrawer'));
-                    drawer.show();
+                    openDocumentEmail('customer', row.attr('data-id'));
                 });
             },
             statement(row) {
