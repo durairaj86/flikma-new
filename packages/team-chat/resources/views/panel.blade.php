@@ -31,12 +31,12 @@
             'Could not play this voice clip.', 'Preview', 'Page :n', 'No preview for this file type. Download it to open.', 'Showing the first :n pages.',
             '":name" is larger than this server accepts (:max).',
             'Groups', 'New group', 'Group name', 'Search groups', 'No groups yet.', ':n members', 'Create group (:n)', 'Add people', 'Add (:n)', 'Cancel',
-            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Group admin', 'Chat privately with :name', 'Retry', 'Not sent', 'Screen capture and mark up', 'Taking the screen picture...', 'Could not take the screen picture.', 'screen-capture', 'React or see info', 'React', 'Info', 'Copy', 'Message info', 'Seen by', 'Delivered to', 'Not delivered yet', 'No one yet.', 'Everyone has seen it.', 'Seen', 'Seen by everyone', 'Seen by some', 'Delivered', 'Make admin', 'Remove as admin', 'Choose at least one person.',
+            'Group info', 'Rename', 'Save', 'Remove', 'Confirm remove', 'Leave group', 'Confirm leave', 'Manager', 'Group admin', 'Chat privately with :name', 'Retry', 'Not sent', 'Attach', 'Document', 'Photo', 'File', 'Screen', 'Screen capture and mark up', 'Taking the screen picture...', 'Could not take the screen picture.', 'screen-capture', 'React or see info', 'React', 'Info', 'Copy', 'Message info', 'Seen by', 'Delivered to', 'Not delivered yet', 'No one yet.', 'Everyone has seen it.', 'Seen', 'Seen by everyone', 'Seen by some', 'Delivered', 'Make admin', 'Remove as admin', 'Choose at least one person.',
             'Enter a group name.', 'You', 'Members', 'Mention someone', 'Read by everyone', 'Read by some', 'Managed by Flikma for this job',
             'Space to tick · Enter to create', 'No one else to add.',
             'You are no longer in this chat.', 'Emoji and stickers', 'Emoji', 'Stickers', 'Sticker', 'Recent', 'Smileys', 'Gestures', 'Work',
             'Travel', 'Symbols', 'Send sticker: :label', 'This sticker is not available.',
-            'Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+P screen · Alt+V voice · Alt+B previous chat · Esc back', 'Voice clips need a secure address (https://). This page is open with http://, so the browser does not allow the microphone.', 'Open the secure page', 'Pick what to share', 'Search :module by number or name', 'No results.', 'Latest', 'Message ( / to share )',
+            'Enter send · / share · @ mention · Alt+U attach · Alt+V voice · F1 all keys', 'Voice clips need a secure address (https://). This page is open with http://, so the browser does not allow the microphone.', 'Open the secure page', 'Pick what to share', 'Search :module by number or name', 'No results.', 'Latest', 'Message ( / to share )',
             'Enter to send · / share a record · @ mention · Alt+U file · Alt+V voice · Esc back',
             'Your browser is asking to use the microphone. Choose Allow.', 'Try again', 'No sound. Is your microphone on and not muted?',
             'The microphone is blocked for this site. Click the lock icon next to the web address, set Microphone to Allow, then press Try again.',
@@ -114,17 +114,27 @@
                 <div class="tc-picker" data-tc-picker role="listbox" aria-label="{{ __('Type # and a number to link a job or invoice') }}" hidden></div>
                 {{-- the module picked in the "/" menu: its own line, so the search box keeps the full width --}}
                 <div class="tc-slash-row"><span class="tc-slash" data-tc-slash hidden></span></div>
-                <div class="tc-compose" data-tc-compose>
-                    <button type="button" class="tc-ibtn" data-tc-emoji title="{{ __('Emoji and stickers') }} (Alt+E)" aria-label="{{ __('Emoji and stickers') }}" aria-expanded="false"><i class="bi bi-emoji-smile"></i></button>
-                    <button type="button" class="tc-ibtn" data-tc-attach title="{{ __('Attach a file') }} (Alt+U)" aria-label="{{ __('Attach a file') }}"><i class="bi bi-paperclip"></i></button>
+                {{-- the paperclip's menu: round coloured options (document, photo, file, screen picture) --}}
+                <div class="tc-attach-menu" data-tc-attach-menu role="menu" aria-label="{{ __('Attach') }}" hidden>
+                    <button type="button" role="menuitem" data-tc-att="doc" title="/"><span class="tc-att-ico" style="--att:#4f46e5"><i class="bi bi-file-earmark-text"></i></span>{{ __('Document') }}</button>
+                    <button type="button" role="menuitem" data-tc-att="photo"><span class="tc-att-ico" style="--att:#db2777"><i class="bi bi-images"></i></span>{{ __('Photo') }}</button>
+                    <button type="button" role="menuitem" data-tc-att="file" title="Alt+U"><span class="tc-att-ico" style="--att:#7c3aed"><i class="bi bi-file-earmark-fill"></i></span>{{ __('File') }}</button>
                     @if(config('team-chat.capture.html2canvas'))
-                        <button type="button" class="tc-ibtn" data-tc-capture title="{{ __('Screen capture and mark up') }} (Alt+P)" aria-label="{{ __('Screen capture and mark up') }}"><i class="bi bi-camera"></i></button>
+                        <button type="button" role="menuitem" data-tc-att="screen" title="Alt+P"><span class="tc-att-ico" style="--att:#0891b2"><i class="bi bi-camera-fill"></i></span>{{ __('Screen') }}</button>
                     @endif
+                </div>
+                {{-- one rounded box: emoji, the message, the paperclip; the round voice button beside it turns into Send once something is typed --}}
+                <div class="tc-compose" data-tc-compose>
+                    <div class="tc-compose-box">
+                        <button type="button" class="tc-ibtn" data-tc-emoji title="{{ __('Emoji and stickers') }} (Alt+E)" aria-label="{{ __('Emoji and stickers') }}" aria-expanded="false"><i class="bi bi-emoji-smile"></i></button>
+                        <textarea data-tc-input rows="1" maxlength="{{ (int) config('team-chat.messages.max_length', 2000) }}"
+                                  placeholder="{{ __('Message ( / to share )') }}" aria-label="{{ __('Type a message...') }}"></textarea>
+                        <button type="button" class="tc-ibtn" data-tc-attach title="{{ __('Attach') }} (Alt+U)" aria-label="{{ __('Attach') }}" aria-haspopup="menu" aria-expanded="false"><i class="bi bi-paperclip"></i></button>
+                    </div>
                     <input type="file" data-tc-file hidden multiple accept="{{ collect(config('team-chat.uploads.allowed_extensions'))->map(fn ($e) => '.' . $e)->implode(',') }}">
-                    <textarea data-tc-input rows="1" maxlength="{{ (int) config('team-chat.messages.max_length', 2000) }}"
-                              placeholder="{{ __('Message ( / to share )') }}" aria-label="{{ __('Type a message...') }}"></textarea>
-                    <button type="button" class="tc-ibtn tc-mic" data-tc-mic title="{{ __('Record a voice clip') }} (Alt+V)" aria-label="{{ __('Record a voice clip') }}"><i class="bi bi-mic-fill"></i></button>
-                    <button type="button" class="tc-send" data-tc-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
+                    <input type="file" data-tc-photo hidden multiple accept="image/jpeg,image/png,image/webp,image/gif">
+                    <button type="button" class="tc-send tc-mic" data-tc-mic title="{{ __('Record a voice clip') }} (Alt+V)" aria-label="{{ __('Record a voice clip') }}"><i class="bi bi-mic-fill"></i></button>
+                    <button type="button" class="tc-send" data-tc-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}" hidden><i class="bi bi-send-fill tc-flip"></i></button>
                 </div>
                 <div class="tc-compose tc-recording" data-tc-recorder hidden>
                     <button type="button" class="tc-ibtn tc-danger" data-tc-rec-cancel title="{{ __('Cancel recording') }} (Esc)" aria-label="{{ __('Cancel recording') }}"><i class="bi bi-trash3"></i></button>
@@ -134,7 +144,7 @@
                     <button type="button" class="tc-send" data-tc-rec-send title="{{ __('Send') }} (Enter)" aria-label="{{ __('Send') }}"><i class="bi bi-send-fill tc-flip"></i></button>
                 </div>
             </div>
-            <div class="tc-hint" data-tc-hint>{{ __('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+P screen · Alt+V voice · Alt+B previous chat · Esc back') }}</div>
+            <div class="tc-hint" data-tc-hint>{{ __('Enter send · / share · @ mention · Alt+U attach · Alt+V voice · F1 all keys') }}</div>
             <div class="tc-drop" data-tc-drop hidden><i class="bi bi-cloud-arrow-up"></i> {{ __('Drop files to send') }}</div>
         </section>
 

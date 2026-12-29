@@ -55,7 +55,7 @@ class BankController extends Controller
             'iban_code' => 'max:255',
             'swift_code' => 'max:255',
             'currency' => 'required|string|max:10',
-            'sort_code' => 'max:2',
+            'sort_code' => 'nullable|digits_between:1,2',   // stored in banks.sort (an integer column)
             'bank_address' => 'max:255',
         ];
 

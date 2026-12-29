@@ -35,6 +35,19 @@ class Account extends BaseModel
         return $q->where('accounts.is_active', 1);
     }
 
+    /** Accounts the finance reports show: active ones, plus inactive ones that still carry entries (else Dr ≠ Cr). */
+    public function scopeReportable($q)
+    {
+        return $q->where(fn ($w) => $w->where('accounts.is_active', 1)
+            ->orWhereIn('accounts.id', \App\Models\Finance\FinanceLedger::query()->select('account_id')));
+    }
+
+    /** True when entries are posted to the account (it must then stay active). */
+    public static function hasEntries(int $id): bool
+    {
+        return \App\Models\Finance\FinanceLedger::query()->where('account_id', $id)->exists();
+    }
+
     /** Leaf accounts only: entries are posted to these, never to a group. */
     public function scopePosting($q)
     {

@@ -22,7 +22,7 @@ class AccountTree
             $own[$r['account_code']] = [(float) ($r['debit'] ?? 0), (float) ($r['credit'] ?? 0)];
         }
 
-        $accounts = Account::where('is_active', 1)->get(['id', 'code', 'name', 'type', 'parent_id'])->keyBy('id');
+        $accounts = Account::reportable()->get(['id', 'code', 'name', 'type', 'parent_id'])->keyBy('id');
         $children = [];
         foreach ($accounts as $a) {
             // a parent that is missing or inactive makes the account a root, so nothing disappears from the report

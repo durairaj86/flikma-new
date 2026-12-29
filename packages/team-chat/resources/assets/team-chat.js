@@ -973,7 +973,7 @@
         var lib = panel.getAttribute('data-capture-lib'), editorSrc = panel.getAttribute('data-editor-src');
         if (!lib || !state.conv || capturing) return;
         capturing = true;
-        var info = $('[data-tc-info]'), btn = $('[data-tc-capture]'), convId = state.conv.id;
+        var info = $('[data-tc-info]'), btn = $('[data-tc-att="screen"]'), convId = state.conv.id;
         info.hidden = false; info.textContent = t('Taking the screen picture...');
         if (btn) btn.disabled = true;
         closeMsgMenu(); toggleEmoji(false);
@@ -1177,7 +1177,7 @@
         $('[data-tc-recorder]').hidden = true;
         $('[data-tc-recorder]').classList.remove('tc-silent');
         $('[data-tc-compose]').hidden = false;
-        $('[data-tc-hint]').textContent = t('Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+P screen · Alt+V voice · Alt+B previous chat · Esc back');
+        $('[data-tc-hint]').textContent = t('Enter send · / share · @ mention · Alt+U attach · Alt+V voice · F1 all keys');
         $('[data-tc-rec-time]').textContent = '0:00';
         focusComposer();
         var seconds = Math.max(1, Math.round((Date.now() - r.started) / 1000));
@@ -1346,6 +1346,7 @@
         pendingDoc = d;
         var chip = $('[data-tc-doc-chip]');
         chip.hidden = !d;
+        if (panel) syncSend();
         chip.innerHTML = d ? '<i class="bi ' + esc(d.icon || 'bi-file-earmark') + '"></i><span>' + esc(d.label + ' ' + d.no + (d.sub ? ' · ' + d.sub : '')) +
             '</span><button type="button" data-tc-doc-remove title="' + esc(t('Remove')) + '" aria-label="' + esc(t('Remove')) + '"><i class="bi bi-x-lg"></i></button>' : '';
     }
@@ -1356,7 +1357,51 @@
     }
     function hideError() { var e = $('[data-tc-error]'); e.hidden = true; e.textContent = ''; }
     function focusComposer() { setTimeout(function () { var i = $('[data-tc-input]'); if (i && isOpen()) i.focus(); }, 0); }
-    function autosize() { var i = $('[data-tc-input]'); i.style.height = 'auto'; i.style.height = Math.min(i.scrollHeight, 120) + 'px'; }
+    function autosize() {
+        var i = $('[data-tc-input]'); i.style.height = 'auto'; i.style.height = Math.min(i.scrollHeight, 120) + 'px';
+        syncSend();
+    }
+    /** The round button is the microphone until something is typed (or a document is picked), then Send. */
+    function syncSend() {
+        var i = $('[data-tc-input]'), has = !!(i.value.trim() || pendingDoc) && !slash;
+        $('[data-tc-send]').hidden = !has;
+        $('[data-tc-mic]').hidden = has;
+    }
+
+    // ---- the paperclip's menu ---------------------------------------------------------------------
+    function toggleAttach(force) {
+        var m = $('[data-tc-attach-menu]'), btn = $('[data-tc-attach]'), show = force == null ? m.hidden : force;
+        if (show) { toggleEmoji(false); closePicker(); }
+        m.hidden = !show;
+        btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+        if (show) m.querySelector('button').focus();
+    }
+    function attachPick(kind) {
+        toggleAttach(false);
+        if (kind === 'file') return $('[data-tc-file]').click();
+        if (kind === 'photo') return $('[data-tc-photo]').click();
+        if (kind === 'screen') return captureScreen();
+        // document: the "/" share menu
+        var i = $('[data-tc-input]');
+        if (!i.value.trim()) { i.value = '/'; }
+        i.focus(); i.setSelectionRange(i.value.length, i.value.length);
+        autosize(); checkPicker();
+    }
+    function attachNav(e) {
+        var m = $('[data-tc-attach-menu]');
+        if (m.hidden || !m.contains(document.activeElement)) return false;
+        var items = Array.prototype.slice.call(m.querySelectorAll('button')), at = items.indexOf(document.activeElement);
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); toggleAttach(false); $('[data-tc-attach]').focus(); return true; }
+        if (/^Arrow/.test(e.key)) {
+            e.preventDefault();
+            var step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+            if (document.dir === 'rtl' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) step = -step;
+            items[(at + step + items.length) % items.length].focus();
+            return true;
+        }
+        if (e.key === 'Tab') toggleAttach(false);
+        return false;
+    }
 
     // ---- polling ----------------------------------------------------------------------------------
     function delay() { return 1000 * (document.hidden ? polls.hidden : (isOpen() ? polls.open : polls.closed)); }
@@ -1560,7 +1605,6 @@
             if (e.target.closest('[data-tc-info-back]')) { showView('chat'); return focusComposer(); }
             if (e.target.closest('[data-tc-add-people]')) return openGroupForm('add');
             if (e.target.closest('[data-tc-rename]')) return renameGroup();
-            if (e.target.closest('[data-tc-capture]')) return captureScreen();
             if ((el = e.target.closest('[data-tc-pick-react]'))) return react(+el.closest('[data-tc-msgmenu]').getAttribute('data-for'), el.getAttribute('data-tc-pick-react'));
             if ((el = e.target.closest('[data-tc-msg-info]'))) return openMsgInfo(+el.closest('[data-tc-msgmenu]').getAttribute('data-for'));
             if ((el = e.target.closest('[data-tc-msg-copy]'))) {
@@ -1577,7 +1621,9 @@
             if ((el = e.target.closest('[data-tc-remove]'))) return removeMember(+el.getAttribute('data-tc-remove'), el);
             if ((el = e.target.closest('[data-tc-leave]'))) return removeMember(me, el);
             if (e.target.closest('[data-tc-send]')) return send();
-            if (e.target.closest('[data-tc-attach]')) { toggleEmoji(false); return $('[data-tc-file]').click(); }
+            if (e.target.closest('[data-tc-attach]')) return toggleAttach();
+            if ((el = e.target.closest('[data-tc-att]'))) return attachPick(el.getAttribute('data-tc-att'));
+            if (!e.target.closest('[data-tc-attach-menu]')) toggleAttach(false);
             if (e.target.closest('[data-tc-emoji]')) return toggleEmoji();
             if ((el = e.target.closest('[data-tc-emoji-tab]'))) { emojiTab = el.getAttribute('data-tc-emoji-tab'); renderEmoji(); return el.focus(); }
             if ((el = e.target.closest('[data-tc-emo]'))) { insertEmoji(el.getAttribute('data-tc-emo')); return el.focus(); }
@@ -1611,6 +1657,7 @@
             }
             if (!$('[data-tc-emoji-box]').hidden && emojiNav(e)) return;
             if (menuNav(e)) return;
+            if (attachNav(e)) return;
             if (e.key === 'Escape' && state.view === 'msg-info') { e.preventDefault(); e.stopPropagation(); showView('chat'); return focusComposer(); }
             if (e.key === 'Escape') {
                 e.preventDefault(); e.stopPropagation();
@@ -1636,13 +1683,13 @@
                 e.preventDefault(); e.stopPropagation();
                 return openConversation(state.prevId);
             }
-            if (state.view === 'chat' && e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyP' && $('[data-tc-capture]')) {
+            if (state.view === 'chat' && e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyP' && $('[data-tc-att="screen"]')) {
                 e.preventDefault(); e.stopPropagation();
                 return captureScreen();
             }
             if (state.view === 'chat' && e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyU' || e.code === 'KeyV' || e.code === 'KeyE')) {
                 e.preventDefault(); e.stopPropagation();
-                return e.code === 'KeyU' ? $('[data-tc-file]').click() : (e.code === 'KeyE' ? toggleEmoji() : startRecording());
+                return e.code === 'KeyU' ? toggleAttach() : (e.code === 'KeyE' ? toggleEmoji() : startRecording());
             }
             if (pickerOpen && e.target.matches('[data-tc-input]')) {
                 if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -1685,6 +1732,7 @@
             if (files && files.length) { e.preventDefault(); uploadFiles(files); }
         });
         $('[data-tc-file]').addEventListener('change', function () { uploadFiles(this.files); this.value = ''; });
+        $('[data-tc-photo]').addEventListener('change', function () { uploadFiles(this.files); this.value = ''; });
         var chatView = $('[data-tc-view="chat"]'), drop = $('[data-tc-drop]'), depth = 0;
         chatView.addEventListener('dragenter', function (e) { if (hasFiles(e)) { depth++; drop.hidden = false; } });
         chatView.addEventListener('dragleave', function () { if (--depth <= 0) { depth = 0; drop.hidden = true; } });

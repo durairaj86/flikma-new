@@ -155,7 +155,7 @@ class DeletionGuard
                 break;
             case 'bank':
                 // Bank details print on invoices; nothing links to a bank row by id, so only the "last one" rule applies.
-                if (DB::table('banks')->count() <= 1) {
+                if (DB::table('banks')->where('company_id', companyId())->count() <= 1) {
                     $why[] = __('it is the only bank account, and invoices print its details');
                 }
                 break;

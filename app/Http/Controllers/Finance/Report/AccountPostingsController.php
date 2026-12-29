@@ -17,7 +17,7 @@ class AccountPostingsController extends Controller
     {
         $request->validate(['code' => 'required|string|max:20', 'to' => 'required|date', 'from' => 'nullable|date']);
 
-        $account = Account::where('is_active', 1)->where('code', $request->input('code'))->firstOrFail();
+        $account = Account::reportable()->where('code', $request->input('code'))->firstOrFail();
         $from = $request->input('from');
         $to = $request->input('to');
 

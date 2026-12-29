@@ -184,7 +184,6 @@
     "Screen capture and mark up": "لقطة شاشة مع التحديد",
     "Taking the screen picture...": "جارٍ التقاط الشاشة...",
     "Could not take the screen picture.": "تعذّر التقاط الشاشة.",
-    "Enter to send · / share · @ mention · Alt+E emoji · Alt+U file · Alt+P screen · Alt+V voice · Alt+B previous chat · Esc back": "Enter للإرسال · / مشاركة · @ إشارة · Alt+E رموز · Alt+U ملف · Alt+P الشاشة · Alt+V صوت · Alt+B الدردشة السابقة · Esc رجوع",
     "The message you reply to is not in this chat.": "الرسالة التي تردّ عليها ليست في هذه المحادثة.",
     "This message cannot be forwarded.": "لا يمكن إعادة توجيه هذه الرسالة.",
     "Choose at least one chat.": "اختر محادثة واحدة على الأقل.",
@@ -243,5 +242,11 @@
     "Shocked": "مصدوم",
     "Party": "حفلة",
     "Thinking": "أفكر",
-    "Wink": "غمزة"
+    "Wink": "غمزة",
+    "Enter send · / share · @ mention · Alt+U attach · Alt+V voice · F1 all keys": "Enter إرسال · / مشاركة · @ إشارة · Alt+U إرفاق · Alt+V صوت · F1 كل الاختصارات",
+    "Attach": "إرفاق",
+    "Document": "مستند",
+    "Photo": "صورة",
+    "File": "ملف",
+    "Screen": "الشاشة"
 }

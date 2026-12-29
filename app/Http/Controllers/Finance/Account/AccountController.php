@@ -7,6 +7,7 @@ use App\Models\Finance\Account\Account;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Yajra\DataTables\Facades\DataTables;
 
 class AccountController extends Controller
@@ -140,6 +141,10 @@ class AccountController extends Controller
                     $validated['is_level'] = $parent->is_level + 1;
                     $validated['type'] = $parent->type;
                 }
+            }
+
+            if ($account->exists && $account->is_active && empty($validated['is_active']) && Account::hasEntries($account->id)) {
+                throw ValidationException::withMessages(['is_active' => __('This account has entries posted to it, so it cannot be made inactive.')]);
             }
 
             // Create new account
@@ -284,6 +289,9 @@ class AccountController extends Controller
     public function updateStatus($id, $status): \Illuminate\Http\JsonResponse
     {
         $account = Account::findOrFail($id);
+        if ($status != 'true' && Account::hasEntries($account->id)) {
+            return response()->json(['status' => 'error', 'message' => __('This account has entries posted to it, so it cannot be made inactive.')], 422);
+        }
         $account->is_active = $status == 'true' ? 1 : 0;
         $account->save();
 

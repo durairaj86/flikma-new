@@ -26,7 +26,7 @@ class LedgerReports
     /** Active accounts of the given types, narrowed by the screen's search box (name, code or type). */
     private static function accounts(?array $types = null, ?string $search = null)
     {
-        $q = Account::where('is_active', 1);
+        $q = Account::reportable();
         if (!empty($search)) {
             $q->where(function ($w) use ($search) {
                 $w->where('name', 'like', '%' . $search . '%')
