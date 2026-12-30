@@ -474,12 +474,237 @@ class AutoMailDetector
         }
         $this->aiCount++;
 
-        $x = $analysis['rate'];
-        if (!$analysis['is_rate'] || $analysis['confidence'] < 0.6 || !$x['lines']) {
+        // one rate per alternative of the email (another airline, routing, transit time ...), each with its own charges
+        $options = array_values(array_filter($analysis['rates'] ?: [$analysis['rate']], fn ($o) => !empty($o['lines'])));
+        if (!$analysis['is_rate'] || $analysis['confidence'] < 0.6 || !$options) {
             return $ignore(__('Agent email for :no ignored by AI: no rate found (:why)', ['no' => $rowNo, 'why' => $analysis['reason']]));
         }
-
+        $x = $options[0];
         $base = strtoupper((string) (DB::table('companies')->where('id', $companyId)->value('base_currency') ?: 'SAR'));
+
+        // the agent of Sales > Agents that sent it (by its email, else its company's domain; a new sender becomes an agent "to review"),
+        // so its stars and history count in the comparison
+        $agent = $this->agentFor($companyId, $message, $x, $userId);
+        $newAgent = $agent && $this->newAgentId === $agent;
+        $company = $x['carrier'] ?: __('Unknown');
+
+        // the same agent sending the same prices again (a reminder, the reply copied to two mailboxes) is not a new rate
+        $sender = strtolower((string) ($message['from_email'] ?? ''));
+        $existing = EnquiryCarrierRate::where('enquiry_id', $enquiryId)->get()
+            ->filter(fn ($r) => ($agent && (int) $r->agent_id === (int) $agent) || ($sender !== '' && str_contains(strtolower((string) $r->note), '<' . $sender . '>')));
+        $ids = [];
+        $skipped = 0;
+        foreach ($options as $o) {
+            if ($existing->contains(fn ($r) => self::unitPrices($r->lines ?? []) === self::unitPrices($o['lines']))) {
+                $skipped++;
+                continue;
+            }
+            // alternatives of one email are told apart by their own name: "Vega Port - EK Emirates Airlines"
+            $name = count($options) > 1 && $o['option'] ? $company . ' - ' . $o['option'] : $company;
+            $ids[] = $this->saveCarrierRate($companyId, $message, $userId, $enquiryId, $o, Str::limit($name, 100, ''), $agent, (float) $analysis['confidence'], $cargo, $base)->id;
+        }
+        if (!$ids) {
+            return $ignore(__('Agent email for :no ignored: the same prices from this agent are already on the enquiry.', ['no' => $rowNo]));
+        }
+
+        if ($newAgent) {
+            DB::table('agents')->where('id', $agent)->update(['source_rate_id' => $ids[0]]);
+            \App\Services\Notifier::toCompany($companyId, 'agent-from-email', 'bi-person-plus', __('New agent from email'),
+                __(':agent sent a rate for :no and was added to Agents to review.', ['agent' => $x['carrier'] ?: ($message['from_email'] ?? ''), 'no' => $rowNo]),
+                url('/sales/agents?tab=review'));
+        }
+
+        return [
+            'type' => 'carrier_rate',
+            'related_type' => EnquiryCarrierRate::class,
+            'related_id' => $ids[0],
+            'note' => __('AI: agent rate') . ' - ' . __('Auto-fetched carrier rate for :no', ['no' => $rowNo])
+                . (count($ids) > 1 ? ' - ' . __(':n options read from this email', ['n' => count($ids)]) : ''),
+        ];
+    }
+
+    /**
+     * "Read again" on a rate read from an agent's email: the AI reads that email once more and every alternative that is not on the
+     * enquiry yet (another airline / routing ...) is added as a new pending rate. Rates already there are matched by their unit prices
+     * and left as they are; only a pending one still named after the agent alone gets its alternative's name. The email comes from the
+     * mailbox again when it can, else from the text saved with the rate.
+     *
+     * @return array{ok:bool, message:string, added:int, total:int}
+     */
+    public function rereadRate(EnquiryCarrierRate $rate): array
+    {
+        $fail = fn (string $m) => ['ok' => false, 'message' => $m, 'added' => 0, 'total' => 0];
+        $companyId = (int) $rate->company_id;
+        $enquiry = DB::table('enquiries')->where('company_id', $companyId)->where('id', $rate->enquiry_id)->first(['id', 'row_no']);
+        if ($rate->source !== 'Email' || !$enquiry) {
+            return $fail(__('Only a rate read from an email can be read again.'));
+        }
+
+        // the other rates read from the same email: same subject / sender lines on top of the saved text
+        $head = implode("\n", array_slice(explode("\n", str_replace("\r", '', (string) $rate->note)), 0, 2));
+        $siblings = EnquiryCarrierRate::where('enquiry_id', $rate->enquiry_id)->where('source', 'Email')->get()
+            ->filter(fn ($r) => $r->id === $rate->id || implode("\n", array_slice(explode("\n", str_replace("\r", '', (string) $r->note)), 0, 2)) === $head)->values();
+
+        $message = $this->rateMessage($rate, $siblings->pluck('id')->all());
+        if (!$message) {
+            return $fail(__('The email of this rate can no longer be found.'));
+        }
+        $cargo = self::cargoOf((int) $enquiry->id);
+        $analysis = $this->ai->analyseRate($message, (string) $enquiry->row_no, (string) (DB::table('companies')->where('id', $companyId)->value('name') ?: ''), $cargo);
+        if (!$analysis['ok']) {
+            return $fail(__('The AI could not read the email now: :why', ['why' => $analysis['unavailable'] ?: __('no answer')]));
+        }
+        $options = array_values(array_filter($analysis['rates'] ?: [$analysis['rate']], fn ($o) => !empty($o['lines'])));
+        if (!$analysis['is_rate'] || !$options) {
+            return $fail(__('The AI found no rate in this email (:why).', ['why' => $analysis['reason'] ?: '-']));
+        }
+
+        // an alternative is already here when a rate from this email has the same unit prices
+        $prices = fn (array $lines) => self::unitPrices($lines);
+        $base = strtoupper((string) (DB::table('companies')->where('id', $companyId)->value('base_currency') ?: 'SAR'));
+        // the same email, the same agent: its name and contact as the rate already has them (a person may have corrected them)
+        $company = trim((string) preg_replace('/\s+-\s+.*$/', '', (string) $rate->carrier)) ?: ($options[0]['carrier'] ?: __('Unknown'));
+        $agent = $rate->agent_id ?: $this->agentFor($companyId, $message, $options[0], (int) ($rate->created_by ?: auth()->id()));
+        $several = count($options) > 1;
+        $added = $fixed = $replaced = 0;
+        $matched = [];
+        foreach ($options as $o) {
+            $name = Str::limit($several && $o['option'] ? $company . ' - ' . $o['option'] : $company, 100, '');
+            $match = $siblings->first(fn ($r) => $prices($r->lines ?? []) === $prices($o['lines']));
+            if ($match) {
+                $matched[] = $match->id;
+                if ($several && $o['option'] && $match->isPending() && strcasecmp(trim((string) $match->carrier), trim($company)) === 0) {
+                    $match->update(['carrier' => $name]);
+                }
+                // a pending rate whose per-kg prices were saved without the weight gets the quantities of this reading
+                if ($match->isPending() && $this->repairQuantities($match, $o['lines'], $cargo, $base)) {
+                    $fixed++;
+                }
+                continue;
+            }
+            $o['contact'] = $rate->contact ?: $o['contact'];
+            $new = $this->saveCarrierRate($companyId, $message, (int) (auth()->id() ?: $rate->created_by), (int) $enquiry->id, $o, $name, $agent,
+                (float) $analysis['confidence'], $cargo, $base);
+            $siblings->push($new);
+            $matched[] = $new->id;
+            $added++;
+        }
+
+        // a pending rate from before, that added several alternatives of this email up into one, is replaced by them
+        if ($several) {
+            $all = collect($options)->flatMap(fn ($o) => $prices($o['lines']))->sort()->values()->all();
+            foreach ($siblings as $old) {
+                if (!in_array($old->id, $matched, true) && $old->isPending() && $prices($old->lines ?? []) === $all) {
+                    $old->delete();
+                    $replaced++;
+                }
+            }
+        }
+
+        $said = array_filter([
+            $added ? trans_choice(':n missing option was added as a rate waiting for your confirmation.|:n missing options were added as rates waiting for your confirmation.', $added, ['n' => $added]) : null,
+            $fixed ? trans_choice(':n rate got the right quantities (per kg x chargeable weight).|:n rates got the right quantities (per kg x chargeable weight).', $fixed, ['n' => $fixed]) : null,
+            $replaced ? trans_choice('The old rate that added the offers together was removed.|:n old rates that added the offers together were removed.', $replaced, ['n' => $replaced]) : null,
+        ]);
+
+        return [
+            'ok' => true, 'added' => $added, 'total' => count($options),
+            'message' => $said ? implode(' ', $said)
+                : trans_choice('Nothing was missing: the email has :n offer and it is already here.|Nothing was missing: the email has :n offers and all are already here.', count($options), ['n' => count($options)]),
+        ];
+    }
+
+    /**
+     * Give a saved rate the quantities a new reading found for the same unit prices (a per-kg line kept at qty 1). Only the quantity of
+     * each line changes (and a missing exchange rate is filled with today's); names and currencies stay. True when something changed.
+     */
+    private function repairQuantities(EnquiryCarrierRate $rate, array $aiLines, array $cargo, string $base): bool
+    {
+        [$fresh] = $this->prepareLines($aiLines, $cargo, $base);
+        $pool = collect($fresh)->map(fn ($l) => ['rate' => round((float) $l['rate'], 2), 'qty' => (float) $l['qty']])->all();
+        $lines = $rate->lines ?? [];
+        $changed = false;
+        foreach ($lines as &$line) {
+            foreach ($pool as $k => $p) {
+                if ($p['rate'] === round((float) ($line['rate'] ?? 0), 2)) {
+                    if (abs($p['qty'] - (float) ($line['qty'] ?? 1)) > 0.0001) {
+                        $line['qty'] = $p['qty'];
+                        $changed = true;
+                    }
+                    unset($pool[$k]);
+                    break;
+                }
+            }
+        }
+        unset($line);
+        if (!$changed) {
+            return false;
+        }
+        // a foreign line saved without an exchange rate gets today's, so the saved company-currency total is right too
+        foreach ($lines as &$line) {
+            $cur = strtoupper((string) ($line['currency'] ?? $base));
+            if ($cur !== $base && EnquiryCarrierRate::noRate($line['ex_rate'] ?? null)) {
+                $line['ex_rate'] = \App\Services\Common\ExchangeRate::rate($cur, $base) ?: ($line['ex_rate'] ?? 1);
+            }
+        }
+        unset($line);
+        [$lines, $freight, $other] = EnquiryCarrierRate::totalLines($lines, $base);
+        $rate->update(['lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2)]);
+
+        return true;
+    }
+
+    /**
+     * The email a rate was read from, to read it again: header from mail_messages, text from the mailbox (fresh) or else the text
+     * saved with the rate. Attachments are not fetched again. Null when nothing is left to read.
+     */
+    private function rateMessage(EnquiryCarrierRate $rate, array $rateIds): ?array
+    {
+        $row = DB::table('mail_messages')->where('company_id', $rate->company_id)->where('related_type', EnquiryCarrierRate::class)
+            ->whereIn('related_id', $rateIds)->orderBy('id')->first();
+        $text = str_replace("\r", '', (string) $rate->note);
+        $cut = strpos($text, "\n\n");
+        $saved = $cut === false ? '' : trim(substr($text, $cut + 2));
+        // the saved text starts "From email: <subject>" then "From: Name <address>"
+        $fromLine = (string) (explode("\n", $text)[1] ?? '');
+        $from = preg_match('/<([^>]+@[^>]+)>/', $fromLine, $m) ? $m[1] : null;
+        $fromName = preg_match('/^[^:]+:\s*(.*?)\s*</', $fromLine, $m) ? trim($m[1]) : null;
+
+        $message = [
+            'id' => $row->message_id ?? '', 'subject' => $row->subject ?? trim(preg_replace('/^[^:]+:\s*/', '', (string) strtok($text, "\n"))),
+            'from_email' => $row->from_email ?? $from, 'from_name' => $row->from_name ?? ($fromName ?: null), 'received_at' => $row->received_at ?? $rate->created_at?->toIso8601String(),
+            'body' => nl2br(e($saved)), 'attachments' => [],
+        ];
+        if ($row) {
+            try {
+                $settings = MailSettings::all((int) $rate->company_id);
+                if (MailSettings::isConfigured($settings)) {
+                    $box = array_merge($settings, array_filter(['mailbox' => $row->mailbox, 'folder' => $row->folder]));
+                    if ($found = $this->readers->for($box)->find($box, (string) $row->message_id)) {
+                        $message['body'] = $found['body'];
+                    }
+                }
+            } catch (\Throwable $e) {
+                // the mailbox is not reachable now: the saved text is read instead
+            }
+        }
+
+        return trim(strip_tags((string) $message['body'])) === '' ? null : $message;
+    }
+
+    /** The unit prices of a rate's lines, sorted: two rates of one agent with the same list are the same offer. */
+    private static function unitPrices(array $lines): array
+    {
+        return collect($lines)->map(fn ($l) => round((float) ($l['rate'] ?? 0), 2))->filter()->sort()->values()->all();
+    }
+
+    /**
+     * The AI's lines of one alternative made ready to save: per-kg / per-cbm / per-W/M lines multiplied by the cargo, currencies and
+     * today's exchange rates filled in. [lines, freight total, other total, has a foreign line, units with no cargo to multiply by].
+     */
+    private function prepareLines(array $aiLines, array $cargo, string $base): array
+    {
+        $x = ['lines' => $aiLines];
         $foreign = false;
         // a per-kg / per-cbm price is multiplied by the enquiry's cargo, else "USD 8/kg" is compared as a USD 8 total
         $unitQty = ['kg' => $cargo['chargeable_kg'], 'cbm' => $cargo['volume'], 'wm' => $cargo['wm']];
@@ -507,9 +732,17 @@ class AutoMailDetector
         unset($line);
         [$lines, $freight, $other] = EnquiryCarrierRate::totalLines($x['lines'], $base);
 
+        return [$lines, $freight, $other, $foreign, $perUnitMissing];
+    }
+
+    /** One rate (waiting for a person to confirm it) from one alternative of an agent's email. */
+    private function saveCarrierRate(int $companyId, array $message, int $userId, int $enquiryId, array $x, string $carrier, ?int $agent, float $confidence, array $cargo, string $base): EnquiryCarrierRate
+    {
+        [$lines, $freight, $other, $foreign, $perUnitMissing] = $this->prepareLines($x['lines'], $cargo, $base);
+
         $rate = new EnquiryCarrierRate([
             'enquiry_id' => $enquiryId,
-            'carrier' => $x['carrier'] ?: __('Unknown'),
+            'carrier' => $carrier,
             'contact' => $x['contact'], 'mode' => $x['mode'], 'origin' => $x['origin'], 'destination' => $x['destination'],
             'equipment' => $x['equipment'], 'transit_days' => $x['transit_days'], 'frequency' => $x['frequency'],
             'valid_until' => $x['valid_until'],
@@ -518,27 +751,13 @@ class AutoMailDetector
                 . ($perUnitMissing ? "\n" . __('Rate is per :unit but the enquiry has no weight / volume: enter the quantity before comparing.', ['unit' => implode(' / ', array_keys($perUnitMissing))]) : ''),
             'lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2),
             'status' => EnquiryCarrierRate::PENDING, 'created_by' => $userId,
-            'ai_confidence' => round(min(1, max(0, (float) $analysis['confidence'])), 2),
-            // the agent of Sales > Agents that sent it (by its email, else its company's domain; a new sender becomes an agent "to review"),
-            // so its stars and history count in the comparison
-            'agent_id' => $agent = $this->agentFor($companyId, $message, $x, $userId),
+            'ai_confidence' => round(min(1, max(0, $confidence)), 2),
+            'agent_id' => $agent,
         ]);
         $rate->company_id = $companyId;
         $rate->save();
 
-        if ($agent && $this->newAgentId === $agent) {
-            DB::table('agents')->where('id', $agent)->update(['source_rate_id' => $rate->id]);
-            \App\Services\Notifier::toCompany($companyId, 'agent-from-email', 'bi-person-plus', __('New agent from email'),
-                __(':agent sent a rate for :no and was added to Agents to review.', ['agent' => $x['carrier'] ?: ($message['from_email'] ?? ''), 'no' => $rowNo]),
-                url('/sales/agents?tab=review'));
-        }
-
-        return [
-            'type' => 'carrier_rate',
-            'related_type' => EnquiryCarrierRate::class,
-            'related_id' => $rate->id,
-            'note' => __('AI: agent rate') . ' - ' . __('Auto-fetched carrier rate for :no', ['no' => $rowNo]),
-        ];
+        return $rate;
     }
 
     /**

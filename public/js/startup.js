@@ -4252,3 +4252,35 @@ function openDocumentEmail(type, id) {
         });
     }).fail(function (x) { toastr.error((x.responseJSON && x.responseJSON.message) || trans('The email could not be sent.')); });
 }
+
+/* Mark amounts, dates, days and surcharges inside an email frame (enquiry Emails tab, enquiry-email-view.blade.php): only text nodes
+   change, so links and layout stay as sent. The patterns come from RateEmailHighlighter::jsPatterns() in the frame's data-hl. */
+window.mvMark = function (frame) {
+    const pats = frame.dataset.hl ? JSON.parse(frame.dataset.hl) : null;
+    const doc = frame.contentDocument;
+    if (!pats || !doc || !doc.body || doc.body.dataset.marked) return;
+    doc.body.dataset.marked = '1';
+    const re = new RegExp(Object.entries(pats).map(([k, src]) => '(?<' + k + '>' + src + ')').join('|'), 'gi');
+    const st = doc.createElement('style');
+    st.textContent = 'mark{padding:0 2px;border-radius:3px;color:inherit}mark.hl-money{background:#dcfce7;font-weight:600}mark.hl-date{background:#dbeafe}mark.hl-time{background:#e0e7ff}mark.hl-warn{background:#fef3c7;font-weight:600}';
+    doc.head.appendChild(st);
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, {acceptNode: n => n.nodeValue.trim() && !n.parentNode.closest('script,style,mark') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT});
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+        const text = node.nodeValue;
+        re.lastIndex = 0;
+        let m, last = 0, frag = null;
+        while ((m = re.exec(text)) !== null) {
+            if (!m[0]) { re.lastIndex++; continue; }
+            frag = frag || doc.createDocumentFragment();
+            frag.appendChild(doc.createTextNode(text.slice(last, m.index)));
+            const mark = doc.createElement('mark');
+            mark.className = 'hl-' + Object.keys(m.groups).find(k => m.groups[k] !== undefined);
+            mark.textContent = m[0];
+            frag.appendChild(mark);
+            last = m.index + m[0].length;
+        }
+        if (frag) { frag.appendChild(doc.createTextNode(text.slice(last))); node.parentNode.replaceChild(frag, node); }
+    });
+};

@@ -157,6 +157,13 @@ class ActionEffects
             ]],
 
             // ── sales ──
+            ['p' => 'sales/enquiry/carrier-rate/\d+/reread$', 'title' => __('Read this email again?'), 'tone' => 'primary', 'button' => __('Read again'), 'points' => [
+                __('The AI reads the agent\'s email once more (this uses AI tokens).'),
+                __('Every offer in it that is not here yet (another airline, routing ...) is added as a new rate waiting for your confirmation.'),
+                __('Rates already here keep their prices; a pending one is renamed with its airline when the email has several offers.'),
+                __('A pending rate whose per-kg prices were saved without the weight gets the right quantities.'),
+                __('A pending rate that added several offers together into one is removed and replaced by one rate per offer.'),
+            ], 'undo' => __('Delete any added rate you do not want.')],
             ['p' => 'sales/enquiry/\d+/status/2$', 'title' => __('Confirm this enquiry?'), 'tone' => 'primary', 'button' => __('Confirm'), 'points' => [
                 __('It is accepted for pricing and can then be converted to a quotation.'),
             ]],

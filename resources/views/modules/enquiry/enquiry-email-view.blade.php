@@ -33,6 +33,17 @@
     #mailView .mv-tag{font-size:12px;font-weight:600;white-space:nowrap}
     #mailView .mv-frame{width:100%;min-height:320px;border:1px solid var(--bs-border-color);border-radius:10px;background:#fff}
     #mailView .mv-text{white-space:pre-wrap;word-break:break-word;font-size:13.5px;border:1px solid var(--bs-border-color);border-radius:10px;padding:12px 14px;background:var(--bs-body-bg)}
+    #mailView .mv-key{border:1px solid var(--bs-warning-border-subtle);background:var(--bs-warning-bg-subtle);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px}
+    #mailView .mv-key h6{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin:6px 0 3px}
+    #mailView .mv-key h6:first-child{margin-top:0}
+    #mailView .mv-key ul{margin:0;padding-inline-start:18px}
+    #mailView .mv-legend{font-size:11px;color:var(--bs-secondary-color);display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+    #mailView mark{padding:0 4px;border-radius:3px;color:#1f2937}
+    #mailView mark.hl-money{background:#dcfce7;font-weight:600}
+    #mailView mark.hl-date{background:#dbeafe}
+    #mailView mark.hl-time{background:#e0e7ff}
+    #mailView mark.hl-warn{background:#fef3c7;font-weight:600}
+    #mailView .hl-q{background:#fdf2f8;box-shadow:-3px 0 0 #db2777;color:#1f2937}
     #mailView .mv-att{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bs-border-color);border-radius:999px;padding:3px 10px;font-size:12px;margin:0 6px 6px 0}
 </style>
 <div id="mailView">
@@ -85,11 +96,39 @@
         </div>
     @endif
 
+    @php($hl = $mail['highlight'] ?? null)
+    @if($hl && ($hl['points']['questions'] || $hl['points']['prices'] || $hl['points']['conditions']))
+        @php($kp = $hl['points'])
+        <div class="mv-key">
+            @if($kp['questions'])
+                <h6 class="text-danger"><i class="bi bi-question-circle me-1"></i>{{ __('Questions in this email') }}</h6>
+                <ul>@foreach($kp['questions'] as $l)<li>{{ $l }}</li>@endforeach</ul>
+            @endif
+            @if($kp['prices'])
+                <h6 class="text-success"><i class="bi bi-cash-coin me-1"></i>{{ __('Prices and percentages') }}</h6>
+                <ul>@foreach($kp['prices'] as $l)<li>{{ $l }}</li>@endforeach</ul>
+            @endif
+            @if($kp['conditions'])
+                <h6 class="text-warning-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>{{ __('Surcharges and conditions') }}</h6>
+                <ul>@foreach($kp['conditions'] as $l)<li>{{ $l }}</li>@endforeach</ul>
+            @endif
+        </div>
+    @endif
+    @if($hl)
+        <div class="mv-legend">
+            <mark class="hl-money">{{ __('Amount') }}</mark><mark class="hl-date">{{ __('Date / validity') }}</mark>
+            <mark class="hl-time">{{ __('Days / transit') }}</mark><mark class="hl-warn">{{ __('Surcharge / condition') }}</mark>
+            <span class="hl-q px-1">{{ __('Question') }}</span>
+        </div>
+    @endif
+
     @if($doc !== null)
+        {{-- the email as sent, with amounts / dates / days / surcharges marked in place (text only: links, images and layout stay) --}}
         <iframe class="mv-frame" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" srcdoc="{{ $doc }}" title="{{ $mail['subject'] }}"
-                onload="try{this.style.height=Math.min(30000,this.contentDocument.documentElement.scrollHeight+24)+'px'}catch(e){}"></iframe>
+                data-hl="{{ $hl ? json_encode(\App\Services\Sales\RateEmailHighlighter::jsPatterns()) : '' }}"
+                onload="window.mvMark && mvMark(this);try{this.style.height=Math.min(30000,this.contentDocument.documentElement.scrollHeight+24)+'px'}catch(e){}"></iframe>
     @elseif($body !== '')
-        <div class="mv-text">{{ $body }}</div>
+        <div class="mv-text">@if($hl){!! $hl['html'] !!}@else{{ $body }}@endif</div>
     @elseif(!$isIn)
         <div class="text-muted small">{{ __('The text of this email is not kept (it carried a code), or it can no longer be shown.') }}</div>
     @endif

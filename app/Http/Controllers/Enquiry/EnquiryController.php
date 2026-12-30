@@ -426,6 +426,9 @@ class EnquiryController extends Controller
             'body' => $found['body'] ?? $saved, 'is_html' => $found ? (bool) $found['is_html'] : false, 'attachments' => $found['attachments'] ?? [],
             'gone' => !$found, 'error' => $error,
         ];
+        // amounts, dates, days and surcharges marked, and the key lines listed on top (as the agent-rate email view does)
+        $plain = $mail['is_html'] ? \App\Services\Mail\EnquiryExtractor::plainText((string) $mail['body']) : (string) $mail['body'];
+        $mail['highlight'] = trim($plain) !== '' ? \App\Services\Sales\RateEmailHighlighter::analyse($plain) : null;
 
         return view('modules.enquiry.enquiry-email-view', compact('mail'));
     }

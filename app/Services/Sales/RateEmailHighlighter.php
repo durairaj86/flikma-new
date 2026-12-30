@@ -22,6 +22,12 @@ class RateEmailHighlighter
         'warn' => '/(?:\bsurcharges?\b|\bsurchages?\b|\b(?:BAF|CAF|PSS|GRI|ISPS|THC|DTHC|war\s+risk)\b|\badditional\s+(?:fees?|charges?|costs?)\b|\bsubject\s+to\b|\bnot\s+included\b|\bexcluding\b|\bexcluded\b|\bmay\s+be\s+applied\b|\bschedule\s+changes?\b|\bshort\s+notice\b|\bweekly\s+review\b|\bfuel\b)/iu',
     ];
 
+    /** The patterns for the browser (marking an HTML email in place): kind => regex source, without delimiters and flags. */
+    public static function jsPatterns(): array
+    {
+        return array_map(fn ($re) => substr($re, 1, strrpos($re, '/') - 1), self::PATTERNS);
+    }
+
     /** @return array{html: string, points: array{questions: string[], prices: string[], conditions: string[]}} */
     public static function analyse(string $text): array
     {

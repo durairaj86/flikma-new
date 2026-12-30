@@ -93,9 +93,15 @@ PROMPT;
      */
     public function analyseRate(array $message, string $enquiryNo, string $companyName, array $cargo = []): array
     {
-        $none = ['ok' => false, 'unavailable' => null, 'is_rate' => false, 'confidence' => 0.0, 'reason' => '', 'rate' => []];
+        $none = ['ok' => false, 'unavailable' => null, 'is_rate' => false, 'confidence' => 0.0, 'reason' => '', 'rate' => [], 'rates' => []];
 
         $subject = (string) ($message['subject'] ?? '');
+        // "valid 1 week" counts from the day the agent wrote
+        try {
+            $emailDate = Carbon::parse((string) ($message['received_at'] ?? 'now'))->toDateString();
+        } catch (\Throwable $e) {
+            $emailDate = now()->toDateString();
+        }
         $text = Str::limit(EnquiryExtractor::plainText((string) ($message['body'] ?? '')) ?: strip_tags((string) ($message['preview'] ?? '')), 5000, '');
 
         // the enquiry's cargo, so a per-kg / per-cbm price or a weight-break table is read for this shipment and not as a total
@@ -113,11 +119,14 @@ When a rate sheet is attached, read the charges from it as well as from the emai
 
 Return ONLY this JSON (null for anything not written, never guess a number):
 {"is_rate":true|false,"confidence":0.0-1.0,"reason":"one short sentence",
- "rate":{"carrier":"company name of the agent / carrier who offers the price","contact":"person who wrote it or null",
-  "phone":"the writer's phone from the signature or null","country":"the agent's country from the signature, full English name (e.g. United Arab Emirates), or null","city":"the agent's city from the signature or null","mode":"sea|air|land|null",
-  "origin":"origin port / airport / city or null","destination":"destination port / airport / city or null","equipment":"e.g. FCL 40HC, LCL, 500 kg or null",
+ "agent":{"carrier":"company name of the agent / carrier who offers the price","contact":"person who wrote it or null",
+  "phone":"the writer's phone from the signature or null","country":"the agent's country from the signature, full English name (e.g. United Arab Emirates), or null","city":"the agent's city from the signature or null"},
+ "rates":[{"option":"the airline / carrier / service that tells this offer from the others, or null","mode":"sea|air|land|null",
+  "origin":"origin port / airport / city or null","destination":"destination port / airport / city or null","equipment":"e.g. FCL 40HC, LCL, 319.66 kg chargeable or null",
   "transit_days":null,"frequency":"e.g. Weekly or null","valid_until":"YYYY-MM-DD or null",
-  "lines":[{"description":"charge name, e.g. Ocean freight, THC, Documentation","currency":"3-letter code","rate":0.0,"basis":"shipment|kg|cbm|wm|container","qty":1}]}}
+  "lines":[{"description":"charge name, e.g. Ocean freight, THC, Documentation","currency":"3-letter code","rate":0.0,"basis":"shipment|kg|cbm|wm|container","qty":1}]}]}
+ALTERNATIVES: when the email gives several alternative offers to choose from (a different airline, carrier, routing, sailing or transit time, each with its own price), give ONE entry in "rates" for each alternative and repeat any charge that is common to all. Never merge alternatives into one entry and never keep only the first. "option" names the alternative (e.g. "EK Emirates Airlines"). One offer with several charges (freight, fuel, documentation) is ONE entry with several lines. With a single offer "option" is null. Transit time, validity, weight and routing belong to the alternative they are written under; only a detail written once for the whole email (above or below all alternatives) applies to every alternative.
+transit_days is a number: for a range such as "4 to 5 days" use the larger. valid_until is a date: "valid 1 week" counts from the email date ({$emailDate}); a date written without a year (31/01, 31 Jan) is the next such date on or after the email date; null when nothing is written.
 "rate" is the price of ONE unit as written; "basis" is that unit: "kg" (per kg, /kg, per chargeable kg, a weight-break column), "cbm" (per cbm), "wm" (per W/M, revenue ton), "container" (per container / unit), "shipment" (per shipment, per BL / AWB, flat, lump sum). "qty" is the number of units: the containers for "container", 1 for "shipment"; for "kg", "cbm" and "wm" put the quantity only when the email states it, else 1.
 Air rates are almost always per kg (e.g. "USD 3.20/kg", "8.00 per kg"), and so are fuel / security surcharges (FSC, SSC, MYC) of air; never read such a price as the total of the shipment.
 A weight-break table (Min / -45 / +45 / +100 / +300 / +500 / +1000 kg): give ONE freight line with the rate of the break that fits the chargeable weight of the cargo below (the highest break not above it). When a minimum charge is written and the rate x chargeable weight is less than it, give the minimum instead with basis "shipment".
@@ -154,13 +163,23 @@ PROMPT;
             return ['unavailable' => __('the AI gave no usable answer'), 'ok' => false] + $none;
         }
 
+        // one entry per alternative of the email (the agent's details are shared); an older answer with a single "rate" still works
+        $agent = (array) ($data['agent'] ?? []);
+        $list = is_array($data['rates'] ?? null) ? array_values(array_filter($data['rates'], 'is_array'))
+            : (is_array($data['rate'] ?? null) ? [$data['rate']] : []);
+        $rates = array_map(fn ($o) => $this->normaliseRate(array_merge($agent, $o), $message), array_slice($list, 0, 8));
+        if (!$rates) {
+            $rates = [$this->normaliseRate($agent, $message)];
+        }
+
         return [
             'ok' => true,
             'unavailable' => null,
             'is_rate' => (bool) $data['is_rate'],
             'confidence' => max(0.0, min(1.0, (float) ($data['confidence'] ?? 0))),
             'reason' => Str::limit(trim((string) ($data['reason'] ?? '')), 200, ''),
-            'rate' => $this->normaliseRate((array) ($data['rate'] ?? []), $message),
+            'rate' => $rates[0],
+            'rates' => $rates,
         ];
     }
 
@@ -249,7 +268,13 @@ PROMPT;
         $valid = null;
         if (!empty($r['valid_until'])) {
             try {
-                $valid = Carbon::parse((string) $r['valid_until'])->toDateString();
+                $date = Carbon::parse((string) $r['valid_until']);
+                // a validity well before the email was written is a year read wrong ("31/01" taken as last January): the next one
+                $sent = Carbon::parse((string) ($message['received_at'] ?? 'now'))->startOfDay();
+                for ($i = 0; $i < 2 && $date->lt($sent->copy()->subDays(60)); $i++) {
+                    $date->addYear();
+                }
+                $valid = $date->toDateString();
             } catch (\Throwable $e) {
                 $valid = null;
             }
@@ -257,6 +282,8 @@ PROMPT;
 
         return [
             'carrier' => $str($r['carrier'] ?? null, 100) ?: $str($message['from_name'] ?? null, 100) ?: $str($message['from_email'] ?? null, 100),
+            // the alternative's own name when the email offers several (another airline / carrier)
+            'option' => $str($r['option'] ?? null, 60),
             'contact' => $str($r['contact'] ?? null, 100),
             // from the signature: fills an agent created from this email
             'phone' => $str($r['phone'] ?? null, 40),

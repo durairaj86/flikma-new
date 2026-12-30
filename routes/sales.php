@@ -59,6 +59,7 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::get('/enquiry/carrier-rate/{id}/email', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'email'])->whereNumber('id');
     Route::post('/enquiry/carrier-rate/{id}/select', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'select'])->whereNumber('id');
     Route::post('/enquiry/carrier-rate/{id}/confirm', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'confirm'])->whereNumber('id');
+    Route::post('/enquiry/carrier-rate/{id}/reread', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'reread'])->whereNumber('id');
     Route::delete('/enquiry/carrier-rate/{id}', [\App\Http\Controllers\Enquiry\CarrierRateController::class, 'destroy'])->whereNumber('id');
 
     // Temporarily serving the static/basic list (dynamic column-settings

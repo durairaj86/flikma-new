@@ -807,6 +807,15 @@ ENQUIRY = {
         $.post('/sales/enquiry/carrier-rate/' + $(this).data('id') + '/confirm', r => { toastr.success(r.message); load(); })
             .fail(xhr => { toastr.error(ajaxMsg(xhr)); load(); });
     });
+    // Read again: the AI reads the agent's email once more and adds the offers that are missing (asks first: it uses AI tokens)
+    $doc.on('click.cr', '.cr-reread', function () {
+        const $b = $(this), url = '/sales/enquiry/carrier-rate/' + $b.data('id') + '/reread';
+        confirmEffects(url, 'POST', () => {
+            $b.prop('disabled', true).find('i').attr('class', 'spinner-border spinner-border-sm');
+            $.post(url, r => { toastr.success(r.message); load(); })
+                .fail(xhr => { toastr.error(ajaxMsg(xhr)); $b.prop('disabled', false).find('i').attr('class', 'bi bi-arrow-repeat'); });
+        });
+    });
     $doc.on('click.cr', '.cr-del', function () {
         const id = $(this).data('id'), box = $('#crBox');
         $.confirm({

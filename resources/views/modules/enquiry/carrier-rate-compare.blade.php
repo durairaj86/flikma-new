@@ -190,9 +190,20 @@
                         @endforeach
                     </tr>
                 @endforeach
+                {{-- the total as the agent quoted it (USD ...), with the company-currency amount under it when that differs --}}
                 <tr class="fw-bold border-top">
-                    <td>{{ __('Total') }} ({{ $cur }})</td>
-                    @foreach($rows as $row)<td class="text-end {{ $row['best'] ? 'br-col-best' : '' }}">{{ $cur }} {{ $fmt($row['rate']->cost_total) }}</td>@endforeach
+                    <td>{{ __('Total') }}</td>
+                    @foreach($rows as $row)
+                        @php($quoted = array_filter($row['rate']->receivedByCurrency($cur), fn ($a) => abs($a) >= 0.005))
+                        <td class="text-end {{ $row['best'] ? 'br-col-best' : '' }}">
+                            @if($quoted && (count($quoted) > 1 || !isset($quoted[$cur])))
+                                {{ collect($quoted)->map(fn ($a, $c) => $c . ' ' . $fmt($a))->implode(' + ') }}
+                                <span class="d-block text-muted fw-normal" style="font-size:11px">= {{ $cur }} {{ $fmt($row['rate']->cost_total) }}</span>
+                            @else
+                                {{ $cur }} {{ $fmt($row['rate']->cost_total) }}
+                            @endif
+                        </td>
+                    @endforeach
                 </tr>
                 </tbody>
             </table>

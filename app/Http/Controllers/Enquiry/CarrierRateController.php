@@ -15,9 +15,22 @@ class CarrierRateController extends Controller
     {
         $enquiry = Enquiry::findOrFail($enquiryId);
         // rates read from an agent's email wait on top until a person confirms them; only confirmed rates are compared
-        $rates = EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->orderByRaw("status = 'pending' desc")->orderByDesc('is_selected')->orderBy('cost_total')->get();
+        $rates = EnquiryCarrierRate::where('enquiry_id', $enquiry->id)->get();
+        $cur = strtoupper(optional(authUserCompany())->base_currency ?: 'SAR');
+        // a foreign line saved without a real exchange rate is shown at today's rate (nothing is saved), as Best rate does
+        foreach ($rates as $r) {
+            if ($r->needsExchangeRate($cur) && ($today = $r->withTodaysRates($cur))) {
+                [$conv, $freight, $other] = $today;
+                $r->setRawAttributes(array_merge($r->getAttributes(), ['lines' => json_encode($conv), 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2)]));
+                $r->fx_today = true;
+            }
+        }
+        $rates = $rates->sortBy(fn ($r) => [$r->isPending() ? 0 : 1, $r->is_selected ? 0 : 1, (float) $r->cost_total])->values();
+        // an air rate whose per-kg price was saved as the total, or one still in another currency with no rate, is never "Lowest"
+        $cargo = \App\Services\Mail\AutoMailDetector::cargoOf((int) $enquiry->id);
+        $doubt = $rates->mapWithKeys(fn ($r) => [$r->id => $r->perKgSuspect($cargo['mode'], $cargo['chargeable_kg'])]);
         $confirmed = $rates->reject->isPending();
-        $valid = $confirmed->reject->isExpired();
+        $valid = $confirmed->reject->isExpired()->reject(fn ($r) => $doubt[$r->id] || $r->needsExchangeRate($cur));
         $summary = [
             'count' => $confirmed->count(),
             'pending' => $rates->count() - $confirmed->count(),
@@ -49,7 +62,7 @@ class CarrierRateController extends Controller
                 return ['at' => $log->created_at, 'by' => $log->user_id['name'] ?? '', 'action' => $log->action, 'carrier' => $log->loggable_name, 'changes' => $changes];
             });
 
-        return view('modules.enquiry.carrier-rates', compact('enquiry', 'rates', 'summary', 'locked', 'history'));
+        return view('modules.enquiry.carrier-rates', compact('enquiry', 'rates', 'summary', 'locked', 'history', 'doubt', 'cargo'));
     }
 
     public function show($enquiryId, $id = null)
@@ -281,6 +294,15 @@ class CarrierRateController extends Controller
     }
 
     /** A person checked a rate read from an email: from now on it is a normal rate (compared, selectable). */
+    /** Read the agent's email of this rate again and add the offers that are missing (another airline / routing ...). */
+    public function reread($id)
+    {
+        $rate = EnquiryCarrierRate::findOrFail($id);
+        $result = app(\App\Services\Mail\AutoMailDetector::class)->rereadRate($rate);
+
+        return response()->json(['status' => $result['ok'] ? 'success' : 'error', 'message' => $result['message'], 'added' => $result['added']], $result['ok'] ? 200 : 422);
+    }
+
     public function confirm($id)
     {
         $rate = EnquiryCarrierRate::findOrFail($id);
