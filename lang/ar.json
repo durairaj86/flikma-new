@@ -7961,5 +7961,15 @@
     "The old rate that added the offers together was removed.|:n old rates that added the offers together were removed.": "تمت إزالة السعر القديم الذي جمع العروض معًا.|تمت إزالة :n أسعار قديمة جمعت العروض معًا.",
     "Rates already here keep their prices; a pending one is renamed with its airline when the email has several offers.": "الأسعار الموجودة تحتفظ بأسعارها؛ ويُعاد تسمية السعر المعلق باسم شركة الطيران عندما تحتوي الرسالة على عدة عروض.",
     "A pending rate whose per-kg prices were saved without the weight gets the right quantities.": "السعر المعلق الذي حُفظت أسعاره لكل كجم دون الوزن يحصل على الكميات الصحيحة.",
-    "A pending rate that added several offers together into one is removed and replaced by one rate per offer.": "السعر المعلق الذي جمع عدة عروض في سعر واحد يُزال ويُستبدل بسعر لكل عرض."
+    "A pending rate that added several offers together into one is removed and replaced by one rate per offer.": "السعر المعلق الذي جمع عدة عروض في سعر واحد يُزال ويُستبدل بسعر لكل عرض.",
+    "No freight charge: part of the job only?": "لا توجد رسوم شحن: جزء من العمل فقط؟",
+    "No freight charge in this offer: it may cover only part of the job (trucking, clearance or local charges). Check it before you compare.": "لا توجد رسوم شحن في هذا العرض: قد يغطي جزءًا فقط من العمل (نقل أو تخليص أو رسوم محلية). تحقق منه قبل المقارنة.",
+    "The rates of this email that wait for confirmation are replaced by the new reading: one rate per offer (airline, routing ...), per-kg prices x the weight, percentage surcharges worked out.": "تُستبدل أسعار هذه الرسالة التي تنتظر التأكيد بالقراءة الجديدة: سعر لكل عرض (شركة طيران، مسار ...)، وأسعار لكل كجم × الوزن، وحساب الرسوم الإضافية بالنسبة المئوية.",
+    "Confirmed rates are not changed, and an offer that is already confirmed is not added again.": "الأسعار المؤكدة لا تتغير، والعرض المؤكد مسبقًا لا يُضاف مرة أخرى.",
+    "Delete any new rate you do not want; the replaced ones are kept in the change log.": "احذف أي سعر جديد لا تريده؛ الأسعار المستبدلة محفوظة في سجل التغييرات.",
+    "The email was read again: :n offer.|The email was read again: :n offers.": "تمت قراءة الرسالة مرة أخرى: :n عرض.|تمت قراءة الرسالة مرة أخرى: :n عروض.",
+    ":n rate waiting for confirmation was replaced by the new reading.|:n rates waiting for confirmation were replaced by the new reading.": "تم استبدال :n سعر بانتظار التأكيد بالقراءة الجديدة.|تم استبدال :n أسعار بانتظار التأكيد بالقراءة الجديدة.",
+    ":n rate waits for your confirmation.|:n rates wait for your confirmation.": ":n سعر بانتظار تأكيدك.|:n أسعار بانتظار تأكيدك.",
+    "All of them are already confirmed.": "كلها مؤكدة بالفعل.",
+    "minimum": "الحد الأدنى"
 }

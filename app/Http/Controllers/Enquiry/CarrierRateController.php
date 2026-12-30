@@ -26,9 +26,11 @@ class CarrierRateController extends Controller
             }
         }
         $rates = $rates->sortBy(fn ($r) => [$r->isPending() ? 0 : 1, $r->is_selected ? 0 : 1, (float) $r->cost_total])->values();
-        // an air rate whose per-kg price was saved as the total, or one still in another currency with no rate, is never "Lowest"
+        // a rate in doubt (per-kg price saved as the total, no freight among offers with freight), or one still in another currency
+        // with no rate, is never "Lowest"
         $cargo = \App\Services\Mail\AutoMailDetector::cargoOf((int) $enquiry->id);
-        $doubt = $rates->mapWithKeys(fn ($r) => [$r->id => $r->perKgSuspect($cargo['mode'], $cargo['chargeable_kg'])]);
+        $freight = $rates->contains(fn ($r) => $r->hasFreightLine());
+        $doubt = $rates->mapWithKeys(fn ($r) => [$r->id => $r->doubtReason($cargo['mode'], $cargo['chargeable_kg'], $freight)]);
         $confirmed = $rates->reject->isPending();
         $valid = $confirmed->reject->isExpired()->reject(fn ($r) => $doubt[$r->id] || $r->needsExchangeRate($cur));
         $summary = [

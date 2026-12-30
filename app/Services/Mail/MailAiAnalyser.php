@@ -110,6 +110,7 @@ PROMPT;
             'gross weight kg' => $cargo['weight'] ?? null,
             'volume cbm' => $cargo['volume'] ?? null,
             'chargeable weight kg' => $cargo['chargeable_kg'] ?? null,
+            'containers' => $cargo['containers'] ?? null,
         ])->filter(fn ($v) => $v !== null && $v !== '' && $v !== 0.0)->map(fn ($v, $k) => "{$k}: {$v}")->implode(', ') ?: 'not given';
 
         $prompt = <<<PROMPT
@@ -119,15 +120,20 @@ When a rate sheet is attached, read the charges from it as well as from the emai
 
 Return ONLY this JSON (null for anything not written, never guess a number):
 {"is_rate":true|false,"confidence":0.0-1.0,"reason":"one short sentence",
- "agent":{"carrier":"company name of the agent / carrier who offers the price","contact":"person who wrote it or null",
+ "agent":{"carrier":"the company that wrote the email (its signature / email domain), never the airline or shipping line it books","contact":"person who wrote it or null",
   "phone":"the writer's phone from the signature or null","country":"the agent's country from the signature, full English name (e.g. United Arab Emirates), or null","city":"the agent's city from the signature or null"},
  "rates":[{"option":"the airline / carrier / service that tells this offer from the others, or null","mode":"sea|air|land|null",
   "origin":"origin port / airport / city or null","destination":"destination port / airport / city or null","equipment":"e.g. FCL 40HC, LCL, 319.66 kg chargeable or null",
   "transit_days":null,"frequency":"e.g. Weekly or null","valid_until":"YYYY-MM-DD or null",
-  "lines":[{"description":"charge name, e.g. Ocean freight, THC, Documentation","currency":"3-letter code","rate":0.0,"basis":"shipment|kg|cbm|wm|container","qty":1}]}]}
-ALTERNATIVES: when the email gives several alternative offers to choose from (a different airline, carrier, routing, sailing or transit time, each with its own price), give ONE entry in "rates" for each alternative and repeat any charge that is common to all. Never merge alternatives into one entry and never keep only the first. "option" names the alternative (e.g. "EK Emirates Airlines"). One offer with several charges (freight, fuel, documentation) is ONE entry with several lines. With a single offer "option" is null. Transit time, validity, weight and routing belong to the alternative they are written under; only a detail written once for the whole email (above or below all alternatives) applies to every alternative.
-transit_days is a number: for a range such as "4 to 5 days" use the larger. valid_until is a date: "valid 1 week" counts from the email date ({$emailDate}); a date written without a year (31/01, 31 Jan) is the next such date on or after the email date; null when nothing is written.
+  "lines":[{"description":"the charge name as the email writes it (never renamed: transport / trucking is not ocean freight)","currency":"3-letter code","rate":0.0,"basis":"shipment|kg|cbm|wm|container","qty":1,"min":null}]}]}
+ALTERNATIVES: when the email gives several alternative offers to choose from (a different airline, carrier, routing, sailing or transit time, each with its own price), give ONE entry in "rates" for each alternative and repeat any charge that is common to all. Never merge alternatives into one entry and never keep only the first. "option" is a short name for the alternative, at most 5 words: the airline or carrier, plus the routing or destination only when two alternatives share the airline (e.g. "EK", "QR to DMM", "MSC via Sines"). Prices for several container sizes (20' / 40' / 40HC) are NOT alternatives: one entry per carrier / routing with a line for each size the cargo below needs (every size when the cargo does not say). One offer with several charges (freight, fuel, documentation) is ONE entry with several lines. With a single offer "option" is null. Transit time, validity, weight and routing belong to the alternative they are written under; only a detail written once for the whole email (above or below all alternatives) applies to every alternative.
+transit_days is a number: for a range such as "4 to 5 days" use the larger. valid_until is a date: "valid 1 week" counts from the email date ({$emailDate}); a date written without a year (31/01, 31 Jan) is the next such date on or after the email date; "valid 10 days" is the email date + 10; "end of January" is the last day of the next January; null when nothing is written.
 "rate" is the price of ONE unit as written; "basis" is that unit: "kg" (per kg, /kg, per chargeable kg, a weight-break column), "cbm" (per cbm), "wm" (per W/M, revenue ton), "container" (per container / unit), "shipment" (per shipment, per BL / AWB, flat, lump sum). "qty" is the number of units: the containers for "container", 1 for "shipment"; for "kg", "cbm" and "wm" put the quantity only when the email states it, else 1.
+For "kg" use the chargeable weight the email states for that offer (CW / CHW / chargeable weight) as qty; else 1. For "container" use the number of containers the email prices, else 1.
+A charge written as a base plus a per-kg part ("SEK 485 + SEK 1.80/kg") is TWO lines: the base (shipment) and the per-kg part (kg). A per-kg (or per-cbm) charge with a minimum ("2.00/kg or 395 minimum", "min USD 8"): give the per-kg rate with basis "kg" and the minimum amount in "min"; do not work out which one applies.
+A surcharge written as a percentage of another charge ("EUR 515 + 17% fuel") is its own line with the amount worked out (EUR 87.55, basis shipment), named e.g. "Fuel surcharge 17%".
+Leave out charges that apply only if something happens: "if needed", "as actual if incurred / applied", waiting / detention / storage per hour or day, extra HS codes, re-weighing, photo service, inspection on request.
+A number is a price only when it is written as one; never read a postal code, phone, reference, weight or a table's column number as a charge.
 Air rates are almost always per kg (e.g. "USD 3.20/kg", "8.00 per kg"), and so are fuel / security surcharges (FSC, SSC, MYC) of air; never read such a price as the total of the shipment.
 A weight-break table (Min / -45 / +45 / +100 / +300 / +500 / +1000 kg): give ONE freight line with the rate of the break that fits the chargeable weight of the cargo below (the highest break not above it). When a minimum charge is written and the rate x chargeable weight is less than it, give the minimum instead with basis "shipment".
 One line per charge. Leave "lines" empty when no price is given.
@@ -145,20 +151,23 @@ PROMPT;
         $file = collect((array) ($message['attachments'] ?? []))->first(fn ($a) => ($a['content_bytes'] ?? '') !== '' && strlen((string) $a['content_bytes']) < 10_000_000
             && preg_match('/\.(pdf|png|jpe?g)$/i', (string) ($a['name'] ?? '')));
 
-        try {
-            if ($file) {
-                $mime = preg_match('/\.pdf$/i', (string) $file['name']) ? 'application/pdf' : (preg_match('/\.png$/i', (string) $file['name']) ? 'image/png' : 'image/jpeg');
-                $raw = $this->gemini->generateVisionResponse($prompt, (string) $file['content_bytes'], $mime, true, null, 'Auto mail detect');
-            } else {
-                $raw = $this->gemini->generateResponse($prompt, true, 0.1, 'Auto mail detect');
+        // the AI now and then answers with nothing usable: it is asked once more before giving up
+        $data = null;
+        for ($try = 0; $try < 2 && !(is_array($data) && array_key_exists('is_rate', $data)); $try++) {
+            try {
+                if ($file) {
+                    $mime = preg_match('/\.pdf$/i', (string) $file['name']) ? 'application/pdf' : (preg_match('/\.png$/i', (string) $file['name']) ? 'image/png' : 'image/jpeg');
+                    $raw = $this->gemini->generateVisionResponse($prompt, (string) $file['content_bytes'], $mime, true, null, 'Auto mail detect');
+                } else {
+                    $raw = $this->gemini->generateResponse($prompt, true, 0.1, 'Auto mail detect');
+                }
+            } catch (AiTokenLimitExceededException $e) {
+                return ['unavailable' => __('the AI token balance is finished'), 'ok' => false] + $none;
+            } catch (\Throwable $e) {
+                return ['unavailable' => $e->getMessage(), 'ok' => false] + $none;
             }
-        } catch (AiTokenLimitExceededException $e) {
-            return ['unavailable' => __('the AI token balance is finished'), 'ok' => false] + $none;
-        } catch (\Throwable $e) {
-            return ['unavailable' => $e->getMessage(), 'ok' => false] + $none;
+            $data = $raw ? json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $raw)), true) : null;
         }
-
-        $data = $raw ? json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $raw)), true) : null;
         if (!is_array($data) || !array_key_exists('is_rate', $data)) {
             return ['unavailable' => __('the AI gave no usable answer'), 'ok' => false] + $none;
         }
@@ -167,7 +176,26 @@ PROMPT;
         $agent = (array) ($data['agent'] ?? []);
         $list = is_array($data['rates'] ?? null) ? array_values(array_filter($data['rates'], 'is_array'))
             : (is_array($data['rate'] ?? null) ? [$data['rate']] : []);
-        $rates = array_map(fn ($o) => $this->normaliseRate(array_merge($agent, $o), $message), array_slice($list, 0, 8));
+        $rates = array_map(fn ($o) => $this->normaliseRate(array_merge($agent, $o), $message), array_slice($list, 0, 12));
+        // the same carrier and route given once per container size ("Emirates 20'" and "Emirates 40'HC") is one offer with a line per size
+        $merged = [];
+        foreach ($rates as $r) {
+            $key = mb_strtolower(trim(($r['option'] ?? '') . '|' . ($r['origin'] ?? '') . '|' . ($r['destination'] ?? '')));
+            if ($r['option'] && isset($merged[$key])) {
+                // a per-shipment charge repeated with each size (BL fee) is counted once
+                $same = fn ($a, $b) => $a['basis'] === 'shipment' && $b['basis'] === 'shipment' && $a['rate'] == $b['rate']
+                    && $a['currency'] === $b['currency'] && mb_strtolower($a['description']) === mb_strtolower($b['description']);
+                foreach ($r['lines'] as $l) {
+                    if (!collect($merged[$key]['lines'])->contains(fn ($m) => $same($m, $l))) {
+                        $merged[$key]['lines'][] = $l;
+                    }
+                }
+                $merged[$key]['equipment'] = Str::limit(trim(implode(', ', array_unique(array_filter([$merged[$key]['equipment'], $r['equipment']])))), 100, '');
+                continue;
+            }
+            $merged[$key ?: uniqid()] = $r;
+        }
+        $rates = array_slice(array_values($merged), 0, 8);
         if (!$rates) {
             $rates = [$this->normaliseRate($agent, $message)];
         }
@@ -261,7 +289,8 @@ PROMPT;
             $qty = is_numeric($l['qty'] ?? null) && (float) $l['qty'] > 0 ? (float) $l['qty'] : 1.0;
             $basis = strtolower(trim((string) ($l['basis'] ?? '')));
             $lines[] = ['description' => $description, 'currency' => preg_match('/^[A-Z]{3}$/', $cur) ? $cur : '', 'rate' => round((float) $rate, 4), 'qty' => $qty,
-                'basis' => in_array($basis, ['kg', 'cbm', 'wm', 'container', 'shipment'], true) ? $basis : 'shipment'];
+                'basis' => in_array($basis, ['kg', 'cbm', 'wm', 'container', 'shipment'], true) ? $basis : 'shipment',
+                'min' => is_numeric($l['min'] ?? null) && (float) $l['min'] > 0 ? round((float) $l['min'], 4) : null];
         }
 
         $days = $r['transit_days'] ?? null;

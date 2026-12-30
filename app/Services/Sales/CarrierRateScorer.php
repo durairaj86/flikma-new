@@ -35,9 +35,11 @@ class CarrierRateScorer
     public static function rank(Collection $rates, int $enquiryId): array
     {
         $agents = Agent::withTrashed()->whereIn('id', $rates->pluck('agent_id')->filter()->unique())->get()->keyBy('id');
-        // an air rate whose freight is surely per kg but saved as the total cannot be compared on price until its qty is fixed
+        // an air rate whose freight is surely per kg but saved as the total, or an offer without freight among offers with it,
+        // cannot be compared on price until a person fixes or checks it
         $cargo = \App\Services\Mail\AutoMailDetector::cargoOf($enquiryId);
-        $doubt = $rates->mapWithKeys(fn ($r) => [$r->id => $r->perKgSuspect($cargo['mode'], $cargo['chargeable_kg'])]);
+        $freight = $rates->contains(fn ($r) => $r->hasFreightLine());
+        $doubt = $rates->mapWithKeys(fn ($r) => [$r->id => $r->doubtReason($cargo['mode'], $cargo['chargeable_kg'], $freight)]);
         $minCost = $rates->reject(fn ($r) => $doubt[$r->id])->where('cost_total', '>', 0)->min('cost_total') ?: 0;
         $minDays = $rates->whereNotNull('transit_days')->where('transit_days', '>', 0)->min('transit_days') ?: 0;
         $perf = AgentPerformance::forRates($rates, $enquiryId);
@@ -77,7 +79,7 @@ class CarrierRateScorer
             }
             $rows[] = [
                 'rate' => $r, 'agent' => $agent, 'score' => (int) round($score), 'parts' => $parts, 'best' => false,
-                'doubt' => $doubt[$r->id] ? __(':line has qty 1 but the cargo is :kg chargeable kg: the rate looks per kg. Edit the rate and enter the kg as qty.', ['line' => $doubt[$r->id], 'kg' => $cargo['chargeable_kg']]) : null,
+                'doubt' => $doubt[$r->id]['long'] ?? null,
                 'facts' => [
                     'wins' => $wins, 'trust' => $agent?->trust_rating, 'service' => $agent?->service_rating,
                     'confidence' => $confidence, 'days_known' => $r->transit_days > 0,
@@ -86,7 +88,7 @@ class CarrierRateScorer
                 ],
             ];
         }
-        // an expired rate, or one whose per-kg price is saved as the total, is shown for reference but goes after the usable ones and is never the best
+        // an expired rate, or one in doubt (per-kg price saved as the total, no freight), is shown for reference but goes after the usable ones and is never the best
         $out = fn ($row) => (int) ($row['rate']->isExpired() || $row['doubt']);
         usort($rows, fn ($a, $b) => [$out($a), $b['score'], $a['rate']->cost_total] <=> [$out($b), $a['score'], $b['rate']->cost_total]);
         if ($rows && !$out($rows[0])) {

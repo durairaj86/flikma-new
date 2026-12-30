@@ -94,7 +94,7 @@
                             <b class="{{ $summary['lowest'] && $summary['lowest']->id === $r->id ? 'text-success' : '' }}">{{ $cur }} {{ $fmt($r->cost_total) }}</b>
                         @endif
                         @unless($isForeign && $r->needsExchangeRate($cur))<span class="cr-sub">{{ __('Freight') }} {{ $cur }} {{ $fmt($r->freight_total) }} · {{ __('Other') }} {{ $cur }} {{ $fmt($r->other_total) }}</span>@endunless
-                        @if($doubt[$r->id] ?? null)<span class="cr-sub text-danger fw-semibold text-start" title="{{ __(':line has qty 1 but the cargo is :kg chargeable kg: the rate looks per kg. Edit the rate and enter the kg as qty.', ['line' => $doubt[$r->id], 'kg' => $cargo['chargeable_kg']]) }}"><i class="bi bi-exclamation-triangle me-1"></i>{{ __('Looks per kg: enter :kg kg as qty', ['kg' => $cargo['chargeable_kg']]) }}</span>@endif</td>
+                        @if($doubt[$r->id] ?? null)<span class="cr-sub text-danger fw-semibold text-start" title="{{ $doubt[$r->id]['long'] }}"><i class="bi bi-exclamation-triangle me-1"></i>{{ $doubt[$r->id]['short'] }}</span>@endif</td>
                     <td class="hl">{{ $r->transit_days !== null ? $r->transit_days . ' ' . __('days') : '—' }}@if($r->frequency)<span class="cr-sub">{{ $r->frequency }}</span>@endif</td>
                     <td class="hl">{{ $r->valid_until ? $r->valid_until->format('d-m-Y') : '—' }}
                         @if($r->valid_until)<span class="badge rounded-pill {{ $expired ? 'bg-danger-subtle text-danger-emphasis' : ($days <= 7 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis') }}">{{ $expired ? __('Expired') : $days . ' ' . __('days left') }}</span>@endif</td>

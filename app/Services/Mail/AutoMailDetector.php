@@ -524,9 +524,9 @@ class AutoMailDetector
     }
 
     /**
-     * "Read again" on a rate read from an agent's email: the AI reads that email once more and every alternative that is not on the
-     * enquiry yet (another airline / routing ...) is added as a new pending rate. Rates already there are matched by their unit prices
-     * and left as they are; only a pending one still named after the agent alone gets its alternative's name. The email comes from the
+     * "Read again" on a rate read from an agent's email: the AI reads that email once more with today's rules (one rate per
+     * alternative, per-kg x weight, percentages, minimums ...). The rates of that email still waiting for confirmation are replaced by
+     * the new reading (soft-deleted); confirmed rates stay and an offer matching one is not added again. The email comes from the
      * mailbox again when it can, else from the text saved with the rate.
      *
      * @return array{ok:bool, message:string, added:int, total:int}
@@ -559,99 +559,37 @@ class AutoMailDetector
             return $fail(__('The AI found no rate in this email (:why).', ['why' => $analysis['reason'] ?: '-']));
         }
 
-        // an alternative is already here when a rate from this email has the same unit prices
-        $prices = fn (array $lines) => self::unitPrices($lines);
+        // the rates of this email still waiting for confirmation are replaced by this reading; confirmed ones stay, and an offer that
+        // matches a confirmed one (same unit prices) is not added again
         $base = strtoupper((string) (DB::table('companies')->where('id', $companyId)->value('base_currency') ?: 'SAR'));
-        // the same email, the same agent: its name and contact as the rate already has them (a person may have corrected them)
         $company = trim((string) preg_replace('/\s+-\s+.*$/', '', (string) $rate->carrier)) ?: ($options[0]['carrier'] ?: __('Unknown'));
         $agent = $rate->agent_id ?: $this->agentFor($companyId, $message, $options[0], (int) ($rate->created_by ?: auth()->id()));
+        $confirmed = $siblings->reject->isPending();
+        $pending = $siblings->filter->isPending();
         $several = count($options) > 1;
-        $added = $fixed = $replaced = 0;
-        $matched = [];
-        foreach ($options as $o) {
-            $name = Str::limit($several && $o['option'] ? $company . ' - ' . $o['option'] : $company, 100, '');
-            $match = $siblings->first(fn ($r) => $prices($r->lines ?? []) === $prices($o['lines']));
-            if ($match) {
-                $matched[] = $match->id;
-                if ($several && $o['option'] && $match->isPending() && strcasecmp(trim((string) $match->carrier), trim($company)) === 0) {
-                    $match->update(['carrier' => $name]);
-                }
-                // a pending rate whose per-kg prices were saved without the weight gets the quantities of this reading
-                if ($match->isPending() && $this->repairQuantities($match, $o['lines'], $cargo, $base)) {
-                    $fixed++;
-                }
-                continue;
+        $added = 0;
+        DB::transaction(function () use ($options, $confirmed, $pending, $company, $several, $rate, $companyId, $message, $enquiry, $agent, $analysis, $cargo, $base, &$added) {
+            foreach ($pending as $old) {
+                $old->delete();
             }
-            $o['contact'] = $rate->contact ?: $o['contact'];
-            $new = $this->saveCarrierRate($companyId, $message, (int) (auth()->id() ?: $rate->created_by), (int) $enquiry->id, $o, $name, $agent,
-                (float) $analysis['confidence'], $cargo, $base);
-            $siblings->push($new);
-            $matched[] = $new->id;
-            $added++;
-        }
-
-        // a pending rate from before, that added several alternatives of this email up into one, is replaced by them
-        if ($several) {
-            $all = collect($options)->flatMap(fn ($o) => $prices($o['lines']))->sort()->values()->all();
-            foreach ($siblings as $old) {
-                if (!in_array($old->id, $matched, true) && $old->isPending() && $prices($old->lines ?? []) === $all) {
-                    $old->delete();
-                    $replaced++;
+            foreach ($options as $o) {
+                if ($confirmed->contains(fn ($r) => self::unitPrices($r->lines ?? []) === self::unitPrices($o['lines']))) {
+                    continue;
                 }
+                $o['contact'] = $rate->contact ?: $o['contact'];
+                $name = Str::limit($several && $o['option'] ? $company . ' - ' . $o['option'] : $company, 100, '');
+                $this->saveCarrierRate($companyId, $message, (int) (auth()->id() ?: $rate->created_by), (int) $enquiry->id, $o, $name, $agent,
+                    (float) $analysis['confidence'], $cargo, $base);
+                $added++;
             }
-        }
-
-        $said = array_filter([
-            $added ? trans_choice(':n missing option was added as a rate waiting for your confirmation.|:n missing options were added as rates waiting for your confirmation.', $added, ['n' => $added]) : null,
-            $fixed ? trans_choice(':n rate got the right quantities (per kg x chargeable weight).|:n rates got the right quantities (per kg x chargeable weight).', $fixed, ['n' => $fixed]) : null,
-            $replaced ? trans_choice('The old rate that added the offers together was removed.|:n old rates that added the offers together were removed.', $replaced, ['n' => $replaced]) : null,
-        ]);
+        });
 
         return [
             'ok' => true, 'added' => $added, 'total' => count($options),
-            'message' => $said ? implode(' ', $said)
-                : trans_choice('Nothing was missing: the email has :n offer and it is already here.|Nothing was missing: the email has :n offers and all are already here.', count($options), ['n' => count($options)]),
+            'message' => trans_choice('The email was read again: :n offer.|The email was read again: :n offers.', count($options), ['n' => count($options)])
+                . ' ' . ($pending->count() ? trans_choice(':n rate waiting for confirmation was replaced by the new reading.|:n rates waiting for confirmation were replaced by the new reading.', $pending->count(), ['n' => $pending->count()]) . ' ' : '')
+                . ($added ? trans_choice(':n rate waits for your confirmation.|:n rates wait for your confirmation.', $added, ['n' => $added]) : __('All of them are already confirmed.')),
         ];
-    }
-
-    /**
-     * Give a saved rate the quantities a new reading found for the same unit prices (a per-kg line kept at qty 1). Only the quantity of
-     * each line changes (and a missing exchange rate is filled with today's); names and currencies stay. True when something changed.
-     */
-    private function repairQuantities(EnquiryCarrierRate $rate, array $aiLines, array $cargo, string $base): bool
-    {
-        [$fresh] = $this->prepareLines($aiLines, $cargo, $base);
-        $pool = collect($fresh)->map(fn ($l) => ['rate' => round((float) $l['rate'], 2), 'qty' => (float) $l['qty']])->all();
-        $lines = $rate->lines ?? [];
-        $changed = false;
-        foreach ($lines as &$line) {
-            foreach ($pool as $k => $p) {
-                if ($p['rate'] === round((float) ($line['rate'] ?? 0), 2)) {
-                    if (abs($p['qty'] - (float) ($line['qty'] ?? 1)) > 0.0001) {
-                        $line['qty'] = $p['qty'];
-                        $changed = true;
-                    }
-                    unset($pool[$k]);
-                    break;
-                }
-            }
-        }
-        unset($line);
-        if (!$changed) {
-            return false;
-        }
-        // a foreign line saved without an exchange rate gets today's, so the saved company-currency total is right too
-        foreach ($lines as &$line) {
-            $cur = strtoupper((string) ($line['currency'] ?? $base));
-            if ($cur !== $base && EnquiryCarrierRate::noRate($line['ex_rate'] ?? null)) {
-                $line['ex_rate'] = \App\Services\Common\ExchangeRate::rate($cur, $base) ?: ($line['ex_rate'] ?? 1);
-            }
-        }
-        unset($line);
-        [$lines, $freight, $other] = EnquiryCarrierRate::totalLines($lines, $base);
-        $rate->update(['lines' => $lines, 'freight_total' => $freight, 'other_total' => $other, 'cost_total' => round($freight + $other, 2)]);
-
-        return true;
     }
 
     /**
@@ -707,7 +645,7 @@ class AutoMailDetector
         $x = ['lines' => $aiLines];
         $foreign = false;
         // a per-kg / per-cbm price is multiplied by the enquiry's cargo, else "USD 8/kg" is compared as a USD 8 total
-        $unitQty = ['kg' => $cargo['chargeable_kg'], 'cbm' => $cargo['volume'], 'wm' => $cargo['wm']];
+        $unitQty = ['kg' => $cargo['chargeable_kg'], 'cbm' => $cargo['volume'], 'wm' => $cargo['wm'], 'container' => $cargo['container_count'] ?? null];
         $perUnitMissing = [];
         foreach ($x['lines'] as &$line) {
             $basis = $line['basis'] ?? 'shipment';
@@ -717,11 +655,17 @@ class AutoMailDetector
             if (array_key_exists($basis, $unitQty) && (float) $line['qty'] === 1.0) {
                 if ($unitQty[$basis]) {
                     $line['qty'] = $unitQty[$basis];
-                } else {
-                    $perUnitMissing[$basis] = true;
+                } elseif ($basis !== 'container') {
+                    $perUnitMissing[$basis] = true;   // one container is a fine default; a weight is not
                 }
             }
-            unset($line['basis']);
+            // "2.00/kg or 395 minimum": the minimum when the weight does not reach it
+            if (!empty($line['min']) && (float) $line['rate'] * (float) $line['qty'] < (float) $line['min']) {
+                $line['description'] .= ' (' . __('minimum') . ')';
+                $line['rate'] = (float) $line['min'];
+                $line['qty'] = 1;
+            }
+            unset($line['basis'], $line['min']);
             $line['currency'] = strtoupper($line['currency'] ?: $base);
             if ($line['currency'] !== $base) {
                 $foreign = true;
@@ -762,9 +706,10 @@ class AutoMailDetector
 
     /**
      * The enquiry's cargo for reading an agent's rate: gross kg, cbm, air chargeable kg (volume at 167 kg per cbm, IATA 1:6000)
-     * and sea / land W/M (the larger of cbm and tonnes). Null where the enquiry does not say.
+     * and sea / land W/M (the larger of cbm and tonnes), and its containers ("5 x 40HC"; the count when they are all one size).
+     * Null where the enquiry does not say.
      *
-     * @return array{mode: ?string, weight: ?float, volume: ?float, chargeable_kg: ?float, wm: ?float}
+     * @return array{mode: ?string, weight: ?float, volume: ?float, chargeable_kg: ?float, wm: ?float, containers: ?string, container_count: ?int}
      */
     public static function cargoOf(int $enquiryId): array
     {
@@ -774,8 +719,13 @@ class AutoMailDetector
         $mode = $e->shipment_mode ?? null;
         $chargeable = $kg || $cbm ? round(max($kg ?? 0, $mode === 'air' ? ($cbm ?? 0) * 167 : 0), 2) : null;
         $wm = $kg || $cbm ? round(max($cbm ?? 0, ($kg ?? 0) / 1000), 3) : null;
+        // containers of the enquiry: "5 x 40HC"; the count multiplies per-container prices only when there is one size
+        $boxes = DB::table('enquiry_subs')->where('enquiry_id', $enquiryId)->where('type', 'container')->where('container_quantity', '>', 0)
+            ->get(['container_size', 'container_quantity']);
+        $containers = $boxes->map(fn ($b) => (int) $b->container_quantity . ' x ' . trim((string) $b->container_size))->implode(', ') ?: null;
+        $count = $boxes->pluck('container_size')->unique()->count() === 1 ? (int) $boxes->sum('container_quantity') : null;
 
-        return ['mode' => $mode, 'weight' => $kg, 'volume' => $cbm, 'chargeable_kg' => $chargeable, 'wm' => $wm];
+        return ['mode' => $mode, 'weight' => $kg, 'volume' => $cbm, 'chargeable_kg' => $chargeable, 'wm' => $wm, 'containers' => $containers, 'container_count' => $count];
     }
 
     /** id of the agent agentFor() created during this message (0 = none), so the rate can be linked back to it */

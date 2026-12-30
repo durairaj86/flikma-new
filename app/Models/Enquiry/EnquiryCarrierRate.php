@@ -118,9 +118,40 @@ class EnquiryCarrierRate extends Model
         foreach ($this->lines ?? [] as $l) {
             $d = (string) ($l['description'] ?? '');
             if ((float) ($l['qty'] ?? 1) == 1.0 && (float) ($l['local'] ?? 0) > 0
-                && (self::saysPerKg($d) || (preg_match('/freight|a\/?f\b/i', $d) && (float) $l['local'] < $chargeableKg))) {
+                && (self::saysPerKg($d) || (self::isFreightLine($d) && (float) $l['local'] < $chargeableKg))) {
                 return (string) $l['description'];
             }
+        }
+
+        return null;
+    }
+
+    /** A charge name that is the main freight: ocean / sea / air freight, O/F, A/F, basic freight, "net rates" (an airline rate per kg). */
+    public static function isFreightLine(string $description): bool
+    {
+        return (bool) preg_match('#freight|frieght|\b[oa]\s?/\s?f\b|\bocean\b|\bfrt\b|\bnet\s+rates?\b|\bbasic\s+rate\b#i', $description);
+    }
+
+    public function hasFreightLine(): bool
+    {
+        return collect($this->lines ?? [])->contains(fn ($l) => self::isFreightLine((string) ($l['description'] ?? '')) && (float) ($l['rate'] ?? 0) > 0);
+    }
+
+    /**
+     * Why this rate cannot be compared on price as it is, or null: an air freight per kg saved as the total, or, on a sea / air enquiry
+     * where other offers carry freight, no freight at all (only trucking, clearance or local charges: a part of the job).
+     *
+     * @return array{short: string, long: string}|null
+     */
+    public function doubtReason(?string $mode, ?float $chargeableKg, bool $othersHaveFreight): ?array
+    {
+        if ($line = $this->perKgSuspect($mode, $chargeableKg)) {
+            return ['short' => __('Looks per kg: enter :kg kg as qty', ['kg' => $chargeableKg]),
+                'long' => __(':line has qty 1 but the cargo is :kg chargeable kg: the rate looks per kg. Edit the rate and enter the kg as qty.', ['line' => $line, 'kg' => $chargeableKg])];
+        }
+        if ($othersHaveFreight && in_array($mode, ['sea', 'air'], true) && !$this->hasFreightLine()) {
+            return ['short' => __('No freight charge: part of the job only?'),
+                'long' => __('No freight charge in this offer: it may cover only part of the job (trucking, clearance or local charges). Check it before you compare.')];
         }
 
         return null;
