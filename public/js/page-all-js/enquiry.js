@@ -663,6 +663,10 @@ ENQUIRY = {
     $doc.off('hidden.bs.tab.em', '#enquiry-emails-tab').on('hidden.bs.tab.em', '#enquiry-emails-tab', stop);
     $doc.off('hidden.bs.offcanvas.em', '#moduleDrawer').on('hidden.bs.offcanvas.em', '#moduleDrawer', stop);
     $doc.off('click.em', '#enqEmailsRefresh').on('click.em', '#enqEmailsRefresh', load);
+    // keyboard: Enter / Space on a row opens that email in the side drawer (the row is an .open-linked link)
+    $doc.off('keydown.em', '#enqEmails .em-row').on('keydown.em', '#enqEmails .em-row', function (e) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target === this) { e.preventDefault(); this.click(); }
+    });
     $doc.off('click.em', '.enq-email-retry').on('click.em', '.enq-email-retry', function () {
         const $b = $(this).prop('disabled', true);
         $.post('/sales/enquiry/' + pane().data('enquiry') + '/emails/' + $b.data('id') + '/retry', r => { toastr.success(r.message); load(); })

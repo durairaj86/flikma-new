@@ -47,6 +47,7 @@ Route::namespace('sales')->prefix('sales')->group(function () {
     Route::get('/enquiry/{id}/email-data', [EnquiryController::class, 'emailData'])->whereNumber('id');
     Route::post('/enquiry/{id}/send-email', [EnquiryController::class, 'sendEmail'])->whereNumber('id');
     Route::get('/enquiry/{id}/emails', [\App\Http\Controllers\Enquiry\EnquiryController::class, 'emails'])->whereNumber('id');
+    Route::get('/enquiry/email/{key}', [\App\Http\Controllers\Enquiry\EnquiryController::class, 'showEmail'])->where('key', '(in|out)-[0-9]+');
     Route::post('/enquiry/{id}/emails/{emailId}/retry', [\App\Http\Controllers\Enquiry\EnquiryController::class, 'retryEmail'])->whereNumber(['id', 'emailId']);
     Route::get('/enquiry/{id}/get-data', [EnquiryController::class, 'getEnquiryData']);
     // carrier rates on an enquiry (internal costs compared before the quotation)

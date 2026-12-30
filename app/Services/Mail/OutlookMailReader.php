@@ -221,6 +221,59 @@ class OutlookMailReader implements MailReader
     }
 
     /** Mark one email as read after it has been handled. */
+    public function find(array $settings, string $messageId): ?array
+    {
+        if ($messageId === '') {
+            return null;
+        }
+        $token = $this->accessToken($settings);
+        $base = self::GRAPH . '/users/' . rawurlencode((string) $settings['mailbox']);
+        $select = 'id,subject,from,toRecipients,ccRecipients,receivedDateTime,body,isRead,webLink,hasAttachments';
+
+        // remembered by its Internet Message-ID (<...@...>): searched in every folder of the mailbox; else it is Graph's own id
+        if (str_contains($messageId, '@')) {
+            $response = Http::withToken($token)->timeout(30)->acceptJson()->get($base . '/messages', [
+                '$filter' => "internetMessageId eq '" . str_replace("'", "''", $messageId) . "'", '$select' => $select, '$top' => 1,
+            ]);
+            $row = $response->successful() ? ($response->json('value')[0] ?? null) : null;
+        } else {
+            $response = Http::withToken($token)->timeout(30)->acceptJson()->get($base . '/messages/' . rawurlencode($messageId), ['$select' => $select]);
+            $row = $response->successful() ? $response->json() : null;
+        }
+        if (!$response->successful() && $response->status() !== 404) {
+            throw new RuntimeException($this->errorMessage('Outlook read failed', $response->status(), $response->json()));
+        }
+        if (!$row) {
+            return null;
+        }
+
+        $list = fn ($people) => collect((array) $people)->map(fn ($p) => trim(($p['emailAddress']['name'] ?? '') . ' <' . ($p['emailAddress']['address'] ?? '') . '>'))->implode(', ');
+        $attachments = [];
+        if (!empty($row['hasAttachments'])) {
+            $a = Http::withToken($token)->timeout(30)->acceptJson()
+                ->get($base . '/messages/' . rawurlencode((string) $row['id']) . '/attachments', ['$select' => 'name,size,isInline']);
+            foreach ($a->successful() ? (array) $a->json('value', []) : [] as $item) {
+                if (empty($item['isInline'])) {
+                    $attachments[] = ['name' => (string) ($item['name'] ?? 'attachment'), 'size' => $item['size'] ?? null];
+                }
+            }
+        }
+
+        return [
+            'subject' => (string) ($row['subject'] ?? ''),
+            'from_email' => $row['from']['emailAddress']['address'] ?? null,
+            'from_name' => $row['from']['emailAddress']['name'] ?? null,
+            'to' => $list($row['toRecipients'] ?? []),
+            'cc' => $list($row['ccRecipients'] ?? []),
+            'received_at' => $row['receivedDateTime'] ?? null,
+            'body' => (string) ($row['body']['content'] ?? ''),
+            'is_html' => strtolower((string) ($row['body']['contentType'] ?? '')) === 'html',
+            'is_read' => isset($row['isRead']) ? (bool) $row['isRead'] : null,
+            'web_link' => $row['webLink'] ?? null,
+            'attachments' => $attachments,
+        ];
+    }
+
     public function markAsRead(array $settings, string $messageId): bool
     {
         if ($messageId === '') {

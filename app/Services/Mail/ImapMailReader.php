@@ -48,6 +48,53 @@ class ImapMailReader implements MailReader
         }
     }
 
+    public function find(array $settings, string $messageId): ?array
+    {
+        $messageId = trim($messageId, '<> ');
+        if ($messageId === '') {
+            return null;
+        }
+        $stream = $this->connect($settings);
+
+        try {
+            $this->selectFolder($stream, $settings);
+            // remembered by its Message-ID header, else by its UID in the folder
+            if (str_contains($messageId, '@')) {
+                $result = $this->command($stream, 'UID SEARCH HEADER Message-ID ' . $this->quote($messageId));
+                $uid = 0;
+                foreach ($result['lines'] as $line) {
+                    if (preg_match('/^\*\s+SEARCH\s+(\d+)/i', $line, $m)) {
+                        $uid = (int) $m[1];
+                    }
+                }
+            } else {
+                $uid = (int) $messageId;
+            }
+            if ($uid <= 0) {
+                return null;
+            }
+            [$raw, $internalDate] = $this->fetchRaw($stream, $uid);
+            if ($raw === '') {
+                return null;
+            }
+            $m = $this->parseMessage($raw, (string) $uid, $internalDate);
+            $headers = $this->parseEntity($raw)['headers'];
+            $flags = $this->command($stream, 'UID FETCH ' . $uid . ' (FLAGS)');
+
+            return [
+                'subject' => $m['subject'], 'from_email' => $m['from_email'], 'from_name' => $m['from_name'],
+                'to' => $this->decodeHeader($this->header($headers, 'To')), 'cc' => $this->decodeHeader($this->header($headers, 'Cc')),
+                'received_at' => $m['received_at'], 'body' => (string) $m['body'],
+                'is_html' => (bool) preg_match('/<(html|body|div|p|br|table)\b/i', (string) $m['body']),
+                'is_read' => (bool) preg_grep('/\\\\Seen/i', $flags['lines']),
+                'web_link' => null,
+                'attachments' => array_map(fn ($a) => ['name' => $a['name'], 'size' => $a['size']], $m['attachments']),
+            ];
+        } finally {
+            $this->logout($stream);
+        }
+    }
+
     public function markAsRead(array $settings, string $messageId): bool
     {
         $uid = (int) $messageId;

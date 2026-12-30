@@ -302,7 +302,94 @@ class EnquiryController extends Controller
             default => 'waiting',
         };
 
-        return view('modules.enquiry.enquiry-emails', compact('enquiry', 'emails', 'agents', 'senders', 'state'));
+        $received = self::receivedEmails($enquiry);
+
+        return view('modules.enquiry.enquiry-emails', compact('enquiry', 'emails', 'agents', 'senders', 'state', 'received'));
+    }
+
+    /**
+     * Emails Auto Mail Detect read from the company's mailbox for this enquiry: the email it was made from, the agents' rate emails,
+     * and every other email of the same conversation (same Outlook conversation, else the same subject without RE: / FW:).
+     */
+    private static function receivedEmails(Enquiry $enquiry): \Illuminate\Support\Collection
+    {
+        $db = \Illuminate\Support\Facades\DB::table('mail_messages')->where('company_id', companyId());
+        $rateIds = \App\Models\Enquiry\EnquiryCarrierRate::withTrashed()->where('enquiry_id', $enquiry->id)->pluck('id');
+        $own = (clone $db)->where(fn ($q) => $q->where(fn ($r) => $r->where('related_type', Enquiry::class)->where('related_id', $enquiry->id))
+            ->orWhere(fn ($r) => $r->where('related_type', \App\Models\Enquiry\EnquiryCarrierRate::class)->whereIn('related_id', $rateIds)))->get();
+        $conversations = $own->pluck('conversation_id')->filter()->unique()->values();
+        $threads = $own->pluck('thread_key')->filter()->unique()->values();
+        $more = $conversations->isEmpty() && $threads->isEmpty() ? collect() : (clone $db)->whereNotIn('id', $own->pluck('id'))
+            ->where(fn ($q) => $q->when($conversations->isNotEmpty(), fn ($w) => $w->whereIn('conversation_id', $conversations))
+                ->when($threads->isNotEmpty(), fn ($w) => $w->orWhereIn('thread_key', $threads)))
+            ->limit(100)->get();
+
+        return $own->concat($more)->sortByDesc(fn ($m) => $m->received_at ?: $m->created_at)->values();
+    }
+
+    /**
+     * One email of the enquiry's Emails tab, in the side drawer. "out-<id>": an email Flikma sent (email_queues), shown as it was sent.
+     * "in-<id>": an email read from the mailbox (mail_messages), fetched from Outlook / IMAP again (Flikma keeps only its header),
+     * kept 30 minutes; when the mailbox cannot give it any more, an agent's rate email still shows the text saved with its rate.
+     */
+    public function showEmail(string $key)
+    {
+        abort_unless(preg_match('/^(in|out)-(\d+)$/', $key, $m), 404);
+        [, $kind, $id] = $m;
+
+        if ($kind === 'out') {
+            $e = \App\Models\EmailQueue::where('company_id', companyId())->findOrFail($id);
+            $html = null;
+            if (!$e->sensitive && $e->view) {
+                try {
+                    $html = (new \App\Mail\DynamicMail($e->subject, $e->view, $e->data_json ?? [], [], $e->from_address, $e->from_name, $e->reply_to))->render();
+                } catch (\Throwable $ex) {
+                    $html = null;
+                }
+            }
+            $mail = [
+                'kind' => 'out', 'subject' => $e->subject, 'from' => trim(($e->from_name ?: '') . ($e->from_address ? ' <' . $e->from_address . '>' : '')),
+                'to' => $e->to, 'cc' => $e->cc, 'at' => $e->sent_at ?? $e->created_at, 'status' => $e->status, 'error' => $e->error_message,
+                'by' => $e->created_by ? \App\Models\User::whereKey($e->created_by)->value('name') : null,
+                'body' => $html, 'is_html' => true, 'attachments' => collect($e->attachments_json ?? [])->map(fn ($a) => ['name' => is_array($a) ? ($a['name'] ?? basename((string) ($a['path'] ?? ''))) : basename((string) $a), 'size' => null])->all(),
+            ];
+
+            return view('modules.enquiry.enquiry-email-view', compact('mail'));
+        }
+
+        $row = \Illuminate\Support\Facades\DB::table('mail_messages')->where('company_id', companyId())->where('id', $id)->first();
+        abort_unless($row, 404);
+        $found = null;
+        $error = null;
+        try {
+            $found = \Illuminate\Support\Facades\Cache::remember('mail-view:' . companyId() . ':' . $row->id, now()->addMinutes(30), function () use ($row) {
+                $settings = \App\Services\Mail\MailSettings::all(companyId());
+                if (!\App\Services\Mail\MailSettings::isConfigured($settings)) {
+                    return null;
+                }
+                $settings = array_merge($settings, array_filter(['mailbox' => $row->mailbox, 'folder' => $row->folder]));
+
+                return app(\App\Services\Mail\MailReaderFactory::class)->for($settings)->find($settings, (string) $row->message_id);
+            });
+        } catch (\Throwable $ex) {
+            $error = $ex->getMessage();
+        }
+        // the mailbox no longer has it: an agent's rate email keeps its text in the rate
+        $saved = !$found && $row->related_type === \App\Models\Enquiry\EnquiryCarrierRate::class
+            ? \App\Models\Enquiry\EnquiryCarrierRate::withTrashed()->whereKey($row->related_id)->value('note') : null;
+
+        $mail = [
+            'kind' => 'in', 'subject' => $found['subject'] ?? $row->subject,
+            'from' => trim(($found['from_name'] ?? $row->from_name) . ' <' . ($found['from_email'] ?? $row->from_email) . '>'),
+            'to' => $found['to'] ?? $row->mailbox, 'cc' => $found['cc'] ?? null,
+            'at' => ($found['received_at'] ?? null) ? \Illuminate\Support\Carbon::parse($found['received_at'])->setTimezone(config('app.timezone')) : ($row->received_at ? \Illuminate\Support\Carbon::parse($row->received_at) : null),
+            'detected' => $row->detected_type, 'note' => $row->note, 'related_type' => $row->related_type, 'related_id' => $row->related_id,
+            'mailbox' => $row->mailbox, 'is_read' => $found['is_read'] ?? null, 'web_link' => $found['web_link'] ?? null,
+            'body' => $found['body'] ?? $saved, 'is_html' => $found ? (bool) $found['is_html'] : false, 'attachments' => $found['attachments'] ?? [],
+            'gone' => !$found, 'error' => $error,
+        ];
+
+        return view('modules.enquiry.enquiry-email-view', compact('mail'));
     }
 
     /** Send a failed rate-request email again (three new tries). */

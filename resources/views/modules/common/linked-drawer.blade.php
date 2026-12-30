@@ -65,6 +65,7 @@
         const TYPES = {
             rate_compare: {wide: true, title: @json(__('Best rate')), url: id => '/sales/enquiry/' + id + '/carrier-rates/compare'},
             rate_email: {narrow: true, title: @json(__('Emails')), url: id => '/sales/enquiry/carrier-rate/' + id + '/email'},
+            mail_view: {title: @json(__('Email')), url: id => '/sales/enquiry/email/' + id},
             enquiry: {
                 title: @json(__('Enquiry Details')), url: id => '/sales/enquiry/' + id + '/overview-drawer',
                 tabs: [['enquiryGeneralTab', 'bi-info-circle', @json(__('General'))], ['enquiryTimeFrameTab', 'bi-clock-history', @json(__('Time Frame')), true]]
@@ -114,6 +115,9 @@
             host.addEventListener('click', function (e) {
                 const a = e.target.closest('.open-linked');
                 if (!a) return;
+                // a button inside a clickable row (Send again on an email) does its own thing, it does not open the row
+                const btn = e.target.closest('button, input, select, textarea');
+                if (btn && btn !== a && a.contains(btn)) return;
                 e.preventDefault();
                 hostEl = host;
                 openLinked(a.dataset);
