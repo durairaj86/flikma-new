@@ -653,6 +653,7 @@ ENQUIRY = {
         if (!id) return;
         $.get('/sales/enquiry/' + id + '/emails', html => {
             pane().html(html);
+            setView(savedView());
             if (Number($('#enqEmails').data('open')) > 0 && pane().hasClass('active')) timer = setTimeout(load, 5000);
         });
     }
@@ -663,6 +664,17 @@ ENQUIRY = {
     $doc.off('hidden.bs.tab.em', '#enquiry-emails-tab').on('hidden.bs.tab.em', '#enquiry-emails-tab', stop);
     $doc.off('hidden.bs.offcanvas.em', '#moduleDrawer').on('hidden.bs.offcanvas.em', '#moduleDrawer', stop);
     $doc.off('click.em', '#enqEmailsRefresh').on('click.em', '#enqEmailsRefresh', load);
+    // List or By sender: remembered on this device
+    const VIEW_KEY = 'flikma-enquiry-emails-view';
+    function savedView() { try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'group'; } catch (e) { return 'group'; } }
+    function setView(v) {
+        $('#enqEmails').attr('data-view', v);
+        $('#enqEmails .em-view').each(function () { $(this).toggleClass('active', this.dataset.view === v).attr('aria-pressed', this.dataset.view === v); });
+    }
+    $doc.off('click.em', '#enqEmails .em-view').on('click.em', '#enqEmails .em-view', function () {
+        setView(this.dataset.view);
+        try { localStorage.setItem(VIEW_KEY, this.dataset.view); } catch (e) {}
+    });
     // keyboard: Enter / Space on a row opens that email in the side drawer (the row is an .open-linked link)
     $doc.off('keydown.em', '#enqEmails .em-row').on('keydown.em', '#enqEmails .em-row', function (e) {
         if ((e.key === 'Enter' || e.key === ' ') && e.target === this) { e.preventDefault(); this.click(); }

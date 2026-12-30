@@ -274,6 +274,32 @@ class OutlookMailReader implements MailReader
         ];
     }
 
+    public function recipients(array $settings, array $conversationIds): array
+    {
+        $conversationIds = array_values(array_unique(array_filter($conversationIds)));
+        if (!$conversationIds) {
+            return [];
+        }
+        $token = $this->accessToken($settings);
+        $base = self::GRAPH . '/users/' . rawurlencode((string) $settings['mailbox']);
+        $list = fn ($people) => collect((array) $people)->map(fn ($p) => trim(($p['emailAddress']['name'] ?? '') . ' <' . ($p['emailAddress']['address'] ?? '') . '>'))->implode(', ');
+
+        $out = [];
+        foreach (array_slice($conversationIds, 0, 20) as $conversationId) {
+            $response = Http::withToken($token)->timeout(20)->acceptJson()->get($base . '/messages', [
+                '$filter' => "conversationId eq '" . str_replace("'", "''", $conversationId) . "'",
+                '$select' => 'internetMessageId,toRecipients,ccRecipients', '$top' => 100,
+            ]);
+            foreach ($response->successful() ? (array) $response->json('value', []) : [] as $row) {
+                if (!empty($row['internetMessageId'])) {
+                    $out[$row['internetMessageId']] = ['to' => $list($row['toRecipients'] ?? []), 'cc' => $list($row['ccRecipients'] ?? [])];
+                }
+            }
+        }
+
+        return $out;
+    }
+
     public function markAsRead(array $settings, string $messageId): bool
     {
         if ($messageId === '') {

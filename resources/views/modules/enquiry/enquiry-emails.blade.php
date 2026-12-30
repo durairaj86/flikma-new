@@ -2,8 +2,9 @@
     "Emails" tab of the enquiry drawer: one list, newest first, of every email of this enquiry: the ones Flikma sent (rate requests,
     one per recipient, with where each one stands) and the ones Auto Mail Detect read from the mailbox (the email the enquiry was made
     from, the agents' rate emails, and the rest of the same conversation). A row opens the email in the side drawer.
-    Needs: $enquiry, $emails (email_queues rows), $received (mail_messages rows), $agents (keyed by lower-case email),
-    $senders (user id => name), $state (closure).
+    Shown as one list or grouped by sender (the other side's company: its email domain; our own mailboxes' domain = our team).
+    Needs: $enquiry, $emails (email_queues rows), $received (mail_messages rows), $recipients (message_id => to/cc), $agents (keyed by
+    lower-case email), $agentsByDomain, $ownDomains, $senders (user id => name), $state (closure).
 --}}
 @php
     $labels = [
@@ -30,6 +31,31 @@
     $items = $emails->map(fn ($e) => ['kind' => 'out', 'at' => $e->sent_at ?? $e->created_at, 'row' => $e])
         ->concat($received->map(fn ($m) => ['kind' => 'in', 'at' => \Illuminate\Support\Carbon::parse($m->received_at ?: $m->created_at), 'row' => $m]))
         ->sortByDesc(fn ($i) => $i['at']?->timestamp ?? 0)->values();
+
+    // by sender: who is on the other side of each email (the sender of a received one, the recipient of a sent one)
+    $groups = $items->groupBy(function ($i) use ($ownDomains) {
+        $email = strtolower(trim($i['kind'] === 'out' ? (string) $i['row']->to : (string) $i['row']->from_email));
+        $domain = \App\Models\Sales\Agent::domainOf($email);
+
+        return match (true) {
+            $domain && in_array($domain, $ownDomains, true) => 'team',
+            !$domain || in_array($domain, \App\Models\Sales\Agent::FREE_MAIL_DOMAINS, true) => $email ?: '?',
+            default => $domain,
+        };
+    })->map(function ($list, $key) use ($agentsByDomain, $agents) {
+        $first = $list->first(fn ($i) => $i['kind'] === 'in')['row'] ?? null;
+        $label = match (true) {
+            $key === 'team' => __('Our team'),
+            str_contains($key, '@') => $agents->get($key)->name ?? ($first->from_name ?? null) ?: $key,
+            default => $agentsByDomain->get($key)->name ?? \Illuminate\Support\Str::title(explode('.', $key)[0]),
+        };
+
+        return [
+            'key' => $key, 'label' => $label, 'sub' => $key === 'team' ? __('Emails between your colleagues') : $key, 'items' => $list,
+            'rates' => $list->filter(fn ($i) => $i['kind'] === 'in' && $i['row']->detected_type === 'carrier_rate')->count(),
+            'sent' => $list->where('kind', 'out')->count(), 'received' => $list->where('kind', 'in')->count(),
+        ];
+    })->sortByDesc(fn ($g) => [$g['rates'] > 0 ? 1 : 0, $g['items']->first()['at']?->timestamp ?? 0])->values();
 @endphp
 <style>
     #enqEmails .em-tile{border:1px solid var(--bs-border-color);border-radius:10px;padding:8px 12px;background:var(--bs-body-bg)}
@@ -44,8 +70,20 @@
     #enqEmails tr.em-row:focus-visible{outline:2px solid #6366f1;outline-offset:-2px}
     #enqEmails .em-subject{display:block;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     #enqEmails .em-failed b{color:var(--bs-danger-text-emphasis)}
+    #enqEmails .em-to{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+    #enqEmails .em-group{border:1px solid var(--bs-border-color);border-radius:10px;margin-bottom:8px;background:var(--bs-body-bg)}
+    #enqEmails .em-group>summary{list-style:none;cursor:pointer;padding:9px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    #enqEmails .em-group>summary::-webkit-details-marker{display:none}
+    #enqEmails .em-group>summary:focus-visible{outline:2px solid #6366f1;outline-offset:-2px;border-radius:10px}
+    #enqEmails .em-group>summary .bi-chevron-right{transition:transform .15s}
+    #enqEmails .em-group[open]>summary .bi-chevron-right{transform:rotate(90deg)}
+    [dir="rtl"] #enqEmails .em-group:not([open])>summary .bi-chevron-right{transform:scaleX(-1)}
+    #enqEmails .em-group .table{margin:0;border-top:1px solid var(--bs-border-color)}
+    #enqEmails .em-count{font-size:12px;color:var(--bs-secondary-color);white-space:nowrap}
+    #enqEmails [data-view-pane]{display:none}
+    #enqEmails[data-view="list"] [data-view-pane="list"],#enqEmails[data-view="group"] [data-view-pane="group"]{display:block}
 </style>
-<div id="enqEmails" data-open="{{ $open }}" data-enquiry="{{ $enquiry->id }}">
+<div id="enqEmails" data-open="{{ $open }}" data-enquiry="{{ $enquiry->id }}" data-view="group">
     @if($items->isEmpty())
         <div class="text-center text-muted py-5">
             <i class="bi bi-envelope fs-2 d-block mb-2"></i>
@@ -62,55 +100,45 @@
             <small class="text-muted">
                 @if($open){{ __('Emails waiting to send: this list refreshes by itself.') }}@else{{ __('Open an email to read it. Emails from the mailbox are read again from Outlook.') }}@endif
             </small>
-            <button type="button" class="btn btn-sm btn-light" id="enqEmailsRefresh" title="{{ __('Refresh') }}" aria-label="{{ __('Refresh') }}"><i class="bi bi-arrow-clockwise"></i></button>
+            <div class="d-flex gap-2 align-items-center">
+                <div class="btn-group btn-group-sm" role="group" aria-label="{{ __('Show') }}">
+                    <button type="button" class="btn btn-outline-primary em-view" data-view="group"><i class="bi bi-people me-1"></i>{{ __('By sender') }}</button>
+                    <button type="button" class="btn btn-outline-primary em-view" data-view="list"><i class="bi bi-list-ul me-1"></i>{{ __('List') }}</button>
+                </div>
+                <button type="button" class="btn btn-sm btn-light" id="enqEmailsRefresh" title="{{ __('Refresh') }}" aria-label="{{ __('Refresh') }}"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
         </div>
-        <div class="table-responsive">
+        <div data-view-pane="group">
+            @foreach($groups as $g)
+                <details class="em-group" @if($loop->first) open @endif>
+                    <summary>
+                        <i class="bi bi-chevron-right text-muted"></i>
+                        <span><b>{{ $g['label'] }}</b><span class="em-sub">{{ $g['sub'] }}</span></span>
+                        <span class="ms-auto d-flex gap-3 align-items-center flex-wrap">
+                            @if($g['rates'])<span class="em-src text-success"><i class="bi bi-cash-coin me-1"></i>{{ trans_choice(':n rate|:n rates', $g['rates'], ['n' => $g['rates']]) }}</span>@endif
+                            @if($g['received'])<span class="em-count" title="{{ __('From mailbox') }}"><i class="bi bi-inbox me-1"></i>{{ $g['received'] }}</span>@endif
+                            @if($g['sent'])<span class="em-count" title="{{ __('Sent by Flikma') }}"><i class="bi bi-send me-1"></i>{{ $g['sent'] }}</span>@endif
+                            <span class="em-count">{{ $g['items']->first()['at']?->format('d-m-Y H:i') }}</span>
+                        </span>
+                    </summary>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0"><tbody>
+                            @foreach($g['items'] as $item)
+                                @include('modules.enquiry.enquiry-email-row')
+                            @endforeach
+                        </tbody></table>
+                    </div>
+                </details>
+            @endforeach
+        </div>
+        <div class="table-responsive" data-view-pane="list">
             <table class="table align-middle mb-0">
                 <thead><tr>
                     <th>{{ __('Source') }}</th><th>{{ __('From') }} / {{ __('To') }}</th><th>{{ __('Subject') }}</th><th>{{ __('Status') }}</th><th>{{ __('Date') }}</th><th></th>
                 </tr></thead>
                 <tbody>
                 @foreach($items as $item)
-                    @php($e = $item['row'])
-                    @if($item['kind'] === 'out')
-                        @php($st = $state($e))
-                        @php($agent = $agents->get(strtolower($e->to)))
-                        <tr class="em-row open-linked {{ $st === 'failed' ? 'em-failed' : '' }}" tabindex="0" data-type="mail_view" data-id="out-{{ $e->id }}" data-title="{{ $e->subject }}">
-                            <td><span class="em-src text-success"><i class="bi bi-send me-1"></i>{{ __('Sent by Flikma') }}</span>
-                                @if($senders[$e->created_by] ?? null)<span class="em-sub">{{ $senders[$e->created_by] }}</span>@endif</td>
-                            <td>
-                                <b>{{ $agent->name ?? $e->to }}</b>
-                                @if($agent)<span class="em-sub">{{ $e->to }}@if($agent->country) · {{ $agent->country }}@endif</span>@endif
-                                @if($e->cc)<span class="em-sub">{{ __('CC') }}: {{ $e->cc }}</span>@endif
-                            </td>
-                            <td><span class="em-subject" title="{{ $e->subject }}">{{ $e->subject }}</span></td>
-                            <td>
-                                <span class="em-src {{ $labels[$st][1] }}"><i class="bi {{ $labels[$st][2] }} me-1"></i>{{ $labels[$st][0] }}</span>
-                                @if($st === 'retrying')<span class="em-sub">{{ __('Try :n of :m', ['n' => $e->attempts + 1, 'm' => \App\Services\Mail\EmailQueueService::MAX_ATTEMPTS]) }}@if($e->available_at) · {{ $e->available_at->format('H:i') }}@endif</span>@endif
-                                @if(in_array($st, ['failed', 'retrying'], true) && $e->error_message)<span class="em-sub text-danger text-break" title="{{ $e->error_message }}">{{ \Illuminate\Support\Str::limit($e->error_message, 120) }}</span>@endif
-                            </td>
-                            <td class="text-nowrap">{{ $item['at']?->format('d-m-Y H:i') }}</td>
-                            <td class="text-end">
-                                @if($st === 'failed')
-                                    <button type="button" class="btn btn-sm btn-outline-primary enq-email-retry" data-id="{{ $e->id }}"><i class="bi bi-arrow-repeat me-1"></i>{{ __('Send again') }}</button>
-                                @endif
-                            </td>
-                        </tr>
-                    @else
-                        @php($out = $outcomes[$e->detected_type] ?? $outcomes['ignored'])
-                        <tr class="em-row open-linked" tabindex="0" data-type="mail_view" data-id="in-{{ $e->id }}" data-title="{{ $e->subject }}">
-                            <td><span class="em-src text-primary"><i class="bi bi-microsoft me-1"></i>{{ __('From mailbox') }}</span>
-                                <span class="em-sub">{{ $e->mailbox }}</span></td>
-                            <td>
-                                <b>{{ $e->from_name ?: $e->from_email }}</b>
-                                @if($e->from_name)<span class="em-sub">{{ $e->from_email }}</span>@endif
-                            </td>
-                            <td><span class="em-subject" title="{{ $e->subject }}">{{ $e->subject }}</span></td>
-                            <td><span class="em-src {{ $out[1] }}" title="{{ $e->note }}"><i class="bi {{ $out[2] }} me-1"></i>{{ $out[0] }}</span></td>
-                            <td class="text-nowrap">{{ $item['at']?->format('d-m-Y H:i') }}</td>
-                            <td></td>
-                        </tr>
-                    @endif
+                    @include('modules.enquiry.enquiry-email-row')
                 @endforeach
                 </tbody>
             </table>

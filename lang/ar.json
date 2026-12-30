@@ -7933,5 +7933,9 @@
     "Open the rate read from this email": "فتح السعر المقروء من هذه الرسالة",
     "The mailbox could not give this email now; showing the text saved with the agent's rate.": "تعذر جلب هذه الرسالة من صندوق البريد الآن؛ يُعرض النص المحفوظ مع سعر الوكيل.",
     "The mailbox could not give this email now (moved, deleted, or the mailbox is not reachable).": "تعذر جلب هذه الرسالة من صندوق البريد الآن (نُقلت أو حُذفت أو تعذر الوصول إلى الصندوق).",
-    "The text of this email is not kept (it carried a code), or it can no longer be shown.": "نص هذه الرسالة غير محفوظ (كان يحتوي على رمز)، أو لم يعد بالإمكان عرضه."
+    "The text of this email is not kept (it carried a code), or it can no longer be shown.": "نص هذه الرسالة غير محفوظ (كان يحتوي على رمز)، أو لم يعد بالإمكان عرضه.",
+    "Our team": "فريقنا",
+    "Emails between your colleagues": "رسائل بين زملائك",
+    "By sender": "حسب المرسل",
+    "List": "قائمة"
 }

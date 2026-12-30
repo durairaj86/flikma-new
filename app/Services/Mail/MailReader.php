@@ -22,6 +22,15 @@ interface MailReader
      */
     public function find(array $settings, string $messageId): ?array;
 
+    /**
+     * Who the emails of some conversations were sent to, for lists that show many emails at once (Flikma keeps only the sender):
+     * one call per conversation. Keyed by the id Flikma remembers (Internet Message-ID). Empty when the provider has no conversations.
+     *
+     * @param  array<int, string>  $conversationIds
+     * @return array<string, array{to:string, cc:string}>
+     */
+    public function recipients(array $settings, array $conversationIds): array;
+
     /** Mark one email as read after it has been handled. */
     public function markAsRead(array $settings, string $messageId): bool;
 

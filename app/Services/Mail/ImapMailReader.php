@@ -95,6 +95,12 @@ class ImapMailReader implements MailReader
         }
     }
 
+    /** IMAP has no conversations to ask for: a list shows no recipients (one email opened still shows them, see find()). */
+    public function recipients(array $settings, array $conversationIds): array
+    {
+        return [];
+    }
+
     public function markAsRead(array $settings, string $messageId): bool
     {
         $uid = (int) $messageId;

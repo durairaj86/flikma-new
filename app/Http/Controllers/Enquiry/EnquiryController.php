@@ -303,8 +303,16 @@ class EnquiryController extends Controller
         };
 
         $received = self::receivedEmails($enquiry);
+        $recipients = self::threadRecipients($received);
 
-        return view('modules.enquiry.enquiry-emails', compact('enquiry', 'emails', 'agents', 'senders', 'state', 'received'));
+        // grouping by sender: the company's own mailboxes' domains are "our team"; an agent of Sales > Agents names its domain
+        $settings = \App\Services\Mail\MailSettings::all(companyId());
+        $ownDomains = collect(\App\Services\Mail\MailSettings::mailboxes($settings))->concat($received->pluck('mailbox'))
+            ->map(fn ($m) => \App\Models\Sales\Agent::domainOf($m))->filter()->unique()->values()->all();
+        $agentsByDomain = \App\Models\Sales\Agent::withTrashed()->whereNotNull('email')->get(['name', 'email'])
+            ->groupBy(fn ($a) => \App\Models\Sales\Agent::domainOf($a->email))->map->first();
+
+        return view('modules.enquiry.enquiry-emails', compact('enquiry', 'emails', 'agents', 'senders', 'state', 'received', 'recipients', 'ownDomains', 'agentsByDomain'));
     }
 
     /**
@@ -325,6 +333,36 @@ class EnquiryController extends Controller
             ->limit(100)->get();
 
         return $own->concat($more)->sortByDesc(fn ($m) => $m->received_at ?: $m->created_at)->values();
+    }
+
+    /**
+     * To / CC of the listed mailbox emails (Flikma keeps only the sender): asked from the mailbox once per conversation and kept
+     * 30 minutes. Keyed by message_id. Empty when the mailbox cannot be reached; the list then shows senders only.
+     */
+    private static function threadRecipients(\Illuminate\Support\Collection $received): array
+    {
+        if ($received->isEmpty()) {
+            return [];
+        }
+        $settings = \App\Services\Mail\MailSettings::all(companyId());
+        if (!\App\Services\Mail\MailSettings::isConfigured($settings)) {
+            return [];
+        }
+        $reader = app(\App\Services\Mail\MailReaderFactory::class)->for($settings);
+        $out = [];
+        foreach ($received->whereNotNull('conversation_id')->groupBy('mailbox') as $mailbox => $rows) {
+            $box = array_merge($settings, array_filter(['mailbox' => $mailbox]));
+            foreach ($rows->pluck('conversation_id')->unique()->take(20) as $conversationId) {
+                try {
+                    $out += \Illuminate\Support\Facades\Cache::remember('mail-to:' . companyId() . ':' . md5($mailbox . '|' . $conversationId), now()->addMinutes(30),
+                        fn () => $reader->recipients($box, [$conversationId]));
+                } catch (\Throwable $e) {
+                    break;   // mailbox not reachable now: no recipients, the list still shows
+                }
+            }
+        }
+
+        return $out;
     }
 
     /**
