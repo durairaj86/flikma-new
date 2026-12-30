@@ -44,7 +44,7 @@
     (function () {
         // department rights per box, to show (locked) while "Apply department rights" is chosen
         const departmentRights = @json($departmentBoxes);
-        const boxes = $('#rights-table .right-checkbox');
+        const boxes = $('#rights-table .right-checkbox, #rights-table .own-checkbox');
         let manual = null;   // the manual ticks, kept while the department's are shown
 
         const apply = function () {

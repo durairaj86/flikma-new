@@ -642,6 +642,12 @@ function savedRightRow(\Illuminate\Support\Collection $saved, string $module)
         ?? (str_contains($module, '.') ? $saved->get(strstr($module, '.', true)) : null);
 }
 
+/** Whether the rights screen offers the Own only box for this section (config/own_records.php). */
+function ownOnlyOffered(string $module): bool
+{
+    return in_array($module, array_column(config('own_records'), 'module'), true);
+}
+
 function rightsMatrix(?\Illuminate\Support\Collection $saved): array
 {
     $rights = [];
@@ -653,6 +659,9 @@ function rightsMatrix(?\Illuminate\Support\Collection $saved): array
             'parent' => $module['parent'],
             'actions' => rightActions()[$moduleKey] ?? [],
             'action_labels' => $module['action_labels'] ?? [],
+            // Own only: offered on the sections listed in config/own_records.php; a new department starts with it off
+            'own_capable' => ownOnlyOffered($moduleKey),
+            'own_only' => (bool) ($permission?->own_only ?? false),
         ];
         foreach (['view', 'create', 'edit', 'delete', 'approve', 'confirm'] as $action) {
             // a new department starts with every right ticked, except the explicit-only ones
@@ -712,6 +721,28 @@ function userCanExplicit(string $module, string $action, $user = null): bool
         : ($user->department_id ? \App\Models\Master\DepartmentModulePermission::effectiveFor((int) $user->department_id, $user->company_id ? (int) $user->company_id : null) : collect());
 
     return (bool) ($saved->get($module)->{'can_' . $action} ?? false);
+}
+
+/**
+ * Whether the user sees only their own records in this section: the Own only box ticked on their rights row (department, or their own
+ * rights when set to manual) together with View. The Super User never is. What "own" means per table: config/own_records.php.
+ */
+function userOwnOnly(string $module, $user = null): bool
+{
+    $user ??= auth()->user();
+    if (! $user || isSuperUser($user)) {
+        return false;
+    }
+    if (($user->rights_mode ?? 'department') === 'manual') {
+        $saved = \App\Models\Master\UserModulePermission::effectiveFor((int) $user->id);
+    } elseif ($user->department_id) {
+        $saved = \App\Models\Master\DepartmentModulePermission::effectiveFor((int) $user->department_id, $user->company_id ? (int) $user->company_id : null);
+    } else {
+        return false;
+    }
+    $row = $saved->get($module);
+
+    return (bool) ($row?->own_only && $row->can_view);
 }
 
 /**

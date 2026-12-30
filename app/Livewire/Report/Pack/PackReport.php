@@ -32,7 +32,7 @@ abstract class PackReport extends Component
 
     protected function jobs()
     {
-        return DB::table('jobs')->where('jobs.company_id', companyId())->whereNull('jobs.deleted_at')
+        return \App\Support\OwnRecords::restrict(DB::table('jobs'), 'jobs')->where('jobs.company_id', companyId())->whereNull('jobs.deleted_at')
             ->where('jobs.status', '!=', 3)
             // posted_at is the job's real date; job_date is a legacy column that is mostly empty
             ->whereBetween(DB::raw('DATE(COALESCE(jobs.posted_at, jobs.job_date, jobs.created_at))'), [$this->startDate, $this->endDate]);

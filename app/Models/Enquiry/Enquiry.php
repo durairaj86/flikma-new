@@ -16,7 +16,7 @@ use App\Traits\CompanyScopeTrait;
 
 class Enquiry extends Model
 {
-    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
+    use CompanyScopeTrait, \App\Traits\OwnRecordsTrait, LogHistoryTrait, SoftDeletes;
 
     //public $fillable = ['customer_id', 'company_id', 'user_id', 'shipment_type', 'shipment_category'];
 

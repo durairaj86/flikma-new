@@ -135,6 +135,8 @@ class CustomerAgingAll extends Component
             $totals['grand_total'] += $diff;
         }
 
+        [$byCustomer, $totals] = $this->keepOwnParties($byCustomer, $totals, 'customers', \App\Models\Customer\Customer::class);
+
         // credit limit and terms of the listed customers
         $profiles = $byCustomer ? \App\Models\Customer\Customer::whereIn('id', array_keys($byCustomer))->get(['id', 'credit_limit', 'credit_days'])->keyBy('id') : collect();
         $customers = [];

@@ -12,7 +12,7 @@ class DepartmentModulePermission extends Model
     protected $fillable = [
         'company_id', 'department_id', 'module',
         'can_view', 'can_create', 'can_edit', 'can_delete',
-        'can_approve', 'can_confirm',
+        'can_approve', 'can_confirm', 'own_only',
     ];
 
     protected function casts(): array
@@ -24,6 +24,7 @@ class DepartmentModulePermission extends Model
             'can_delete' => 'boolean',
             'can_approve' => 'boolean',
             'can_confirm' => 'boolean',
+            'own_only' => 'boolean',
         ];
     }
 

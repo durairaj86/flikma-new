@@ -80,7 +80,7 @@ class UserController extends Controller
         $rights = $own->isNotEmpty() ? rightsMatrix($own) : $departmentRights;
 
         // the department's ticks per box, shown (locked) while "Apply department rights" is chosen
-        $departmentBoxes = array_map(fn ($r) => array_intersect_key($r, array_flip(['view', 'create', 'edit', 'delete', 'approve', 'confirm'])), $departmentRights);
+        $departmentBoxes = array_map(fn ($r) => array_intersect_key($r, array_flip(['view', 'create', 'edit', 'delete', 'approve', 'confirm', 'own_only'])), $departmentRights);
 
         return view('modules.master.user.user-rights', compact('user', 'department', 'rights', 'departmentBoxes'));
     }
@@ -106,6 +106,7 @@ class UserController extends Controller
                     // an action the section does not have is saved off (the screen shows no box for it)
                     $values['can_' . $action] = in_array($action, $offered[$module], true) && !empty($rights[$module][$action]);
                 }
+                $values['own_only'] = ownOnlyOffered($module) && !empty($rights[$module]['own_only']) && !empty($rights[$module]['view']);
                 \App\Models\Master\UserModulePermission::updateOrCreate(
                     ['user_id' => $user->id, 'module' => $module],
                     $values + ['company_id' => companyId()]

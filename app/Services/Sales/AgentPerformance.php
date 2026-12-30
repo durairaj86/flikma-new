@@ -37,8 +37,8 @@ class AgentPerformance
 
         // jobs made from their chosen rates (rate -> quotation -> job), and jobs naming them as carrier
         $chosenIds = $past->where('is_selected', true)->pluck('id');
-        $quoteRate = $chosenIds->isEmpty() ? collect() : DB::table('quotations')->where('company_id', $companyId)->whereIn('carrier_rate_id', $chosenIds)->pluck('carrier_rate_id', 'id');
-        $jobs = DB::table('jobs')->where('company_id', $companyId)->whereNull('deleted_at')
+        $quoteRate = $chosenIds->isEmpty() ? collect() : \App\Support\OwnRecords::restrict(DB::table('quotations'), 'quotations')->where('company_id', $companyId)->whereIn('carrier_rate_id', $chosenIds)->pluck('carrier_rate_id', 'id');
+        $jobs = \App\Support\OwnRecords::restrict(DB::table('jobs'), 'jobs')->where('company_id', $companyId)->whereNull('deleted_at')
             ->where(fn ($q) => $q->whereIn('quotation_id', $quoteRate->keys())->orWhereIn(DB::raw('lower(trim(carrier))'), $names->merge($rates->pluck('carrier')->map(fn ($c) => mb_strtolower(trim((string) $c))))->unique()))
             ->get(['id', 'quotation_id', 'carrier', 'etd', 'eta', 'atd', 'ata']);
         $rateById = $past->keyBy('id');

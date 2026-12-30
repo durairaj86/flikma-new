@@ -112,11 +112,17 @@ class DepartmentController extends Controller
                         'can_delete' => $this->ticked($moduleRights, 'delete', $offered[$module]),
                         'can_approve' => $this->ticked($moduleRights, 'approve', $offered[$module]),
                         'can_confirm' => $this->ticked($moduleRights, 'confirm', $offered[$module]),
+                        'own_only' => $this->ownTicked($module, $moduleRights),
                     ]
                 );
             }
         });
         DepartmentModulePermission::forgetEffective();
+    }
+
+    private function ownTicked(string $module, array $moduleRights): bool
+    {
+        return ownOnlyOffered($module) && !empty($moduleRights['own_only']) && !empty($moduleRights['view']);
     }
 
     private function ticked(array $moduleRights, string $action, array $offered): bool

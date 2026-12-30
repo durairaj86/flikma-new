@@ -84,7 +84,7 @@ class CustomerTracker
             }
         }
         $jobs = [];
-        foreach (DB::table('jobs')->where('company_id', companyId())->whereNull('deleted_at')
+        foreach (\App\Support\OwnRecords::restrict(DB::table('jobs'), 'jobs')->where('company_id', companyId())->whereNull('deleted_at')
                      ->whereNotIn('status', [JobEnum::CANCELLED->value, JobEnum::TRASHED->value])->get(['customer_id', 'prospect_id', 'created_at']) as $j) {
             if ($key = $party($j->customer_id, $j->prospect_id)) {
                 $jobs[$key][] = $j;

@@ -16,7 +16,7 @@ use App\Traits\CompanyScopeTrait;
 
 class Customer extends Model
 {
-    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
+    use CompanyScopeTrait, \App\Traits\OwnRecordsTrait, LogHistoryTrait, SoftDeletes;
 
     /*use LogHistoryTrait;*/
     // Allow mass assignment for these fields

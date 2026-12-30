@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Job extends Model
 {
-    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
+    use CompanyScopeTrait, \App\Traits\OwnRecordsTrait, LogHistoryTrait, SoftDeletes;
 
     public $fillable = ['status'];
     protected $casts = [

@@ -15,7 +15,7 @@ use App\Traits\CompanyScopeTrait;
 
 class Quotation extends Model
 {
-    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
+    use CompanyScopeTrait, \App\Traits\OwnRecordsTrait, LogHistoryTrait, SoftDeletes;
 
     protected $fillable = [
         'customer_id', 'posted_at', 'valid_until', 'services', 'salesman',

@@ -204,7 +204,7 @@ class OperationsBriefing
                 $add('bad', 'bi-cash-coin', trans_choice('{1} :n customer invoice is overdue|[2,*] :n customer invoices are overdue', $n, ['n' => $n]),
                     __(':amount is waiting to be collected.', ['amount' => number_format($due, 2)]), __('Customer invoices'), url('/invoice/customer'), [], $n);
             }
-            $qt = $this->companyScoped(DB::table('quotations')->whereNull('deleted_at')->where('status', \App\Enums\QuotationEnum::PENDING->value)
+            $qt = $this->companyScoped(\App\Support\OwnRecords::restrict(DB::table('quotations'), 'quotations')->whereNull('deleted_at')->where('status', \App\Enums\QuotationEnum::PENDING->value)
                 ->whereNotNull('valid_until')->whereBetween('valid_until', [$today, $today->copy()->addDays(3)]));
             if (($n = (clone $qt)->count()) > 0) {
                 $add('warn', 'bi-hourglass-split', trans_choice('{1} :n quotation expires within 3 days|[2,*] :n quotations expire within 3 days', $n, ['n' => $n]),
@@ -257,12 +257,12 @@ class OperationsBriefing
                 }
             }
             $group = __('Sales');
-            $enq = $this->companyScoped(DB::table('enquiries')->whereNull('deleted_at')->where('status', \App\Enums\EnquiryEnum::PENDING->value)->where('created_at', '<=', now()->subDays(2)));
+            $enq = $this->companyScoped(\App\Support\OwnRecords::restrict(DB::table('enquiries'), 'enquiries')->whereNull('deleted_at')->where('status', \App\Enums\EnquiryEnum::PENDING->value)->where('created_at', '<=', now()->subDays(2)));
             if (($n = (clone $enq)->count()) > 0) {
                 $add('warn', 'bi-chat-left-dots', trans_choice('{1} :n enquiry has waited over 2 days|[2,*] :n enquiries have waited over 2 days', $n, ['n' => $n]),
                     __('A quick reply wins the job. Send the quotation or call the customer.'), __('Enquiries'), url('/sales/enquiries'), [], $n);
             }
-            $qf = $this->companyScoped(DB::table('quotations')->whereNull('deleted_at')->where('status', \App\Enums\QuotationEnum::PENDING->value)->where('created_at', '<=', now()->subDays(7)));
+            $qf = $this->companyScoped(\App\Support\OwnRecords::restrict(DB::table('quotations'), 'quotations')->whereNull('deleted_at')->where('status', \App\Enums\QuotationEnum::PENDING->value)->where('created_at', '<=', now()->subDays(7)));
             if (($n = (clone $qf)->count()) > 0) {
                 $add('info', 'bi-telephone-outbound', trans_choice('{1} :n quotation has had no answer for 7 days|[2,*] :n quotations have had no answer for 7 days', $n, ['n' => $n]),
                     __('Follow up. Customers often just need a reminder.'), __('Quotations'), url('/sales/quotations'), [], $n);

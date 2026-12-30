@@ -78,7 +78,7 @@ class CrmDashboard
 
         return [
             'lines' => $this->lines->reject(fn($l) => in_array($l['status'], ['Lost', 'Inactive'], true))->count(),
-            'jobs_running' => DB::table('jobs')->where('company_id', companyId())->whereNull('deleted_at')
+            'jobs_running' => \App\Support\OwnRecords::restrict(DB::table('jobs'), 'jobs')->where('company_id', companyId())->whereNull('deleted_at')
                 ->where('status', JobEnum::PENDING->value)->when($this->salespersons, fn($q) => $q->whereIn('salesperson_id', $this->salespersons))->count(),
             'rfqs' => $docs['rfqs'],
             'quotes' => $docs['quotes'],
@@ -291,9 +291,9 @@ class CrmDashboard
             ->when($this->salespersons, fn($w) => $w->whereIn('salesperson_id', $this->salespersons));
 
         return [
-            'rfqs' => DB::table('enquiries')->where($scope)->whereBetween('created_at', [$from, $to])->count(),
-            'quotes' => DB::table('quotations')->where($scope)->whereNull('parent_quotation_id')->whereBetween('created_at', [$from, $to])->count(),
-            'confirmed' => DB::table('quotations')->where($scope)
+            'rfqs' => \App\Support\OwnRecords::restrict(DB::table('enquiries'), 'enquiries')->where($scope)->whereBetween('created_at', [$from, $to])->count(),
+            'quotes' => \App\Support\OwnRecords::restrict(DB::table('quotations'), 'quotations')->where($scope)->whereNull('parent_quotation_id')->whereBetween('created_at', [$from, $to])->count(),
+            'confirmed' => \App\Support\OwnRecords::restrict(DB::table('quotations'), 'quotations')->where($scope)
                 ->whereIn('status', [QuotationEnum::ACCEPTED->value, QuotationEnum::CONVERTED->value])->whereBetween('updated_at', [$from, $to])->count(),
         ];
     }

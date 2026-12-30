@@ -97,4 +97,28 @@ trait BuildsAgingBuckets
     {
         return array_fill_keys(array_column($this->agingBucketDefs(), 'key'), 0.0);
     }
+
+    /**
+     * Own only (Customers / Suppliers): keep the rows of the customers or suppliers the user may see and add the totals up again from them.
+     * The ledger rows carry every party, so they are limited here, once, after the rows are built. $table is 'customers' or 'suppliers'.
+     */
+    protected function keepOwnParties(array $byParty, array $totals, string $table, string $model): array
+    {
+        if (! \App\Support\OwnRecords::active($table) || ! $byParty) {
+            return [$byParty, $totals];
+        }
+
+        $mine = array_flip($model::whereIn('id', array_keys($byParty))->pluck('id')->all());
+        $byParty = array_intersect_key($byParty, $mine);
+
+        $totals = array_merge($this->emptyAgingBuckets(), ['grand_total' => 0.0]);
+        foreach ($byParty as $row) {
+            foreach (array_keys($this->emptyAgingBuckets()) as $bucket) {
+                $totals[$bucket] += $row[$bucket];
+            }
+            $totals['grand_total'] += $row['total'];
+        }
+
+        return [$byParty, $totals];
+    }
 }

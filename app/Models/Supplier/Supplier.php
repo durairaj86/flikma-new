@@ -15,7 +15,7 @@ use App\Traits\CompanyScopeTrait;
 
 class Supplier extends BaseModel
 {
-    use CompanyScopeTrait, LogHistoryTrait, SoftDeletes;
+    use CompanyScopeTrait, \App\Traits\OwnRecordsTrait, LogHistoryTrait, SoftDeletes;
     // Allow mass assignment for these fields
     protected $fillable = [
         'row_no', 'unique_row_no', 'name_en', 'name_ar', 'currency', 'business_type', 'cr_number', 'vat_number',

@@ -15,6 +15,7 @@
         <tr>
             <th>{{ __('Module') }}</th>
             <th class="text-center">{{ __('View') }}</th>
+            <th class="text-center" title="{{ __('Sees only the records they created or are assigned to') }}">{{ __('Own only') }}</th>
             <th class="text-center">{{ __('Create') }}</th>
             <th class="text-center">{{ __('Edit') }}</th>
             <th class="text-center">{{ __('Delete') }}</th>
@@ -34,6 +35,18 @@
                 </td>
                 {{-- only the actions this section has (rightActions(): a report only views, Payroll Runs have no Edit ...) --}}
                 @foreach(['view','create','edit','delete','approve','confirm'] as $action)
+                    @if($action === 'create')
+                        {{-- Own only: limits the section to the records the user created or is assigned to (config/own_records.php); not part of "All" --}}
+                        <td class="text-center">
+                            @if($right['own_capable'] ?? false)
+                                <input type="checkbox" class="form-check-input own-checkbox" data-action="own_only"
+                                       aria-label="{{ __($right['label']) }}: {{ __('Own only') }}" title="{{ __('Sees only the records they created or are assigned to') }}"
+                                       name="rights[{{ $moduleKey }}][own_only]" value="1" @checked($right['own_only'] ?? false)>
+                            @else
+                                <span class="text-body-tertiary">–</span>
+                            @endif
+                        </td>
+                    @endif
                     <td class="text-center">
                         @if(in_array($action, $right['actions'] ?? [], true))
                             {{-- a section can name the box for what it does there (Period Closing: Approve = Close, Confirm = Reopen) --}}
@@ -56,7 +69,7 @@
             </tr>
         @endforeach
         <tr id="rights-no-match" class="d-none">
-            <td colspan="8" class="text-center text-secondary py-3">{{ __('No module matches your search.') }}</td>
+            <td colspan="9" class="text-center text-secondary py-3">{{ __('No module matches your search.') }}</td>
         </tr>
         </tbody>
     </table>

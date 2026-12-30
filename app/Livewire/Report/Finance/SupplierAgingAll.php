@@ -135,6 +135,8 @@ class SupplierAgingAll extends Component
             $totals['grand_total'] += $diff;
         }
 
+        [$bySupplier, $totals] = $this->keepOwnParties($bySupplier, $totals, 'suppliers', \App\Models\Supplier\Supplier::class);
+
         // credit limit and terms of the listed suppliers
         $profiles = $bySupplier ? \App\Models\Supplier\Supplier::whereIn('id', array_keys($bySupplier))->get(['id', 'credit_limit', 'credit_days'])->keyBy('id') : collect();
         $suppliers = [];
