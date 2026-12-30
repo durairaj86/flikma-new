@@ -14,40 +14,48 @@
         && collect($rows)->contains(fn ($o) => $o['parts'][$k] < $best['parts'][$k] - 1e-9))->map(fn ($k) => $factor[$k])->values() : collect();
 @endphp
 <style>
+    /* colours as tokens so the page reads in light and dark theme (data-bs-theme on <html>, public/js/theme.js) */
+    .br-scope, #brTable, .br-grid, .br-why{--br-card:#fff;--br-line:#e5e7eb;--br-soft-line:#eef0f4;--br-muted:#6c757d;--br-faint:#94a3b8;--br-strong:#111827;
+        --br-best-col:#f5f5ff;--br-th:#f8f9fa;--br-why-bg:#eef2ff;--br-why-line:#c7d2fe;--br-why-text:#3730a3;--br-why-item:#1e1b4b;--br-info-bg:#fff;--br-info-text:#4338ca;
+        --br-second-bg:#f0f9ff;--br-second-text:#0369a1;--br-dim-icon:#cbd5e1}
+    [data-bs-theme="dark"] .br-scope, [data-bs-theme="dark"] #brTable, [data-bs-theme="dark"] .br-grid, [data-bs-theme="dark"] .br-why{
+        --br-card:var(--bs-body-bg);--br-line:var(--bs-border-color);--br-soft-line:rgba(255,255,255,.08);--br-muted:var(--bs-secondary-color);--br-faint:#8b95a7;--br-strong:var(--bs-emphasis-color);
+        --br-best-col:rgba(99,102,241,.16);--br-th:var(--bs-tertiary-bg);--br-why-bg:rgba(99,102,241,.12);--br-why-line:rgba(129,140,248,.35);--br-why-text:#c7d2fe;--br-why-item:var(--bs-body-color);
+        --br-info-bg:transparent;--br-info-text:#a5b4fc;--br-second-bg:rgba(14,165,233,.12);--br-second-text:#7dd3fc;--br-dim-icon:#4b5563}
     .br-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:stretch}
-    .br-card{position:relative;border:1px solid #e5e7eb;border-radius:14px;padding:18px 16px 16px;background:#fff;display:flex;flex-direction:column}
+    .br-card{position:relative;border:1px solid var(--br-line);border-radius:14px;padding:18px 16px 16px;background:var(--br-card);display:flex;flex-direction:column}
     .br-card.best{border:2px solid #6366f1;box-shadow:0 10px 28px rgba(99,102,241,.18)}
     .br-ribbon{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#6366f1;color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 12px;white-space:nowrap}
     .br-card.second{border:2px solid #0ea5e9;box-shadow:0 6px 18px rgba(14,165,233,.14)}
     .br-ribbon.second{background:#0ea5e9}
-    .br-second-why{font-size:12px;color:#0369a1;background:#f0f9ff;border-radius:8px;padding:6px 8px;margin-top:8px}
-        .br-rank{font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+    .br-second-why{font-size:12px;color:var(--br-second-text);background:var(--br-second-bg);border-radius:8px;padding:6px 8px;margin-top:8px}
+    .br-rank{font-size:11px;color:var(--br-faint);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
     .br-name{font-weight:700;font-size:15px;line-height:1.25}
-    .br-agent{font-size:12px;color:#6c757d}
-    .br-price{font-size:22px;font-weight:800;color:#111827;font-variant-numeric:tabular-nums;line-height:1.15}
-    .br-price-sub{font-size:12px;color:#6c757d;font-variant-numeric:tabular-nums}
+    .br-agent{font-size:12px;color:var(--br-muted)}
+    .br-price{font-size:22px;font-weight:800;color:var(--br-strong);font-variant-numeric:tabular-nums;line-height:1.15}
+    .br-price-sub{font-size:12px;color:var(--br-muted);font-variant-numeric:tabular-nums}
     .br-score{display:flex;align-items:center;gap:8px;margin:12px 0 10px}
-    .br-bar{flex:1;height:8px;border-radius:999px;background:#eef0f4;overflow:hidden}
+    .br-bar{flex:1;height:8px;border-radius:999px;background:var(--br-soft-line);overflow:hidden}
     .br-bar>span{display:block;height:100%;border-radius:999px;background:#94a3b8}
     .br-card.best .br-bar>span{background:#6366f1}
     .br-score b{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
     .br-list{list-style:none;padding:0;margin:0 0 14px;font-size:12.5px;flex:1}
-    .br-list li{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed #eef0f4}
+    .br-list li{display:flex;gap:8px;padding:4px 0;border-bottom:1px dashed var(--br-soft-line)}
     .br-list li:last-child{border-bottom:0}
     .br-list i{color:#10b981;flex:0 0 auto}
-    .br-list li.muted i{color:#cbd5e1}
-    .br-list li.muted{color:#94a3b8}
+    .br-list li.muted i{color:var(--br-dim-icon)}
+    .br-list li.muted{color:var(--br-faint)}
     .br-list .st{color:#f59e0b;letter-spacing:1px}
-    .br-why{background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:10px 14px;font-size:13px;color:#3730a3}
-    .br-info{padding:1px 9px;border-radius:999px;background:#fff;border:1px solid #c7d2fe;color:#4338ca;font-size:12px;font-weight:600;vertical-align:1px}
+    .br-why{background:var(--br-why-bg);border:1px solid var(--br-why-line);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--br-why-text)}
+    .br-info{padding:1px 9px;border-radius:999px;background:var(--br-info-bg);border:1px solid var(--br-why-line);color:var(--br-info-text);font-size:12px;font-weight:600;vertical-align:1px}
     .br-info:hover,.br-info:focus-visible,.br-info[aria-expanded="true"]{background:#6366f1;color:#fff;border-color:#6366f1}
-    .br-why-list{list-style:none;padding:10px 0 0;margin:10px 0 0;border-top:1px solid #c7d2fe}
-    .br-why-list li{display:flex;gap:8px;padding:3px 0;color:#1e1b4b}
+    .br-why-list{list-style:none;padding:10px 0 0;margin:10px 0 0;border-top:1px solid var(--br-why-line)}
+    .br-why-list li{display:flex;gap:8px;padding:3px 0;color:var(--br-why-item)}
     .br-why-list li.plus i{color:#10b981}
     .br-why-list li.minus i{color:#f59e0b}
-    #brTable th{background:#f8f9fa;color:#6c757d;font-size:11px;text-transform:uppercase;font-weight:600;white-space:nowrap}
+    #brTable th{background:var(--br-th);color:var(--br-muted);font-size:11px;text-transform:uppercase;font-weight:600;white-space:nowrap}
     #brTable td{font-size:12.5px;font-variant-numeric:tabular-nums}
-    #brTable .br-col-best{background:#f5f5ff}
+    #brTable .br-col-best{background:var(--br-best-col)}
 </style>
 
 @if(!$rows)
@@ -162,8 +170,10 @@
                     @foreach($rows as $row)<th class="text-end {{ $row['best'] ? 'br-col-best' : '' }}">{{ \Illuminate\Support\Str::limit($row['rate']->carrier, 18) }}</th>@endforeach
                 </tr></thead>
                 <tbody>
+                {{-- a rate whose per-kg price is saved as the total is never shown as the cheapest line --}}
+                @php($doubtIds = collect($rows)->filter(fn ($x) => $x['doubt'])->map(fn ($x) => $x['rate']->id)->values()->all())
                 @foreach($charges as $ch)
-                    @php($locals = collect($ch['cells'])->pluck('local')->filter(fn ($v) => $v > 0))
+                    @php($locals = collect($ch['cells'])->except($doubtIds)->pluck('local')->filter(fn ($v) => $v > 0))
                     @php($low = $locals->count() > 1 ? $locals->min() : null)
                     <tr>
                         <td>{{ $ch['label'] }}</td>
