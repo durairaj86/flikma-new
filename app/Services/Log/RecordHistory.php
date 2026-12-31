@@ -41,7 +41,8 @@ class RecordHistory
                 try { return Carbon::parse($v)->format('d-m-Y'); } catch (\Throwable) { return (string) $v; }
             }
             if (in_array($field, $money, true) && is_numeric($v)) return number_format((float) $v, $dec);
-            if (is_array($v)) return implode(', ', array_map('strval', $v));
+            // a list of scalars, or of records (term sections: each shown by its title)
+            if (is_array($v)) return Str::limit(implode(', ', array_map(fn ($i) => is_array($i) ? (string) ($i['title'] ?? $i['name'] ?? json_encode($i, JSON_UNESCAPED_UNICODE)) : (string) $i, $v)), 120);
             if (is_bool($v)) return $v ? __('Yes') : __('No');
             return Str::limit((string) $v, 120);
         };

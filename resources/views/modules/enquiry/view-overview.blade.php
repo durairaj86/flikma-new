@@ -147,8 +147,8 @@
             <div class="card-header">{{ __('Shipment Details') }}</div>
             <div class="card-body">
                 <div class="row g-2">
-                    <div class="col-md-4"><strong>{{ __('Type:') }}</strong> {{ ucfirst($enquiry->shipment_type) }}</div>
-                    <div class="col-md-4"><strong>{{ __('Category:') }}</strong> {{ ucfirst($enquiry->shipment_category) }}</div>
+                    <div class="col-md-4"><strong>{{ __('Type:') }}</strong> {{ ucfirst((string) $enquiry->shipment_mode) }}</div>
+                    <div class="col-md-4"><strong>{{ __('Category:') }}</strong> {{ ucfirst((string) $enquiry->shipment_category) }}</div>
                     <div class="col-md-4"><strong>{{ __('Weight:') }}</strong> {{ $enquiry->weight }} {{ __('kg') }}</div>
                     <div class="col-md-4"><strong>{{ __('Volume:') }}</strong> {{ $enquiry->volume }} m³</div>
                     <div class="col-md-4"><strong>{{ __('Pickup:') }}</strong> {{ showDate($enquiry->pickup_date) }}</div>

@@ -433,7 +433,10 @@ function incoterms(): \Illuminate\Support\Collection
 
 function currencies(): \Illuminate\Support\Collection
 {
-    return DB::table('currencies')
+    // one query per request: a form calls this once per charge line
+    static $list = null;
+
+    return $list ??= DB::table('currencies')
         /*->select('code', 'name', 'country')*/
         ->orderByRaw("FIELD(code, 'USD', 'SAR') DESC") // put USD and SAR first
         ->orderBy('name') // then rest alphabetically

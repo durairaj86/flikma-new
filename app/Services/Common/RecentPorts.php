@@ -26,6 +26,16 @@ class RecentPorts
         ['airway_bills', 'origin_airport', 'destination_airport'],
     ];
 
+    /** Columns of each source table, read once per request (a POL / POD dropdown is built several times per form). */
+    private static array $columns = [];
+
+    private static function has(string $table, string $column): bool
+    {
+        self::$columns[$table] ??= Schema::hasTable($table) ? array_flip(Schema::getColumnListing($table)) : [];
+
+        return isset(self::$columns[$table][$column]);
+    }
+
     public static function get(string $mode = 'sea', int $limit = 20): Collection
     {
         $model = $mode === 'air' ? Airport::class : Port::class;
@@ -33,21 +43,21 @@ class RecentPorts
         // values in newest-first order; used newest across all documents
         $used = [];
         foreach (self::SOURCES as [$table, $pol, $pod]) {
-            if (!Schema::hasTable($table) || !Schema::hasColumn($table, $pol) || !Schema::hasColumn($table, $pod)) {
+            if (!self::has($table, $pol) || !self::has($table, $pod)) {
                 continue;
             }
             if ($table === 'airway_bills' && $mode !== 'air') {
                 continue;
             }
             $q = DB::table($table)->select([$pol . ' as a', $pod . ' as b', 'created_at']);
-            if (Schema::hasColumn($table, 'company_id') && function_exists('companyId')) {
+            if (self::has($table, 'company_id') && function_exists('companyId')) {
                 $q->where('company_id', companyId());
             }
-            if (Schema::hasColumn($table, 'deleted_at')) {
+            if (self::has($table, 'deleted_at')) {
                 $q->whereNull('deleted_at');
             }
             if (in_array($table, ['enquiries', 'quotations', 'jobs', 'bookings', 'master_bls'], true)
-                && Schema::hasColumn($table, 'shipment_mode')) {
+                && self::has($table, 'shipment_mode')) {
                 $q->where('shipment_mode', $mode === 'air' ? 'air' : 'sea');
             }
             foreach ($q->orderByDesc('created_at')->limit(200)->get() as $row) {
@@ -60,6 +70,14 @@ class RecentPorts
             }
         }
         usort($used, fn ($x, $y) => strcmp($y[1], $x[1]));
+
+        // the exact matches (by code, else by name) of every used value in one query
+        $values = array_values(array_unique(array_column($used, 0)));
+        $codeOf = fn (string $v) => str_contains($v, ' - ') ? trim(explode(' - ', $v, 2)[0]) : $v;
+        $exact = $values ? $model::query()->select('id', 'name', 'code')
+            ->where(fn ($q) => $q->whereIn('code', array_map($codeOf, $values))->orWhereIn('name', $values))->get() : collect();
+        $byCode = $exact->keyBy('code');
+        $byName = $exact->keyBy('name');
 
         $found = collect();
         $seen = [];
@@ -75,7 +93,7 @@ class RecentPorts
             // saved as "CODE - Name", as a code, or as a name
             $code = str_contains($value, ' - ') ? trim(explode(' - ', $value, 2)[0]) : $value;
             $find = fn () => $model::query()->select('id', 'name', 'code');
-            $row = $find()->where(fn ($q) => $q->where('code', $code)->orWhere('name', $value))->first();
+            $row = $byCode->get($code) ?? $byName->get($value);
             if (!$row && strlen($code) === 3) {
                 $row = $find()->where('code', 'like', '__' . $code)->first();   // JED -> SAJED
             }

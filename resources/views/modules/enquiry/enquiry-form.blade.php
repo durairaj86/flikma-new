@@ -161,7 +161,7 @@
                             </div>
                             <div class="mb-5 row g-3">
                                 {{--<div class="col-md-4">
-                                    <label for="shipment_type" class="form-label">Mode</label>
+                                    <label for="shipment_type" class="form-label">{{ __('Mode') }}</label>
                                     <select class="form-control tom-select" name="shipment_mode" id="shipment_mode"
                                             required>
                                         @foreach(shipmentMode() as $modeId => $mode)

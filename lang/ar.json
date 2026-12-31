@@ -7971,5 +7971,11 @@
     ":n rate waiting for confirmation was replaced by the new reading.|:n rates waiting for confirmation were replaced by the new reading.": "تم استبدال :n سعر بانتظار التأكيد بالقراءة الجديدة.|تم استبدال :n أسعار بانتظار التأكيد بالقراءة الجديدة.",
     ":n rate waits for your confirmation.|:n rates wait for your confirmation.": ":n سعر بانتظار تأكيدك.|:n أسعار بانتظار تأكيدك.",
     "All of them are already confirmed.": "كلها مؤكدة بالفعل.",
-    "minimum": "الحد الأدنى"
+    "minimum": "الحد الأدنى",
+    "Choose an activity from the list.": "اختر نشاطًا من القائمة.",
+    "Shipment category": "فئة الشحنة",
+    "Pickup date": "تاريخ الاستلام",
+    "Expiry date": "تاريخ الانتهاء",
+    "Reference no.": "رقم المرجع",
+    "Quotation updated successfully": "تم تحديث عرض السعر بنجاح"
 }

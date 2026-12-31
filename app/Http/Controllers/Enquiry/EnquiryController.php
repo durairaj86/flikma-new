@@ -43,7 +43,7 @@ class EnquiryController extends Controller
             'customer' => 'nullable|required_without:prospect|company_exists:customers,id',
 
             // Prospect (required when customer is NOT selected)
-            'prospect' => 'nullable|required_without:customer|exists:prospects,id',
+            'prospect' => 'nullable|required_without:customer|company_exists:prospects,id',
 
             'company' => 'nullable|string|max:255',
 
@@ -58,13 +58,28 @@ class EnquiryController extends Controller
             'handled_by' => 'nullable|integer',
             'approx_cost' => 'nullable|numeric|min:0|max:9999999999',
             'approx_selling' => 'nullable|numeric|min:0|max:9999999999',
-            'activity_id' => 'required|string',
+            // an activity this company can use (its own or a shared one): it gives the enquiry its mode
+            'activity_id' => ['required', 'string', function ($attribute, $value, $fail) {
+                if (!LogisticActivity::whereKey((int) $value)->whereNotNull('mode')->exists()) {
+                    $fail(__('Choose an activity from the list.'));
+                }
+            }],
+            // a salesperson is a user of this company
+            'salesperson_id' => ['nullable', function ($attribute, $value, $fail) {
+                if (!\App\Models\User::where('company_id', companyId())->whereKey((int) $value)->exists()) {
+                    $fail(__('Choose a salesperson from the list.'));
+                }
+            }],
             // optional details (an enquiry email carries them)
             'reference_no' => 'nullable|string|max:60',
             'commodity' => 'nullable|string|max:191',
             'service_type' => 'nullable|in:door_to_door,door_to_port,port_to_door,port_to_port',
             'origin_city' => 'nullable|string|max:100',
             'destination_city' => 'nullable|string|max:100',
+        ], [], [
+            'customer' => __('Customer'), 'prospect' => __('Prospect'), 'shipment_category' => __('Shipment category'), 'pol' => __('POL'),
+            'pod' => __('POD'), 'activity_id' => __('Activity'), 'salesperson_id' => __('Salesperson'), 'pickup_date' => __('Pickup date'),
+            'expiry_date' => __('Expiry date'), 'reference_no' => __('Reference no.'), 'commodity' => __('Commodity'),
 
             /*'container_number.*' => 'required_if:shipment_category,container|string|max:50',
             'container_type.*' => 'required_if:shipment_category,container|string|max:50',
@@ -349,17 +364,29 @@ class EnquiryController extends Controller
             return [];
         }
         $reader = app(\App\Services\Mail\MailReaderFactory::class)->for($settings);
+        $key = fn ($mailbox, $conversationId) => 'mail-to:' . companyId() . ':' . md5($mailbox . '|' . $conversationId);
+        $threads = $received->whereNotNull('conversation_id')->groupBy('mailbox')
+            ->map(fn ($rows) => $rows->pluck('conversation_id')->unique()->take(20)->values());
+        // every thread's cached answer in one read; only the missing ones are asked from the mailbox (and kept 30 minutes)
+        $cached = \Illuminate\Support\Facades\Cache::many($threads->flatMap(fn ($ids, $mailbox) => $ids->map(fn ($id) => $key($mailbox, $id)))->all());
         $out = [];
-        foreach ($received->whereNotNull('conversation_id')->groupBy('mailbox') as $mailbox => $rows) {
+        $fresh = [];
+        foreach ($threads as $mailbox => $ids) {
             $box = array_merge($settings, array_filter(['mailbox' => $mailbox]));
-            foreach ($rows->pluck('conversation_id')->unique()->take(20) as $conversationId) {
-                try {
-                    $out += \Illuminate\Support\Facades\Cache::remember('mail-to:' . companyId() . ':' . md5($mailbox . '|' . $conversationId), now()->addMinutes(30),
-                        fn () => $reader->recipients($box, [$conversationId]));
-                } catch (\Throwable $e) {
-                    break;   // mailbox not reachable now: no recipients, the list still shows
+            foreach ($ids as $conversationId) {
+                $k = $key($mailbox, $conversationId);
+                if (!isset($cached[$k])) {
+                    try {
+                        $cached[$k] = $fresh[$k] = $reader->recipients($box, [$conversationId]);
+                    } catch (\Throwable $e) {
+                        break 2;   // mailbox not reachable now: no recipients, the list still shows
+                    }
                 }
+                $out += (array) $cached[$k];
             }
+        }
+        if ($fresh) {
+            \Illuminate\Support\Facades\Cache::putMany($fresh, now()->addMinutes(30));
         }
 
         return $out;
@@ -641,6 +668,8 @@ class EnquiryController extends Controller
     public function updateStatus(Request $request, $id, $status): \Illuminate\Http\JsonResponse
     {
         $enquiry = Enquiry::findOrFail($id);
+        // only a status the enquiry knows (a made-up number from the URL is refused before anything is saved)
+        abort_unless(is_numeric($status) && EnquiryEnum::tryFrom((int) $status), 422, __('Unknown status.'));
         $enquiry->status = $status; // e.g., confirmed = 2
         if ($status == EnquiryEnum::CANCELLED->value) {
             // a cancelled enquiry is a lost deal: it must say why

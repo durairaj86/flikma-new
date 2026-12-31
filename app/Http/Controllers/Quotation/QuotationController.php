@@ -127,10 +127,15 @@ class QuotationController extends Controller
             // Quotation
             'customer' => 'nullable|required_without:prospect|company_exists:customers,id',
             // Prospect (required when customer is NOT selected)
-            'prospect' => 'nullable|required_without:customer|exists:prospects,id',
+            'prospect' => 'nullable|required_without:customer|company_exists:prospects,id',
             'posted_at' => 'required|date',
             'valid_until' => 'required|date|after_or_equal:posted_at',
-            'activity_id' => 'required|string|max:50',
+            // an activity this company can use (its own or a shared one): it gives the quotation its mode
+            'activity_id' => ['required', 'string', 'max:50', function ($attribute, $value, $fail) {
+                if (!LogisticActivity::whereKey((int) $value)->whereNotNull('mode')->exists()) {
+                    $fail(__('Choose an activity from the list.'));
+                }
+            }],
             //'shipment_mode' => 'required|string|max:50',
             'shipment_category' => 'nullable|string|max:50',
             'incoterm' => 'nullable|string|max:20',
@@ -173,7 +178,7 @@ class QuotationController extends Controller
             'shipper' => 'nullable|string|max:100',
             //'volume' => 'nullable|numeric|min:0|max:999999.99',
             'pickup_date' => 'nullable|date',
-            'enquiry_id' => 'nullable|integer|exists:enquiries,id',
+            'enquiry_id' => 'nullable|integer|company_exists:enquiries,id',
 
             // Containers (array) — same field set as Job's Container tab
             'container_size.*' => 'nullable|string|max:50',
@@ -427,7 +432,7 @@ class QuotationController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => __('Quotation created successfully'),
+            'message' => $quotation->wasRecentlyCreated ? __('Quotation created successfully') : __('Quotation updated successfully'),
             'quotation_id' => $quotation->id,
         ]);
     }
@@ -614,6 +619,8 @@ class QuotationController extends Controller
     public function updateStatus(Request $request, $id, $status)
     {
         $quotation = Quotation::findOrFail($id);
+        // only a status the quotation knows (a made-up number from the URL is refused before anything is saved)
+        abort_unless(is_numeric($status) && QuotationEnum::tryFrom((int) $status), 422, __('Unknown status.'));
         DB::beginTransaction();
         try {
             // a cancelled quotation is a lost deal: it must say why
