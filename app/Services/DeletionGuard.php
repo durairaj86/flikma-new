@@ -51,6 +51,7 @@ class DeletionGuard
     private const OWNED = [
         'enquiry_subs', 'quotation_containers', 'quotation_packages', 'quotation_charges', 'quotation_options', 'quotation_subs',
         'job_containers', 'job_packages', 'customer_invoice_subs', 'supplier_invoice_subs',
+        'job_clearances',   // the job form creates one per job: it never stopped "its" job being deleted
         'cost_sheets',   // planning only: deleting its draft invoice opens the cost sheet again (CostSheet::release)
     ];
 
@@ -266,6 +267,11 @@ class DeletionGuard
             $q = DB::table($table)->where($column, $id);
             if (Schema::hasColumn($table, 'deleted_at')) {
                 $q->whereNull('deleted_at');
+            }
+            // only this company's rows: another company's row with the same id (an orphan from a rebuilt table) must
+            // neither block the delete nor be revealed in the message
+            if (Schema::hasColumn($table, 'company_id')) {
+                $q->where(fn ($w) => $w->where('company_id', companyId())->orWhereNull('company_id'));
             }
             $n = $q->count();
             if ($n > 0) {
