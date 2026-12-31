@@ -117,11 +117,11 @@ class DebitNoteController extends Controller
                 'id' => fn($m) => 'debit-note-' . $m->id,
             ])
             ->editColumn('posted_at', fn($m) => Carbon::parse($m->posted_at)->format('d-m-Y'))
-            ->editColumn('currency', fn($m) => strtoupper($m->currency))
+            ->editColumn('currency', fn($m) => strtoupper((string) $m->currency))
             ->addColumn('invoice_no', fn($m) => $m->invoice?->row_no ?? '-')
-            ->editColumn('sub_total', fn($m) => number_format($m->sub_total, $decimals))
-            ->editColumn('tax_total', fn($m) => number_format($m->tax_total, $decimals))
-            ->editColumn('grand_total', fn($m) => number_format($m->grand_total, $decimals))
+            ->editColumn('sub_total', fn($m) => number_format((float) $m->sub_total, $decimals))
+            ->editColumn('tax_total', fn($m) => number_format((float) $m->tax_total, $decimals))
+            ->editColumn('grand_total', fn($m) => number_format((float) $m->grand_total, $decimals))
             ->with(['statusCounts' => $allCounts, 'salesSummary' => $summary])
             ->toJson();
     }

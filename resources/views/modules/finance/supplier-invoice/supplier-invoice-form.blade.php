@@ -296,13 +296,13 @@
                             </td>--}}
                             <td colspan="6" class="text-end">{{ __('Subtotal') }}</td>
                             <td class="text-end"
-                                id="subTotal">{{ number_format($supplier->sub_total, decimals()) }}</td>
+                                id="subTotal">{{ number_format((float) $supplier->sub_total, decimals()) }}</td>
                             <td></td>
                         </tr>
                         <tr>
                             <td colspan="6" class="text-end">{{ __('Total Tax') }}</td>
                             <td class="text-end"
-                                id="totalTax">{{ number_format($supplier->tax_total, decimals()) }}</td>
+                                id="totalTax">{{ number_format((float) $supplier->tax_total, decimals()) }}</td>
                             <td></td>
                         </tr>
                         <tr>
@@ -321,7 +321,7 @@
                             </td>
                             <td class="text-end">
                                 <div class="d-flex flex-column align-items-end">
-                                    <div class="fw-bold" id="grandNet">{{ number_format($supplier->grand_total, decimals()) }}</div>
+                                    <div class="fw-bold" id="grandNet">{{ number_format((float) $supplier->grand_total, decimals()) }}</div>
                                     <small class="text-muted grand-total-fx {{ $isForeignCurrency ? '' : 'd-none' }}">
                                         <span id="sarEquivalent">{{ number_format(($supplier->grand_total ?? 0) * ($supplier->currency_rate ?? 1), decimals()) }}</span>
                                         {{ $baseCurrency }}

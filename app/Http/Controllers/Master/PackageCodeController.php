@@ -22,7 +22,7 @@ class PackageCodeController extends Controller
                 },
                 'class' => 'row-item',
                 'id' => function ($model) {
-                    return 'package-code-' . strtolower($model->row_no);
+                    return 'package-code-' . strtolower((string) $model->row_no);
                 }
             ])
             ->toJson();

@@ -239,18 +239,18 @@
                             </button>
                         </td>--}}
                         <td colspan="6" class="text-end">{{ __('Subtotal') }}</td>
-                        <td class="text-end" id="subTotal">{{ number_format($customer->sub_total, decimals()) }}</td>
+                        <td class="text-end" id="subTotal">{{ number_format((float) $customer->sub_total, decimals()) }}</td>
                         <td></td>
                     </tr>
                     <tr>
                         <td colspan="6" class="text-end">{{ __('Total Tax') }}</td>
-                        <td class="text-end" id="totalTax">{{ number_format($customer->tax_total, decimals()) }}</td>
+                        <td class="text-end" id="totalTax">{{ number_format((float) $customer->tax_total, decimals()) }}</td>
                         <td></td>
                     </tr>
                     <tr>
                         <td colspan="6" class="text-end">{{ __('Grand Total') }}</td>
                         <td class="text-end fw-bold" id="grandNet">
-                            {{ number_format($customer->grand_total, decimals()) }}
+                            {{ number_format((float) $customer->grand_total, decimals()) }}
                         </td>
                         <td></td>
                     </tr>

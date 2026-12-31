@@ -195,8 +195,8 @@
                                 <tfoot>
                                 <tr>
                                     <th colspan="4" class="text-end">{{ __('Total') }}:</th>
-                                    <th id="total-debit">{{ number_format($journalVoucher->debit_total, 2) }}</th>
-                                    <th id="total-credit">{{ number_format($journalVoucher->credit_total, 2) }}</th>
+                                    <th id="total-debit">{{ number_format((float) $journalVoucher->debit_total, 2) }}</th>
+                                    <th id="total-credit">{{ number_format((float) $journalVoucher->credit_total, 2) }}</th>
                                     <th class="text-end">{{ __('Total Tax') }}:</th>
                                     <th id="total-tax">{{ number_format($journalVoucher->journalVoucherItems->sum('tax_amount') ?? 0, 2) }}</th>
                                     <th></th>

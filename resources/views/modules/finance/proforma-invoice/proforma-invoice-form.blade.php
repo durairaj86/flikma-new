@@ -121,7 +121,7 @@
                         <td colspan="5" class="text-end align-content-center">{{ __('Subtotal') }}</td>
                         <td class="align-content-center">
                             <div id="subTotal"
-                                 class="text-end">{{ number_format($proforma->sub_total, decimals()) }}</div>
+                                 class="text-end">{{ number_format((float) $proforma->sub_total, decimals()) }}</div>
                         </td>
                         <td></td>
                     </tr>
@@ -129,7 +129,7 @@
                         <td colspan="5" class="text-end align-content-center">{{ __('Total Tax') }}</td>
                         <td>
                             <div id="totalTax"
-                                 class="text-end">{{ number_format($proforma->tax_total, decimals()) }}</div>
+                                 class="text-end">{{ number_format((float) $proforma->tax_total, decimals()) }}</div>
                         </td>
                         <td></td>
                     </tr>
@@ -138,7 +138,7 @@
                             <div class="@if ($proforma->currency === 'SAR' || !$proforma->currency) d-none @endif">
                                 <small class="text-muted mt-2">
                                     ≈ <span
-                                        id="sarRate">{{ number_format($proforma->cyrrency_rate, decimals()) }}</span>
+                                        id="sarRate">{{ number_format((float) $proforma->currency_rate, decimals()) }}</span>
                                     SAR/{{ $proforma->currency }}
                                 </small>
                             </div>
@@ -146,12 +146,12 @@
                         <td class="text-end align-middle">
                             <div class="d-flex flex-column align-items-end">
                                 <div id="grandNet" class="fw-bold">
-                                    {{ number_format($proforma->grand_total, decimals()) }}
+                                    {{ number_format((float) $proforma->grand_total, decimals()) }}
                                 </div>
 
                                 <small class="text-muted @if ($proforma->currency === 'SAR' || !$proforma->currency) d-none @endif">
             <span id="sarEquivalent">
-                {{ number_format($proforma->grand_total * $proforma->cyrrency_rate, decimals()) }}
+                {{ number_format((float) $proforma->grand_total * (float) $proforma->currency_rate, decimals()) }}
             </span> SAR
                                 </small>
                             </div>

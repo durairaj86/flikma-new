@@ -23,7 +23,7 @@ class LogisticActivityController extends Controller
                 'data-name' => fn($model) => htmlspecialchars($model->name, ENT_QUOTES, 'UTF-8'),
                 'class' => 'row-item',
                 'id' => function ($model) {
-                    return 'activity-' . strtolower($model->row_no);
+                    return 'activity-' . strtolower((string) $model->row_no);
                 }
             ])
             ->editColumn('created_at', function ($model) {

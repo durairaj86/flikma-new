@@ -48,7 +48,10 @@ class CustomerAccount
 
     public function arAccountIds(): array
     {
-        return DB::table('accounts')->where('code', '1130')->pluck('id')->all() ?: [5];
+        // this company's 1130 and the shared default one, never another company's
+        return DB::table('accounts')->where('code', '1130')
+            ->where(fn ($q) => $q->where('company_id', companyId())->orWhereNull('company_id'))
+            ->pluck('id')->all() ?: [5];
     }
 
     public function openInvoices(Customer $customer): array

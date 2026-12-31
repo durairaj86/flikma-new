@@ -21,7 +21,7 @@ class ContainerTypeController extends Controller
                 },
                 'class' => 'row-item',
                 'id' => function ($model) {
-                    return 'supplier-' . strtolower($model->row_no);
+                    return 'supplier-' . strtolower((string) $model->row_no);
                 }
             ])
             ->toJson();
