@@ -32,7 +32,7 @@
                     <!-- Account Number -->
                     <div class="col-4 form-group">
                         <label class="form-label">{{ __('Account Number') }}</label>
-                        <input type="text" name="account_number" id="account-number" class="form-control" required
+                        <input type="text" name="account_number" id="account-number" class="form-control" required maxlength="25"
                                value="{{ $bank->account_number ?? '' }}">
                     </div>
 

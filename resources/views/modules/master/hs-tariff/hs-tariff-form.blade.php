@@ -41,7 +41,7 @@
 
                     <div class="col-4 form-group">
                         <label class="form-label">{{ __('Unit') }}</label>
-                        <input type="text" name="unit" class="form-control" placeholder="{{ __('e.g. KG, PCS') }}"
+                        <input type="text" name="unit" class="form-control" maxlength="64" placeholder="{{ __('e.g. KG, PCS') }}"
                                value="{{ $hsTariff->unit ?? '' }}">
                         <div class="field-hint-wrap" data-full="{{ __('The unit the duty is counted in, for example KG or PCS.') }}"><div class="field-hint" tabindex="0">{{ __('The unit the duty is counted in, for example KG or PCS.') }}</div></div>
                     </div>

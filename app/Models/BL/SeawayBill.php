@@ -105,17 +105,19 @@ class SeawayBill extends Model
 
     protected function departureTime(): Attribute
     {
+        // a TIME column: H:i in and out (the form's timepicker and the H:i rule) — a date in front made every edit fail
         return Attribute::make(
-            get: fn($value) => $value ? \Carbon\Carbon::parse($value)->format('d-m-Y H:i') : null,
-            set: fn($value) => $value ? \Carbon\Carbon::parse($value)->format('Y-m-d H:i') : null,
+            get: fn($value) => $value ? \Carbon\Carbon::parse($value)->format('H:i') : null,
+            set: fn($value) => $value ? \Carbon\Carbon::parse($value)->format('H:i:s') : null,
         );
     }
 
     protected function arrivalTime(): Attribute
     {
+        // a TIME column: H:i in and out (the form's timepicker and the H:i rule) — a date in front made every edit fail
         return Attribute::make(
-            get: fn($value) => $value ? \Carbon\Carbon::parse($value)->format('d-m-Y H:i') : null,
-            set: fn($value) => $value ? \Carbon\Carbon::parse($value)->format('Y-m-d H:i') : null,
+            get: fn($value) => $value ? \Carbon\Carbon::parse($value)->format('H:i') : null,
+            set: fn($value) => $value ? \Carbon\Carbon::parse($value)->format('H:i:s') : null,
         );
     }
 }

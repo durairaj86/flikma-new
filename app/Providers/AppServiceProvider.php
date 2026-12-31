@@ -13,7 +13,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // report date filters: an unreadable date is put back with a message instead of a 500 (see the hook). Registered here,
+        // not in boot(): Livewire wires its component hooks up when it boots, which is before this provider's boot().
+        \Livewire\Livewire::componentHook(\App\Livewire\Hooks\SafeDateFilters::class);
     }
 
     /**

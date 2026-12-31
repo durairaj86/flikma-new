@@ -35,9 +35,15 @@ class EnquiryController extends Controller
 
     public function store(Request $request)
     {
-        $request->merge(['customer' => decodeId($request->input('customer'))]);
-        $request->merge(['prospect' => decodeId($request->input('prospect'))]);
-        $request->merge(['salesperson_id' => decodeId($request->input('salesperson_id'))]);
+        // a value that is not an id (the "+ Add New Prospect" option __new__, a stale hash) becomes -1: the rules below then
+        // answer "invalid" (422) instead of decodeId()'s 404
+        foreach (['customer', 'prospect', 'salesperson_id'] as $key) {
+            try {
+                $request->merge([$key => decodeId($request->input($key))]);
+            } catch (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException|\InvalidArgumentException) {
+                $request->merge([$key => -1]);
+            }
+        }
         // Validate request
         $validated = $request->validate([
             'customer' => 'nullable|required_without:prospect|company_exists:customers,id',
@@ -64,9 +70,9 @@ class EnquiryController extends Controller
                     $fail(__('Choose an activity from the list.'));
                 }
             }],
-            // a salesperson is a user of this company
+            // the dropdown lists the Salesperson master (x-common.salesperson), as on customers, prospects and quotations
             'salesperson_id' => ['nullable', function ($attribute, $value, $fail) {
-                if (!\App\Models\User::where('company_id', companyId())->whereKey((int) $value)->exists()) {
+                if (!\App\Models\Master\Salesperson\Salesperson::whereKey((int) $value)->exists()) {
                     $fail(__('Choose a salesperson from the list.'));
                 }
             }],

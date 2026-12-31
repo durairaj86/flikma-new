@@ -267,7 +267,7 @@
                                 </div>
                                 <div class="col-md-4 form-group">
                                     <label class="form-label">{{ __('Default Port') }}</label>
-                                    <input type="text" name="default_port" class="form-control"
+                                    <input type="text" name="default_port" class="form-control" maxlength="100"
                                            value="{{ $customer->default_port }}">
                                 </div>
                                 <div class="col-md-12 form-group">

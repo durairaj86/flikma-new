@@ -34,7 +34,7 @@
                     <div class="row mt-2">
                         <div class="col-12 form-group">
                             <label class="form-label">{{ __('Name') }}</label>
-                            <input type="text" name="name" id="name" class="form-control" required
+                            <input type="text" name="name" id="name" class="form-control" required maxlength="128"
                                    value="{{ $salesperson->name ?? '' }}">
                         </div>
                     </div>

@@ -116,12 +116,14 @@ class QuotationController extends Controller
 
     public function store(Request $request)
     {
-        $request->merge(['customer' => decodeId($request->input('customer'))]);
-        $request->merge(['salesperson_id' => decodeId($request->input('salesperson_id'))]);
-
-        // Decode prospect_id if it exists
-        if ($request->filled('prospect')) {
-            $request->merge(['prospect' => decodeId($request->input('prospect'))]);
+        // a value that is not an id (the "+ Add New" option __new__, a stale hash) becomes -1: the rules below then answer
+        // "invalid" (422) instead of decodeId()'s 404
+        foreach (['customer', 'prospect', 'salesperson_id'] as $key) {
+            try {
+                $request->merge([$key => decodeId($request->input($key))]);
+            } catch (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException|\InvalidArgumentException) {
+                $request->merge([$key => -1]);
+            }
         }
         $validated = $request->validate([
             // Quotation

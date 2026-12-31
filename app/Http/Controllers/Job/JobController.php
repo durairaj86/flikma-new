@@ -92,8 +92,9 @@ class JobController extends Controller
             'hbl_number' => 'nullable|string|max:255',
             'client_ref' => 'nullable|string|max:255',
             'other_job_no' => 'nullable|string|max:50',
-            'volume' => 'nullable|string|max:255',
-            'weight' => 'nullable|string|max:255',
+            // decimal(15,4) columns: text here was a 500 from MySQL ("Incorrect decimal value")
+            'volume' => 'nullable|numeric|min:0|max:99999999999',
+            'weight' => 'nullable|numeric|min:0|max:99999999999',
             'commodity' => 'nullable|string|max:255',
             'no_of_pieces' => 'nullable|numeric',
 

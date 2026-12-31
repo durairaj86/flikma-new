@@ -206,11 +206,11 @@
                             </div>
                             <div class="col-md-4 mt-3">
                                 <label class="form-label">{{ __('Volume') }}</label>
-                                <input type="text" name="volume" class="form-control" value="{{ $job->volume }}">
+                                <input type="text" name="volume" class="form-control decimal" data-decimals="3" value="{{ $job->volume }}">
                             </div>
                             <div class="col-md-4 mt-3">
                                 <label class="form-label">{{ __('Weight') }}</label>
-                                <input type="text" name="weight" class="form-control" value="{{ $job->weight }}">
+                                <input type="text" name="weight" class="form-control decimal" data-decimals="3" value="{{ $job->weight }}">
                             </div>
                             <div class="col-md-4 mt-3">
                                 <label class="form-label">{{ __('Commodity') }}</label>
@@ -219,7 +219,7 @@
                             </div>
                             <div class="col-md-4 mt-3">
                                 <label class="form-label">{{ __('No. of pieces') }}</label>
-                                <input type="text" name="no_of_pieces" class="form-control" maxlength="8"
+                                <input type="text" name="no_of_pieces" class="form-control integer" maxlength="8"
                                        value="{{ $job->no_of_pieces }}">
                             </div>
                         </div>
