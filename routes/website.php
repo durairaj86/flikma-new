@@ -35,6 +35,6 @@ Route::name('website.')->group(function () {
     Route::view('/documentation', 'website.documentation', ['page' => 'documentation'])->name('documentation');
     Route::view('/about', 'website.about', ['page' => 'about'])->name('about');
     Route::get('/contact', [ContactController::class, 'show'])->name('contact');
-    Route::post('/contact', [ContactController::class, 'store'])->name('contact.submit');
+    Route::post('/contact', [ContactController::class, 'store'])->middleware('bot.guard:contact')->name('contact.submit');
     Route::post('/chat/lead', [ContactController::class, 'chatLead'])->middleware('throttle:10,1')->name('chat.lead');
 });

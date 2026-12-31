@@ -123,6 +123,7 @@
 
                         <form method="POST" action="{{ url('/contact') }}" novalidate>
                             @csrf
+                            @include('partials.bot-guard', ['form' => 'contact'])
 
                             <div class="row g-3">
                                 <div class="col-md-6">

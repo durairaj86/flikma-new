@@ -43,8 +43,8 @@ class ContactController extends Controller
             Log::error('Failed to queue contact form notification email: '.$e->getMessage());
         }
 
-        return redirect()
-            ->route('website.contact')
+        // url(), not route(): the route name is registered for every website domain and would always point at flikma.com.
+        return redirect(url('/contact'))
             ->with('contact_success', 'Thanks! Our team will reach out within one business day to schedule your demo.');
     }
 

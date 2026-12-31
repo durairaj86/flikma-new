@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'portal.customer' => \App\Http\Middleware\PortalCustomer::class,
             'not-previous-url' => \App\Http\Middleware\NotAPreviousUrl::class,
+            'bot.guard' => \App\Http\Middleware\BotGuardForms::class,
         ]);
 
         // /admin and the customer portal (/portal) have their own login and home

@@ -7977,5 +7977,7 @@
     "Pickup date": "تاريخ الاستلام",
     "Expiry date": "تاريخ الانتهاء",
     "Reference no.": "رقم المرجع",
-    "Quotation updated successfully": "تم تحديث عرض السعر بنجاح"
+    "Quotation updated successfully": "تم تحديث عرض السعر بنجاح",
+    "We could not send the form. Please wait a moment and try again.": "تعذر إرسال النموذج. يرجى الانتظار قليلًا والمحاولة مرة أخرى.",
+    "Leave this field empty": "اترك هذا الحقل فارغًا"
 }

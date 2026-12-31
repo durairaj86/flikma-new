@@ -35,6 +35,7 @@
 
                     <form method="POST" action="{{ route('register') }}">
                         @csrf
+                        @include('partials.bot-guard', ['form' => 'register'])
 
                         <div class="form-floating mb-3">
                             <input type="text"
