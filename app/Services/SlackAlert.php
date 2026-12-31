@@ -39,7 +39,7 @@ class SlackAlert
     public static function settings(): array
     {
         try {
-            return Cache::rememberForever('slack_alert_settings', function () {
+            return Cache::store(config('cache.internal'))->rememberForever('slack_alert_settings', function () {
                 $saved = Setting::getGroup('alerts');
                 $out = [];
                 foreach (array_keys(self::CHANNELS) as $ch) {
@@ -92,7 +92,7 @@ class SlackAlert
 
     public static function forget(): void
     {
-        Cache::forget('slack_alert_settings');
+        Cache::store(config('cache.internal'))->forget('slack_alert_settings');
     }
 
     public static function validWebhook(?string $url): bool
@@ -131,7 +131,7 @@ class SlackAlert
     private static function note(string $channel, ?string $failure): void
     {
         try {
-            Cache::forever("slack_last_{$channel}", ['at' => now()->format('d-m-Y H:i:s'), 'ok' => $failure === null, 'why' => $failure]);
+            Cache::store(config('cache.internal'))->forever("slack_last_{$channel}", ['at' => now()->format('d-m-Y H:i:s'), 'ok' => $failure === null, 'why' => $failure]);
         } catch (Throwable) {
         }
     }
@@ -139,7 +139,7 @@ class SlackAlert
     public static function last(string $channel): ?array
     {
         try {
-            return Cache::get("slack_last_{$channel}");
+            return Cache::store(config('cache.internal'))->get("slack_last_{$channel}");
         } catch (Throwable) {
             return null;
         }
@@ -179,7 +179,7 @@ class SlackAlert
                 return;
             }
             $key = 'slack_err_' . md5(get_class($e) . $e->getFile() . $e->getLine());
-            if (! Cache::add($key, 1, self::DEDUPE_SECONDS)) {
+            if (! Cache::store(config('cache.internal'))->add($key, 1, self::DEDUPE_SECONDS)) {
                 // Laravel reports one error twice (the handler, then its own log line): do not let the second call
                 // overwrite the "sending" note of the first with "already sent"
                 $d = self::lastDecision();
@@ -200,7 +200,7 @@ class SlackAlert
     private static function decide(string $what, string $decision): void
     {
         try {
-            Cache::forever('slack_last_decision', ['ts' => time(), 'at' => now()->format('d-m-Y H:i:s'), 'what' => $what, 'decision' => $decision]);
+            Cache::store(config('cache.internal'))->forever('slack_last_decision', ['ts' => time(), 'at' => now()->format('d-m-Y H:i:s'), 'what' => $what, 'decision' => $decision]);
         } catch (Throwable) {
         }
     }
@@ -208,7 +208,7 @@ class SlackAlert
     public static function lastDecision(): ?array
     {
         try {
-            return Cache::get('slack_last_decision');
+            return Cache::store(config('cache.internal'))->get('slack_last_decision');
         } catch (Throwable) {
             return null;
         }
@@ -218,7 +218,7 @@ class SlackAlert
     public static function allowAgain(Throwable $e): void
     {
         try {
-            Cache::forget('slack_err_' . md5(get_class($e) . $e->getFile() . $e->getLine()));
+            Cache::store(config('cache.internal'))->forget('slack_err_' . md5(get_class($e) . $e->getFile() . $e->getLine()));
         } catch (Throwable) {
         }
     }
@@ -239,7 +239,7 @@ class SlackAlert
 
                 return;
             }
-            if (! Cache::add('slack_err_' . md5(substr($message, 0, 200)), 1, self::DEDUPE_SECONDS)) {
+            if (! Cache::store(config('cache.internal'))->add('slack_err_' . md5(substr($message, 0, 200)), 1, self::DEDUPE_SECONDS)) {
                 return;
             }
             self::later('errors', fn () => ':red_circle: *' . config('app.name') . '* (' . config('app.env') . ') — logged ' . $level

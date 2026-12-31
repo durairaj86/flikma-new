@@ -17,6 +17,10 @@ return [
 
     'default' => env('CACHE_STORE', 'database'),
 
+    // The app's own bookkeeping (scheduler locks + heartbeat, Slack alert settings / dedupe, slow-query dedupe) is kept off the
+    // database: on the shared host every cron minute otherwise wrote cache / cache_locks rows, and those writes were the slow queries.
+    'internal' => env('CACHE_INTERNAL_STORE', 'file'),
+
     /*
     |--------------------------------------------------------------------------
     | Cache Stores

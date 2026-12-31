@@ -25,7 +25,7 @@ class SystemCheck
     /** Called by the scheduler every minute. */
     public static function beat(): void
     {
-        Cache::forever(self::BEAT_KEY, now()->timestamp);
+        Cache::store(config('cache.internal'))->forever(self::BEAT_KEY, now()->timestamp);
     }
 
     /** @return array<int, array{title:string, icon:string, checks:array}> */
@@ -83,7 +83,7 @@ class SystemCheck
 
     private function scheduler(): array
     {
-        $beat = Cache::get(self::BEAT_KEY);
+        $beat = Cache::store(config('cache.internal'))->get(self::BEAT_KEY);
         $age = $beat ? now()->timestamp - (int) $beat : null;
         $checks = [];
         if ($beat === null) {

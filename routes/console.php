@@ -11,6 +11,10 @@ Artisan::command('inspire', function () {
 // memory, a crash) leaves its lock behind and the task silently stops for a whole day while the scheduler itself keeps beating.
 // N is more than the longest normal run, so a healthy slow run is never started twice, but a dead one is replaced soon.
 
+// The withoutOverlapping() locks live in the file cache, not the cache_locks table: on the shared host each lock insert / delete
+// every minute took 1–2.5 s (Error Log "Slow query … cache_locks").
+\Illuminate\Support\Facades\Schedule::useCache(config('cache.internal'));
+
 // Punch machines / vendor APIs set up in "pull" mode are polled every minute (each respects its own interval).
 \Illuminate\Support\Facades\Schedule::command('attendance:pull')->everyMinute()->withoutOverlapping(10);
 

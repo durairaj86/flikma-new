@@ -190,7 +190,7 @@ class SlowQueryWatcher
                 );
             }
 
-            if (! Cache::add('slack_slow_' . md5($what), 1, self::DEDUPE_SECONDS)) {
+            if (! Cache::store(config('cache.internal'))->add('slack_slow_' . md5($what), 1, self::DEDUPE_SECONDS)) {
                 return;
             }
             if (! SlackAlert::enabled('slow')) {
@@ -223,7 +223,7 @@ class SlowQueryWatcher
             ErrorLogRecorder::slow('Slow query', 'query|' . $norm,
                 'Query took ' . self::ms($ms) . ' in ' . $job . "\nQuery: " . $sql, 'Connection: ' . $connection, $where);
 
-            if (! Cache::add('slack_slow_' . md5($norm), 1, self::DEDUPE_SECONDS)) {
+            if (! Cache::store(config('cache.internal'))->add('slack_slow_' . md5($norm), 1, self::DEDUPE_SECONDS)) {
                 return;
             }
             SlackAlert::later('slow', fn () => ':turtle: *' . config('app.name') . '* (' . config('app.env') . ') — slow query *' . self::ms($ms) . '*'

@@ -116,9 +116,17 @@ class EmailQueueService
     /** The worker: send what is due. Returns how many were sent. */
     public function sendPending(int $limit = 100): int
     {
+        // One cheap read first: an idle queue (the usual minute) then costs no UPDATE at all — that write was a slow query on live.
+        $open = DB::table('email_queues')->whereIn('status', ['pending', 'failed', 'processing'])->distinct()->pluck('status');
+        if ($open->isEmpty()) {
+            return 0;
+        }
+
         // An email left "processing" by a crashed worker is put back so it is not lost.
-        DB::table('email_queues')->where('status', 'processing')->where('updated_at', '<', now()->subMinutes(10))
-            ->update(['status' => 'failed', 'available_at' => now()]);
+        if ($open->contains('processing')) {
+            DB::table('email_queues')->where('status', 'processing')->where('updated_at', '<', now()->subMinutes(10))
+                ->update(['status' => 'failed', 'available_at' => now()]);
+        }
 
         $due = EmailQueue::whereIn('status', ['pending', 'failed'])->where('attempts', '<', self::MAX_ATTEMPTS)
             ->where(fn($q) => $q->whereNull('available_at')->orWhere('available_at', '<=', now()))
