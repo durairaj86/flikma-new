@@ -38,7 +38,9 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $isArabicUi ? 'rtl' : 'ltr' }}" data-ff-mobile>
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    {{-- maximum-scale: a tap in a field must not zoom the page (that is what let it slide left / right); resizes-content: the on-screen
+         keyboard shrinks the page instead of covering the bottom of it (chat box, Save buttons) --}}
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="module" content="@yield('js')">

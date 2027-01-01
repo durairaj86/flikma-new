@@ -182,6 +182,29 @@
         }
     }, true);
 
+    /*
+     * Chat window: --fk-vv-top / --fk-vv-h follow the visible part of the screen (visualViewport), which shrinks while the
+     * on-screen keyboard is up, so the full-screen chat (css/app-mobile-flikma.css) keeps its message box and Send button in
+     * sight. While the chat is open the page behind it is locked.
+     */
+    (function () {
+        var root = document.documentElement, vv = window.visualViewport;
+        function fit() {
+            root.style.setProperty('--fk-vv-top', (vv ? vv.offsetTop : 0) + 'px');
+            root.style.setProperty('--fk-vv-h', (vv ? vv.height : window.innerHeight) + 'px');
+        }
+        fit();
+        (vv || window).addEventListener('resize', fit);
+        if (vv) vv.addEventListener('scroll', fit);
+        document.addEventListener('DOMContentLoaded', function () {
+            var panel = document.querySelector('.tc-panel');
+            if (!panel) return;
+            var sync = function () { document.body.classList.toggle('fk-chat-open', !panel.hidden); fit(); };
+            new MutationObserver(sync).observe(panel, {attributes: true, attributeFilter: ['hidden', 'class']});
+            sync();
+        });
+    })();
+
     // The pages' drawers and modals live inside main.ff-mob-content, which makes its own stacking context: they could not rise
     // above the app bars. Move them to <body> (the module scripts find them by id, so nothing else changes).
     document.addEventListener('DOMContentLoaded', function () {

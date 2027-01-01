@@ -4,6 +4,57 @@
  * colours of their status / amounts, and the reused desktop forms and drawers shown full screen. Light first, dark at the end.
  */
 
+/* ---------- App feel: the page never slides sideways ---------- */
+
+html[data-ff-mobile], body.ff-mobile { max-width: 100%; overflow-x: hidden; }
+@supports (overflow: clip) { html[data-ff-mobile], body.ff-mobile { overflow-x: clip; } }
+body.ff-mobile { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+/* 16px in every field: a smaller font makes iPhones zoom in on tap, and a zoomed page pans left and right */
+body.ff-mobile input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body.ff-mobile select, body.ff-mobile textarea, body.ff-mobile .ts-control, body.ff-mobile .ts-control input { font-size: 16px !important; }
+/* list toolbar: the status filter shrinks instead of pushing past the screen edge */
+.ff-bills-toolbar { gap: 8px; }
+.ff-bills-toolbar .box { flex: 1 1 auto; min-width: 0; }
+.ff-bills-toolbar .ff-party-filter { flex: 0 1 auto; min-width: 0; max-width: 44%; }
+.ff-bills-toolbar .ff-party-filter select { width: 100%; max-width: 100%; text-overflow: ellipsis; }
+/* reused desktop forms / drawers: wide tables scroll inside, the sheet itself never wider than the screen */
+body.ff-mobile .modal-body, body.ff-mobile .offcanvas-body { overflow-x: hidden; }
+body.ff-mobile .modal-body .table-responsive, body.ff-mobile .offcanvas-body .table-responsive { overflow-x: auto; }
+
+/* drawer headers (enquiry, invoice ... overview drawers): the close button stays pinned top right, the action buttons wrap
+   onto their own row under the title instead of running off the screen */
+body.ff-mobile .offcanvas-header { flex-wrap: wrap !important; gap: 8px; position: relative; padding-inline-end: 52px !important; }
+body.ff-mobile .offcanvas-header > * { min-width: 0; max-width: 100%; }
+body.ff-mobile .offcanvas-header .flex-shrink-0 { flex-shrink: 1 !important; }
+body.ff-mobile .offcanvas-header .d-flex,
+body.ff-mobile .offcanvas-header #drawerActions,
+body.ff-mobile .offcanvas-header .drawer-head-actions { flex-wrap: wrap !important; }
+body.ff-mobile .offcanvas-header .ms-auto { margin-inline-start: 0 !important; }
+body.ff-mobile .offcanvas-header .btn-close,
+body.ff-mobile .offcanvas-header [data-bs-dismiss="offcanvas"]:not(.btn-primary):not(.btn-secondary) {
+    position: absolute !important; top: 14px; inset-inline-end: 14px; margin: 0 !important; z-index: 2;
+}
+
+/* ---------- Team chat: a full-screen chat window ---------- */
+
+/* sized to the part of the screen above the on-screen keyboard (--fk-vv-*: visualViewport, app-mobile.js), so the message box
+   and its Send button stay in sight while typing */
+body.ff-mobile .tc-panel,
+body.ff-mobile .tc-panel.tc-min {
+    inset: auto 0 auto 0 !important;
+    top: var(--fk-vv-top, 0px) !important;
+    height: var(--fk-vv-h, 100dvh) !important;
+    width: 100% !important; max-width: 100% !important;
+    border-radius: 0 !important; box-shadow: none !important;
+}
+body.ff-mobile .tc-panel.tc-min { height: auto !important; top: auto !important; bottom: 0 !important; }
+body.ff-mobile .tc-panel [data-tc-min] { display: none !important; }   /* no "minimise" on a phone: the chat is a screen */
+body.ff-mobile .tc-hint { display: none !important; }                  /* keyboard shortcuts mean nothing on a phone */
+body.ff-mobile .tc-compose-box { padding-bottom: env(safe-area-inset-bottom); }
+body.ff-mobile .tc-send { flex-shrink: 0; width: 44px; height: 44px; }
+body.ff-mobile .tc-toasts { top: 8px; inset-inline-start: 8px; inset-inline-end: 8px; width: auto; max-width: none; }
+body.ff-mobile.fk-chat-open { overflow: hidden; }                      /* the page behind the chat does not scroll */
+
 /* ---------- Menu button (left of every header) and no bottom tab bar ---------- */
 
 .fk-menu-btn {
