@@ -1,0 +1,565 @@
+/*
+ * Phone / tablet layer for the whole app (loaded last by layouts/app.blade.php and components/layouts/app.blade.php).
+ * Every rule lives inside a max-width media query, so the desktop layout (>= 992px) is untouched.
+ *
+ *  - <= 991.98px  app shell: the sidebar becomes a slide-in drawer, the right rail becomes a bottom bar,
+ *                 drawers and big modals take the full width.
+ *  - <= 767.98px  page content: headers/toolbars wrap, tables scroll sideways inside their card,
+ *                 form grids stack, paddings shrink.
+ */
+
+@media (max-width: 991.98px) {
+
+    /* ---------- Shell ---------- */
+
+    body, html {
+        overflow: hidden;
+    }
+
+    .wrapper {
+        width: 100%;
+    }
+
+    body:not(.has-top-header) .wrapper,
+    [dir="rtl"] body:not(.has-top-header) .wrapper {
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    /* Sidebar: off-canvas drawer, opened by the menu buttons (Alpine sidebarOpen on .wrapper) */
+    #sidebar-container,
+    #sidebar-container.sidebar-collapsed {
+        /* !important: layouts/sidebar.blade.php prints its own #sidebar-container rules in <body>, after this sheet */
+        position: fixed !important;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 280px !important;
+        max-width: 85vw;
+        height: 100%;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        z-index: 1100;
+        transform: translateX(-105%);
+        transition: transform .22s ease !important;
+    }
+
+    [dir="rtl"] #sidebar-container,
+    [dir="rtl"] #sidebar-container.sidebar-collapsed {
+        left: auto;
+        right: 0;
+        transform: translateX(105%);
+    }
+
+    .wrapper.sidebar-open #sidebar-container {
+        transform: none;
+        box-shadow: 0 0 40px rgba(0, 0, 0, .35);
+    }
+
+    #sidebar-container .app-sidebar {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, .45);
+        z-index: 1099;
+    }
+
+    /* The collapse chevron closes the drawer on phones */
+    #sidebar-container .sidebar-toggle-btn .bi::before {
+        content: "\f659"; /* bi-x-lg */
+    }
+
+    /* Ctrl K hint means nothing on a phone */
+    .sidebar-search-kbd {
+        display: none !important;
+    }
+
+    /* Right rail -> bottom bar. The rail's own <=991px rule zeroes its width; undo that for the bar. */
+    body:not(.has-top-header) .profile-menu-fixed {
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        height: 56px !important;
+        padding: 0 8px !important;
+        flex-direction: row !important;
+        justify-content: flex-start;
+        align-items: center !important;
+        gap: 6px !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        border: none !important;
+        border-top: 1px solid #eef0f3 !important;
+        box-shadow: 0 -4px 14px rgba(0, 0, 0, .06) !important;
+        scrollbar-width: none;
+        padding-bottom: env(safe-area-inset-bottom) !important;
+    }
+
+    body:not(.has-top-header) .profile-menu-fixed::-webkit-scrollbar {
+        display: none;
+    }
+
+    body:not(.has-top-header) .profile-menu-fixed > * {
+        flex-shrink: 0;
+    }
+
+    /* the rail's group separators turn from horizontal to vertical lines */
+    body:not(.has-top-header) .profile-menu-fixed > .profile-menu-rail-divider {
+        width: 1px;
+        height: 24px;
+        margin: 0 2px;
+    }
+
+    /* room for the bar under the page */
+    body:not(.has-top-header) .content-scroll-area {
+        padding-bottom: calc(56px + 1.5rem);
+    }
+
+    /* Rail pop-ups (create menu, sidebar theme) and panels (account, info): bottom sheets above the bar */
+    body:not(.has-top-header) .profile-menu-side-dropdown,
+    [dir="rtl"] body:not(.has-top-header) .profile-menu-side-dropdown {
+        position: fixed !important;
+        top: auto !important;
+        bottom: 64px !important;
+        left: 8px !important;
+        right: 8px !important;
+        min-width: 0 !important;
+        max-height: calc(100vh - 80px);
+        overflow-y: auto;
+    }
+
+    .profile-menu-card,
+    .profile-info-card,
+    body.has-top-header .profile-menu-card,
+    body.has-top-header .profile-info-card,
+    [dir="rtl"] .profile-menu-card,
+    [dir="rtl"] .profile-info-card,
+    [dir="rtl"] body.has-top-header .profile-menu-card {
+        top: 8px !important;
+        left: 8px !important;
+        right: 8px !important;
+        width: auto !important;
+        height: auto !important;
+        bottom: 64px !important;
+        max-height: none !important;
+    }
+
+    body.has-top-header .profile-menu-card,
+    body.has-top-header .profile-info-card {
+        bottom: 8px !important;
+    }
+
+    /* Toasts (toastr, bottom-center) sit above the bottom bar and fit the screen */
+    body:not(.has-top-header) #toast-container.toast-bottom-center,
+    body:not(.has-top-header) #toast-container.toast-bottom-right,
+    body:not(.has-top-header) #toast-container.toast-bottom-left,
+    body:not(.has-top-header) #toast-container.toast-bottom-full-width {
+        bottom: calc(64px + env(safe-area-inset-bottom));
+    }
+
+    /* manual.css makes a toast hug its text (fit-content); only cap it at the screen edge */
+    #toast-container > div {
+        max-width: calc(100vw - 24px);
+    }
+
+    /* The ticket button shown over open modals: bottom corner instead of mid-screen over the form */
+    .support-ticket-fab {
+        top: auto !important;
+        bottom: 12px;
+    }
+
+    body:not(.has-top-header) .support-ticket-fab {
+        bottom: calc(68px + env(safe-area-inset-bottom));
+    }
+
+    /* Masters / Settings: their 240px inner menu folds into a button above the page */
+    .gmail-content.d-flex:has(> .sub-nav-aside) {
+        flex-direction: column;
+    }
+
+    .sub-nav-aside {
+        width: 100% !important;
+        height: auto !important;
+        position: relative !important;
+        border-right: none !important;
+        border-left: none !important;
+        border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+        padding: .5rem .75rem;
+    }
+
+    .sub-nav-aside .sub-nav-body {
+        display: none;
+        padding: .5rem 0 0 !important;
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+
+    .sub-nav-aside.open .sub-nav-body {
+        display: block;
+    }
+
+    .sub-nav-aside .sub-nav-body > h5 {
+        display: none;
+    }
+
+    .gmail-content > section.flex-grow-1 {
+        min-width: 0;
+        padding-left: .75rem !important;
+        padding-right: .75rem !important;
+    }
+
+    /* ---------- Drawers / modals ---------- */
+
+    .offcanvas.offcanvas-end,
+    .offcanvas.offcanvas-start {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .modal-dialog.modal-lg,
+    .modal-dialog.modal-xl,
+    .modal-dialog.modal-xxl,
+    .modal-dialog.modal-3xl,
+    .modal-dialog.modal-4xl {
+        max-width: calc(100% - 1rem);
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    /* Top header (when the company turns it on): keep it on one row */
+    header.navbar > .container-fluid {
+        flex-wrap: nowrap;
+        gap: .5rem;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    header.navbar > .container-fluid > div {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 767.98px) {
+
+    /* ---------- Page content ---------- */
+
+    .content-scroll-area .container,
+    .content-scroll-area .container-fluid {
+        padding-left: .75rem !important;
+        padding-right: .75rem !important;
+    }
+
+    .content-scroll-area .p-4 { padding: 1rem !important; }
+    .content-scroll-area .px-4 { padding-left: .75rem !important; padding-right: .75rem !important; }
+    .content-scroll-area .py-4 { padding-top: 1rem !important; padding-bottom: 1rem !important; }
+    .content-scroll-area .p-5 { padding: 1.25rem !important; }
+    .content-scroll-area .px-5 { padding-left: 1rem !important; padding-right: 1rem !important; }
+
+    .page-title-strip h4 {
+        font-size: 1.1rem;
+    }
+
+    /* Nothing inside the page may push it wider than the screen */
+    .main-content,
+    .content-scroll-area {
+        max-width: 100vw;
+        overflow-x: hidden;
+    }
+
+    .content-scroll-area img,
+    .content-scroll-area video,
+    .content-scroll-area canvas {
+        max-width: 100%;
+    }
+
+    /* Tables scroll sideways inside their own box instead of widening the page */
+    .content-scroll-area .table-responsive,
+    .content-scroll-area .dataTables_wrapper,
+    .offcanvas-body .table-responsive,
+    .modal-body .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .content-scroll-area .card-body > table.table,
+    .content-scroll-area .card > table.table,
+    .offcanvas-body table.table,
+    .modal-body table.table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .content-scroll-area table.table th,
+    .content-scroll-area table.table td {
+        white-space: nowrap;
+    }
+
+    /* DataTables controls: stack length / search / info / paging */
+    .dataTables_wrapper .row > [class*="col-"] {
+        flex: 0 0 100%;
+        max-width: 100%;
+        text-align: left !important;
+    }
+
+    .dataTables_wrapper .dataTables_filter,
+    .dataTables_wrapper .dataTables_length,
+    .dataTables_wrapper .dataTables_info,
+    .dataTables_wrapper .dataTables_paginate {
+        float: none !important;
+        text-align: left !important;
+        margin-bottom: .5rem;
+    }
+
+    .dataTables_wrapper .dataTables_filter input {
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+
+    .dataTables_wrapper .dataTables_paginate .pagination {
+        flex-wrap: wrap;
+        justify-content: flex-start !important;
+    }
+
+    /* Page toolbars: filters, search boxes and buttons wrap onto new lines */
+    .content-scroll-area .d-flex.justify-content-between,
+    .content-scroll-area .card-header.d-flex,
+    .offcanvas-header.d-flex {
+        flex-wrap: wrap;
+        gap: .5rem;
+    }
+
+    /* Rows of buttons / filters (d-flex with a gap) wrap only when they run out of room */
+    .content-scroll-area .d-flex.gap-2:not(.flex-nowrap):not(.flex-column),
+    .content-scroll-area .d-flex.gap-3:not(.flex-nowrap):not(.flex-column),
+    .content-scroll-area .d-flex.ms-auto:not(.flex-nowrap):not(.flex-column) {
+        flex-wrap: wrap;
+    }
+
+    .content-scroll-area .ms-auto:not(.dropdown-menu) {
+        max-width: 100%;
+    }
+
+    .content-scroll-area .btn-toolbar,
+    .content-scroll-area .btn-group:not(.btn-group-vertical) {
+        flex-wrap: wrap;
+    }
+
+    .content-scroll-area .input-group {
+        flex-wrap: nowrap;
+    }
+
+    .content-scroll-area input[style*="width"],
+    .content-scroll-area select[style*="width"],
+    .content-scroll-area .form-control[style*="width"],
+    .content-scroll-area .form-select[style*="width"] {
+        max-width: 100%;
+    }
+
+    /* Fixed min-widths on boxes and cards would force a sideways page scroll */
+    .content-scroll-area [style*="min-width"]:not(table):not(th):not(td):not(col) {
+        min-width: 0 !important;
+    }
+
+    /* List pages' status tabs (#listTabs on ~37 screens, #basicListTabs, drawer tab rows ...): one row that scrolls sideways */
+    #listTabs,
+    ul.nav[id$="Tabs"] {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        max-width: 100%;
+    }
+
+    #listTabs::-webkit-scrollbar,
+    ul.nav[id$="Tabs"]::-webkit-scrollbar {
+        display: none;
+    }
+
+    #listTabs > li,
+    #listTabs .nav-link,
+    ul.nav[id$="Tabs"] > li,
+    ul.nav[id$="Tabs"] .nav-link {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    /* Form tab strips (#modalTabs in customer / supplier / job / user ... forms) are centred in a
+       d-flex justify-content-center > d-inline-block wrapper: centred overflow spills off both sides and
+       the left tabs cannot be scrolled to, so start them at the left and let the strip scroll */
+    .d-flex.justify-content-center:has(> .d-inline-block > ul.nav[id$="Tabs"]) {
+        justify-content: flex-start !important;
+    }
+
+    .d-inline-block:has(> ul.nav[id$="Tabs"]) {
+        display: block !important;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    ul.nav.justify-content-center[id$="Tabs"] {
+        justify-content: flex-start !important;
+    }
+
+    .flex-shrink-0:has(#listTabs),
+    .flex-shrink-0:has(ul.nav[id$="Tabs"]) {
+        flex-shrink: 1 !important;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    /* Nav tabs scroll sideways instead of wrapping into several rows */
+    .content-scroll-area .nav-tabs,
+    .content-scroll-area .nav-pills,
+    .offcanvas .nav-tabs,
+    .offcanvas .nav-pills,
+    .modal .nav-tabs,
+    .modal .nav-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
+    }
+
+    .content-scroll-area .nav-tabs .nav-link,
+    .content-scroll-area .nav-pills .nav-link,
+    .offcanvas .nav-tabs .nav-link,
+    .offcanvas .nav-pills .nav-link,
+    .modal .nav-tabs .nav-link,
+    .modal .nav-pills .nav-link {
+        white-space: nowrap;
+    }
+
+    /* Drawers / modals: tighter padding, header actions wrap */
+    .offcanvas-header,
+    .offcanvas-body {
+        padding-left: .75rem !important;
+        padding-right: .75rem !important;
+    }
+
+    .modal-dialog,
+    .modal-dialog.modal-lg,
+    .modal-dialog.modal-xl,
+    .modal-dialog.modal-xxl,
+    .modal-dialog.modal-3xl,
+    .modal-dialog.modal-4xl {
+        max-width: 100%;
+        margin: .5rem;
+    }
+
+    .modal-header,
+    .modal-body,
+    .modal-footer {
+        padding-left: .75rem;
+        padding-right: .75rem;
+    }
+
+    .modal-footer {
+        flex-wrap: wrap;
+        gap: .4rem;
+    }
+
+    /* Forms written with fixed grid columns (col-4, col-3 ... with no breakpoint) stack to full width;
+       col-6 keeps two per row. Columns that already name a breakpoint (col-6 col-lg-3) are left alone. */
+    .row > [class~="col-1"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-2"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-3"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-4"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-5"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-7"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-8"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-9"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-10"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-11"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]),
+    .row > [class~="col-12"]:not([class*="col-sm-"]):not([class*="col-md-"]):not([class*="col-lg-"]):not([class*="col-xl-"]):not([class*="col-xxl-"]) {
+        flex: 0 0 100%;
+        max-width: 100%;
+        width: 100%;
+    }
+
+    /* Overview drawers' label / value grids (.info-grid, 15 drawers): one pair per row */
+    .info-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .info-grid > * {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* Touch: inputs at 16px stop iOS zooming in on focus */
+    .form-control,
+    .form-select,
+    .ts-control,
+    .ts-control input {
+        font-size: 16px !important;
+    }
+
+    .form-control-sm,
+    .form-select-sm {
+        font-size: 15px !important;
+    }
+
+    /* Invoice list KPI cards: the side totals drop under the big number */
+    .ci-kpi {
+        flex-wrap: wrap;
+        gap: .4rem;
+    }
+
+    .ci-kpi-main,
+    .ci-kpi-side {
+        flex: 1 1 100%;
+        min-width: 0 !important;
+    }
+
+    .ci-kpi-big span {
+        overflow-wrap: anywhere;
+    }
+
+    /* Big dashboard numbers / headings shrink */
+    .content-scroll-area .display-4 { font-size: 2rem; }
+    .content-scroll-area .display-5 { font-size: 1.75rem; }
+    .content-scroll-area .display-6 { font-size: 1.5rem; }
+    .content-scroll-area h1, .content-scroll-area .h1 { font-size: 1.5rem; }
+    .content-scroll-area h2, .content-scroll-area .h2 { font-size: 1.3rem; }
+
+    /* Dropdowns never run off the screen edge */
+    .dropdown-menu {
+        max-width: calc(100vw - 1rem);
+    }
+
+    .flatpickr-calendar {
+        max-width: calc(100vw - 1rem);
+    }
+
+    /* SweetAlert / jquery-confirm boxes fit */
+    .swal2-popup {
+        width: calc(100vw - 1.5rem) !important;
+        max-width: 32em;
+    }
+
+    .jconfirm .jconfirm-box-container {
+        width: calc(100vw - 1.5rem) !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+}
+
+/* Dark theme: the bottom bar borders */
+@media (max-width: 991.98px) and (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) body:not(.has-top-header) .profile-menu-fixed {
+        border-top-color: #2a2e39 !important;
+    }
+}
+
+@media (max-width: 991.98px) {
+    :root[data-theme="dark"] body:not(.has-top-header) .profile-menu-fixed {
+        border-top-color: #2a2e39 !important;
+    }
+}

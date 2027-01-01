@@ -16,6 +16,7 @@
             .cin-qbox > input:focus { outline: 0; border-color: #6366F1; box-shadow: 0 0 0 3px rgba(99, 102, 241, .18); }
             .cin-qpop { position: absolute; z-index: 1060; top: calc(100% + 6px); inset-inline-start: 0; width: max(100%, 540px); background: #fff; border: 1px solid #e5e7eb; border-radius: .75rem; box-shadow: 0 12px 32px rgba(15, 23, 42, .16); padding: 6px; }
             #cinQuickList { max-height: 260px; overflow-y: auto; }
+            @media (max-width: 767.98px) { .cin-qpop { width: 100%; } }
             .cin-qitem { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-radius: .5rem; cursor: pointer; }
             .cin-qitem.active { background: #eef2ff; }
             .cin-qitem .nm { font-weight: 700; font-size: .9rem; color: #1e293b; }

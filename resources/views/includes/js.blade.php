@@ -33,6 +33,7 @@
         ':carrier added as Option :n. Add your margin to its charges.', ':n days approx.', 'AOD', 'AOL', 'Add as option', 'All options', 'Free Time at POD', 'No confirmed carrier rates on this enquiry yet.', 'Option :n', 'Replace the terms sections on this quotation with the terms of the department?', 'There are no terms set up for this department.', 'Airline', 'Transport Company', 'Shipping Line', 'POL', 'POD', 'Free Time', 'Selected', ':n days', 'Valid until', 'Added', 'Actual',
         'Dispose / Sell Asset', 'Undo disposal', 'The disposal entry is removed and the asset is active again. Continue?', 'Run Depreciation', 'Undo last depreciation month', 'The latest depreciation month is removed for all assets so it can be run again. Continue?', 'Continue', 'Failed',
         'Remove',
+        'Could not load the list.', 'Could not open this record.', 'This page is available on the full website.', 'Edit', 'Statement', 'Full details', 'Delete', 'Loading...',
         'Sunday', 'Monday', 'Saturday', 'to', 'score is below :n', 'score :s reaches :n',
         'Transfer Voucher', 'New Transfer', 'Edit Transfer', 'Error updating status', 'Deleted', 'Submitted to ZATCA', 'Cost Sheet', 'General', 'Failed to load cost sheet details.',
         'Cost sheets will be hidden. Existing ones are kept and nothing in your accounts changes. Invoices made from a cost sheet keep their lines locked.',

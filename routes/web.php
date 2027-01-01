@@ -69,6 +69,20 @@ Route::middleware(['auth', 'verified', 'module.permission'])->group(function () 
     // How finance entries are saved (documentation + live row counts)
     Route::get('/finance-entries/workflow', [\App\Http\Controllers\Finance\Workflow\FinanceWorkflowController::class, 'index'])->name('finance.workflow');
 
+    // Card lists of the app-style mobile site (MobileListController): under each module's own path, so the module's view right applies
+    Route::controller(\App\Http\Controllers\Mobile\MobileListController::class)->group(function () {
+        Route::get('/customer/data/mobile', 'customers')->name('mobile.customers');
+        Route::get('/supplier/data/mobile', 'suppliers')->name('mobile.suppliers');
+        Route::get('/sales/enquiry/data/mobile', 'enquiries')->name('mobile.enquiries');
+        Route::get('/sales/quotation/data/mobile', 'quotations')->name('mobile.quotations');
+        Route::get('/operation/job/data/mobile', 'jobs')->name('mobile.jobs');
+        Route::get('/invoice/customer/data/mobile', 'customerInvoices')->name('mobile.customer-invoices');
+        Route::get('/invoice/supplier/data/mobile', 'supplierInvoices')->name('mobile.supplier-invoices');
+        Route::get('/transaction/collections/data/mobile', 'collections')->name('mobile.collections');
+        Route::get('/transaction/payments/data/mobile', 'payments')->name('mobile.payments');
+        Route::get('/finance/expense/data/mobile', 'expenses')->name('mobile.expenses');
+    });
+
     Route::view('/customers', 'modules.customer.list')->name('customers');
     Route::get('/customers/search', [\App\Http\Controllers\Customer\CustomerDetailController::class, 'search']);
     Route::get('/customers/{id}', [\App\Http\Controllers\Customer\CustomerDetailController::class, 'show'])->whereNumber('id')->name('customers.show');

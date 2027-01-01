@@ -172,6 +172,7 @@ USER = {
         save(){
             $('#submit').off().on('click', function (e) {
                 e.preventDefault();
+                const submitBtn = $(this);
                 const form = $('#profile-form');
                 const action = form.attr('action');
                 const method = form.attr('method') || 'POST';
@@ -196,8 +197,6 @@ USER = {
                             console.log(response);
                             if (response.status === 'success') {
                                 toastr.success(response.message);
-
-                                if (callback) callback(response);
                             } else {
                                 if (response.status === 'error') {
                                     toastr.error(response.message);
@@ -219,7 +218,7 @@ USER = {
                             setupModalFooter(); // Re-add footer buttons after validation errors
                         },*/
                         complete: function () {
-                            submitBtn.prop('disabled', false).html(trans('Submit'));
+                            submitBtn.prop('disabled', false);
                         }
                     });
                 }

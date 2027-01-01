@@ -2089,7 +2089,8 @@ webDataTable = {
                     }, rowNoAppend;*/
                     //options = loadJs('before.edit', row);
                     let partyName, id = row.attr('data-id');
-                    let dataTableData = $('#dataTable');
+                    // the mobile card list has no table: it carries the same data-title / data-model-size on [data-list-meta]
+                    let dataTableData = $('#dataTable').length ? $('#dataTable') : $('[data-list-meta]').first();
                     let title = dataTableData.data('title');
                     let modalSize = dataTableData.data('model-size');
                     let minHeight = dataTableData.data('min-height');
@@ -3904,6 +3905,12 @@ $(document).on('draw.dt.emptystate', '#dataTable, #basicQuotationTable', functio
 });
 $(document).on('click.ciEmptyGeneric', '.ci-empty-new', function () { $('#new').first().trigger('click'); })
     .on('click.ciEmptyGeneric', '.ci-empty-filter', function () { $('#filter-box').first().trigger('click'); });
+
+/* Phones: tab strips scroll sideways (css/mobile.css), so bring the tab just picked fully into view */
+$(document).on('shown.bs.tab.mobileTabs click.mobileTabs', '.nav-tabs .nav-link, .nav-pills .nav-link, ul.nav[id$="Tabs"] .nav-link', function () {
+    if (!window.matchMedia('(max-width: 767.98px)').matches) return;
+    this.scrollIntoView({block: 'nearest', inline: 'nearest'});
+});
 
 
 /* A modal opened from a button inside a side drawer (offcanvas) would open underneath it: close the drawer first, open the modal,

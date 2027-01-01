@@ -102,6 +102,9 @@
             .jt-mt { background: #f6f7f9; border-radius: 10px; padding: .4rem .65rem; display: flex; flex-direction: column; } .jt-mt small { font-size: .68rem; color: #6b7280; } .jt-mt b { font-size: .82rem; }
             .jt-info { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; justify-content: flex-end; font-size: .72rem; color: #6b7280; } .jt-info span { display: inline-flex; gap: .35rem; align-items: center; }
             @media (max-width: 1100px) { .jt-bot { grid-template-columns: repeat(4, 1fr); } .jt-info { grid-column: 1 / -1; justify-content: flex-start; } }
+            /* phones: every look stacks to one column (Tracker keeps its metric tiles two a row) */
+            @media (max-width: 575.98px) { .jr-row, .jc { grid-template-columns: minmax(0, 1fr); } .jt-bot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                .jt-route { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; } .jt-steps { grid-column: 1 / -1; order: 3; } .jt-st b, .jt-st small { font-size: .6rem; overflow-wrap: anywhere; padding: 0 2px; } }
         </style>
         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap pt-2 pb-0">
             <div class="d-flex align-items-center gap-2 job-title">

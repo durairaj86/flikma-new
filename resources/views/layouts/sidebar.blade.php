@@ -1227,16 +1227,22 @@
             if (sectionState === null) {
                 sectionState = AUTO_SECTION ? true : localStorage.getItem(STORAGE_KEY) === '1';
             }
-            /* Phones: default to the slim 70px rail (unless the user chose otherwise) so the page
-               content keeps enough width instead of being squeezed beside a 250px menu. */
-            if (! AUTO_SECTION && localStorage.getItem(STORAGE_KEY) === null && window.matchMedia('(max-width: 767.98px)').matches) {
-                sectionState = true;
-            }
-            applyState(sectionState);
+            /* Phones and tablets: the menu is a slide-in drawer (public/css/mobile.css), always full width,
+               so the 70px rail never applies there and the toggle button closes the drawer instead. */
+            var phone = window.matchMedia('(max-width: 991.98px)');
+            applyState(phone.matches ? false : sectionState);
+            phone.addEventListener('change', function (e) {
+                applyState(e.matches ? false : sectionState);
+            });
 
             toggleBtn.addEventListener('click', function () {
+                if (phone.matches) {
+                    window.dispatchEvent(new CustomEvent('close-sidebar'));
+                    return;
+                }
                 var collapsed = !sidebarContainer.classList.contains('sidebar-collapsed');
                 applyState(collapsed);
+                sectionState = collapsed;
                 localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
                 writeSectionState(AUTO_SECTION, collapsed);
             });

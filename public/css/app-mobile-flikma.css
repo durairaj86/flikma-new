@@ -1,0 +1,228 @@
+/*
+ * Flikma additions to the app-style mobile site (layouts/app-mobile). css/app-mobile.css is the FastFatoora mobile look
+ * as it is; this file adds what Flikma's screens need on top of it: the card list rows of mobile/list.blade.php, the
+ * colours of their status / amounts, and the reused desktop forms and drawers shown full screen. Light first, dark at the end.
+ */
+
+/* ---------- Menu button (left of every header) and no bottom tab bar ---------- */
+
+.fk-menu-btn {
+    flex-shrink: 0;
+    width: 38px; height: 38px; border-radius: 12px; border: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255, 255, 255, .18); color: #fff; font-size: 1.45rem; line-height: 1;
+}
+.fk-menu-btn:active { background: rgba(255, 255, 255, .3); }
+/* the list pages' Add bar sits on the bottom edge (it was above the tab bar) */
+body.ff-mobile .ff-bills-bottombar { bottom: 0; padding-bottom: calc(7px + env(safe-area-inset-bottom)); }
+body.ff-mobile .ff-mob-content { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+
+/* Light / Dark / System switch (from the FastFatoora layout's own styles) and the drawer footer: switch on its own row,
+   language + logout under it */
+.ff-theme-seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(120, 130, 150, .14); margin: 0 0 8px; width: 100%; }
+.ff-theme-seg button { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 8px 4px; font-size: .78rem; font-weight: 700; color: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.ff-theme-seg button.on { background: #fff; color: #1d2433; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+.ff-mob-drawer .drawer-footer { flex-wrap: wrap; }
+.ff-mob-drawer .drawer-footer .ff-theme-seg { flex: 0 0 100%; margin: 0; }
+.ff-mob-drawer .drawer-footer .ff-theme-seg button { flex: 1; padding: 8px 4px; border-radius: 9px; background: transparent; }
+.ff-mob-drawer .drawer-footer .ff-theme-seg button.on { background: #fff; }
+.ff-mob-drawer .drawer-footer > form { flex: 1; display: flex; }
+
+/* team chat button + unread count (mobile/header-actions) */
+.fk-chat-btn { position: relative; border: 0; }
+.fk-badge {
+    position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: #ef4444; color: #fff; font-size: .68rem; font-weight: 800; line-height: 18px; text-align: center;
+    box-shadow: 0 0 0 2px #fff;
+}
+.fk-badge:empty { display: none; }
+.fk-badge.fk-badge-inline { position: static; box-shadow: none; }
+.ff-profile-header { display: flex; align-items: center; gap: 12px; }
+.ff-mob-appbar .ff-dash-header-btn { background: rgba(0, 0, 0, .06); color: inherit; }
+
+/* a link to a page without a mobile design, turned into plain text (pruneLinks in app-mobile.js) */
+.fk-nolink { color: inherit !important; text-decoration: none !important; cursor: default; pointer-events: none; }
+
+/* ---------- Card lists (mobile/list.blade.php) ---------- */
+
+.fk-mob-company { color: rgba(255, 255, 255, .8); font-size: .74rem; font-weight: 600; }
+.ff-bills-header .shop-name { font-size: 1.05rem; }
+.min-w-0 { min-width: 0; }
+
+.fk-mob-summary {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 12px 0 4px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 6px 18px rgba(16, 24, 40, .12);
+}
+.fk-mob-summary .lbl { font-size: .78rem; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: .03em; }
+.fk-mob-summary .amt { font-size: 1.1rem; font-weight: 800; }
+
+.fk-mob-row { cursor: pointer; }
+.fk-mob-row .fk-mob-title { font-size: .82rem; font-weight: 600; color: #374151; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fk-mob-row .party, .fk-mob-row .date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fk-mob-row .amount-col { max-width: 46%; }
+
+/* amounts and status text (rows send the class names) */
+.ff-bills-row .amount-col .amt.red, .fk-mob-summary .amt.red { color: #dc2626; }
+.ff-bills-row .amount-col .amt.green, .fk-mob-summary .amt.green { color: #16a34a; }
+.ff-bills-row .amount-col .amt.muted { color: #9ca3af; }
+.ff-bills-row .amount-col .fk-success { color: #16a34a; }
+.ff-bills-row .amount-col .fk-warning { color: #d97706; }
+.ff-bills-row .amount-col .fk-danger { color: #dc2626; }
+.ff-bills-row .amount-col .fk-muted { color: #6b7280; }
+.ff-bills-row .amount-col .bal.fk-amber { color: #d97706; }
+.ff-bills-row .amount-col .bal.fk-red { color: #dc2626; }
+.ff-bills-row .amount-col .bal.fk-green { color: #16a34a; }
+
+/* document icon colours */
+.fk-avatar { background: #eef2ff; color: #4f46e5; font-weight: 800; font-size: .82rem !important; }
+.fk-tone-blue { background: #e0f2fe; color: #0284c7; }
+.fk-tone-green { background: #dcfce7; color: #16a34a; }
+.fk-tone-red { background: #fee2e2; color: #dc2626; }
+.fk-tone-amber { background: #fef3c7; color: #d97706; }
+.fk-tone-indigo { background: #e0e7ff; color: #4f46e5; }
+.fk-tone-teal { background: #ccfbf1; color: #0d9488; }
+
+.fk-mob-more { height: 1px; }
+
+/* the tab bar has links as well as buttons */
+.ff-mob-tabbar a.tab-item:hover { color: #9ca3af; }
+.ff-mob-tabbar a.tab-item.active:hover { color: #34d399; }
+
+/* party drawer actions (openParty in app-mobile.js) */
+.fk-party-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fk-party-actions .btn { border-radius: 999px; font-weight: 600; }
+
+/* ⋮ row menu (the web's items): a bottom sheet over a dimmed page; submenus open in place with a tap */
+.fk-row-menu { flex-shrink: 0; margin-inline-start: -4px; }
+.fk-dots { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; color: #6b7280; font-size: 1.1rem; }
+.fk-dots:active, .fk-dots[aria-expanded="true"] { background: #f1f3f5; }
+.fk-row-menu .dropdown-menu.show {
+    position: fixed !important; inset: auto 0 0 0 !important; transform: none !important;
+    width: 100%; max-width: 100%; max-height: 75vh; overflow-y: auto; margin: 0 !important;
+    border: 0; border-radius: 18px 18px 0 0; padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
+    /* the huge spread shadow dims the page behind the sheet (a separate overlay would sit in a different stacking context) */
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, .2), 0 0 0 100vmax rgba(15, 23, 42, .45); z-index: 1065;
+}
+.fk-row-menu .dropdown-menu.show::before {
+    content: ''; display: block; width: 40px; height: 4px; border-radius: 2px; background: #d1d5db; margin: 0 auto 8px;
+}
+.fk-row-menu .dropdown-item { padding: 12px 14px; border-radius: 10px; font-size: .95rem; font-weight: 600; display: flex; align-items: center; gap: 12px; white-space: normal; }
+.fk-row-menu .dropdown-item i { width: 20px; text-align: center; color: #6b7280; font-size: 1.05rem; }
+.fk-row-menu .dropdown-item.disabled, .fk-row-menu .dropdown-item.no-access { opacity: .45; }
+.fk-row-menu li.separator { height: 1px; background: #eceef1; margin: 6px 10px; }
+.fk-row-menu .dropdown-submenu > .dropdown-toggle::after { margin-inline-start: auto; transition: transform .15s; }
+.fk-row-menu .dropdown-submenu.fk-open > .dropdown-toggle::after { transform: rotate(90deg); }
+.fk-row-menu .dropdown-submenu > .dropdown-menu,
+.fk-row-menu .dropdown-submenu:hover > .dropdown-menu {
+    display: none !important; position: static !important; transform: none !important; box-shadow: none; border: 0;
+    padding: 0 0 4px 0; margin: 0 !important; min-width: 0; background: transparent; inset: auto !important;
+}
+.fk-row-menu .dropdown-submenu { display: block !important; position: static !important; }
+.fk-row-menu .dropdown-submenu.fk-open > .dropdown-menu { display: block !important; width: 100% !important; float: none !important; }
+.fk-row-menu .dropdown-submenu > .dropdown-menu .dropdown-item { padding-inline-start: 46px; font-weight: 500; }
+
+/* ---------- Reused desktop forms / drawers: full screen ---------- */
+
+body.ff-mobile #globalModal .modal-dialog,
+body.ff-mobile #quickModal .modal-dialog {
+    max-width: 100% !important;
+    width: 100%;
+    margin: 0 !important;
+    min-height: 100%;
+}
+body.ff-mobile #globalModal .modal-content,
+body.ff-mobile #quickModal .modal-content {
+    min-height: 100vh;
+    border-radius: 0;
+}
+body.ff-mobile .offcanvas.offcanvas-end,
+body.ff-mobile .offcanvas.offcanvas-start {
+    width: 100% !important;
+}
+/* the app bars sit under an open form / drawer */
+body.ff-mobile.modal-open .ff-mob-tabbar,
+body.ff-mobile.modal-open .ff-bills-bottombar,
+body.ff-mobile:has(.offcanvas.show, .offcanvas.showing) .ff-mob-tabbar,
+body.ff-mobile:has(.offcanvas.show, .offcanvas.showing) .ff-bills-bottombar { z-index: 1000; }
+/* no bottom bar to clear inside a full screen form: toasts go back to the bottom edge */
+body.ff-mobile.modal-open #toast-container.toast-bottom-center { bottom: 12px; }
+
+/* ?scan=1: the scan button waits for the user's tap */
+.fk-pulse { animation: fkPulse 1.2s ease-in-out infinite; }
+@keyframes fkPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, .55); } 50% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); } }
+@media (prefers-reduced-motion: reduce) { .fk-pulse { animation: none; outline: 3px solid #4f46e5; } }
+
+/* ---------- Home (dashboard.mobile.blade.php) ---------- */
+
+.fk-mob-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0 14px; margin-bottom: 14px; }
+.fk-mob-tile {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    text-decoration: none; color: #374151; font-size: .7rem; font-weight: 700; text-align: center;
+}
+.fk-mob-tile i {
+    width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+}
+
+/* ---------- Profile (modules/settings/account.mobile.blade.php) ---------- */
+
+.fk-profile-avatar { position: relative; cursor: pointer; overflow: visible; }
+.fk-profile-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.fk-profile-cam {
+    position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%;
+    background: #fff; color: #00b873; display: flex; align-items: center; justify-content: center; font-size: .8rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
+}
+.fk-profile-list .fk-profile-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 14px 16px; color: inherit; text-decoration: none; font-weight: 600; font-size: .9rem;
+}
+.fk-profile-list .fk-profile-item + .fk-profile-item,
+.fk-profile-list form .fk-profile-item { border-top: 1px solid #eceef1; }
+.fk-profile-list .fk-profile-item i:first-child { margin-inline-end: 10px; color: #6b7280; }
+.fk-profile-list .fk-profile-item.text-danger i { color: inherit; }
+.ff-settings-page .input-group > .form-floating { flex: 1; }
+/* manual.css colours every placeholder; inside a floating label field it must stay hidden until the field is focused */
+.form-floating > .form-control:not(:focus)::placeholder { color: transparent !important; }
+.ff-settings-page .input-group > .toggle-password { border-color: #dee2e6; }
+
+/* ---------- Dark ---------- */
+
+html[data-theme="dark"] .fk-mob-summary { background: #1c2330; box-shadow: none; }
+html[data-theme="dark"] .ff-theme-seg button.on,
+html[data-theme="dark"] .ff-mob-drawer .drawer-footer .ff-theme-seg button.on { background: #2d3a52; color: #fff; }
+html[data-theme="dark"] .fk-mob-summary .lbl { color: #9aa7b6; }
+html[data-theme="dark"] .fk-mob-row .fk-mob-title { color: #c9d1d9; }
+html[data-theme="dark"] .ff-bills-row .amount-col .amt.red, html[data-theme="dark"] .fk-mob-summary .amt.red,
+html[data-theme="dark"] .ff-bills-row .amount-col .fk-danger, html[data-theme="dark"] .ff-bills-row .amount-col .bal.fk-red { color: #f87171; }
+html[data-theme="dark"] .ff-bills-row .amount-col .amt.green, html[data-theme="dark"] .fk-mob-summary .amt.green,
+html[data-theme="dark"] .ff-bills-row .amount-col .fk-success, html[data-theme="dark"] .ff-bills-row .amount-col .bal.fk-green { color: #4ade80; }
+html[data-theme="dark"] .ff-bills-row .amount-col .fk-warning, html[data-theme="dark"] .ff-bills-row .amount-col .bal.fk-amber { color: #fbbf24; }
+html[data-theme="dark"] .ff-bills-row .amount-col .fk-muted, html[data-theme="dark"] .ff-bills-row .amount-col .amt.muted { color: #9aa7b6; }
+html[data-theme="dark"] .fk-avatar { background: #2a2f4a; color: #a5b4fc; }
+html[data-theme="dark"] .fk-tone-blue { background: #0c2d44; color: #7dd3fc; }
+html[data-theme="dark"] .fk-tone-green { background: #0f2e1c; color: #86efac; }
+html[data-theme="dark"] .fk-tone-red { background: #3b1717; color: #fca5a5; }
+html[data-theme="dark"] .fk-tone-amber { background: #3a2a0c; color: #fcd34d; }
+html[data-theme="dark"] .fk-tone-indigo { background: #23244a; color: #a5b4fc; }
+html[data-theme="dark"] .fk-tone-teal { background: #0c302c; color: #5eead4; }
+html[data-theme="dark"] .fk-mob-tile { color: #c9d1d9; }
+html[data-theme="dark"] .fk-profile-cam { background: #1c2330; }
+html[data-theme="dark"] .fk-profile-list .fk-profile-item + .fk-profile-item,
+html[data-theme="dark"] .fk-profile-list form .fk-profile-item { border-top-color: #2d3748; }
+html[data-theme="dark"] .fk-profile-list .fk-profile-item i:first-child { color: #9aa7b6; }
+
+/* Arabic: back arrows point the way the page reads */
+[dir="rtl"] body.ff-mobile .bi-arrow-left { display: inline-block; transform: scaleX(-1); }
+html[data-theme="dark"] .fk-dots { color: #9aa7b6; }
+html[data-theme="dark"] .fk-dots[aria-expanded="true"] { background: #232c3b; }
+html[data-theme="dark"] .fk-row-menu .dropdown-menu.show { background: #161b22; }
+html[data-theme="dark"] .fk-row-menu li.separator { background: #2d3748; }
+html[data-theme="dark"] .fk-row-menu .dropdown-item i { color: #9aa7b6; }

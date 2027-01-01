@@ -198,6 +198,8 @@
         <link href="{{ asset('css/dark/'.$darkSheet) }}" rel="stylesheet">
     @endforeach
     @stack('styles')
+    {{-- Phone/tablet layer: loaded last so it wins over page styles; every rule sits inside a max-width media query --}}
+    <link href="{{ asset('css/mobile.css') }}?v={{ filemtime(public_path('css/mobile.css')) }}" rel="stylesheet">
 </head>
 @php
     /* Top header on/off. When it's on, the header hosts the quick-create /
@@ -221,7 +223,11 @@
         $submenu = $segment2;
         $user = \Illuminate\Support\Facades\Auth::user();
     @endphp
-<div x-data="{ sidebarOpen: false }" class="wrapper">
+<div x-data="{ sidebarOpen: false }" class="wrapper" :class="{ 'sidebar-open': sidebarOpen }"
+     @close-sidebar.window="sidebarOpen = false" @toggle-sidebar.window="sidebarOpen = !sidebarOpen"
+     @keydown.escape.window="sidebarOpen = false">
+    {{-- Phones/tablets: the sidebar is a slide-in drawer (css/mobile.css); this dims the page behind it --}}
+    <div class="sidebar-backdrop d-lg-none" x-cloak x-show="sidebarOpen" x-transition.opacity @click="sidebarOpen = false"></div>
 
     <div id="sidebar-container">
         @include('layouts.sidebar')

@@ -16,6 +16,12 @@ class AppServiceProvider extends ServiceProvider
         // report date filters: an unreadable date is put back with a message instead of a 500 (see the hook). Registered here,
         // not in boot(): Livewire wires its component hooks up when it boots, which is before this provider's boot().
         \Livewire\Livewire::componentHook(\App\Livewire\Hooks\SafeDateFilters::class);
+
+        // Phones and tablets get the *.mobile.blade.php sibling of a page when one exists (the app-style mobile site,
+        // layouts/app-mobile); every other page, and every desktop request, renders the normal view. See MobileAwareViewFinder.
+        $this->app->extend('view.finder', function ($finder, $app) {
+            return new \App\Support\MobileAwareViewFinder($app['files'], $finder->getPaths(), $finder->getExtensions());
+        });
     }
 
     /**

@@ -17,6 +17,8 @@
             .trk-step.skip::before { background: #f59e0b; }
             .trk-step.skip .trk-dot { background: #f59e0b; }
             .trk-step.skip { color: #c2410c; }
+            /* phones: the stage line scrolls sideways, each stage keeps room for its label */
+            @media (max-width: 767.98px) { .trk-card { padding: .85rem; } .trk-line { overflow-x: auto; padding-bottom: .25rem; } .trk-step { flex: 0 0 68px; } }
         </style>
         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap pt-2 pb-3">
             <h4 class="fw-bold text-dark mb-0">{{ __('Shipment Tracking') }}</h4>

@@ -52,7 +52,7 @@
     }
 
     // menu entries are hidden rather than muted
-    var MENUS = '.app-sidebar, #master-navigation';
+    var MENUS = '.app-sidebar, #master-navigation, .fk-mob-menu'; // .fk-mob-menu: the mobile site's drawer / sheets (layouts/app-mobile)
     (function () {
         var st = document.createElement('style');
         st.textContent = '.rights-hidden{display:none!important}';
@@ -73,7 +73,7 @@
             var href = a.getAttribute('href'), path = linkPath(href);
             if (path !== null && path !== '' && !allowed(path)) {
                 mute(a, href);
-                if (a.closest(MENUS)) hideItem(a.closest('li'));
+                if (a.closest(MENUS)) hideItem(a.closest('li') || a);
             }
         });
 

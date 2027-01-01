@@ -94,6 +94,11 @@
         @unless($headerOn)
             {{-- Icons in groups, top to bottom: create | notifications, team chat, briefing | ticket, shortcuts, info |
                  language, sidebar theme, appearance | lock. Same order in the top header (includes/header). --}}
+            {{-- Phones/tablets only: the rail becomes a bottom bar (css/mobile.css) and this opens the sidebar drawer --}}
+            <button type="button" class="profile-menu-btn profile-menu-btn-bell rail-menu-btn d-lg-none" @click="$dispatch('toggle-sidebar')"
+                    title="{{ __('Menu') }}" aria-label="{{ __('Menu') }}">
+                <i class="bi bi-list"></i>
+            </button>
             <div class="position-relative" @click.outside="createOpen = false">
                 <button @click="createOpen = !createOpen" class="profile-menu-btn profile-menu-btn-bell" title="{{ __('Create') }}" aria-label="{{ __('Create') }}">
                     <i class="bi bi-plus-lg"></i>

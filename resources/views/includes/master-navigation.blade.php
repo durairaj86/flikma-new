@@ -7,9 +7,16 @@
 @endphp
 
     <!-- LEFT SIDEBAR -->
-<aside class="border-end d-flex flex-column justify-content-between flex-shrink-0"
-       style="width: 240px; background-color: #f8f9fa; height: 100vh; position: sticky; top: 0;">
-    <div class="pt-3 px-3">
+<aside class="sub-nav-aside border-end d-flex flex-column justify-content-between flex-shrink-0"
+       style="width: 240px; background-color: #f8f9fa; height: 100vh; position: sticky; top: 0;"
+       x-data="{ navOpen: false }" :class="{ 'open': navOpen }">
+    {{-- Phones/tablets: the list folds behind this button (css/mobile.css) --}}
+    <button type="button" class="sub-nav-toggle btn btn-light border w-100 d-lg-none d-flex align-items-center justify-content-between"
+            @click="navOpen = !navOpen" :aria-expanded="navOpen">
+        <span><i class="bi bi-list me-2"></i>{{ __('Master Data') }}</span>
+        <i class="bi" :class="navOpen ? 'bi-chevron-up' : 'bi-chevron-down'"></i>
+    </button>
+    <div class="sub-nav-body pt-3 px-3">
         <a href="{{ url('/dashboard') }}" id="back-to-dashboard"
            class="d-flex align-items-center text-decoration-none text-secondary fw-medium py-2 mb-3">
             <i class="bi bi-arrow-left me-2"></i> {{ __('Back to Dashboard') }}

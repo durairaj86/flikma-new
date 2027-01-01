@@ -45,7 +45,7 @@
                                 <div class="card-body p-0">
 
                                     {{-- Steps bar --}}
-                                    <div class="d-flex text-center border-bottom small fw-bold text-uppercase">
+                                    <div class="zatca-steps d-flex text-center border-bottom small fw-bold text-uppercase">
                                         <div id="step-1" class="col py-3 border-end bg-light text-indigo border-bottom border-indigo border-3 step-indicator">{{ __('1. Info & Environment') }}</div>
                                         <div id="step-2" class="col py-3 border-end text-muted step-indicator">{{ __('2. CSR & Keys') }}</div>
                                         <div id="step-3" class="col py-3 border-end text-muted step-indicator">{{ __('3. Compliance CSID') }}</div>
@@ -266,6 +266,11 @@
 </x-app-layout>
 
 <style>
+    /* phones: the five step tabs scroll sideways instead of squeezing their labels */
+    @media (max-width: 767.98px) {
+        .zatca-steps { overflow-x: auto; }
+        .zatca-steps .step-indicator { flex: 0 0 auto; min-width: 120px; padding-left: .5rem; padding-right: .5rem; }
+    }
     .btn-indigo { background-color: #4f46e5; color: white; }
     .btn-indigo:hover { background-color: #4338ca; color: white; }
     .btn-indigo:disabled { background-color: #a5b4fc; color: white; cursor: not-allowed; }
